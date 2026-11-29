@@ -78,7 +78,7 @@ final class ServerStaffCases {
 						a.good(good).setStock(a.params(good).maxStock());
 						c.command(player, "aktradeex staff hurry");
 						e = only(c, player, a);
-						equal(b.id(), e.destination(), "the destination after the prices changed (a " + a.id() + ", d " + d.id() + ")");
+						equal(b.id(), e.destination(), "the destination after the prices changed (a " + a.id() + ", b " + b.id() + ", d " + d.id() + ", " + describe(e) + ")");
 						that(e.log().stream().anyMatch(l -> l.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
 								&& t.getKey().equals("staff.ak_trade_expansion.log.roam_chose")), "no log line of the new destination");
 					});
@@ -252,7 +252,8 @@ final class ServerStaffCases {
 						that(staff(c, player, a, StaffRequestC2S.Action.PAUSE, e.id(), Employee.AUTO, 0, 0, 0, 0, 0, false) == TradeResult.SUCCESS, "pausing failed");
 						c.command(player, "aktradeex staff hurry");
 						c.command(player, "aktradeex staff hurry");
-						equal(Employee.Phase.HOME.ordinal(), only(c, player, a).phase(), "phase after the trip");
+						StaffS2C.View back = only(c, player, a);
+						equal(Employee.Phase.HOME.ordinal(), back.phase(), "phase after the trip (" + describe(back) + ")");
 						HiredHands.update(c.level().getServer(), com.akf.tradeexpansion.market.MarketRegistry.get(c.level().getServer()));
 						equal(1, hands(c, a).size(), "employees standing after the trip");
 						var dismissed = staff(c, player, a, StaffRequestC2S.Action.DISMISS, e.id(), Employee.AUTO, 0, 0, 0, 0, 0, false);
@@ -262,6 +263,12 @@ final class ServerStaffCases {
 					});
 				}));
 		return cases;
+	}
+
+	/** The status and the log of an employee, for the failure messages. */
+	private static String describe(StaffS2C.View e) {
+		return "status " + Employee.Status.values()[e.status()] + ", phase " + Employee.Phase.values()[e.phase()] + ", purse " + e.purse() + ", log "
+				+ e.log().stream().map(net.minecraft.network.chat.Component::getString).toList();
 	}
 
 	private static List<HiredHandEntity> hands(ServerCtx c, Market market) {
