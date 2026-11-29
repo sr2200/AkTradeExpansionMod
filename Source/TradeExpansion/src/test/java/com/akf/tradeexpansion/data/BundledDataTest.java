@@ -162,7 +162,7 @@ class BundledDataTest {
 		Map<String, FacilityDefinition> facilities = decodeAll("facility", FacilityDefinition.CODEC);
 		assertEquals(23, facilities.size());
 		assertEquals(23, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
-		assertEquals(23, com.akf.tradeexpansion.development.FacilityKind.values().length);
+		assertEquals(23, com.akf.tradeexpansion.development.FacilityKind.builtIns().size());
 		assertEquals(6, facilities.get("harbor").landRows());
 		assertEquals(-1, facilities.get("bank").landRows());
 		for (Map.Entry<String, FacilityDefinition> e : facilities.entrySet()) {

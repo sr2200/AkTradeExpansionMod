@@ -82,7 +82,7 @@ public final class FacilityBuilder {
 	}
 
 	public static Component name(FacilityKind kind) {
-		return Component.translatable("facility.ak_trade_expansion." + kind.getSerializedName());
+		return Component.translatable(kind.translationKey());
 	}
 
 	// ---- build ----
@@ -224,7 +224,7 @@ public final class FacilityBuilder {
 		BlockPos front = facility.front();
 		if (SiteFinder.replaceable(level.getBlockState(front), true)) {
 			level.setBlockAndUpdate(front, ModBlocks.FACILITY_SIGN.defaultBlockState()
-					.setValue(FacilitySignBlock.KIND, facility.kind())
+					.setValue(FacilitySignBlock.KIND, facility.kind().signLook())
 					.setValue(FacilitySignBlock.BUILT, false)
 					.setValue(FacilitySignBlock.FACING, SiteFinder.facing(facility.rotation())));
 		}
@@ -283,7 +283,7 @@ public final class FacilityBuilder {
 	}
 
 	private static Optional<StructureTemplate> look(MinecraftServer server, FacilityDefinition def, String style, String suffix) {
-		Identifier base = TradeExpansion.id(def.structure());
+		Identifier base = def.structureId(); // N-12: another mod's buildings are in its own namespace
 		var manager = server.getStructureTemplateManager();
 		Optional<StructureTemplate> styled = manager.get(Identifier.fromNamespaceAndPath(base.getNamespace(), "facility/" + style + "/" + base.getPath() + suffix));
 		if (styled.isPresent()) return styled;

@@ -383,9 +383,11 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param branch        N-11: the direction chosen at level 2 ({@code a} / {@code b}), empty before
 	 * @param upgrading     N-11: a completed building is being raised to the next level ({@code due} is when it is done)
 	 * @param tallLook      N-11: its level 3 has a second storey (when the space above is free)
+	 * @param effects       N-12 (v0.98): the kind's effects that grow with the level (the client does not read definitions)
+	 * @param perk          N-12: the kind's side bonus of direction b ({@link com.akf.tradeexpansion.development.FacilityKind.Perk} name)
 	 */
 	public record FacilityView(String id, String kind, Identifier icon, int state, long cost, long due, List<WantedView> wanted,
-			boolean materialsReady, BlockPos size, int level, String branch, boolean upgrading, boolean tallLook) {
+			boolean materialsReady, BlockPos size, int level, String branch, boolean upgrading, boolean tallLook, int effects, String perk) {
 		public static final int NONE = 0, CONSTRUCTING = 1, COMPLETE = 2, DESTROYED = 3;
 
 		static final StreamCodec<RegistryFriendlyByteBuf, FacilityView> CODEC = StreamCodec.ofMember(FacilityView::write, FacilityView::read);
@@ -404,20 +406,30 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			buf.writeUtf(branch);
 			buf.writeBoolean(upgrading);
 			buf.writeBoolean(tallLook);
+			buf.writeVarInt(effects);
+			buf.writeUtf(perk);
 		}
 
 		private static FacilityView read(RegistryFriendlyByteBuf buf) {
 			return new FacilityView(buf.readUtf(), buf.readUtf(), Identifier.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarLong(),
 					buf.readVarLong(), WantedView.CODEC.apply(ByteBufCodecs.list()).decode(buf), buf.readBoolean(), BlockPos.STREAM_CODEC.decode(buf),
-					buf.readVarInt(), buf.readUtf(), buf.readBoolean(), buf.readBoolean());
+					buf.readVarInt(), buf.readUtf(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readUtf());
 		}
 
-		/** N-11: the kind as the enum, or {@code null} for an unknown one. */
+		/** N-11: the kind, or {@code null} for an unknown one. N-12: a kind of another mod gets its levels from this view. */
 		public com.akf.tradeexpansion.development.FacilityKind facilityKind() {
-			for (com.akf.tradeexpansion.development.FacilityKind k : com.akf.tradeexpansion.development.FacilityKind.values()) {
-				if (k.getSerializedName().equals(kind)) return k;
+			com.akf.tradeexpansion.development.FacilityKind k = com.akf.tradeexpansion.development.FacilityKind.byName(kind);
+			if (k == null || k.isBuiltIn()) return k;
+			com.akf.tradeexpansion.development.FacilityKind.Perk p = com.akf.tradeexpansion.development.FacilityKind.Perk.NONE;
+			for (com.akf.tradeexpansion.development.FacilityKind.Perk each : com.akf.tradeexpansion.development.FacilityKind.Perk.values()) {
+				if (each.getSerializedName().equals(perk)) p = each;
 			}
-			return null;
+			return com.akf.tradeexpansion.development.FacilityKind.define(k.id(), effects, p, k.tab());
+		}
+
+		/** N-12: language key of the kind's name ({@code .effect}, {@code .branch.a} and so on follow it). */
+		public String translationKey() {
+			return com.akf.tradeexpansion.development.FacilityKind.translationKey(kind);
 		}
 
 		/** N-11: completed, not being raised and below the top level (the levels being on is checked by the caller). */
@@ -592,7 +604,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			boolean upgrading = f != null && f.upgrading();
 			facilities.add(new FacilityView(e.getKey().toString(), def.kind().getSerializedName(), def.icon(), state,
 					FacilityBuilder.cost(market, e.getKey()), f == null ? 0 : upgrading ? f.upgradeDue() : f.due(), wanted,
-					FacilityBuilder.materialsReady(market, e.getKey()), size, f == null ? 1 : f.level(), f == null ? "" : f.branch(), upgrading, tallLook));
+					FacilityBuilder.materialsReady(market, e.getKey()), size, f == null ? 1 : f.level(), f == null ? "" : f.branch(), upgrading, tallLook,
+					def.kind().effects(), def.kind().perk().getSerializedName()));
 			order.put(e.getKey().toString(), def.cost());
 		}
 		// N-6: cheapest first (ties by id), the order the town can grow in.

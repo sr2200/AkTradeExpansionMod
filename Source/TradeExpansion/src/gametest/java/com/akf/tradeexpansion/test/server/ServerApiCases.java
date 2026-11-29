@@ -199,6 +199,54 @@ final class ServerApiCases {
 					QuestService.refresh(c.level(), market, now);
 					that(market.requests().stream().noneMatch(Request::isCustom), "a request of an unregistered kind is still there");
 				})));
+		cases.add(partial("api_external_facility", List.of("46-7"),
+				"ほかの Mod の建物の種類（データの kind が名前空間つきの ID、設計書 N-12）が完成すると、bonus の価格倍率が B に掛かり、依頼の枠が増え、"
+						+ "看板の見た目は other、開くタブは定義の tab、保存の名前は ID のままで、API の facilityLevel が段階を返すこと。取り壊すと元に戻ること"
+						+ "（建てる・資材・見た目の構造物・Lv2 以上は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					MinecraftServer server = c.level().getServer();
+					long now = MarketUpkeep.touch(c.level(), market);
+					Identifier good = c.tradableGood(market, 0, 20);
+					var kind = com.akf.tradeexpansion.development.FacilityKind.of(Identifier.parse("ak_trade_expansion_test:kiosk"));
+					var bonus = new com.akf.tradeexpansion.data.FacilityDefinition.Bonus(
+							List.of(new com.akf.tradeexpansion.data.MarketProfile.PriceModifier(java.util.Optional.empty(), java.util.Optional.empty(),
+									java.util.Optional.of(good), 2.0)),
+							List.of(), 0, List.of(new com.akf.tradeexpansion.data.FacilityDefinition.RequestBonus(Identifier.parse("ak_trade_expansion_test:none"), 1.0, 1)));
+					var def = new com.akf.tradeexpansion.data.FacilityDefinition(kind, 99, Identifier.parse("minecraft:paper"), 100, "ak_trade_expansion:school",
+							List.of(), java.util.Optional.empty(), 1, com.akf.tradeexpansion.development.FacilityKind.Perk.NONE, "quest", bonus);
+					Identifier id = Identifier.parse("ak_trade_expansion_test:kiosk");
+					var before = new java.util.LinkedHashMap<>(com.akf.tradeexpansion.data.FacilityCatalog.all());
+					var with = new java.util.LinkedHashMap<>(before);
+					with.put(id, def);
+					com.akf.tradeexpansion.data.FacilityCatalog.replace(with);
+					net.minecraft.core.BlockPos core = stall.above(6);
+					c.atCleanUp(() -> {
+						com.akf.tradeexpansion.data.FacilityCatalog.replace(before);
+						market.facilities().remove(id);
+						c.level().setBlock(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+					});
+					that(kind.tab().equals("quest"), "the kind's tab is %s", kind.tab());
+					that(kind.signLook() == com.akf.tradeexpansion.development.FacilitySignLook.OTHER, "sign look of another mod's kind: %s", kind.signLook());
+					double plain = market.basePriceFor(good);
+					com.akf.tradeexpansion.development.Facility f = new com.akf.tradeexpansion.development.Facility(id, kind);
+					f.start(core, net.minecraft.world.level.block.Rotation.NONE, core, new net.minecraft.world.level.levelgen.structure.BoundingBox(core),
+							"plains", now, now + 2 * PriceModel.TICKS_PER_DAY);
+					c.level().setBlock(core, com.akf.tradeexpansion.registry.ModBlocks.FACILITY_SIGN.defaultBlockState()
+							.setValue(com.akf.tradeexpansion.block.FacilitySignBlock.KIND, kind.signLook())
+							.setValue(com.akf.tradeexpansion.block.FacilitySignBlock.BUILT, true), 2);
+					f.complete(core);
+					market.facilities().put(id, f);
+					that(Math.abs(market.basePriceFor(good) - plain * 2.0) < 1e-6, "B with the building: %s, without: %s", market.basePriceFor(good), plain);
+					equal(1, com.akf.tradeexpansion.development.FacilityBonuses.extraRequestSlots(market), "extra request slots");
+					equal(1, TradeExpansionApi.facilityLevel(server, market.id(), kind.id()), "facilityLevel of the built kind");
+					var saved = com.akf.tradeexpansion.development.Facility.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, f).getOrThrow();
+					that(saved.getAsJsonObject().get("kind").getAsString().equals("ak_trade_expansion_test:kiosk"), "saved kind %s", saved);
+					that(com.akf.tradeexpansion.development.Facility.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow().kind() == kind,
+							"the saved kind does not read back");
+					market.facilities().remove(id);
+					that(Math.abs(market.basePriceFor(good) - plain) < 1e-6, "B after taking the building away: %s, before: %s", market.basePriceFor(good), plain);
+					equal(0, TradeExpansionApi.facilityLevel(server, market.id(), kind.id()), "facilityLevel without the building");
+				})));
 		cases.add(partial("api_item_valuation", List.of("46-5"),
 				"値付け（ItemValuation）を登録した商品で、ぴったりの品は1倍、値付けの品は倍率どおりの値段で、倍率の高い品から売れること。"
 						+ "市場のほかの商品にぴったりの品は値付けの商品で数えないこと（まとめて売る・売却スロット・クライアントのプレビューは見ていない）",

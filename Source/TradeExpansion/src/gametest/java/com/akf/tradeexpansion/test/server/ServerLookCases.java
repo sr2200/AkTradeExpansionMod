@@ -301,7 +301,7 @@ final class ServerLookCases {
 	// ---- 45-3: the way up to the second storey
 
 	/** The kinds whose tall level 3 has a second storey (genfacility.js: spec.tall), the quest hall with a ladder. */
-	private static final java.util.Set<FacilityKind> STOREYS = java.util.EnumSet.of(FacilityKind.QUEST_HALL, FacilityKind.BANK, FacilityKind.WAREHOUSE,
+	private static final java.util.Set<FacilityKind> STOREYS = java.util.Set.of(FacilityKind.QUEST_HALL, FacilityKind.BANK, FacilityKind.WAREHOUSE,
 			FacilityKind.INN, FacilityKind.TAVERN, FacilityKind.MINT, FacilityKind.APPRAISER, FacilityKind.WHOLESALER, FacilityKind.GUILD_HALL,
 			FacilityKind.TOWN_HALL, FacilityKind.WORKSHOP, FacilityKind.SCHOOL);
 	/** Height of the second storey's floor over the ground (genfacility.js: wall). */
@@ -452,33 +452,33 @@ final class ServerLookCases {
 						boolean village = !style.equals("nether") && !style.equals("end");
 						List<String> wanted = new ArrayList<>();
 						if (n.getOrDefault("@sign", 0) != 1) missing.add(style + " " + p.id().getPath() + ": " + n.getOrDefault("@sign", 0) + " building signs");
-						switch (kind) {
-							case INN -> {
+						switch (kind.getSerializedName()) {
+							case "inn" -> {
 								if (village && n.getOrDefault("@bed", 0) != 4) missing.add(style + " inn: " + n.getOrDefault("@bed", 0) + " beds, not 4");
 								if (!village && n.getOrDefault("@bed", 0) != 0) missing.add(style + " inn: " + n.getOrDefault("@bed", 0) + " beds, none expected");
 								if (!village) wanted.add("@carpet");
 								wanted.add(style.equals("end") ? "end_rod" : "@lit_campfire"); // the End's chimney: an end rod
 							}
-							case QUEST_HALL -> wanted.add("bell");
-							case CLOCK_TOWER -> wanted.addAll(List.of("bell", "@button", "lightning_rod"));
-							case WATCHTOWER -> wanted.addAll(List.of("ladder", "@banner", "torch"));
-							case TAVERN -> wanted.addAll(List.of("@hanging_sign", "@candle"));
-							case MARKET_HALL -> wanted.addAll(List.of("bee_nest", "decorated_pot"));
-							case THEATER -> wanted.add("@banner");
-							case FESTIVAL -> wanted.addAll(List.of("@banner", "@candle_cake"));
-							case BANK -> wanted.add("iron_bars");
-							case HOT_SPRING -> wanted.add("soul_sand");
-							case STATION -> wanted.addAll(List.of("rail", "bell"));
-							case APPRAISER -> wanted.addAll(List.of("amethyst_cluster", "chiseled_bookshelf", "lectern"));
-							case WHOLESALER -> wanted.addAll(List.of("barrel", "chest", "hay_block"));
-							case GUILD_HALL -> wanted.addAll(List.of("emerald_block", "@banner", "@candle"));
-							case CHAPEL -> wanted.addAll(List.of("bell", "@candle", "white_stained_glass_pane"));
-							case TOWN_HALL -> wanted.addAll(List.of("@banner", "lectern", "bookshelf"));
-							case WORKSHOP -> wanted.addAll(List.of("anvil", "crafting_table", "stonecutter", style.equals("end") ? "end_rod" : "@lit_campfire"));
-							case SCHOOL -> wanted.addAll(List.of("bookshelf", "lectern", "@candle"));
-							case MINT -> wanted.addAll(List.of("blast_furnace", "anvil", "smithing_table", style.equals("end") ? "end_rod" : "@lit_campfire")); // chimney top
-							case FOUNTAIN -> wanted.add(style.equals("nether") ? "@lava" : "@water");
-							case PARK -> wanted.addAll(style.equals("nether") ? List.of("crimson_fungus", "@lava") : style.equals("end") ? List.of("chorus", "end_rod")
+							case "quest_hall" -> wanted.add("bell");
+							case "clock_tower" -> wanted.addAll(List.of("bell", "@button", "lightning_rod"));
+							case "watchtower" -> wanted.addAll(List.of("ladder", "@banner", "torch"));
+							case "tavern" -> wanted.addAll(List.of("@hanging_sign", "@candle"));
+							case "market_hall" -> wanted.addAll(List.of("bee_nest", "decorated_pot"));
+							case "theater" -> wanted.add("@banner");
+							case "festival" -> wanted.addAll(List.of("@banner", "@candle_cake"));
+							case "bank" -> wanted.add("iron_bars");
+							case "hot_spring" -> wanted.add("soul_sand");
+							case "station" -> wanted.addAll(List.of("rail", "bell"));
+							case "appraiser" -> wanted.addAll(List.of("amethyst_cluster", "chiseled_bookshelf", "lectern"));
+							case "wholesaler" -> wanted.addAll(List.of("barrel", "chest", "hay_block"));
+							case "guild_hall" -> wanted.addAll(List.of("emerald_block", "@banner", "@candle"));
+							case "chapel" -> wanted.addAll(List.of("bell", "@candle", "white_stained_glass_pane"));
+							case "town_hall" -> wanted.addAll(List.of("@banner", "lectern", "bookshelf"));
+							case "workshop" -> wanted.addAll(List.of("anvil", "crafting_table", "stonecutter", style.equals("end") ? "end_rod" : "@lit_campfire"));
+							case "school" -> wanted.addAll(List.of("bookshelf", "lectern", "@candle"));
+							case "mint" -> wanted.addAll(List.of("blast_furnace", "anvil", "smithing_table", style.equals("end") ? "end_rod" : "@lit_campfire")); // chimney top
+							case "fountain" -> wanted.add(style.equals("nether") ? "@lava" : "@water");
+							case "park" -> wanted.addAll(style.equals("nether") ? List.of("crimson_fungus", "@lava") : style.equals("end") ? List.of("chorus", "end_rod")
 									: List.of("@leaves"));
 							default -> {
 							}

@@ -759,9 +759,11 @@ public final class Market {
 				p.minMultiplier(), p.maxMultiplier(), p.consumePerDay(), p.halfLifeDays());
 	}
 
+	/** The profile's price factor (D-1) × the buildings' data bonus (N-12, v0.98). */
 	private double profileMultiplier(Identifier goodsId, GoodsDefinition def) {
 		MarketProfile profile = MarketProfiles.get(profileId);
-		return profile == null ? 1.0 : profile.multiplier(goodsId, def.item());
+		double m = profile == null ? 1.0 : profile.multiplier(goodsId, def.item());
+		return m * com.akf.tradeexpansion.development.FacilityBonuses.priceMultiplier(this, goodsId, def.item());
 	}
 
 	/**

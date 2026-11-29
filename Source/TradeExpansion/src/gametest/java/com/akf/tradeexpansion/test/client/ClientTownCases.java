@@ -151,7 +151,7 @@ final class ClientTownCases {
 		f.start(core, Rotation.NONE, core, new BoundingBox(core), "plains", now, now + 2 * PriceModel.TICKS_PER_DAY);
 		if (state != State.CONSTRUCTING) {
 			if (state == State.COMPLETE) {
-				level.setBlock(core, ModBlocks.FACILITY_SIGN.defaultBlockState().setValue(FacilitySignBlock.KIND, kind).setValue(FacilitySignBlock.BUILT, true), 2);
+				level.setBlock(core, ModBlocks.FACILITY_SIGN.defaultBlockState().setValue(FacilitySignBlock.KIND, kind.signLook()).setValue(FacilitySignBlock.BUILT, true), 2);
 			}
 			f.complete(core);
 			if (state == State.DESTROYED) f.destroy();
@@ -858,7 +858,7 @@ final class ClientTownCases {
 					problems.addAll(context.computeOnClient(c -> {
 						List<String> small = new ArrayList<>();
 						Component kept = a.getMessage();
-						for (FacilityKind kind : FacilityKind.values()) {
+						for (FacilityKind kind : FacilityKind.builtIns()) {
 							for (String branch : new String[] {"a", "b"}) {
 								String key = "facility." + NS + "." + kind.getSerializedName() + ".branch." + branch;
 								if (!Language.getInstance().has(key)) continue;
@@ -996,7 +996,7 @@ final class ClientTownCases {
 			Sizes kept = differ.getFirst();
 			s.world.getServer().runOnServer(server -> {
 				fillBiome(server, before.center(), "minecraft:desert");
-				facility(server, stall, kept.kind(), FacilityKind.valueOf(kept.kind().toUpperCase(Locale.ROOT)), State.CONSTRUCTING, stall.above(7));
+				facility(server, stall, kept.kind(), FacilityKind.byName(kept.kind()), State.CONSTRUCTING, stall.above(7));
 			});
 			String style = s.world.getServer().computeOnServer(server -> com.akf.tradeexpansion.development.FacilityBuilder.style(server.overworld(), before.center()));
 			check(style.equals("desert"), "the market's center is %s after /fillbiome desert", style);

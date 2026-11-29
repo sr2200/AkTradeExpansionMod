@@ -97,7 +97,7 @@ public final class TradeAdvancements implements AdvancementEvents {
 		if (market.contributors().containsKey(player.getUUID())) {
 			event(player, FACILITIES, market.completedFacilities());
 			int kinds = 0;
-			for (FacilityKind kind : FacilityKind.values()) {
+			for (FacilityKind kind : FacilityKind.all()) {
 				if (market.hasFacility(kind)) kinds++;
 			}
 			event(player, FACILITY_KINDS, kinds);

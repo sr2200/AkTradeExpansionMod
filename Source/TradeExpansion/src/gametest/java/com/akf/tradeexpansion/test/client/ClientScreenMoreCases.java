@@ -94,7 +94,7 @@ final class ClientScreenMoreCases {
 		Identifier id = Identifier.fromNamespaceAndPath(NS, kind.getSerializedName());
 		Facility f = new Facility(id, kind);
 		f.start(core, Rotation.NONE, core, new BoundingBox(core), "plains", now, now + 2 * PriceModel.TICKS_PER_DAY);
-		level.setBlock(core, ModBlocks.FACILITY_SIGN.defaultBlockState().setValue(FacilitySignBlock.KIND, kind).setValue(FacilitySignBlock.BUILT, true), 2);
+		level.setBlock(core, ModBlocks.FACILITY_SIGN.defaultBlockState().setValue(FacilitySignBlock.KIND, kind.signLook()).setValue(FacilitySignBlock.BUILT, true), 2);
 		f.complete(core);
 		market.facilities().put(id, f);
 		MarketRegistry.get(server).setDirty();

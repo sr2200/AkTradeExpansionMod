@@ -199,6 +199,7 @@ public final class MarketFactory {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		int target = MarketLevel.goodsCount(level, config.market.minGoods, config.market.maxGoods);
 		if (market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.MARKET_HALL)) target += com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.MARKET_HALL, 0, Math.max(0, config.development.marketHallExtraGoods)); // N-11
+		target += com.akf.tradeexpansion.development.FacilityBonuses.extraGoods(market); // N-12 (v0.98): goods the buildings bring
 		return target;
 	}
 
@@ -209,6 +210,20 @@ public final class MarketFactory {
 			Identifier goodsId = shelved.get(i);
 			if (market.isSpecial(goodsId)) market.removeGood(goodsId); // listed today as a special: the shelved state wins
 			market.unshelve(goodsId);
+		}
+		// N-12 (v0.98): the goods the buildings bring come before the profile's
+		Random bonusRandom = new Random(goodsSeed(level, market) ^ market.level() ^ 0x5EEDL);
+		List<Identifier> bonus = new ArrayList<>(com.akf.tradeexpansion.development.FacilityBonuses.goods(market));
+		java.util.Collections.shuffle(bonus, bonusRandom);
+		for (Identifier id : bonus) {
+			if (market.regularGoods().size() >= target) break;
+			if (GoodsCatalog.get(id) == null || market.regularGoods().contains(id)) continue;
+			if (market.shelvedGoods().contains(id)) {
+				market.unshelve(id);
+				continue;
+			}
+			market.bonusSpecials().remove(id);
+			if (!market.specials().remove(id)) addGood(market, id, bonusRandom, neighbors, now);
 		}
 		Identifier profileId = market.profileId() != null ? market.profileId() : MarketProfiles.defaultFor(level.dimension());
 		MarketProfile profile = MarketProfiles.get(profileId);

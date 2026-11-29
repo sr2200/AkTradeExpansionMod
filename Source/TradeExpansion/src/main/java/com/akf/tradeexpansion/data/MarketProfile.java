@@ -84,7 +84,7 @@ public record MarketProfile(
 				? DataResult.success(m)
 				: DataResult.error(() -> "price_modifiers entry needs exactly one of item_tag / item / goods"));
 
-		boolean matches(Identifier goodsId, Identifier itemId) {
+		public boolean matches(Identifier goodsId, Identifier itemId) {
 			if (goods.isPresent()) return goods.get().equals(goodsId);
 			if (item.isPresent()) return item.get().equals(itemId);
 			Holder<Item> holder = BuiltInRegistries.ITEM.wrapAsHolder(BuiltInRegistries.ITEM.getValue(itemId));

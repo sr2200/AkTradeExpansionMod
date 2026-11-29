@@ -42,9 +42,13 @@ public final class FacilityCatalog {
 						.thenComparing(e -> e.getKey().toString()))
 				.toList();
 		Map<Identifier, FacilityDefinition> result = new LinkedHashMap<>();
-		java.util.Set<FacilityKind> kinds = java.util.EnumSet.noneOf(FacilityKind.class);
+		java.util.Set<FacilityKind> kinds = new java.util.HashSet<>();
 		for (Map.Entry<Identifier, FacilityDefinition> e : sorted) {
-			if (kinds.add(e.getValue().kind())) result.put(e.getKey(), e.getValue());
+			FacilityDefinition def = e.getValue();
+			if (!kinds.add(def.kind())) continue;
+			result.put(e.getKey(), def);
+			// N-12 (v0.98): a kind of another mod gets its levels and tab from its definition
+			if (!def.kind().isBuiltIn()) FacilityKind.define(def.kind().id(), def.effects(), def.perk(), def.tab());
 		}
 		facilities = Collections.unmodifiableMap(result);
 	}

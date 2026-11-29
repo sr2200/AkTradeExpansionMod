@@ -79,6 +79,7 @@ public final class QuestService {
 		boolean hall = market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.QUEST_HALL);
 		TradeExpansionConfig.Development dev = TradeExpansionConfig.get().development;
 		int maxRequests = config.maxPerMarket + (hall ? com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.QUEST_HALL, 0, dev.questHallExtraQuests) : 0); // N-11
+		maxRequests += com.akf.tradeexpansion.development.FacilityBonuses.extraRequestSlots(market); // N-12 (v0.98)
 		int maxTransport = config.transportPerMarket + (hall ? com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.QUEST_HALL, 1, dev.questHallExtraTransport) : 0);
 		while (market.requests().stream().filter(r -> !r.isTransport()).count() < maxRequests) {
 			Request request = createCustom(market, random, now);
@@ -129,7 +130,8 @@ public final class QuestService {
 		for (Map.Entry<Identifier, com.akf.tradeexpansion.api.RequestProvider> kind : kinds) {
 			if (taken.contains(kind.getKey())) continue;
 			try {
-				if (random.nextDouble() >= Math.clamp(kind.getValue().chance(info), 0.0, 1.0)) continue;
+				double chance = kind.getValue().chance(info) * com.akf.tradeexpansion.development.FacilityBonuses.requestChance(market, kind.getKey()); // N-12
+				if (random.nextDouble() >= Math.clamp(chance, 0.0, 1.0)) continue;
 				Optional<com.akf.tradeexpansion.api.RequestProvider.Offer> offer = kind.getValue().create(info,
 						net.minecraft.util.RandomSource.create(random.nextLong()));
 				if (offer.isEmpty()) continue;

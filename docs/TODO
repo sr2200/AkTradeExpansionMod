@@ -125,7 +125,7 @@
     ☐ 建物を守る判定（FacilityBuilder.isProtected）と看板・目印を探す処理が、ブロックを壊すたびに全市場の建物を見ている。市場の索引（MarketRegistry.within）で siteRadius 以内の市場だけに絞る @今後 @小
     ☐ 値付けの商品の行にマウスを乗せた時、「持っている品によって値段が変わる」と出す（今は商品の lore で書いてもらう、S-7） @今後 @小 @未定
     ✔ API の依頼の種類を足す仕組み（RequestProvider、設計書 S-8、v0.97）：何がほしいか（題・絵・数・値打ち）と受け付ける品をほかの Mod が決め、報酬などは普通の依頼と同じ。依頼の保存に custom を足した。ゲーム内の自動テスト api_request_provider（46-6）は書いたが、まだ通していない @done(26-11-29 12:00)
-    ☐ 建物をデータで足せるようにする（設計書 S-6）：建物の種類（FacilityKind）を enum からデータの ID に変え、ほかの Mod が建物（Garden の花屋など）を足せるようにする。保存データの互換に気をつける @今後 @大
+    ✔ 建物をデータで足せるようにする（設計書 N-12、v0.98）：FacilityKind を ID にし、ほかの Mod の種類は定義の kind・構造物・bonus（値段・品ぞろえ・依頼）で足す。看板の見た目 other、API facilityLevel。ゲーム内の自動テスト api_external_facility（46-7）は書いたが、まだ通していない。実際に建てて見る（構造物の向き・Lv2/3 の代わり）のは AK Garden Breeding の花屋で @done(26-11-29 15:00)
     ☐ API の公開の Maven：ほかの作者が使いたくなったら、Modrinth の Maven（maven.modrinth:<slug>:<版>）か自分の Maven で配る（今は publishToMavenLocal だけ、設計書 S-5） @今後 @小 @未定
     ☐ NeoForge 版 @今後 @大
   H. マルチプレイ:

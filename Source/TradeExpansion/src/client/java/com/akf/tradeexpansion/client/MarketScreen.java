@@ -576,7 +576,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** N-11: the tooltip of a direction's button: what it does and how strong the effects get at level 2. */
 	private List<Component> branchLines(MarketSnapshotS2C.FacilityView f, String branch, Component reason) {
 		List<Component> lines = new ArrayList<>();
-		String key = "facility.ak_trade_expansion." + f.kind() + ".branch." + branch;
+		String key = f.translationKey() + ".branch." + branch;
 		lines.add(Component.translatable(key));
 		lines.add(Component.translatable(key + ".desc").withStyle(net.minecraft.ChatFormatting.GRAY));
 		lines.addAll(strengthLines(f, f.level() + 1, branch));
@@ -593,7 +593,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		for (int i = 0; i < kind.effects(); i++) {
 			long percent = Math.round(levels.strength(kind, level, branch, i) * 100);
 			lines.add(Component.translatable("screen.ak_trade_expansion.town.strength",
-					Component.translatable("facility.ak_trade_expansion." + f.kind() + ".effect." + i), percent).withStyle(net.minecraft.ChatFormatting.GRAY));
+					Component.translatable(f.translationKey() + ".effect." + i), percent).withStyle(net.minecraft.ChatFormatting.GRAY));
 		}
 		com.akf.tradeexpansion.development.FacilityKind.Perk perk = kind.perk(branch);
 		if (perk != com.akf.tradeexpansion.development.FacilityKind.Perk.NONE) {
@@ -618,7 +618,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private static Component levelName(MarketSnapshotS2C.FacilityView f) {
 		if (f.branch().isEmpty()) return Component.translatable("screen.ak_trade_expansion.town.level_short", f.level());
 		return Component.translatable("screen.ak_trade_expansion.town.level_branch", f.level(),
-				Component.translatable("facility.ak_trade_expansion." + f.kind() + ".branch." + f.branch()));
+				Component.translatable(f.translationKey() + ".branch." + f.branch()));
 	}
 
 	private MarketSnapshotS2C.FacilityView selectedFacilityView() {
@@ -981,7 +981,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			for (int b = 0; b < 2 && choose; b++) {
 				String branch = b == 0 ? "a" : "b";
 				Button button = b == 0 ? branchAButton : branchBButton;
-				button.setMessage(Component.translatable("facility.ak_trade_expansion." + facility.kind() + ".branch." + branch));
+				button.setMessage(Component.translatable(facility.translationKey() + ".branch." + branch));
 				button.active = !pending && reason == null;
 				button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(joinLines(branchLines(facility, branch, reason))));
 			}
@@ -1949,7 +1949,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			if (f.size().getX() > 0) lines.add(sizeLine(f));
 			g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
 		}
-		List<FormattedCharSequence> effect = font.split(Component.translatable("facility.ak_trade_expansion." + f.kind() + ".effect"), PANEL_W);
+		List<FormattedCharSequence> effect = font.split(Component.translatable(f.translationKey() + ".effect"), PANEL_W);
 		for (int i = 0; i < Math.min(3, effect.size()); i++) g.text(font, effect.get(i), px, y + 54 + i * 9, COLOR_DARK, false);
 		if (f.state() == MarketSnapshotS2C.FacilityView.CONSTRUCTING) return;
 		if (f.state() == MarketSnapshotS2C.FacilityView.COMPLETE) {
@@ -1993,7 +1993,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	}
 
 	private static Component facilityName(MarketSnapshotS2C.FacilityView f) {
-		return Component.translatable("facility.ak_trade_expansion." + f.kind());
+		return Component.translatable(f.translationKey());
 	}
 
 	private int minutesUntil(long time) {
@@ -2004,7 +2004,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private List<Component> facilityTooltip(MarketSnapshotS2C.FacilityView f) {
 		List<Component> lines = new ArrayList<>();
 		lines.add(facilityName(f));
-		lines.add(Component.translatable("facility.ak_trade_expansion." + f.kind() + ".effect").withStyle(net.minecraft.ChatFormatting.GRAY));
+		lines.add(Component.translatable(f.translationKey() + ".effect").withStyle(net.minecraft.ChatFormatting.GRAY));
 		if (snapshot != null && snapshot.development().levels().enabled() && f.state() == MarketSnapshotS2C.FacilityView.COMPLETE) { // N-11
 			lines.add(levelName(f).copy().withStyle(net.minecraft.ChatFormatting.GREEN));
 			lines.addAll(strengthLines(f, f.level(), f.branch()));

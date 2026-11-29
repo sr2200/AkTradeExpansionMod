@@ -205,6 +205,17 @@ public final class TradeExpansionApi {
 		if (online != null) BankService.sendAccount(online);
 	}
 
+	/**
+	 * N-12 (v0.98): level (1..3) of the completed building of facility kind {@code kind} at the market, or 0 when it has none
+	 * (or the market does not exist). {@code kind} is the kind's id, e.g. {@code ak_trade_expansion:bank} or another mod's
+	 * {@code ak_garden:florist}. For effects another mod gives its own buildings in code.
+	 */
+	public static int facilityLevel(MinecraftServer server, long marketId, Identifier kind) {
+		Market market = MarketRegistry.get(server).get(marketId);
+		return market == null ? 0 : com.akf.tradeexpansion.development.FacilityEffects.level(market,
+				com.akf.tradeexpansion.development.FacilityKind.of(kind));
+	}
+
 	/** The read-only view of {@code m} (also given to request kinds, S-8). Not part of the API. */
 	public static MarketInfo info(Market m) {
 		return new MarketInfo(m.id(), m.dimension(), m.center(), MarketNames.name(m), m.level(), Set.copyOf(m.goods().keySet()));

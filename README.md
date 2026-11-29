@@ -19,7 +19,7 @@ Minecraft Java Edition 26.3 向けの Fabric Mod です。コインと屋台で�
 | 項目 | 内容 |
 |---|---|
 | Mod ID | `ak_trade_expansion`（表示名「AK Trade Expansion」） |
-| バージョン | 0.3.28（`Source/TradeExpansion/gradle.properties` の `version`。ビルドのたびに自動で上がります） |
+| バージョン | 0.3.29（`Source/TradeExpansion/gradle.properties` の `version`。ビルドのたびに自動で上がります） |
 | 対応 | Minecraft Java Edition 26.3 / Fabric Loader 0.20.1 以上 / Fabric API（必須） / Java 25 以上 |
 | 動作環境 | シングルプレイ・マルチプレイ（サーバーとクライアントの両方に入れます） |
 | 任意の連携 | Mod Menu＋YACL、JourneyMap、JEI か REI（「[他の Mod との連携](#他の-mod-との連携)」） |
@@ -1215,8 +1215,11 @@ JSON の中は、下の表の「キー」の `.` の前がカテゴリ、後ろ�
 | `TradeExpansionEvents` | `TRADE`：プレイヤーの取引が成立した後（プレイヤー・市場・商品・買ったか・数・合計）。`STAFF_TRADE`：雇い人が売り買いした後（持ち主・雇い人・市場・商品・数・合計）。`REQUEST_COMPLETED`：依頼を納品した後（品の依頼か運送か・市場・商品・数・報酬）。`MARKETS_CHANGED`：市場の相場や在庫などが変わった後（変わった市場の ID） |
 | `TradeExpansionApi` | 読み取り：市場の一覧・一番近い市場・半径内の市場、市場ごとの商品の買値・売値・在庫（評判の割引なし）、アイテムから商品 ID、市場の時計、口座の残高・持っている現金。書き換え：`recordExternalTrade`（ほかの Mod の店の売買を相場に反映する。アイテムとお金は動かさない）、`deposit`・`withdraw`（口座）、`giveCash`・`takeCash`（財布と硬貨）。プレイヤーに取引させるものはありません |
 | `ItemValuation` | 品の値付け：`ItemValuation.register(商品 ID, stack -> 倍率)` で、1つずつ付加情報の違う品（遺伝子を持つ株など）を、その商品として何倍の値段で買い取るか決めます（0 以下なら買い取らない）。共通の初期化で登録し、サーバーとクライアントで同じ答えを返してください（値段のプレビューにも使います）。市場のほかの商品にぴったり一致する品は、そちらの商品で売られます。商品は売るだけ（`buy: false`）にし、`"auto_add": []` を付けるとどの市場にも並びます |
+| `RequestProvider` | 依頼の種類：`RequestProvider.register(種類の ID, provider)` で、「寒さに強い赤い八重の株」のような依頼を市場に出せます。provider は出る確率・依頼の中身（題・絵のアイテム・数・値打ち）・受け付ける品を決め、報酬・難易度・期限・評判は普通の依頼と同じに計算されます。共通の初期化で登録してください（クライアントも持っている数を数えるのに使います） |
 
 データパック（ほかの Mod の jar に入れてもよい）では、`data/<namespace>/ak_trade_expansion/market_profile_addition/<name>.json` に `profiles`（足す先のプロファイル ID）と `pools`・`always`・`price_modifiers` を書くと、同梱の村の品揃えを上書きせずに品と値段の倍率を足せます（新しくできた市場から効きます）。`price_modifiers` は `item_tag`・`item` のほかに `goods`（商品 ID）でも指定できます。
+
+村の発展の建物も足せます：`data/<namespace>/ak_trade_expansion/facility/<name>.json` の `kind` に名前空間つきの ID（例：`ak_garden:florist`）を書き、構造物を `data/<namespace>/structure/facility/plains/<structure>.nbt`（土地ごとの見た目は `desert`・`snowy` などのフォルダ、無ければ平原の見た目）に置き、看板 `ak_trade_expansion:facility_sign`（`kind=other`）を1つ入れます。効果は `bonus` で、品の値段の倍率（`price_modifiers`）・品ぞろえ（`goods`・`extra_goods`）・依頼の種類の確率と枠（`requests`）を決めます。名前と説明は言語ファイルの `facility.<namespace>.<path>`（`.effect`・`.branch.a` など）。API の `TradeExpansionApi.facilityLevel` で建物の段階も読めます
 
 開発に使う時は、`Source/TradeExpansion` で `gradlew publishToMavenLocal` を実行すると、自分のパソコンの Maven に `com.akf.tradeexpansion:ak_trade_expansion:<バージョン>`（Mod の jar と、API だけの `api`・`sources`・`javadoc`）が入ります。依存する側は `mavenLocal()` から compileOnly で使い、この Mod が入っている時だけ API のクラスを読み込むと、この Mod が無くても動きます。
 
