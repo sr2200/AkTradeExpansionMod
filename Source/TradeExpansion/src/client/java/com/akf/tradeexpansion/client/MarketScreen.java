@@ -999,7 +999,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		boolean transport = r != null && r.transport().isPresent();
 		deliverButton.visible = tab == Tab.QUEST && !transport;
 		deliverButton.active = !pending && r != null && player != null && !r.locked()
-				&& InventoryUtil.count(player, InventoryUtil.Match.plain(BuiltInRegistries.ITEM.getValue(r.item())), menu.sellSlot()) >= r.request().quantity();
+				&& InventoryUtil.count(player, requestMatch(r), menu.sellSlot()) >= r.request().quantity();
 		// J-2: on a transport request the button takes the cargo crate (unless another player already took it).
 		acceptButton.visible = tab == Tab.QUEST && r != null && !r.locked()
 				&& (transport ? !r.request().taken() || r.accepted() : snapshot != null && snapshot.reputation().enabled());
@@ -2109,7 +2109,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			if (r.request().id() == selectedRequest) g.fill(rx, y, rx + listW, y + ROW_H, 0xFF6F6F9F);
 			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.item()));
 			g.item(stack, rx + 2, y + 1);
-			String label = stack.getHoverName().getString() + " ×" + r.request().quantity();
+			String label = requestName(r, stack) + " ×" + r.request().quantity();
 			if (r.transport().isPresent()) label += " → " + r.transport().get().destinationName().getString(); // J-2
 			boolean othersCargo = r.request().taken() && !r.accepted(); // J-2: another player carries it
 			String reward = othersCargo ? Component.translatable("screen.ak_trade_expansion.quest.cargo.carrying").getString()
@@ -2122,8 +2122,22 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			g.text(font, stars, starsX, y + 5, r.locked() ? COLOR_GRAY : COLOR_GOLD);
 			if (r.accepted()) g.text(font, "✔", starsX - 8, y + 5, COLOR_GREEN);
 			fitText(g, label, rx + 20, y + 5, Math.min(100 + wide, starsX - 8 - 4 - (rx + 20)), othersCargo ? COLOR_GRAY : COLOR_WHITE, true);
-			if (mouseX >= rx + 2 && mouseX < rx + 18 && mouseY >= y && mouseY < y + ROW_H) g.setTooltipForNextFrame(font, stack, mouseX, mouseY);
+			if (mouseX >= rx + 2 && mouseX < rx + 18 && mouseY >= y && mouseY < y + ROW_H) {
+				if (r.request().isCustom()) g.setTooltipForNextFrame(font, r.request().custom().get().title(), mouseX, mouseY);
+				else g.setTooltipForNextFrame(font, stack, mouseX, mouseY);
+			}
 		}
+	}
+
+	/** The name of what a request asks for: the item, or the title of another mod's request kind (S-8). */
+	private static String requestName(RequestView r, ItemStack stack) {
+		return r.request().isCustom() ? r.request().custom().get().title().getString() : stack.getHoverName().getString();
+	}
+
+	/** Which items count for the request: the plain item, or what another mod's request kind accepts (S-8). */
+	private static InventoryUtil.Match requestMatch(RequestView r) {
+		return r.request().isCustom() ? com.akf.tradeexpansion.quest.RequestProviders.match(r.request())
+				: InventoryUtil.Match.plain(BuiltInRegistries.ITEM.getValue(r.item()));
 	}
 
 	private void extractRequestPanel(GuiGraphicsExtractor g, int px, int y) {
@@ -2134,7 +2148,11 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.item()));
 		g.item(stack, px, y + 36);
-		g.text(font, "×" + r.request().quantity(), px + 18, y + 40, COLOR_TEXT, false);
+		if (r.request().isCustom()) { // S-8: what another mod's kind wants, next to its icon
+			fitText(g, r.request().custom().get().title().getString() + " ×" + r.request().quantity(), px + 18, y + 40, PANEL_W - 18, COLOR_TEXT, false);
+		} else {
+			g.text(font, "×" + r.request().quantity(), px + 18, y + 40, COLOR_TEXT, false);
+		}
 		if (r.transport().isPresent()) {
 			extractTransportPanel(g, px, y, r, r.transport().get());
 			return;
@@ -2147,7 +2165,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		g.text(font, Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes), px, y + 72, COLOR_TEXT, false);
 		Player player = player();
-		int held = player == null ? 0 : InventoryUtil.count(player, InventoryUtil.Match.plain(stack.getItem()), menu.sellSlot());
+		int held = player == null ? 0 : InventoryUtil.count(player, requestMatch(r), menu.sellSlot());
 		g.text(font, Component.translatable("screen.ak_trade_expansion.quest.held", held), px, y + 84, held >= r.request().quantity() ? 0xFF207020 : 0xFFA02020, false);
 		if (r.locked() && snapshot != null) {
 			// M: 3-star requests need reputation.hardQuestLevel.

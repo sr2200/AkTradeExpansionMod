@@ -124,7 +124,7 @@
   G. 技術面:
     ☐ 建物を守る判定（FacilityBuilder.isProtected）と看板・目印を探す処理が、ブロックを壊すたびに全市場の建物を見ている。市場の索引（MarketRegistry.within）で siteRadius 以内の市場だけに絞る @今後 @小
     ☐ 値付けの商品の行にマウスを乗せた時、「持っている品によって値段が変わる」と出す（今は商品の lore で書いてもらう、S-7） @今後 @小 @未定
-    ☐ API の依頼の種類を足す仕組み（RequestProvider、設計書 S-6）：納品できるかの判定・依頼の説明文・報酬をほかの Mod が出せるようにする（Garden の「寒さに強い赤い八重」のような性質で決める依頼）。依頼の保存に「種類の ID と中身」を省略可能な項目で足す。Garden の付加情報の形が決まってから作る @今後 @中
+    ✔ API の依頼の種類を足す仕組み（RequestProvider、設計書 S-8、v0.97）：何がほしいか（題・絵・数・値打ち）と受け付ける品をほかの Mod が決め、報酬などは普通の依頼と同じ。依頼の保存に custom を足した。ゲーム内の自動テスト api_request_provider（46-6）は書いたが、まだ通していない @done(26-11-29 12:00)
     ☐ 建物をデータで足せるようにする（設計書 S-6）：建物の種類（FacilityKind）を enum からデータの ID に変え、ほかの Mod が建物（Garden の花屋など）を足せるようにする。保存データの互換に気をつける @今後 @大
     ☐ API の公開の Maven：ほかの作者が使いたくなったら、Modrinth の Maven（maven.modrinth:<slug>:<版>）か自分の Maven で配る（今は publishToMavenLocal だけ、設計書 S-5） @今後 @小 @未定
     ☐ NeoForge 版 @今後 @大

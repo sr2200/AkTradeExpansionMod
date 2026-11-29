@@ -7,6 +7,8 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -23,9 +25,31 @@ import java.util.UUID;
  * @param accepted   players who accepted it (M, v0.29): more reputation for delivering it, less when it expires. For a
  *                   transport request: the one player who took the cargo crate (then nobody else can take it)
  * @param transport  present for a transport request: carry the goods (in a cargo crate) to another market
+ * @param custom     present for a request of another mod's kind (S-8, v0.97): {@code goods} is then the kind's id, and the
+ *                   kind's {@link com.akf.tradeexpansion.api.RequestProvider} decides which items count
  */
 public record Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
-		Optional<Transport> transport) {
+		Optional<Transport> transport, Optional<Custom> custom) {
+	/**
+	 * S-8: a request of another mod's kind.
+	 *
+	 * @param data  what the kind wants, in the kind's own words (only the kind reads it)
+	 * @param title what the request list shows instead of an item name
+	 * @param icon  the item drawn in the list
+	 */
+	public record Custom(String data, Component title, Identifier icon) {
+		public static final Codec<Custom> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.STRING.fieldOf("data").forGetter(Custom::data),
+				ComponentSerialization.CODEC.fieldOf("title").forGetter(Custom::title),
+				Identifier.CODEC.fieldOf("icon").forGetter(Custom::icon)
+		).apply(i, Custom::new));
+		public static final StreamCodec<RegistryFriendlyByteBuf, Custom> STREAM_CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8, Custom::data,
+				ComponentSerialization.STREAM_CODEC, Custom::title,
+				Identifier.STREAM_CODEC, Custom::icon,
+				Custom::new);
+	}
+
 	/**
 	 * J-2: where the goods go and what the crate costs.
 	 *
@@ -51,7 +75,8 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 			Codec.LONG.fieldOf("deadline").forGetter(Request::deadline),
 			Codec.INT.fieldOf("difficulty").forGetter(Request::difficulty),
 			UUIDUtil.CODEC.listOf().optionalFieldOf("accepted", List.of()).forGetter(Request::accepted),
-			Transport.CODEC.optionalFieldOf("transport").forGetter(Request::transport)
+			Transport.CODEC.optionalFieldOf("transport").forGetter(Request::transport),
+			Custom.CODEC.optionalFieldOf("custom").forGetter(Request::custom)
 	).apply(i, Request::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, Request> STREAM_CODEC = StreamCodec.ofMember(Request::write, Request::read);
@@ -61,7 +86,22 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 	}
 
 	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty) {
-		this(id, goods, quantity, reward, deadline, difficulty, List.of(), Optional.empty());
+		this(id, goods, quantity, reward, deadline, difficulty, List.of(), Optional.empty(), Optional.empty());
+	}
+
+	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
+			Optional<Transport> transport) {
+		this(id, goods, quantity, reward, deadline, difficulty, accepted, transport, Optional.empty());
+	}
+
+	/** S-8: a request of another mod's kind {@code kind}. */
+	public static Request custom(int id, Identifier kind, Custom custom, int quantity, long reward, long deadline, int difficulty) {
+		return new Request(id, kind, quantity, reward, deadline, difficulty, List.of(), Optional.empty(), Optional.of(custom));
+	}
+
+	/** S-8: a request of another mod's kind. */
+	public boolean isCustom() {
+		return custom.isPresent();
 	}
 
 	public boolean isTransport() {
@@ -78,12 +118,12 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 		if (accepted.contains(player)) return this;
 		List<UUID> players = new ArrayList<>(accepted);
 		players.add(player);
-		return new Request(id, goods, quantity, reward, deadline, difficulty, players, transport);
+		return new Request(id, goods, quantity, reward, deadline, difficulty, players, transport, custom);
 	}
 
 	/** The same request with another reward (the reward a player sees with their reputation bonus). */
 	public Request withReward(long newReward) {
-		return new Request(id, goods, quantity, newReward, deadline, difficulty, accepted, transport);
+		return new Request(id, goods, quantity, newReward, deadline, difficulty, accepted, transport, custom);
 	}
 
 	private void write(RegistryFriendlyByteBuf buf) {
@@ -95,11 +135,12 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 		buf.writeVarInt(difficulty);
 		UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, accepted);
 		ByteBufCodecs.optional(Transport.STREAM_CODEC).encode(buf, transport);
+		ByteBufCodecs.optional(Custom.STREAM_CODEC).encode(buf, custom);
 	}
 
 	private static Request read(RegistryFriendlyByteBuf buf) {
 		return new Request(buf.readVarInt(), Identifier.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(),
 				buf.readVarInt(), UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf),
-				ByteBufCodecs.optional(Transport.STREAM_CODEC).decode(buf));
+				ByteBufCodecs.optional(Transport.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Custom.STREAM_CODEC).decode(buf));
 	}
 }

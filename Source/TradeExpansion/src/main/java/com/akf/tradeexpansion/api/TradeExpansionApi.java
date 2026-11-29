@@ -205,7 +205,8 @@ public final class TradeExpansionApi {
 		if (online != null) BankService.sendAccount(online);
 	}
 
-	private static MarketInfo info(Market m) {
+	/** The read-only view of {@code m} (also given to request kinds, S-8). Not part of the API. */
+	public static MarketInfo info(Market m) {
 		return new MarketInfo(m.id(), m.dimension(), m.center(), MarketNames.name(m), m.level(), Set.copyOf(m.goods().keySet()));
 	}
 }

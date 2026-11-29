@@ -148,6 +148,57 @@ final class ServerApiCases {
 					}
 					that(thrown, "0 units did not throw");
 				})));
+		cases.add(partial("api_request_provider", List.of("46-6"),
+				"依頼の種類（RequestProvider）を登録すると、市場の依頼にその種類の依頼（題・絵のアイテム・数）が出て、受け付ける品だけで納品でき、"
+						+ "報酬が払われて REQUEST_COMPLETED が来ること。登録を外すと、次に依頼を見直した時に消えること（交易画面の表示は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					listen();
+					Identifier kind = Identifier.parse("ak_trade_expansion_test:named_paper");
+					com.akf.tradeexpansion.api.RequestProvider.register(kind, new com.akf.tradeexpansion.api.RequestProvider() {
+						@Override
+						public double chance(TradeExpansionApi.MarketInfo info) {
+							return 1.0;
+						}
+
+						@Override
+						public java.util.Optional<Offer> create(TradeExpansionApi.MarketInfo info, net.minecraft.util.RandomSource random) {
+							return java.util.Optional.of(new Offer("wanted", Component.literal("Named paper"), Identifier.parse("minecraft:paper"), 2, 150));
+						}
+
+						@Override
+						public boolean accepts(String data, ItemStack stack) {
+							return data.equals("wanted") && stack.is(net.minecraft.world.item.Items.PAPER) && stack.has(DataComponents.CUSTOM_NAME);
+						}
+					});
+					c.atCleanUp(() -> com.akf.tradeexpansion.quest.RequestProviders.unregister(kind));
+					long now = MarketUpkeep.touch(c.level(), market);
+					QuestService.reroll(c.level(), market, now);
+					Request request = market.requests().stream().filter(Request::isCustom).findFirst()
+							.orElseThrow(() -> new AutotestCheck.Failed("no request of the registered kind"));
+					that(request.goods().equals(kind), "the request's kind is %s", request.goods());
+					equal(2, request.quantity(), "items the request asks for");
+					c.emptyInventory(player);
+					ServerCases.giveItems(player, net.minecraft.world.item.Items.PAPER, 2); // plain paper does not count
+					c.openStall(player, stall);
+					c.command(player, "aktradeex reputation set 1000");
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), request.id(), false));
+					that(market.requests().contains(request), "delivered with plain paper");
+					ItemStack named = new ItemStack(net.minecraft.world.item.Items.PAPER, 2);
+					named.set(DataComponents.CUSTOM_NAME, Component.literal("for the request"));
+					player.getInventory().add(named);
+					long reward = Reputation.reward(market, player.getUUID(), request, now);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), request.id(), false));
+					that(!market.requests().contains(request), "the request is still there after delivering");
+					equal(2, InventoryUtil.countPlain(player, net.minecraft.world.item.Items.PAPER), "plain paper left");
+					equal(1, REQUESTS.size(), "REQUEST_COMPLETED events");
+					that(REQUESTS.getFirst().goods().equals(kind), "REQUEST_COMPLETED goods %s", REQUESTS.getFirst().goods());
+					equal(reward, REQUESTS.getFirst().reward(), "REQUEST_COMPLETED reward");
+					QuestService.reroll(c.level(), market, now);
+					that(market.requests().stream().anyMatch(Request::isCustom), "no new request of the kind");
+					com.akf.tradeexpansion.quest.RequestProviders.unregister(kind);
+					QuestService.refresh(c.level(), market, now);
+					that(market.requests().stream().noneMatch(Request::isCustom), "a request of an unregistered kind is still there");
+				})));
 		cases.add(partial("api_item_valuation", List.of("46-5"),
 				"値付け（ItemValuation）を登録した商品で、ぴったりの品は1倍、値付けの品は倍率どおりの値段で、倍率の高い品から売れること。"
 						+ "市場のほかの商品にぴったりの品は値付けの商品で数えないこと（まとめて売る・売却スロット・クライアントのプレビューは見ていない）",

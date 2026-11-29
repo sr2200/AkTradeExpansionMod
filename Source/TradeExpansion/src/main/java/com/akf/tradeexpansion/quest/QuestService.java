@@ -69,6 +69,8 @@ public final class QuestService {
 		// M: players who accepted a request that expires undelivered lose reputation (J-2: the taker of a crate too).
 		market.requests().stream().filter(r -> r.deadline() < now).forEach(r -> Reputation.onExpired(market, r, now));
 		boolean changed = market.requests().removeIf(r -> r.deadline() < now);
+		// S-8: a request whose kind is gone (its mod was removed) cannot be delivered any more.
+		changed |= market.requests().removeIf(r -> r.isCustom() && RequestProviders.get(r.goods()) == null);
 		long interval = Math.round(config.refreshDays * PriceModel.TICKS_PER_DAY);
 		if (market.lastRequestRefresh() != Long.MIN_VALUE && now - market.lastRequestRefresh() < interval) return changed;
 		market.setLastRequestRefresh(now);
@@ -79,7 +81,8 @@ public final class QuestService {
 		int maxRequests = config.maxPerMarket + (hall ? com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.QUEST_HALL, 0, dev.questHallExtraQuests) : 0); // N-11
 		int maxTransport = config.transportPerMarket + (hall ? com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.QUEST_HALL, 1, dev.questHallExtraTransport) : 0);
 		while (market.requests().stream().filter(r -> !r.isTransport()).count() < maxRequests) {
-			Request request = create(market, random, now);
+			Request request = createCustom(market, random, now);
+			if (request == null) request = create(market, random, now);
 			if (request == null) break;
 			market.requests().add(request);
 			changed = true;
@@ -112,6 +115,36 @@ public final class QuestService {
 		Set<Identifier> taken = new HashSet<>();
 		market.requests().forEach(r -> taken.add(r.goods()));
 		return taken;
+	}
+
+	/**
+	 * S-8 (v0.97): a request of another mod's kind, or {@code null}. Each registered kind that has no request at this
+	 * market yet gets its chance, in the order they were registered. Reward and difficulty as for an ordinary request.
+	 */
+	private static Request createCustom(Market market, Random random, long now) {
+		List<Map.Entry<Identifier, com.akf.tradeexpansion.api.RequestProvider>> kinds = RequestProviders.all();
+		if (kinds.isEmpty()) return null;
+		Set<Identifier> taken = requestedGoods(market);
+		com.akf.tradeexpansion.api.TradeExpansionApi.MarketInfo info = com.akf.tradeexpansion.api.TradeExpansionApi.info(market);
+		for (Map.Entry<Identifier, com.akf.tradeexpansion.api.RequestProvider> kind : kinds) {
+			if (taken.contains(kind.getKey())) continue;
+			try {
+				if (random.nextDouble() >= Math.clamp(kind.getValue().chance(info), 0.0, 1.0)) continue;
+				Optional<com.akf.tradeexpansion.api.RequestProvider.Offer> offer = kind.getValue().create(info,
+						net.minecraft.util.RandomSource.create(random.nextLong()));
+				if (offer.isEmpty()) continue;
+				com.akf.tradeexpansion.api.RequestProvider.Offer o = offer.get();
+				double value = Math.max(1, o.value()) * TradeExpansionConfig.get().price.globalMultiplier;
+				int difficulty = QuestMath.difficulty(value, thresholds());
+				long reward = Math.max(1, QuestMath.reward(value, difficulty, multipliers()));
+				long deadline = now + Math.round(config().durationDays * PriceModel.TICKS_PER_DAY);
+				return Request.custom(market.takeRequestId(), kind.getKey(), new Request.Custom(o.data(), o.title(), o.icon()),
+						Math.max(1, o.quantity()), reward, deadline, difficulty);
+			} catch (RuntimeException e) {
+				TradeExpansion.LOGGER.error("Request kind {} failed", kind.getKey(), e);
+			}
+		}
+		return null;
 	}
 
 	private static Request create(Market market, Random random, long now) {
@@ -392,11 +425,15 @@ public final class QuestService {
 			long now = MarketClock.now(player.level());
 			refresh(player.level(), market, now);
 			Request target = market.requests().stream().filter(r -> r.id() == request.requestId() && !r.isTransport()).findFirst().orElse(null);
-			GoodsDefinition def = target == null ? null : GoodsCatalog.get(target.goods());
-			Item item = def == null ? Items.AIR : BuiltInRegistries.ITEM.getValue(def.item());
+			boolean custom = target != null && target.isCustom();
+			GoodsDefinition def = target == null || custom ? null : GoodsCatalog.get(target.goods());
+			// S-8: a request of another mod's kind takes what its provider accepts; it is shown with its icon.
+			Identifier itemId = custom ? target.custom().get().icon() : def == null ? null : def.item();
+			Item item = itemId == null ? Items.AIR : BuiltInRegistries.ITEM.getValue(itemId);
 			// Requests take exact items only (with the good's components), never damaged ones.
-			InventoryUtil.Match match = def == null ? null : new InventoryUtil.Match(item, GoodsCatalog.patch(target.goods()), false);
-			if (target == null || item == Items.AIR) {
+			InventoryUtil.Match match = custom ? RequestProviders.match(target)
+					: def == null ? null : new InventoryUtil.Match(item, GoodsCatalog.patch(target.goods()), false);
+			if (target == null || (custom ? RequestProviders.get(target.goods()) == null : item == Items.AIR)) {
 				result = TradeResult.NOT_AVAILABLE; // expired or delivered by someone else
 			} else if (!Reputation.canDeliver(market, player.getUUID(), target, now)) {
 				result = TradeResult.REPUTATION_TOO_LOW; // M: 3-star requests need reputation.hardQuestLevel
@@ -412,7 +449,7 @@ public final class QuestService {
 				}
 				Reputation.onDeliver(market, player.getUUID(), target, now);
 				Development.onRequest(market, player, reward, now); // N-2
-				com.akf.tradeexpansion.notebook.LedgerService.onRequestDelivered(player, target.goods(), target.quantity(), reward); // T
+				com.akf.tradeexpansion.notebook.LedgerService.onRequestDelivered(player, custom ? null : target.goods(), target.quantity(), reward); // T
 				TradeAdvancements.event(player, TradeAdvancements.QUEST_DELIVERED, target.difficulty()); // R
 				TradeAdvancements.checkMarket(player, market, now);
 				TradeAdvancements.checkWealth(player);
@@ -420,12 +457,12 @@ public final class QuestService {
 				registry.setDirty();
 				result = TradeResult.SUCCESS;
 				if (TradeExpansionConfig.get().log.trades) {
-					TradeExpansion.LOGGER.info("{} DELIVER {} x{} @market#{} reward={}{}", player.getPlainTextName(), def.item(),
+					TradeExpansion.LOGGER.info("{} DELIVER {} x{} @market#{} reward={}{}", player.getPlainTextName(), custom ? target.goods() : itemId,
 							target.quantity(), market.id(), CoinItem.formatCopper(reward), request.useCard() ? " (card)" : "");
 				}
 				TradeService.broadcast(player.level().getServer(), registry, Set.of(market.id()), now);
 				com.akf.tradeexpansion.api.TradeExpansionEvents.REQUEST_COMPLETED.invoker().onRequestCompleted(new com.akf.tradeexpansion.api.TradeExpansionEvents.RequestCompleted(
-						player, com.akf.tradeexpansion.api.TradeExpansionEvents.RequestKind.GOODS, market.id(), market.id(), target.goods(), def.item(),
+						player, com.akf.tradeexpansion.api.TradeExpansionEvents.RequestKind.GOODS, market.id(), market.id(), target.goods(), itemId,
 						target.quantity(), reward, request.useCard())); // S
 			}
 		}

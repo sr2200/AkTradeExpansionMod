@@ -33,6 +33,18 @@ class RequestTest {
 		assertEquals(transport, roundTrip(transport));
 	}
 
+	/** S-8 (v0.97): a request of another mod's kind keeps its data, title and icon; accepting and the reward keep them too. */
+	@Test
+	void customRoundTrip() {
+		Request.Custom custom = new Request.Custom("color=red;form=double", net.minecraft.network.chat.Component.literal("Red double"),
+				Identifier.parse("ak_garden:tulip_plant"));
+		Request r = Request.custom(5, Identifier.parse("ak_garden:flower"), custom, 2, 300, 70_000, 2).accept(A);
+		assertTrue(r.isCustom());
+		assertFalse(r.isTransport());
+		assertEquals(r, roundTrip(r));
+		assertEquals(Optional.of(custom), r.withReward(10).custom());
+	}
+
 	/** A request saved before v0.29 / v0.35: no accepted players, not a transport request. */
 	@Test
 	void oldSaveTakesDefaults() {
@@ -41,6 +53,7 @@ class RequestTest {
 				.getOrThrow();
 		assertTrue(r.accepted().isEmpty());
 		assertFalse(r.isTransport());
+		assertFalse(r.isCustom());
 		assertFalse(r.taken());
 	}
 
