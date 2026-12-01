@@ -168,6 +168,7 @@ final class ClientItemCases {
 			for (CoinType type : CoinType.values()) expected.add(ModItems.coin(type));
 			expected.add(ModItems.EMERALD_COIN);
 			expected.add(ModItems.WALLET);
+			expected.add(ModItems.MERCHANT_NOTEBOOK);
 			expected.add(ModEntities.TRADER_SPAWN_EGG);
 			List<Item> shown = context.computeOnClient(client -> screen.getMenu().items.stream().filter(st -> !st.isEmpty()).map(ItemStack::getItem).toList());
 			check(shown.equals(expected), "the creative tab holds %s, not %s", shown, expected);

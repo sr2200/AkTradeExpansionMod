@@ -964,7 +964,8 @@ final class ClientDisplayCases {
 			String shortSize = text("screen.ak_trade_expansion.town.size.short", w.size().getX(), w.size().getZ(), w.size().getY());
 			TextRecorder.Text size = find(panel, shortSize, "size of the warehouse");
 			TextRecorder.Text name = panel.stream().filter(t -> warehouseName.startsWith(t.text().replace("…", "")) && !t.text().isEmpty()).findFirst().orElseThrow();
-			check(name.x1() <= size.x0() && Math.abs(name.y0() - size.y0()) <= 2, "the size %s is not right of the name %s", size, name);
+			// v0.82: the size is on the line under the name, both beside the icon
+			check(Math.abs(name.x0() - size.x0()) <= 1 && size.y0() >= name.y1(), "the size %s is not under the name %s", size, name);
 			List<TextRecorder.Text> sizeTip = hover(context, size);
 			String full = text("screen.ak_trade_expansion.town.size", w.size().getX(), w.size().getZ(), w.size().getY());
 			check(sizeTip.stream().anyMatch(t -> t.text().equals(full)), "the size's tooltip has no \"%s\": %s", full, strings(sizeTip));

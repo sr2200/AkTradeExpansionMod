@@ -7,7 +7,8 @@
     "ClientPacketListenerMixin",
     "GuiRenderStateMixin",
     "GuiTextRenderStateAccessor",
-    "MarketScreenMixin"
+    "MarketScreenMixin",
+    "ThreadingImplMixin"
   ],
   "injectors": {
     "defaultRequire": 1

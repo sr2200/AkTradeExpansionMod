@@ -440,6 +440,10 @@ final class ClientTradeCases {
 				.filter(v -> v.unit() == 1 && v.stock() >= 70 && v.patch().isEmpty())
 				.max(Comparator.comparingDouble(v -> v.params().basePrice()))
 				.orElseThrow(() -> new AssertionError("no good with stock for 64"));
+		// Money for 64 of the dearest good with stock (the cases before may have spent the player's money).
+		long cost = PriceModel.sumBuy(good.params(), good.pressure(), 64);
+		s.world.getServer().runOnServer(server -> WalletService.give(player(server), cost + 1_000));
+		context.waitTicks(2);
 		buyWithButtons(s, screen, good.goods(), "64");
 		long shownBefore = shownPrice(context, screen, good.goods());
 		context.setScreen(() -> null);

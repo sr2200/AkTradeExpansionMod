@@ -194,7 +194,10 @@ final class ClientStaffCases {
 
 	static String describe(StaffS2C.View v) {
 		if (v == null) return "not listed";
-		return "phase " + v.phase() + ", status " + v.status() + ", paused " + v.paused() + ", purse " + v.purse() + ", stock " + v.stock();
+		// The log and the backhaul setting tell why a carrier left or waited (shown when a wait fails).
+		return "phase " + v.phase() + ", status " + v.status() + ", paused " + v.paused() + ", purse " + v.purse() + ", stock " + v.stock()
+				+ ", buy limit " + v.buyLimit() + ", backhaul " + TradeExpansionConfig.get().staff.carrierBackhaul
+				+ ", log " + v.log().stream().map(net.minecraft.network.chat.Component::getString).toList();
 	}
 
 	static StaffS2C.View view(ClientGameTestContext context, Object staff, int id) {
@@ -523,6 +526,13 @@ final class ClientStaffCases {
 			Market home = market(server, stall);
 			home.good(good).setPressure(home.params(good).minPressure());
 			MarketRegistry.get(server).setDirty();
+			// The integrated server shares the settings with the client, and a late ConfigSyncS2C copies them back
+			// (ConfigSyncS2C.applyOnClient): set the return cargo off again, or the carrier may leave empty for it.
+			if (TradeExpansionConfig.get().staff.carrierBackhaul) {
+				TradeExpansionConfig config = ConfigManager.copy(TradeExpansionConfig.get());
+				config.staff.carrierBackhaul = false;
+				ConfigManager.apply(config);
+			}
 		});
 		clickWidget(context, text(K + "resume"));
 		mouseAway(context);
