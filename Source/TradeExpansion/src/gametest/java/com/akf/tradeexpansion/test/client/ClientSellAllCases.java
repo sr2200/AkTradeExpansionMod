@@ -188,6 +188,11 @@ final class ClientSellAllCases {
 	}
 
 	/** Clicks "売る" and waits for the status line of its result. */
+	/** The total the last "売る" sent. */
+	private static long sentTotal(ClientGameTestContext context, MarketScreen screen) {
+		return context.computeOnClient(c -> (Long) get(screen, "sellAllSentTotal"));
+	}
+
 	private static String confirm(ClientGameTestContext context, MarketScreen screen) {
 		Component before = context.computeOnClient(c -> (Component) get(screen, "status"));
 		clickWidget(context, text("screen.ak_trade_expansion.sell_all.confirm"));
@@ -297,6 +302,8 @@ final class ClientSellAllCases {
 			long money = serverMoney(s);
 			int soldBefore = serverCount(s, sold.goods()), keptBefore = serverCount(s, kept.goods()), toolBefore = serverCount(s, tool);
 			String status = confirm(context, screen);
+			// The box is repriced every tick: the total sent is the one it showed on the click.
+			shown = sentTotal(context, screen);
 			String done = text("screen.ak_trade_expansion.sell_all.done", 4, CoinItem.formatCopper(shown));
 			check(status.equals(done), "after \"売る\" the screen says \"%s\", not \"%s\"", status, done);
 			check(!context.computeOnClient(c -> (Boolean) get(screen, "sellAllOpen")), "the box is still open after selling");
@@ -480,6 +487,7 @@ final class ClientSellAllCases {
 			List<Object[]> sent = lines(context, again).stream().filter(l -> !excluded(l) && (Integer) field(l, "units") > 0)
 					.map(l -> new Object[] {((GoodView) field(l, "view")).goods(), field(l, "units"), field(l, "total")}).toList();
 			String done = confirm(context, again);
+			newTotal = sentTotal(context, again); // the box is repriced every tick: the total it showed on the click
 			String expected = text("screen.ak_trade_expansion.sell_all.done", sellUnits, CoinItem.formatCopper(newTotal));
 			if (!done.equals(expected)) {
 				String detail = s.world.getServer().computeOnServer(server -> {

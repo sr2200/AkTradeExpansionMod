@@ -168,6 +168,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** A-4 (v0.32): the "sell all" confirmation is open (drawn over the list and the right panel). */
 	private boolean sellAllOpen;
 	private boolean sellAllPending;
+	/** The total the last "売る" of the box sent (the box is repriced every tick, so it may differ from an earlier read). */
+	private long sellAllSentTotal;
 	private final List<SellAllLine> sellAllLines = new ArrayList<>();
 	private int sellAllScroll;
 	/** Which scrollbar thumb is being dragged (A-4, v0.33.1). */
@@ -1099,7 +1101,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		if (lines.isEmpty() || sellAllPending) return;
 		sellAllPending = true;
 		pending = true;
-		ClientPlayNetworking.send(new SellAllC2S(menu.marketId(), lines, sellAllTotal(), useCard()));
+		sellAllSentTotal = sellAllTotal();
+		ClientPlayNetworking.send(new SellAllC2S(menu.marketId(), lines, sellAllSentTotal, useCard()));
 		updateButtons();
 	}
 
@@ -1170,6 +1173,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		super.containerTick();
 		autoSelectFromSellSlot();
 		staffTab.tick(tab == Tab.STAFF);
+		// The box's prices recover over time like the single-sale preview: the server prices the sale when it arrives,
+		// so a box priced only when the snapshot came would be refused after a wait at a price on a rounding edge.
+		if (sellAllOpen && !sellAllPending) rebuildSellAll();
 		// Inventory, balance, recovery and the Shift key change over time.
 		updateButtons();
 	}
