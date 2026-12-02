@@ -4,7 +4,9 @@ import com.akf.tradeexpansion.TradeExpansion;
 import journeymap.api.v2.client.IClientAPI;
 import journeymap.api.v2.common.waypoint.Waypoint;
 import journeymap.api.v2.common.waypoint.WaypointFactory;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 
@@ -19,6 +21,12 @@ public final class JourneyMapCompat {
 	private static final String MARKET_KEY = "market_id";
 	/** Gold, like prices on the trade screen. */
 	private static final int COLOR = 0xFFD700;
+	/**
+	 * A house, one of JourneyMap's own waypoint icons (16 x 16, white, tinted with the waypoint's color). Not part of
+	 * JourneyMap's API: if a JourneyMap version has no such texture, the waypoint keeps JourneyMap's default icon.
+	 */
+	public static final Identifier ICON = Identifier.fromNamespaceAndPath("journeymap", "textures/waypoint/icon/01_structures/jwi31house_full.png");
+	private static final int ICON_SIZE = 16;
 
 	private static volatile IClientAPI api;
 
@@ -47,6 +55,10 @@ public final class JourneyMapCompat {
 			}
 			Waypoint waypoint = WaypointFactory.createWaypoint(TradeExpansion.MOD_ID, pos.above(), name, dimension, true);
 			waypoint.setColor(COLOR);
+			if (Minecraft.getInstance().getResourceManager().getResource(ICON).isPresent()) {
+				waypoint.setIconIdentifier(ICON);
+				waypoint.setIconTextureSize(ICON_SIZE, ICON_SIZE);
+			}
 			waypoint.setCustomData(MARKET_KEY, id);
 			clientApi.addWaypoint(TradeExpansion.MOD_ID, waypoint);
 			return true;

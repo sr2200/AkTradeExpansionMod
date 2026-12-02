@@ -350,7 +350,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 	/** The run with JourneyMap (runClientGameTestJourneyMap, checklist 20-3, 20-5). */
 	private static List<ClientCase> journeyMapCases() {
 		return List.of(new ClientCase("journeymap_waypoints", List.of("20-3"), null, true, ClientJourneyMapCases::waypointButtons,
-				List.of("20-5"), "JourneyMap がある時、掲示板の市場の一覧の「この市場を登録」で今いる市場の金色の地点が JourneyMap に追加され（チャットには出ない）、もう一度押しても増えないこと（近くに市場が無い時は JourneyMap なしでだけ見た）"));
+				List.of("20-5"), "JourneyMap がある時、掲示板の市場の一覧の「この市場を登録」で今いる市場の金色の家の形の地点が JourneyMap に追加され（チャットには出ない）、もう一度押しても増えないこと（近くに市場が無い時は JourneyMap なしでだけ見た）"));
 	}
 
 	private static List<ClientCase> minimalCases() {

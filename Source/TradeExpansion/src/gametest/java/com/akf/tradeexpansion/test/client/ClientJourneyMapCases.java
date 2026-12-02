@@ -53,7 +53,7 @@ final class ClientJourneyMapCases {
 	}
 
 	private static String describe(List<Waypoint> list) {
-		return list.stream().map(w -> w.getName() + "@" + w.getBlockPos().toShortString() + String.format("#%06X", w.getColor() & 0xFFFFFF)).toList().toString();
+		return list.stream().map(w -> w.getName() + "@" + w.getBlockPos().toShortString() + String.format("#%06X", w.getColor() & 0xFFFFFF) + " " + w.getIconIdentifier()).toList().toString();
 	}
 
 	private static boolean waitWaypoints(ClientGameTestContext context, int count) {
@@ -79,11 +79,12 @@ final class ClientJourneyMapCases {
 		check(w != null, "JourneyMap has no waypoint \"%s\" for %s: %s", name, what, describe(list));
 		check(w.getBlockPos().equals(pos.above()), "the waypoint of %s is at %s, not above the market's center %s", what, w.getBlockPos().toShortString(), pos.toShortString());
 		check((w.getColor() & 0xFFFFFF) == GOLD, "the waypoint of %s is #%06X, not gold", what, w.getColor() & 0xFFFFFF);
+		check(JourneyMapCompat.ICON.equals(w.getIconIdentifier()), "the waypoint of %s has the icon %s, not the house %s", what, w.getIconIdentifier(), JourneyMapCompat.ICON);
 	}
 
 	/**
 	 * 20-5 with JourneyMap: the board's market list has "この市場を登録"; it adds a gold waypoint for this market and the
-	 * status line says so; pressed again, the waypoint is replaced (no second one). 20-3: with a market selected the
+	 * status line says so (the waypoint has the house icon); pressed again, the waypoint is replaced (no second one). 20-3: with a market selected the
 	 * button is "地図に登録" and adds that market. Reopening the world keeps both waypoints.
 	 */
 	static void waypointButtons(Session s, CaseResult.Builder result, CaseResult.Builder also) {
@@ -164,6 +165,11 @@ final class ClientJourneyMapCases {
 			if (!kept) context.waitTick();
 		}
 		check(kept, "after reopening the world JourneyMap has %s", describe(waypoints(context)));
+		for (Waypoint w : waypoints(context)) {
+			if (w.getName().equals(title.getString()) || w.getName().equals(selectedName)) {
+				check(JourneyMapCompat.ICON.equals(w.getIconIdentifier()), "after reopening the world the waypoint \"%s\" has the icon %s, not the house", w.getName(), w.getIconIdentifier());
+			}
+		}
 		check(waypoints(context).size() == before + 2, "after reopening the world JourneyMap has %d waypoints of the mod, not %d: %s", waypoints(context).size(),
 				before + 2, describe(waypoints(context)));
 	}
