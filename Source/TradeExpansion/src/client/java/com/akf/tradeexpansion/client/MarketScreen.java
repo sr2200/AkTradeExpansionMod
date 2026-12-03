@@ -343,7 +343,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		markerButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.town.marker"),
 				b -> townRequest(DevelopmentRequestC2S.Action.MARKER, "")).bounds(x + panelX, y + 104, PANEL_W, 14).build());
 		buildButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.town.build"),
-				b -> townRequest(DevelopmentRequestC2S.Action.BUILD, selectedFacility)).bounds(x + panelX, y + 122, PANEL_W, 16).build());
+				b -> buildOrRaise()).bounds(x + panelX, y + 122, PANEL_W, 16).build());
 		donateItemsButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.town.donate_items"),
 				b -> townRequest(DevelopmentRequestC2S.Action.DONATE_ITEMS, selectedFacility)).bounds(x + panelX, y + 139, PANEL_W, 14).build());
 		// N-11 (v0.86): raising a building to level 2 chooses one of two directions; to level 3 uses the build button
@@ -551,6 +551,19 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		pending = true;
 		ClientPlayNetworking.send(new DevelopmentRequestC2S(menu.marketId(), action, 0, facility, useCard()));
 		updateButtons();
+	}
+
+	/**
+	 * The build button: builds the selected facility, or raises it when it is a completed building above level 1 (the
+	 * button then reads "Lv3 に上げる"; the server keeps the direction chosen at level 2).
+	 */
+	private void buildOrRaise() {
+		MarketSnapshotS2C.FacilityView facility = selectedFacilityView();
+		if (facility != null && raisable(facility)) {
+			upgradeRequest(0);
+		} else {
+			townRequest(DevelopmentRequestC2S.Action.BUILD, selectedFacility);
+		}
 	}
 
 	/** N-11 (v0.86): raise the selected building to the next level; {@code branch} chooses the direction at level 1. */

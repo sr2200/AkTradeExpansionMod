@@ -799,7 +799,7 @@ final class ClientTownCases {
 	 * "Lv2 工事中 約N分"; a fountain at level 3 "最高の段階です". 44-8: the texts do not overlap at four sizes, in
 	 * Japanese and English. The buildings are made on the server (their levels set directly).
 	 */
-	static void levels(Session s, CaseResult.Builder result) {
+	static void levels(Session s, CaseResult.Builder result, CaseResult.Builder also) {
 		ClientGameTestContext context = s.context;
 		ClientChecklistTests.ensureStall(s);
 		Saved saved = save(s);
@@ -903,6 +903,36 @@ final class ClientTownCases {
 				}
 			}
 			check(problems.isEmpty(), "%s", problems);
+			try {
+				// 44-4: pressing "Lv3 に上げる" starts the raise (it sent "build" before, which the server refused as "already built").
+				ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+				int threshold = TradeExpansionConfig.get().reputation.levelThresholds
+						.get(Math.max(0, TradeExpansionConfig.get().development.buildReputationLevel - 1));
+				setPoints(s, threshold + 50, 1_000_000);
+				s.world.getServer().runOnServer(server -> {
+					Market market = market(server, stall);
+					market.facilities().get(id("bank")).finishUpgrade(false); // frees the one construction allowed at a time
+					for (var w : com.akf.tradeexpansion.data.FacilityCatalog.get(id("inn")).wanted()) {
+						market.donations(id("inn")).put(w.key(), com.akf.tradeexpansion.development.FacilityBuilder.required(market, id("inn"), w));
+					}
+					MarketRegistry.get(server).setDirty();
+				});
+				MarketScreen raiseScreen = openTown(s);
+				selectFacility(context, raiseScreen, "inn");
+				Button raise = button(context, raiseScreen, "buildButton");
+				check(raise.visible && raise.active, "\"%s\" cannot be pressed for the inn at level 2 with everything ready (visible %s): %s",
+						text(T + "upgrade", 3), raise.visible, buttonTooltip(context, raise));
+				clickWidget(context, raise);
+				context.waitTicks(10);
+				boolean raising = s.world.getServer().computeOnServer(server -> market(server, stall).facilities().get(id("inn")).upgrading());
+				check(raising, "pressing \"%s\" did not start raising the inn to level 3 (chat: %s)", text(T + "upgrade", 3), all(context));
+				s.world.getServer().runOnServer(server -> {
+					market(server, stall).clearDonations(id("inn"));
+					MarketRegistry.get(server).setDirty();
+				});
+			} catch (Throwable t) {
+				throw new ClientChecklistTests.AlsoFailed(t);
+			}
 		} finally {
 			context.getInput().resizeWindow(854, 480);
 			context.runOnClient(client -> {
