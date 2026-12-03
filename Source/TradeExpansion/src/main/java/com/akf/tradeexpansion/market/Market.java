@@ -59,11 +59,37 @@ public final class Market {
 		).apply(i, GoodEntry::new));
 	}
 
-	private record Shortage(Identifier goods, double multiplier) {
+	/** K: one shortage; {@code sold} (v0.78, K-2) = units sold to it in its period. */
+	private record Shortage(Identifier goods, double multiplier, int sold) {
 		static final Codec<Shortage> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Identifier.CODEC.fieldOf("goods").forGetter(Shortage::goods),
-				Codec.DOUBLE.fieldOf("multiplier").forGetter(Shortage::multiplier)
+				Codec.DOUBLE.fieldOf("multiplier").forGetter(Shortage::multiplier),
+				Codec.INT.optionalFieldOf("sold", 0).forGetter(Shortage::sold)
 		).apply(i, Shortage::new));
+	}
+
+	/**
+	 * Fields after the two full records: K-2 (v0.78) the village's vigor and how many shortages were fulfilled; v0.82 the
+	 * last player visit (O-3) and the rain multiplier of the crops (U); v0.90 when the vigor last recovered (K-2); V the
+	 * multipliers of B of the market events felt here.
+	 */
+	private record Growth(double vigor, int fulfilled, long lastVisit, double rainMultiplier, long vigorTime, List<EventEffect> events) {
+		static final MapCodec<Growth> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+				Codec.DOUBLE.optionalFieldOf("vigor", com.akf.tradeexpansion.core.DemandMath.VIGOR_MAX).forGetter(Growth::vigor),
+				Codec.INT.optionalFieldOf("shortages_fulfilled", 0).forGetter(Growth::fulfilled),
+				Codec.LONG.optionalFieldOf("last_visit", Long.MIN_VALUE).forGetter(Growth::lastVisit),
+				Codec.DOUBLE.optionalFieldOf("rain_multiplier", 1.0).forGetter(Growth::rainMultiplier),
+				Codec.LONG.optionalFieldOf("vigor_time", Long.MIN_VALUE).forGetter(Growth::vigorTime),
+				EventEffect.CODEC.listOf().optionalFieldOf("event_multipliers", List.of()).forGetter(Growth::events)
+		).apply(i, Growth::new));
+	}
+
+	/** V: the multiplier of B of one good from the market events, copied when the market is touched. */
+	private record EventEffect(Identifier goods, double multiplier) {
+		static final Codec<EventEffect> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Identifier.CODEC.fieldOf("goods").forGetter(EventEffect::goods),
+				Codec.DOUBLE.fieldOf("multiplier").forGetter(EventEffect::multiplier)
+		).apply(i, EventEffect::new));
 	}
 
 	/** C-4: name and namer (founder of a crafted market, or whoever named it first). */
@@ -112,12 +138,12 @@ public final class Market {
 	/**
 	 * Fields added after the 16-field limit of RecordCodecBuilder: shelved goods and today's specials (v0.27), reputation
 	 * and the specials shown only to players with a good reputation (v0.29), development (v0.36), rival guilds and
-	 * trends (v0.46).
+	 * trends (v0.46), the number of rerolls (v0.77). This record is full (16 fields): add the next fields elsewhere.
 	 */
 	private record Assortment(List<Shelved> shelved, List<Identifier> specials, long specialDay, List<Standing> reputation,
 			List<Identifier> bonusSpecials, double development, long developmentSince, List<Contributor> contributors,
 			List<Facility> facilities, Map<Identifier, Map<String, Integer>> donations, List<BlockPos> markers, int measuredLevel,
-			long rivalDay, List<TrendEntry> trends, long trendPeriod) {
+			long rivalDay, List<TrendEntry> trends, long trendPeriod, int rerolls) {
 		static final MapCodec<Assortment> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Shelved.CODEC.listOf().optionalFieldOf("shelved", List.of()).forGetter(Assortment::shelved),
 				Identifier.CODEC.listOf().optionalFieldOf("specials", List.of()).forGetter(Assortment::specials),
@@ -134,7 +160,8 @@ public final class Market {
 				Codec.INT.optionalFieldOf("measured_level", 0).forGetter(Assortment::measuredLevel),
 				Codec.LONG.optionalFieldOf("rival_day", Long.MIN_VALUE).forGetter(Assortment::rivalDay),
 				TrendEntry.CODEC.listOf().optionalFieldOf("trends", List.of()).forGetter(Assortment::trends),
-				Codec.LONG.optionalFieldOf("trend_period", Long.MIN_VALUE).forGetter(Assortment::trendPeriod)
+				Codec.LONG.optionalFieldOf("trend_period", Long.MIN_VALUE).forGetter(Assortment::trendPeriod),
+				Codec.INT.optionalFieldOf("rerolls", 0).forGetter(Assortment::rerolls)
 		).apply(i, Assortment::new));
 	}
 
@@ -158,9 +185,18 @@ public final class Market {
 					.forGetter(m -> new Naming(Optional.ofNullable(m.name), Optional.ofNullable(m.namer)))
 	).apply(i, Market::new));
 
-	public static final Codec<Market> CODEC = Codec.mapPair(MAIN_CODEC, Assortment.CODEC).xmap(pair -> {
+	public static final Codec<Market> CODEC = Codec.mapPair(MAIN_CODEC, Codec.mapPair(Assortment.CODEC, Growth.CODEC)).xmap(pair -> {
 		Market m = pair.getFirst();
-		Assortment a = pair.getSecond();
+		Assortment a = pair.getSecond().getFirst();
+		Growth growth = pair.getSecond().getSecond();
+		m.vigor = Math.clamp(growth.vigor(), 0, com.akf.tradeexpansion.core.DemandMath.VIGOR_MAX);
+		m.shortagesFulfilled = Math.max(0, growth.fulfilled());
+		m.lastVisit = growth.lastVisit();
+		m.vigorTime = growth.vigorTime();
+		m.rainMultiplier = growth.rainMultiplier() > 0 ? growth.rainMultiplier() : 1.0;
+		growth.events().forEach(e -> {
+			if (e.multiplier() > 0) m.eventMultipliers.put(e.goods(), e.multiplier());
+		});
 		a.shelved().forEach(sh -> m.shelved.put(sh.goods(), sh));
 		m.specials.addAll(a.specials());
 		m.specialDay = a.specialDay();
@@ -176,11 +212,12 @@ public final class Market {
 		m.rivalDay = a.rivalDay();
 		a.trends().forEach(t -> m.trends.put(t.group(), t.multiplier()));
 		m.trendPeriod = a.trendPeriod();
+		m.rerolls = Math.max(0, a.rerolls());
 		return m;
-	}, m -> Pair.of(m, new Assortment(List.copyOf(m.shelved.values()), List.copyOf(m.specials), m.specialDay,
+	}, m -> Pair.of(m, Pair.of(new Assortment(List.copyOf(m.shelved.values()), List.copyOf(m.specials), m.specialDay,
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
-			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod))).codec();
+			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries())))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -200,6 +237,18 @@ public final class Market {
 	/** K: current shortages (goods id → base price multiplier) and the period they belong to. */
 	private final Map<Identifier, Double> shortages = new LinkedHashMap<>();
 	private long shortagePeriod;
+	/** K-2 (v0.78): units sold to each current shortage in its period, the village's vigor and the shortages fulfilled. */
+	private final Map<Identifier, Integer> shortageSold = new LinkedHashMap<>();
+	private double vigor = com.akf.tradeexpansion.core.DemandMath.VIGOR_MAX;
+	private int shortagesFulfilled;
+	/** K-2 (v0.90): market-clock time the vigor's recovery was last applied; {@link Long#MIN_VALUE} = not yet. */
+	private long vigorTime = Long.MIN_VALUE;
+	/** O-3 (v0.82): market-clock time a player last opened the screen of / traded with this market. */
+	private long lastVisit = Long.MIN_VALUE;
+	/** U (v0.82): multiplier of B of the rain goods, copied from the world's weather when the market is touched (1 = none). */
+	private double rainMultiplier = 1.0;
+	/** V: multipliers of B from the market events (goods id → multiplier), copied from the registry when touched. */
+	private final Map<Identifier, Double> eventMultipliers = new LinkedHashMap<>();
 	/** C-4: custom name ({@code null} = automatic) and the player allowed to change it. */
 	private String name;
 	private UUID namer;
@@ -229,6 +278,8 @@ public final class Market {
 	/** P (v0.46): goods groups in / out of fashion (group id → multiplier of B) and the period they belong to. */
 	private final Map<Identifier, Double> trends = new LinkedHashMap<>();
 	private long trendPeriod = Long.MIN_VALUE;
+	/** D-1 (v0.77): how many times {@code market reroll} drew the goods again; mixed into the draw so each reroll differs. */
+	private int rerolls;
 
 	private Market(long id, ResourceKey<Level> dimension, BlockPos center, MarketOrigin origin, Optional<Identifier> profileId,
 			int level, long lastLevelCheckGameTime, List<BlockPos> stalls, long lastUpdateGameTime, List<GoodEntry> goods,
@@ -248,7 +299,10 @@ public final class Market {
 		this.requests.addAll(requests);
 		this.lastRequestRefresh = lastRequestRefresh;
 		this.nextRequestId = nextRequestId;
-		shortages.forEach(sh -> this.shortages.put(sh.goods(), sh.multiplier()));
+		shortages.forEach(sh -> {
+			this.shortages.put(sh.goods(), sh.multiplier());
+			if (sh.sold() > 0) this.shortageSold.put(sh.goods(), sh.sold());
+		});
 		this.shortagePeriod = shortagePeriod;
 		this.name = naming.name().orElse(null);
 		this.namer = naming.namer().orElse(null);
@@ -261,7 +315,7 @@ public final class Market {
 
 	private List<Shortage> shortageEntries() {
 		List<Shortage> list = new ArrayList<>();
-		shortages.forEach((goodsId, m) -> list.add(new Shortage(goodsId, m)));
+		shortages.forEach((goodsId, m) -> list.add(new Shortage(goodsId, m, shortageSold.getOrDefault(goodsId, 0))));
 		return list;
 	}
 
@@ -295,6 +349,44 @@ public final class Market {
 		this.shortagePeriod = period;
 	}
 
+	/** K-2: units sold to each current shortage (mutable; cleared with the shortages). */
+	public Map<Identifier, Integer> shortageSold() {
+		return shortageSold;
+	}
+
+	/** Removes every shortage and what was sold to them. */
+	public void clearShortages() {
+		shortages.clear();
+		shortageSold.clear();
+	}
+
+	/** K-2: the village's vigor (0〜100). */
+	public double vigor() {
+		return vigor;
+	}
+
+	public void setVigor(double vigor) {
+		this.vigor = vigor;
+	}
+
+	/** K-2 (v0.90): when the vigor's recovery was last applied ({@link Long#MIN_VALUE} = not yet). */
+	public long vigorTime() {
+		return vigorTime;
+	}
+
+	public void setVigorTime(long time) {
+		this.vigorTime = time;
+	}
+
+	/** K-2: shortages fulfilled at this market so far. */
+	public int shortagesFulfilled() {
+		return shortagesFulfilled;
+	}
+
+	public void setShortagesFulfilled(int count) {
+		this.shortagesFulfilled = count;
+	}
+
 	private List<TrendEntry> trendEntries() {
 		List<TrendEntry> list = new ArrayList<>();
 		trends.forEach((group, m) -> list.add(new TrendEntry(group, m)));
@@ -302,6 +394,46 @@ public final class Market {
 	}
 
 	/** O-4: last day of rival pushes received. */
+	/** O-3 (v0.82): when a player last visited (opened the screen, traded); {@link Long#MIN_VALUE} = never. */
+	public long lastVisit() {
+		return lastVisit;
+	}
+
+	public void setLastVisit(long time) {
+		this.lastVisit = time;
+	}
+
+	/** U (v0.82): multiplier of B of the rain goods (1 = no effect). */
+	public double rainMultiplier() {
+		return rainMultiplier;
+	}
+
+	public void setRainMultiplier(double multiplier) {
+		this.rainMultiplier = multiplier;
+	}
+
+	/** U: the rain multiplier that applies to one good (1 for goods that are not rain goods, specials and auto_add goods). */
+	public double rainMultiplierFor(Identifier goodsId) {
+		if (rainMultiplier == 1.0 || specials.contains(goodsId) || !com.akf.tradeexpansion.data.RainGoods.contains(goodsId)) return 1.0;
+		return rainMultiplier;
+	}
+
+	/** V: multipliers of B from the market events (goods id → multiplier; missing = 1). */
+	public Map<Identifier, Double> eventMultipliers() {
+		return eventMultipliers;
+	}
+
+	/** V: the event multiplier of one good (1 for none). */
+	public double eventMultiplierFor(Identifier goodsId) {
+		return eventMultipliers.getOrDefault(goodsId, 1.0);
+	}
+
+	private List<EventEffect> eventEntries() {
+		List<EventEffect> list = new ArrayList<>();
+		eventMultipliers.forEach((goodsId, m) -> list.add(new EventEffect(goodsId, m)));
+		return list;
+	}
+
 	public long rivalDay() {
 		return rivalDay;
 	}
@@ -323,13 +455,24 @@ public final class Market {
 		this.trendPeriod = period;
 	}
 
+	/** D-1 (v0.77): the number of {@code market reroll}s (0 = the goods drawn when the market was created). */
+	public int rerolls() {
+		return rerolls;
+	}
+
+	public void addReroll() {
+		rerolls++;
+	}
+
 	/** P: product of the trend multipliers of every group the good is in; 1 for specials and auto_add goods. */
 	/**
 	 * v0.51 theater: a trend in fashion raises B by {@code theaterTrendMultiplier} times its bonus, one out of fashion
 	 * lowers it by only 1 / that of its loss.
 	 */
-	public static double theater(double m, boolean theater) {
-		return theater ? com.akf.tradeexpansion.core.TrendMath.theater(m, TradeExpansionConfig.get().development.theaterTrendMultiplier) : m;
+	public static double theater(double m, Market market) {
+		if (market == null || !market.hasFacility(FacilityKind.THEATER)) return m;
+		return com.akf.tradeexpansion.core.TrendMath.theater(m, com.akf.tradeexpansion.development.FacilityEffects.raise(market, FacilityKind.THEATER, 0,
+				TradeExpansionConfig.get().development.theaterTrendMultiplier)); // N-11: stronger with its level
 	}
 
 	public double trendMultiplier(Identifier goodsId) {
@@ -337,8 +480,7 @@ public final class Market {
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		if (def == null || def.autoAdd().isPresent()) return 1.0;
 		double m = 1.0;
-		boolean theater = hasFacility(FacilityKind.THEATER);
-		for (Identifier group : GoodsGroups.groupsOf(goodsId)) m *= theater(trends.getOrDefault(group, 1.0), theater);
+		for (Identifier group : GoodsGroups.groupsOf(goodsId)) m *= theater(trends.getOrDefault(group, 1.0), this);
 		return m;
 	}
 
@@ -444,6 +586,7 @@ public final class Market {
 		GoodState state = goods.remove(goodsId);
 		if (state == null) return;
 		shortages.remove(goodsId);
+		shortageSold.remove(goodsId);
 		shelved.put(goodsId, new Shelved(goodsId, state, lastUpdateGameTime));
 	}
 
@@ -488,6 +631,7 @@ public final class Market {
 	public void removeGood(Identifier goodsId) {
 		goods.remove(goodsId);
 		shortages.remove(goodsId);
+		shortageSold.remove(goodsId);
 		specials.remove(goodsId);
 		bonusSpecials.remove(goodsId);
 	}
@@ -577,33 +721,49 @@ public final class Market {
 		GoodState state = goods.get(goodsId);
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		if (state == null || def == null) return null;
-		double multiplier = profileMultiplier(goodsId, def) * shortages.getOrDefault(goodsId, 1.0); // K: shortage raises B
-		multiplier *= trendMultiplier(goodsId); // P: trends
-		if (specials.contains(goodsId)) multiplier *= TradeExpansionConfig.get().market.specialPriceMultiplier; // D-5
+		double events = shortages.getOrDefault(goodsId, 1.0); // K: shortage raises B
+		events *= trendMultiplier(goodsId); // P: trends
+		events *= rainMultiplierFor(goodsId); // U (v0.82): a rainy spell makes the crops cheaper
+		events *= eventMultiplierFor(goodsId); // V: market events
+		if (specials.contains(goodsId)) events *= specialPriceMultiplier(); // D-5
+		// V-4: what happens at the market moves B by ×0.4..×2.5 at most, on top of the profile's multiplier
+		double multiplier = profileMultiplier(goodsId, def) * com.akf.tradeexpansion.core.EventMath.clampCombined(events);
 		GoodParams params = def.params(state.priceFactor(), multiplier, TradeExpansionConfig.get());
 		if (hasFacility(FacilityKind.WAREHOUSE)) params = warehouse(params);
 		if (hasFacility(FacilityKind.CLOCK_TOWER)) params = clockTower(params);
 		return params;
 	}
 
+	/** D-5: multiplier of B for today's specials; v0.79: the appraiser's own (no surcharge by default). */
+	public double specialPriceMultiplier() {
+		TradeExpansionConfig c = TradeExpansionConfig.get();
+		return hasFacility(FacilityKind.APPRAISER) ? c.development.appraiserSpecialPriceMultiplier : c.market.specialPriceMultiplier;
+	}
+
 	/** v0.51: a clock tower shortens the recovery half-life H of every good. */
-	private static GoodParams clockTower(GoodParams p) {
-		double k = Math.clamp(TradeExpansionConfig.get().development.clockTowerRecoveryMultiplier, 0.1, 1.0);
+	private GoodParams clockTower(GoodParams p) {
+		double k = com.akf.tradeexpansion.development.FacilityEffects.raise(this, FacilityKind.CLOCK_TOWER, 0,
+				Math.clamp(TradeExpansionConfig.get().development.clockTowerRecoveryMultiplier, 0.1, 1.0)); // N-11: stronger with its level
 		return new GoodParams(p.basePrice(), p.elasticity(), p.spread(), p.targetStock(), p.maxStock(), p.restockPerDay(),
 				p.minMultiplier(), p.maxMultiplier(), p.consumePerDay(), p.halfLifeDays() * k);
 	}
 
 	/** N-4: a warehouse raises the stock cap Scap and the restock speed r (unlimited stock stays unlimited). */
-	private static GoodParams warehouse(GoodParams p) {
+	private GoodParams warehouse(GoodParams p) {
 		TradeExpansionConfig.Development c = TradeExpansionConfig.get().development;
-		double cap = p.maxStock() >= 1e9 ? p.maxStock() : Math.max(p.targetStock(), Math.floor(p.maxStock() * c.warehouseStockMultiplier));
-		return new GoodParams(p.basePrice(), p.elasticity(), p.spread(), p.targetStock(), cap, p.restockPerDay() * c.warehouseRestockMultiplier,
+		// N-11 (v0.86): both grow with the level; the direction chosen at level 2 favours one
+		double stock = com.akf.tradeexpansion.development.FacilityEffects.raise(this, FacilityKind.WAREHOUSE, 0, c.warehouseStockMultiplier);
+		double restock = com.akf.tradeexpansion.development.FacilityEffects.raise(this, FacilityKind.WAREHOUSE, 1, c.warehouseRestockMultiplier);
+		double cap = p.maxStock() >= 1e9 ? p.maxStock() : Math.max(p.targetStock(), Math.floor(p.maxStock() * stock));
+		return new GoodParams(p.basePrice(), p.elasticity(), p.spread(), p.targetStock(), cap, p.restockPerDay() * restock,
 				p.minMultiplier(), p.maxMultiplier(), p.consumePerDay(), p.halfLifeDays());
 	}
 
+	/** The profile's price factor (D-1) × the buildings' data bonus (N-12, v0.98). */
 	private double profileMultiplier(Identifier goodsId, GoodsDefinition def) {
 		MarketProfile profile = MarketProfiles.get(profileId);
-		return profile == null ? 1.0 : profile.multiplier(goodsId, def.item());
+		double m = profile == null ? 1.0 : profile.multiplier(goodsId, def.item());
+		return m * com.akf.tradeexpansion.development.FacilityBonuses.priceMultiplier(this, goodsId, def.item());
 	}
 
 	/**

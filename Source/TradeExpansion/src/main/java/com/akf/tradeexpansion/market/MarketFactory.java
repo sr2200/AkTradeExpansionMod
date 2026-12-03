@@ -46,6 +46,18 @@ public final class MarketFactory {
 		return level.getSeed() ^ center.asLong() * 0x9E3779B97F4A7C15L;
 	}
 
+	/**
+	 * Seed of the goods draw (D-1): {@link #seed} with the number of rerolls mixed in (v0.77), so each
+	 * {@code market reroll} draws other goods. With no reroll it is {@link #seed} itself (markets keep their goods).
+	 */
+	public static long goodsSeed(ServerLevel level, Market market) {
+		return seed(level, market.center()) ^ rerollSalt(market.rerolls());
+	}
+
+	static long rerollSalt(int rerolls) {
+		return rerolls * 0xC2B2AE3D27D4EB4FL;
+	}
+
 	/** Fills a freshly created (empty) market: profile, level, goods (D-1). */
 	public static void populate(ServerLevel level, Market market, List<Market> neighbors) {
 		populate(level, market, neighbors, MarketLevel.MIN_LEVEL);
@@ -63,18 +75,19 @@ public final class MarketFactory {
 		market.bonusSpecials().clear();
 		market.setSpecialDay(Long.MIN_VALUE); // D-5: chosen again by the next upkeep
 		// Shortages and requests depend on the goods, so they are chosen again too (K).
-		market.shortages().clear();
+		market.clearShortages();
 		market.setShortagePeriod(Long.MIN_VALUE);
 		market.trends().clear(); // P: the groups depend on the goods too
 		market.setTrendPeriod(Long.MIN_VALUE);
 		market.requests().clear();
 		market.setLastRequestRefresh(Long.MIN_VALUE);
+		market.addReroll(); // v0.77: another draw each time
 		populate(level, market, neighbors, previous);
 	}
 
 	private static void populate(ServerLevel level, Market market, List<Market> neighbors, int minLevel) {
 		long now = MarketClock.now(level);
-		Random random = new Random(seed(level, market.center()));
+		Random random = new Random(goodsSeed(level, market));
 		MarketContext context = new MarketContext(level, market.center(), market.origin());
 
 		int measured = measureLevel(level, market.center());
@@ -185,7 +198,8 @@ public final class MarketFactory {
 	public static int goodsTarget(Market market, int level) {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		int target = MarketLevel.goodsCount(level, config.market.minGoods, config.market.maxGoods);
-		if (market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.MARKET_HALL)) target += Math.max(0, config.development.marketHallExtraGoods);
+		if (market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.MARKET_HALL)) target += com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.MARKET_HALL, 0, Math.max(0, config.development.marketHallExtraGoods)); // N-11
+		target += com.akf.tradeexpansion.development.FacilityBonuses.extraGoods(market); // N-12 (v0.98): goods the buildings bring
 		return target;
 	}
 
@@ -197,12 +211,26 @@ public final class MarketFactory {
 			if (market.isSpecial(goodsId)) market.removeGood(goodsId); // listed today as a special: the shelved state wins
 			market.unshelve(goodsId);
 		}
+		// N-12 (v0.98): the goods the buildings bring come before the profile's
+		Random bonusRandom = new Random(goodsSeed(level, market) ^ market.level() ^ 0x5EEDL);
+		List<Identifier> bonus = new ArrayList<>(com.akf.tradeexpansion.development.FacilityBonuses.goods(market));
+		java.util.Collections.shuffle(bonus, bonusRandom);
+		for (Identifier id : bonus) {
+			if (market.regularGoods().size() >= target) break;
+			if (GoodsCatalog.get(id) == null || market.regularGoods().contains(id)) continue;
+			if (market.shelvedGoods().contains(id)) {
+				market.unshelve(id);
+				continue;
+			}
+			market.bonusSpecials().remove(id);
+			if (!market.specials().remove(id)) addGood(market, id, bonusRandom, neighbors, now);
+		}
 		Identifier profileId = market.profileId() != null ? market.profileId() : MarketProfiles.defaultFor(level.dimension());
 		MarketProfile profile = MarketProfiles.get(profileId);
 		if (profile == null) return;
 		Set<String> existing = new HashSet<>();
 		market.regularGoods().forEach(id -> existing.add(id.toString())); // auto_add goods and specials are outside N
-		Random random = new Random(seed(level, market.center()) ^ market.level());
+		Random random = new Random(goodsSeed(level, market) ^ market.level());
 		for (String goodsId : GoodsSelector.grow(existing, profile.selectorPools(), market.level(), target, random)) {
 			Identifier id = Identifier.parse(goodsId);
 			// A special chosen for good becomes a regular good with its current state (D-5).
@@ -261,6 +289,9 @@ public final class MarketFactory {
 
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		int regular = config.market.specialGoodsAt(market.level());
+		if (market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.APPRAISER)) {
+			regular += com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.APPRAISER, 0, Math.max(0, config.development.appraiserExtraSpecials)); // v0.79: the appraiser finds one more (N-11: more with its level)
+		}
 		// M: the last specialBonusCount specials are shown only to players with a good reputation.
 		int bonus = config.reputation.enabled ? config.reputation.specialBonusCount : 0;
 		int count = regular + bonus;

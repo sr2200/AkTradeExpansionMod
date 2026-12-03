@@ -10,6 +10,7 @@ import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.item.WalletItem;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.Reputation;
@@ -322,6 +323,21 @@ final class ServerChapterCases {
 				})));
 	}
 
+	private static void near(double expected, double actual, String what) {
+		that(Math.abs(expected - actual) < 1e-6, "%s: expected %.4f, got %.4f", what, expected, actual);
+	}
+
+	/** K-2: a shortage good the market can take 8 of (later periods are tried when none can). */
+	private static Identifier fulfillable(ServerCtx c, ServerPlayer player, Market market) {
+		for (int i = 0; i < 6; i++) {
+			MarketUpkeep.touch(c.level(), market);
+			Optional<Identifier> good = market.shortages().keySet().stream().filter(g -> sellable(c, player, market, g, 8)).findFirst();
+			if (good.isPresent()) return good.get();
+			addDays(c, player, TradeExpansionConfig.get().demand.durationDays);
+		}
+		throw new AutotestCheck.Failed("no shortage good could take 8 units");
+	}
+
 	private static boolean sellable(ServerCtx c, ServerPlayer player, Market market, Identifier g, int units) {
 		GoodsDefinition def = GoodsCatalog.get(g);
 		if (def == null || !def.sell() || def.unit() != 1 || def.components().isPresent()) return false;
@@ -390,6 +406,114 @@ final class ServerChapterCases {
 					changed = !first.equals(market.shortages().keySet());
 				}
 				that(changed, "the shortages never changed over 12 days: %s", first);
+			});
+		}));
+		cases.add(partial("shortage_fulfill_grows_village", List.of("9-5", "9-6", "9-7"),
+				"品不足の品を満たす数（テストでは4）だけ売ると品不足が終わり、発展度のおまけが入ってチャットが届き、画面に送る「あと N 個」が正しいこと。満たすと元気が上がり、満たさずに期間が終わると下がり、元気25で発展度が0.95倍になること。ベッドが空いていないと村人は来ず、空いていれば1人来ること（ツールチップと「発展」タブの表示、3回で村人が来る既定値は見ていない）", ctx -> {
+			dayClock(ctx);
+			ctx.config(cfg -> {
+				cfg.demand.fulfillCount = 4;
+				cfg.demand.villagersEvery = 1;
+				cfg.demand.vigorPerPoint = 0; // v0.90: trades would raise the vigor too (vigor_partly_sold_recovers_and_trades)
+				cfg.demand.vigorRecoverPerDay = 0;
+			});
+			ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+				TradeExpansionConfig.Demand demand = TradeExpansionConfig.get().demand;
+				c.openStall(player, stall);
+				Identifier good = fulfillable(c, player, market);
+				market.setVigor(60);
+				long now = MarketUpkeep.touch(c.level(), market);
+				double points = com.akf.tradeexpansion.development.Development.points(market, now);
+				double expected = market.params(good).basePrice() / market.shortages().get(good) * demand.fulfillCount * demand.fulfillPointsRatio;
+				ServerCases.giveItems(player, c.item(good), 8);
+				// 3 of 4: still short, and the screen says one more is needed.
+				c.trade(player, market, good, false, 3);
+				that(c.lastTradeResult(player) == TradeResult.SUCCESS, "selling 3 gave %s", c.lastTradeResult(player));
+				that(market.shortages().containsKey(good), "the shortage ended after 3 of 4");
+				var row = c.lastSnapshot(player).goods().stream().filter(v -> v.goods().equals(good)).findFirst().orElseThrow();
+				equal(1, row.shortageLeft(), "units left on the screen");
+				// The 4th fulfills it: the shortage ends, development points and vigor rise; 3 beds for 3 villagers: no villager.
+				c.forget(player);
+				long villagers = MarketFactory.countVillagers(c.level(), market.center());
+				c.trade(player, market, good, false, 1);
+				that(!market.shortages().containsKey(good), "the shortage did not end after 4 sold");
+				that(c.gotMessage(player, "message.ak_trade_expansion.shortage.fulfilled_grow"), "no message: %s", c.messages(player));
+				now = MarketUpkeep.touch(c.level(), market);
+				double gained = com.akf.tradeexpansion.development.Development.points(market, now) - points;
+				that(gained >= expected - 1e-6, "development points +%.1f, expected at least %.1f", gained, expected);
+				near(60 + demand.vigorGain, market.vigor(), "vigor after fulfilling");
+				equal(1, market.shortagesFulfilled(), "shortages fulfilled");
+				that(c.gotMessage(player, "message.ak_trade_expansion.shortage.no_bed"), "no \"no free bed\" message: %s", c.messages(player));
+				equal(villagers, MarketFactory.countVillagers(c.level(), market.center()), "villagers without a free bed");
+				// The period ends with the other shortages unfulfilled: vigor falls by vigorLoss for each.
+				int open = market.shortages().size();
+				addDays(c, player, demand.durationDays);
+				MarketUpkeep.touch(c.level(), market);
+				near(60 + demand.vigorGain - demand.vigorLoss * open, market.vigor(), "vigor after " + open + " unfulfilled shortages");
+				// Low vigor lowers the development points a little.
+				market.setVigor(25);
+				near(1 - demand.vigorPenalty / 2, com.akf.tradeexpansion.development.Development.vigorMultiplier(market), "points multiplier at vigor 25");
+				market.setVigor(100);
+				// With free beds a villager comes.
+				// 4 more beds in the row of the village's 3 (ServerCtx.village), inside the area cleared after the case
+				for (int i = 3; i < 7; i++) c.bed(stall.offset(-8 + 2 * i, 0, -9));
+				Identifier next = fulfillable(c, player, market);
+				ServerCases.giveItems(player, c.item(next), demand.fulfillCount);
+				c.forget(player);
+				c.trade(player, market, next, false, demand.fulfillCount);
+				that(c.gotMessage(player, "message.ak_trade_expansion.shortage.villager"), "no villager message: %s", c.messages(player));
+				equal(villagers + 1, MarketFactory.countVillagers(c.level(), market.center()), "villagers after the 2nd shortage");
+			});
+		}));
+		cases.add(full("vigor_partly_sold_recovers_and_trades", List.of("9-8"), ctx -> {
+			dayClock(ctx);
+			ctx.config(cfg -> {
+				cfg.demand.fulfillCount = 4;
+				cfg.demand.vigorPerPoint = 0;
+				cfg.demand.vigorRecoverPerDay = 0;
+			});
+			ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+				c.openStall(player, stall);
+				Identifier good = fulfillable(c, player, market);
+				// Half of a shortage sold: it loses half the vigor at the end of the period.
+				ServerCases.giveItems(player, c.item(good), 2);
+				c.trade(player, market, good, false, 2);
+				that(c.lastTradeResult(player) == TradeResult.SUCCESS, "selling 2 gave %s", c.lastTradeResult(player));
+				equal(2, market.shortageSold().getOrDefault(good, 0), "units sold to the shortage");
+				market.setVigor(80);
+				TradeExpansionConfig.Demand demand = TradeExpansionConfig.get().demand;
+				double loss = 0;
+				for (Identifier g : market.shortages().keySet()) loss += demand.vigorLoss * (1 - market.shortageSold().getOrDefault(g, 0) / 4.0);
+				that(loss < demand.vigorLoss * market.shortages().size() - 1e-9, "the half sold shortage does not lower the loss (%.2f)", loss);
+				addDays(c, player, demand.durationDays);
+				MarketUpkeep.touch(c.level(), market);
+				near(80 - loss, market.vigor(), "vigor after the period with half of a shortage sold");
+				// A low vigor comes back toward 50 by 2 a day, and not above 50.
+				c.config(cfg -> {
+					cfg.demand.vigorLoss = 0;
+					cfg.demand.vigorRecoverPerDay = 2;
+				});
+				long now = MarketUpkeep.touch(c.level(), market);
+				market.setVigor(20);
+				market.setVigorTime(now);
+				addDays(c, player, 5);
+				MarketUpkeep.touch(c.level(), market);
+				that(Math.abs(30 - market.vigor()) < 0.05, "vigor 5 days after 20: %.3f, expected 30", market.vigor());
+				addDays(c, player, 20);
+				MarketUpkeep.touch(c.level(), market);
+				near(50, market.vigor(), "vigor after 25 days");
+				// Trades at the market raise the vigor by the development points they bring.
+				c.config(cfg -> cfg.demand.vigorPerPoint = 0.5);
+				market.setVigor(60);
+				Identifier sell = market.goods().keySet().stream().filter(g -> !market.shortages().containsKey(g) && sellable(c, player, market, g, 8)).findFirst().orElseThrow();
+				ServerCases.giveItems(player, c.item(sell), 8);
+				long money = c.balance(player);
+				c.trade(player, market, sell, false, 8);
+				that(c.lastTradeResult(player) == TradeResult.SUCCESS, "selling 8 gave %s", c.lastTradeResult(player));
+				long total = c.balance(player) - money;
+				that(total > 0, "the sale paid nothing");
+				double gain = total * TradeExpansionConfig.get().development.tradePointsPerCoin * 0.5;
+				that(Math.abs(60 + gain - market.vigor()) < 0.01, "vigor after a sale of %d: %.3f, expected %.3f", total, market.vigor(), 60 + gain);
 			});
 		}));
 	}
@@ -548,7 +672,7 @@ final class ServerChapterCases {
 					that(before.equals(c.fingerprint(player)), "a refused hire changed something");
 				})));
 		cases.add(partial("carrier_round_trip", List.of("26-5", "26-6", "26-7", "26-14", "26-22", "26-30"),
-				"おまかせを雇い、資金不足 → 所持金を入れると仕入れて出かけ、行き先で売って戻り、歩合が利益の2割になること。出かけている間は解雇できず、休ませると戻ってから止まること。仕入れで相場が1個 0.25 動くこと。帰り荷 OFF では帰り荷を仕入れないこと（画面の表示は見ていない）",
+				"おまかせを雇い、資金不足 → 所持金を入れると仕入れて出かけ、行き先で売って戻り、歩合が利益の2割になること。出かけている間は解雇できず、休ませると戻ってから止まること。仕入れで相場が1個 0.35 動くこと。帰り荷 OFF では帰り荷を仕入れないこと（画面の表示は見ていない）",
 				ctx -> {
 					ctx.config(cfg -> {
 						cfg.staff.accidentBase = 0;
@@ -571,8 +695,10 @@ final class ServerChapterCases {
 						e = only(c, player, a);
 						that(e.status() == Employee.Status.WAIT_FUNDS.ordinal(), "status with an empty purse: %s (%s: A buys at %d, B pays %d)",
 								Employee.Status.values()[e.status()], good,
-								PriceModel.buyPrice(com.akf.tradeexpansion.core.StaffMath.withSpread(a.params(good), 0.5), a.good(good).pressure()),
-								PriceModel.sellPrice(com.akf.tradeexpansion.core.StaffMath.withSpread(b.params(good), 0.5), b.good(good).pressure()));
+								PriceModel.buyPrice(com.akf.tradeexpansion.core.StaffMath.withSpread(a.params(good), TradeExpansionConfig.get().staff.carrierSpreadMultiplier),
+										a.good(good).pressure()),
+								PriceModel.sellPrice(com.akf.tradeexpansion.core.StaffMath.withSpread(b.params(good), TradeExpansionConfig.get().staff.carrierSpreadMultiplier),
+										b.good(good).pressure()));
 						that(staff(c, player, a, StaffRequestC2S.Action.DEPOSIT_MONEY, e.id(), Employee.AUTO, 0, 0, 0, 0, 5_000, false) == TradeResult.SUCCESS,
 								"depositing 5,000c failed");
 						double x0 = a.good(good).pressure(), s0 = a.good(good).stock();
@@ -583,7 +709,8 @@ final class ServerChapterCases {
 						double bought = s0 - a.good(good).stock();
 						that(bought >= 1, "the dear good was not bought");
 						that(Math.abs((x0 - a.good(good).pressure()) - bought * TradeExpansionConfig.get().staff.carrierPriceImpact) < 0.05,
-								"buying %.0f moved X by %.2f (expected %.2f)", bought, x0 - a.good(good).pressure(), bought * 0.25);
+								"buying %.0f moved X by %.2f (expected %.2f)", bought, x0 - a.good(good).pressure(),
+								bought * TradeExpansionConfig.get().staff.carrierPriceImpact);
 						that(staff(c, player, a, StaffRequestC2S.Action.DISMISS, e.id(), Employee.AUTO, 0, 0, 0, 0, 0, false) == TradeResult.STAFF_AWAY,
 								"a carrier on the road could be dismissed");
 						that(staff(c, player, a, StaffRequestC2S.Action.PAUSE, e.id(), Employee.AUTO, 0, 0, 0, 0, 0, false) == TradeResult.SUCCESS, "pausing failed");
@@ -675,7 +802,8 @@ final class ServerChapterCases {
 					c.command(player, "aktradeex staff hurry");
 					StaffS2C.View e = only(c, player, market);
 					equal(0, e.stock(), "goods left with the clerk");
-					that(e.earned() > 0 && e.purse() == e.earned(), "the sales did not go to the purse (earned %d, purse %d)", e.earned(), e.purse());
+					that(e.earned() > 0 && e.purse() == e.earned() - e.wages(), "the sales (less the pay) did not go to the purse (earned %d, pay %d, purse %d)",
+							e.earned(), e.wages(), e.purse());
 					equal(Employee.Status.SOLD_OUT.ordinal(), e.status(), "status after selling everything");
 					var more = staff(c, player, market, StaffRequestC2S.Action.DEPOSIT_ITEMS, e.id(), good, 0, 0, 0, 0, 0, false);
 					that(more == TradeResult.SUCCESS, "leaving more goods gave %s", more);

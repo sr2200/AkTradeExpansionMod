@@ -266,7 +266,16 @@ final class ClientUtil {
 			context.waitTick();
 			after = serverMoney(s);
 		}
-		check(after < money, "buying %s with the \"%s\" button took no money", good, quantityButton);
+		if (after >= money) {
+			// What the screen knew then: its message (the server's answer), the good and quantity chosen, a request still out.
+			String state = context.computeOnClient(c -> {
+				Object status = get(screen, "status");
+				return "status \"" + (status instanceof net.minecraft.network.chat.Component t ? t.getString() : "") + "\", selected "
+						+ get(screen, "selected") + ", quantity " + get(screen, "quantity") + ", pending " + get(screen, "pending")
+						+ ", screen " + (c.gui.screen() == screen ? "open" : String.valueOf(c.gui.screen()));
+			});
+			check(false, "buying %s with the \"%s\" button took no money (%dc; %s)", good, quantityButton, money, state);
+		}
 		newSnapshot(context, screen, before);
 		context.waitTicks(2);
 		return money - after;

@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -38,7 +39,7 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	public record Info(boolean enabled, int maxPerPlayer, int minLevel, int level, boolean reputation, long carrierFee, long clerkFee,
 			long carrierWage, long clerkWage, int carrierCapacity, int clerkCapacity, double blocksPerDay, double accidentBase,
 			double accidentPerThousand, double accidentMax, double quitChance, double maxWaitDays, double maxDistance, double commission,
-			boolean backhaul) {
+			boolean backhaul, double clerkCommission, int roamChoices) {
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeBoolean(enabled);
 			buf.writeVarInt(maxPerPlayer);
@@ -60,12 +61,15 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			buf.writeDouble(maxDistance);
 			buf.writeDouble(commission);
 			buf.writeBoolean(backhaul);
+			buf.writeDouble(clerkCommission);
+			buf.writeVarInt(roamChoices);
 		}
 
 		static Info read(RegistryFriendlyByteBuf buf) {
 			return new Info(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarLong(),
 					buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(),
-					buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readBoolean());
+					buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readBoolean(),
+					buf.readDouble(), buf.readVarInt());
 		}
 	}
 
@@ -83,12 +87,14 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	 * @param returnItems v0.54: items of the return cargo carried
 	 * @param travelMultiplier   multiplier of the travel time to the destination (a harbor at either end, 1 = none)
 	 * @param accidentMultiplier multiplier of the accident chance on that trip (a watchtower at either end, 1 = none)
+	 * @param roam       v0.83: a carrier choosing its destination every trip ({@code destination} is the present one)
+	 * @param commission v0.83: the pay share (carrier: of a round trip's profit; clerk: of its sales)
 	 */
 	public record View(int id, int role, long home, Component homeName, boolean atHome, Identifier goods, Identifier item, int unit,
 			long destination, Component destinationName, int distance, int quantity, long buyLimit, long sellLimit, long purse, int stock,
 			int phase, boolean paused, int status, long phaseStart, long nextTime, long wage, long earned, long spent, long wages, long lost,
 			int trips, int sold, List<Component> log, boolean auto, int kinds, int returnItems, double travelMultiplier,
-			double accidentMultiplier) {
+			double accidentMultiplier, boolean roam, double commission) {
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeVarInt(id);
 			buf.writeVarInt(role);
@@ -125,6 +131,8 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			buf.writeVarInt(returnItems);
 			buf.writeDouble(travelMultiplier);
 			buf.writeDouble(accidentMultiplier);
+			buf.writeBoolean(roam);
+			buf.writeDouble(commission);
 		}
 
 		static View read(RegistryFriendlyByteBuf buf) {
@@ -161,7 +169,7 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			for (int i = 0; i < n; i++) log.add(ComponentSerialization.STREAM_CODEC.decode(buf));
 			return new View(id, role, home, homeName, atHome, goods, item, unit, destination, destinationName, distance, quantity, buyLimit,
 					sellLimit, purse, stock, phase, paused, status, phaseStart, nextTime, wage, earned, spent, wages, lost, trips, sold, log, buf.readBoolean(),
-					buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble());
+					buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readBoolean(), buf.readDouble());
 		}
 	}
 
@@ -181,10 +189,28 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	 * @param returnProfit expected profit of that return cargo (after the commission and the accident risk)
 	 * @param travelMultiplier   multiplier of the travel time (a harbor at either end, 1 = none)
 	 * @param accidentMultiplier multiplier of the accident chance (a watchtower at either end, 1 = none)
+	 * @param outlook            v0.79: with a school at home, what moves the price of the good there and for how long
 	 */
 	public record Destination(long id, Component name, int dx, int dz, int distance, long buyPrice, long sellPrice, int units, long profit,
 			long buyLimit, long sellLimit, int kinds, int returnItems, int returnKinds, long returnProfit, double travelMultiplier,
-			double accidentMultiplier) {
+			double accidentMultiplier, Optional<Outlook> outlook) {
+		/** v0.83: the same figures under another id and name (the row "choose every trip"). */
+		public Destination withId(long id, Component name) {
+			return new Destination(id, name, dx, dz, distance, buyPrice, sellPrice, units, profit, buyLimit, sellLimit, kinds, returnItems,
+					returnKinds, returnProfit, travelMultiplier, accidentMultiplier, outlook);
+		}
+
+		/** v0.83: the same row with no profit now. */
+		public Destination withoutProfit() {
+			return new Destination(id, name, dx, dz, distance, buyPrice, sellPrice, 0, 0, buyLimit, sellLimit, kinds, 0, 0, 0, travelMultiplier,
+					accidentMultiplier, Optional.empty());
+		}
+
+		public Destination withOutlook(Optional<Outlook> outlook) {
+			return new Destination(id, name, dx, dz, distance, buyPrice, sellPrice, units, profit, buyLimit, sellLimit, kinds, returnItems,
+					returnKinds, returnProfit, travelMultiplier, accidentMultiplier, outlook);
+		}
+
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeVarLong(id);
 			ComponentSerialization.STREAM_CODEC.encode(buf, name);
@@ -203,12 +229,37 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			buf.writeLong(returnProfit);
 			buf.writeDouble(travelMultiplier);
 			buf.writeDouble(accidentMultiplier);
+			ByteBufCodecs.optional(Outlook.CODEC).encode(buf, outlook);
 		}
 
 		static Destination read(RegistryFriendlyByteBuf buf) {
 			return new Destination(buf.readVarLong(), ComponentSerialization.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(),
 					buf.readVarInt(), buf.readLong(), buf.readLong(), buf.readVarInt(), buf.readLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(),
-					buf.readVarInt(), buf.readVarInt(), buf.readLong(), buf.readDouble(), buf.readDouble());
+					buf.readVarInt(), buf.readVarInt(), buf.readLong(), buf.readDouble(), buf.readDouble(), ByteBufCodecs.optional(Outlook.CODEC).decode(buf));
+		}
+	}
+
+	/**
+	 * v0.79 school: the outlook of a good at a destination: its shortage (multiplier of B, 1 = none) and the days it lasts,
+	 * its trends (product of the multipliers, 1 = none) and their days, and the rival campaign felt most on it there.
+	 *
+	 * @param rivalDays days after today (0 = ends today, as the goods rows)
+	 */
+	public record Outlook(double shortage, int shortageDays, double trend, int trendDays, Optional<Identifier> rivalGuild, boolean rivalBuying,
+			int rivalDays) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, Outlook> CODEC = StreamCodec.composite(
+				ByteBufCodecs.DOUBLE, Outlook::shortage,
+				ByteBufCodecs.VAR_INT, Outlook::shortageDays,
+				ByteBufCodecs.DOUBLE, Outlook::trend,
+				ByteBufCodecs.VAR_INT, Outlook::trendDays,
+				ByteBufCodecs.optional(Identifier.STREAM_CODEC), Outlook::rivalGuild,
+				ByteBufCodecs.BOOL, Outlook::rivalBuying,
+				ByteBufCodecs.VAR_INT, Outlook::rivalDays,
+				Outlook::new);
+
+		/** Nothing moves the price there (no line is shown). */
+		public boolean empty() {
+			return shortage == 1.0 && trend == 1.0 && rivalGuild.isEmpty();
 		}
 	}
 

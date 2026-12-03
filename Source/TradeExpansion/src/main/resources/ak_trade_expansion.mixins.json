@@ -5,13 +5,15 @@
   "mixins": [
     "ItemEntityMixin",
     "StructureTemplatePoolAccessor",
+    "StructureTemplateAccessor",
     "MerchantContainerMixin",
     "MerchantResultSlotMixin",
     "MerchantMenuMixin",
     "MerchantMenuAccessor",
     "ServerPlayerMixin",
     "AbstractVillagerMixin",
-    "ServerExplosionMixin"
+    "ServerExplosionMixin",
+    "SlotAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

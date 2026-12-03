@@ -389,17 +389,25 @@ public final class ServerCases {
 		}));
 
 		cases.addAll(ServerChapterCases.all());
+		cases.addAll(ServerStaffCases.all()); // v0.83
 		cases.addAll(ServerWorldCases.all());
 		cases.addAll(ServerReputationCases.all());
 		cases.addAll(ServerAdvancementCases.all());
 		cases.addAll(ServerDevelopmentCases.all());
 		cases.addAll(ServerFacilityCases.all());
+		cases.addAll(ServerMoreFacilityCases.all());
+		cases.addAll(ServerLevelCases.all()); // v0.86
 		cases.addAll(ServerSurroundingsCases.all());
 		cases.addAll(ServerLookCases.all());
 		cases.addAll(ServerGoodsCases.all());
 		cases.addAll(ServerCommandCases.all());
 		cases.addAll(ServerDimensionCases.all());
 		cases.addAll(ServerRequestCases.all());
+		cases.addAll(ServerRouteCases.all());
+		cases.addAll(ServerNotebookCases.all());
+		cases.addAll(ServerWeatherCases.all()); // v0.82: rival centers near the players, the weather
+		cases.addAll(ServerEventCases.all()); // V: market events
+		cases.addAll(ServerApiCases.all()); // S: the API for other mods
 		return cases;
 	}
 

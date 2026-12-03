@@ -50,6 +50,14 @@ public final class TradeExpansionConfig {
 	public Trend trend = new Trend();
 	/** Q (v0.48): hired staff (carriers and clerks). */
 	public Staff staff = new Staff();
+	/** C-5: trade routes between markets (signposts). */
+	public Route route = new Route();
+	/** T (v0.81): the merchant's notebook and the morning report. */
+	public Notebook notebook = new Notebook();
+	/** U (v0.82): the weather moves the market (rainy spells, thunderstorms). */
+	public Weather weather = new Weather();
+	/** V: market events (a good harvest, a mine accident...) moving the prices of a region for a few days. */
+	public Events events = new Events();
 	/** D-2: per-goods values replacing the goods definition (goods id → values). */
 	public Map<String, GoodsOverride> goods = new TreeMap<>();
 
@@ -100,7 +108,7 @@ public final class TradeExpansionConfig {
 	/** Sections of stages 10 / 13 / 14 (design A-5, I, J, K, H). */
 	private record Extra(Board board, Quest quest, Demand demand, Trader trader, Villager villager, Consumables consumables,
 			Map<String, GoodsOverride> goods, Reputation reputation, Development development, Rivals rivals, Trend trend,
-			Staff staff) {
+			Staff staff, Route route, Notebook notebook, Weather weather, Events events) {
 		static final MapCodec<Extra> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				section("board", Board.CODEC, new Board()).forGetter(Extra::board),
 				section("quest", Quest.CODEC, new Quest()).forGetter(Extra::quest),
@@ -113,7 +121,11 @@ public final class TradeExpansionConfig {
 				section("development", Development.CODEC, new Development()).forGetter(Extra::development),
 				section("rivals", Rivals.CODEC, new Rivals()).forGetter(Extra::rivals),
 				section("trend", Trend.CODEC, new Trend()).forGetter(Extra::trend),
-				section("staff", Staff.CODEC, new Staff()).forGetter(Extra::staff)
+				section("staff", Staff.CODEC, new Staff()).forGetter(Extra::staff),
+				section("route", Route.CODEC, new Route()).forGetter(Extra::route),
+				section("notebook", Notebook.CODEC, new Notebook()).forGetter(Extra::notebook),
+				section("weather", Weather.CODEC, new Weather()).forGetter(Extra::weather),
+				section("events", Events.CODEC, new Events()).forGetter(Extra::events)
 		).apply(i, Extra::new));
 	}
 
@@ -132,9 +144,13 @@ public final class TradeExpansionConfig {
 		c.rivals = e.rivals();
 		c.trend = e.trend();
 		c.staff = e.staff();
+		c.route = e.route();
+		c.notebook = e.notebook();
+		c.weather = e.weather();
+		c.events = e.events();
 		return c;
 	}, c -> Pair.of(c, new Extra(c.board, c.quest, c.demand, c.trader, c.villager, c.consumables, c.goods, c.reputation, c.development, c.rivals, c.trend,
-			c.staff))).codec();
+			c.staff, c.route, c.notebook, c.weather, c.events))).codec();
 
 	private static volatile TradeExpansionConfig current = defaults();
 
@@ -288,6 +304,38 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("consumableMultiplier").orElse(d.consumableMultiplier).forGetter(c -> c.consumableMultiplier),
 					Codec.DOUBLE.fieldOf("consumableHalfLifeDays").orElse(d.consumableHalfLifeDays).forGetter(c -> c.consumableHalfLifeDays)
 			).apply(i, Recovery::new);
+		});
+	}
+
+	/** C-5: trade routes. Roads are chains of signposts; the ends must be within distance.mergeRadius of a market center. */
+	public static final class Route {
+		/** Trade routes on / off (off: signposts can still be placed, but connect nothing). */
+		public boolean enabled = true;
+		/** Two signposts this close (horizontal blocks) belong to the same road. */
+		public int signpostSpacing = 64;
+		/** Markets on a route share at least this share of each other's price changes (C-2 weight). */
+		public double roadWeight = 0.5;
+		/** Routes one market can have (the shortest are kept). */
+		public int maxRoutesPerMarket = 4;
+
+		public Route() {
+		}
+
+		Route(boolean enabled, int signpostSpacing, double roadWeight, int maxRoutesPerMarket) {
+			this.enabled = enabled;
+			this.signpostSpacing = signpostSpacing;
+			this.roadWeight = roadWeight;
+			this.maxRoutesPerMarket = maxRoutesPerMarket;
+		}
+
+		static final Codec<Route> CODEC = RecordCodecBuilder.create(i -> {
+			Route d = new Route();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.INT.fieldOf("signpostSpacing").orElse(d.signpostSpacing).forGetter(c -> c.signpostSpacing),
+					Codec.DOUBLE.fieldOf("roadWeight").orElse(d.roadWeight).forGetter(c -> c.roadWeight),
+					Codec.INT.fieldOf("maxRoutesPerMarket").orElse(d.maxRoutesPerMarket).forGetter(c -> c.maxRoutesPerMarket)
+			).apply(i, Route::new);
 		});
 	}
 
@@ -697,6 +745,125 @@ public final class TradeExpansionConfig {
 	}
 
 	/** I: bulletin board. */
+	/** T (v0.81): the merchant's notebook (ledger and price notes) and the morning report. */
+	public static final class Notebook {
+		/** Tell each player yesterday's takings in the chat in the morning (players can turn it off in the notebook). */
+		public boolean dailyReport = true;
+		/** Days of takings kept for each player (and the most days one report covers). */
+		public int keepDays = 7;
+		/** Markets whose prices a player's notebook remembers (the latest visits; 0 = no price notes). */
+		public int priceNotes = 16;
+
+		public Notebook() {
+		}
+
+		Notebook(boolean dailyReport, int keepDays, int priceNotes) {
+			this.dailyReport = dailyReport;
+			this.keepDays = keepDays;
+			this.priceNotes = priceNotes;
+		}
+
+		static final Codec<Notebook> CODEC = RecordCodecBuilder.create(i -> {
+			Notebook d = new Notebook();
+			return i.group(
+					Codec.BOOL.fieldOf("dailyReport").orElse(d.dailyReport).forGetter(c -> c.dailyReport),
+					Codec.INT.fieldOf("keepDays").orElse(d.keepDays).forGetter(c -> c.keepDays),
+					Codec.INT.fieldOf("priceNotes").orElse(d.priceNotes).forGetter(c -> c.priceNotes)
+			).apply(i, Notebook::new);
+		});
+	}
+
+	/** U (v0.82): the weather moves the market. */
+	public static final class Weather {
+		public boolean enabled = true;
+		/** Hours of rain (in days: 1 = 24,000 ticks) today and the 2 days before that make the rain goods cheaper. */
+		public double rainDays = 1.0;
+		/** Multiplier of B of the rain goods during a rainy spell. */
+		public double rainMultiplier = 0.85;
+		/** Multiplier of the reward of a cargo crate delivered while it thunders (1 = no bonus). */
+		public double stormRewardMultiplier = 1.5;
+		/** Tell the players in the chat when a rainy spell / a thunderstorm begins. */
+		public boolean notifyChat = true;
+
+		public Weather() {
+		}
+
+		Weather(boolean enabled, double rainDays, double rainMultiplier, double stormRewardMultiplier, boolean notifyChat) {
+			this.enabled = enabled;
+			this.rainDays = rainDays;
+			this.rainMultiplier = rainMultiplier;
+			this.stormRewardMultiplier = stormRewardMultiplier;
+			this.notifyChat = notifyChat;
+		}
+
+		static final Codec<Weather> CODEC = RecordCodecBuilder.create(i -> {
+			Weather d = new Weather();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.DOUBLE.fieldOf("rainDays").orElse(d.rainDays).forGetter(c -> c.rainDays),
+					Codec.DOUBLE.fieldOf("rainMultiplier").orElse(d.rainMultiplier).forGetter(c -> c.rainMultiplier),
+					Codec.DOUBLE.fieldOf("stormRewardMultiplier").orElse(d.stormRewardMultiplier).forGetter(c -> c.stormRewardMultiplier),
+					Codec.BOOL.fieldOf("notifyChat").orElse(d.notifyChat).forGetter(c -> c.notifyChat)
+			).apply(i, Weather::new);
+		});
+	}
+
+	/** V: market events. */
+	public static final class Events {
+		public boolean enabled = true;
+		/** Events that raise prices (a mine accident, a poor harvest...) may happen. */
+		public boolean priceUp = true;
+		/** Events that lower prices (a good harvest, a big catch...) may happen. */
+		public boolean priceDown = true;
+		/** Tell about an event the day before it starts (board news, chat). */
+		public boolean forecast = true;
+		/** Tell the players near the center in the chat when an event is forecast / starts. */
+		public boolean notifyChat = true;
+		/** Events may happen at markets in the Nether and the End too. */
+		public boolean otherDimensions = true;
+		public double chancePerDay = 0.4;
+		public int maxActive = 2;
+		public double nearRadius = 128;
+		public double farRadius = 640;
+		/** Multiplies the deviation (m − 1) of every event's multiplier: 0.5 = half the effect. */
+		public double strength = 1.0;
+
+		public Events() {
+		}
+
+		Events(boolean enabled, boolean priceUp, boolean priceDown, boolean forecast, boolean notifyChat, boolean otherDimensions,
+				double chancePerDay, int maxActive, double nearRadius, double farRadius, double strength) {
+			this.enabled = enabled;
+			this.priceUp = priceUp;
+			this.priceDown = priceDown;
+			this.forecast = forecast;
+			this.notifyChat = notifyChat;
+			this.otherDimensions = otherDimensions;
+			this.chancePerDay = chancePerDay;
+			this.maxActive = maxActive;
+			this.nearRadius = nearRadius;
+			this.farRadius = farRadius;
+			this.strength = strength;
+		}
+
+		static final Codec<Events> CODEC = RecordCodecBuilder.create(i -> {
+			Events d = new Events();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.BOOL.fieldOf("priceUp").orElse(d.priceUp).forGetter(c -> c.priceUp),
+					Codec.BOOL.fieldOf("priceDown").orElse(d.priceDown).forGetter(c -> c.priceDown),
+					Codec.BOOL.fieldOf("forecast").orElse(d.forecast).forGetter(c -> c.forecast),
+					Codec.BOOL.fieldOf("notifyChat").orElse(d.notifyChat).forGetter(c -> c.notifyChat),
+					Codec.BOOL.fieldOf("otherDimensions").orElse(d.otherDimensions).forGetter(c -> c.otherDimensions),
+					Codec.DOUBLE.fieldOf("chancePerDay").orElse(d.chancePerDay).forGetter(c -> c.chancePerDay),
+					Codec.INT.fieldOf("maxActive").orElse(d.maxActive).forGetter(c -> c.maxActive),
+					Codec.DOUBLE.fieldOf("nearRadius").orElse(d.nearRadius).forGetter(c -> c.nearRadius),
+					Codec.DOUBLE.fieldOf("farRadius").orElse(d.farRadius).forGetter(c -> c.farRadius),
+					Codec.DOUBLE.fieldOf("strength").orElse(d.strength).forGetter(c -> c.strength)
+			).apply(i, Events::new);
+		});
+	}
+
 	public static final class Board {
 		public int radius = 512;
 		public int maxMarkets = 20;
@@ -779,15 +946,41 @@ public final class TradeExpansionConfig {
 		public double durationDays = 3.0;
 		public double minMultiplier = 1.5;
 		public double maxMultiplier = 2.0;
+		/** K-2 (v0.78): units of a shortage good to sell in its period to fulfill it (0 = never fulfilled). */
+		public int fulfillCount = 16;
+		/** K-2: development points for fulfilling = B (without the shortage) × fulfillCount × this. */
+		public double fulfillPointsRatio = 1.0;
+		/** K-2: a villager comes with every this many fulfilled shortages, if a bed is free (0 = none). */
+		public int villagersEvery = 3;
+		/** K-2: vigor gained by fulfilling a shortage. */
+		public double vigorGain = 10;
+		/** K-2: vigor lost for each shortage left unfulfilled at the end of its period. */
+		public double vigorLoss = 5;
+		/** K-2: at vigor 0 the development points are lowered by this much (× (1 - this)); 0 = no penalty. */
+		public double vigorPenalty = 0.1;
+		/** K-2 (v0.90): vigor gained per development point brought by trades and requests at the market. */
+		public double vigorPerPoint = 0.05;
+		/** K-2 (v0.90): a vigor below 50 comes back to 50 by this much a day (0 = never). */
+		public double vigorRecoverPerDay = 2;
 
 		public Demand() {
 		}
 
-		Demand(int maxShortages, double durationDays, double minMultiplier, double maxMultiplier) {
+		Demand(int maxShortages, double durationDays, double minMultiplier, double maxMultiplier, int fulfillCount,
+				double fulfillPointsRatio, int villagersEvery, double vigorGain, double vigorLoss, double vigorPenalty, double vigorPerPoint,
+				double vigorRecoverPerDay) {
 			this.maxShortages = maxShortages;
 			this.durationDays = durationDays;
 			this.minMultiplier = minMultiplier;
 			this.maxMultiplier = maxMultiplier;
+			this.fulfillCount = fulfillCount;
+			this.fulfillPointsRatio = fulfillPointsRatio;
+			this.villagersEvery = villagersEvery;
+			this.vigorGain = vigorGain;
+			this.vigorLoss = vigorLoss;
+			this.vigorPenalty = vigorPenalty;
+			this.vigorPerPoint = vigorPerPoint;
+			this.vigorRecoverPerDay = vigorRecoverPerDay;
 		}
 
 		static final Codec<Demand> CODEC = RecordCodecBuilder.create(i -> {
@@ -796,7 +989,15 @@ public final class TradeExpansionConfig {
 					Codec.INT.fieldOf("maxShortages").orElse(d.maxShortages).forGetter(c -> c.maxShortages),
 					Codec.DOUBLE.fieldOf("durationDays").orElse(d.durationDays).forGetter(c -> c.durationDays),
 					Codec.DOUBLE.fieldOf("minMultiplier").orElse(d.minMultiplier).forGetter(c -> c.minMultiplier),
-					Codec.DOUBLE.fieldOf("maxMultiplier").orElse(d.maxMultiplier).forGetter(c -> c.maxMultiplier)
+					Codec.DOUBLE.fieldOf("maxMultiplier").orElse(d.maxMultiplier).forGetter(c -> c.maxMultiplier),
+					Codec.INT.fieldOf("fulfillCount").orElse(d.fulfillCount).forGetter(c -> c.fulfillCount),
+					Codec.DOUBLE.fieldOf("fulfillPointsRatio").orElse(d.fulfillPointsRatio).forGetter(c -> c.fulfillPointsRatio),
+					Codec.INT.fieldOf("villagersEvery").orElse(d.villagersEvery).forGetter(c -> c.villagersEvery),
+					Codec.DOUBLE.fieldOf("vigorGain").orElse(d.vigorGain).forGetter(c -> c.vigorGain),
+					Codec.DOUBLE.fieldOf("vigorLoss").orElse(d.vigorLoss).forGetter(c -> c.vigorLoss),
+					Codec.DOUBLE.fieldOf("vigorPenalty").orElse(d.vigorPenalty).forGetter(c -> c.vigorPenalty),
+					Codec.DOUBLE.fieldOf("vigorPerPoint").orElse(d.vigorPerPoint).forGetter(c -> c.vigorPerPoint),
+					Codec.DOUBLE.fieldOf("vigorRecoverPerDay").orElse(d.vigorRecoverPerDay).forGetter(c -> c.vigorRecoverPerDay)
 			).apply(i, Demand::new);
 		});
 	}
@@ -859,10 +1060,11 @@ public final class TradeExpansionConfig {
 		/** v0.48.1: a carrier also takes this share of the profit of every round trip (nothing when there is none). */
 		public double carrierCommission = 0.2;
 		/** v0.48.1: carriers trade at wholesale prices: the spread s of the good × this. */
-		public double carrierSpreadMultiplier = 0.5;
+		public double carrierSpreadMultiplier = 0.6;
 		/** v0.48.1: X moves by this much per unit a carrier trades (players: 1), so one trip can carry more. */
-		public double carrierPriceImpact = 0.25;
-		public long clerkWagePerDay = 30;
+		public double carrierPriceImpact = 0.35;
+		/** v0.83: fixed daily wage of a clerk (0 = none; the clerk takes {@link #clerkCommission} of its sales instead). */
+		public long clerkWagePerDay = 0;
 		/** Trading units a carrier takes on one trip. */
 		public int carrierCapacity = 64;
 		/** Trading units a clerk keeps for sale. */
@@ -891,6 +1093,21 @@ public final class TradeExpansionConfig {
 		 * (chosen like an automatic carrier's goods) and sells them on its return.
 		 */
 		public boolean carrierBackhaul = true;
+		/** v0.83: a clerk takes this share of every sale (its pay; the rest goes into its purse). */
+		public double clerkCommission = 0.10;
+		/** v0.83: X moves by this much per unit a clerk sells (players: 1), so it sells faster. */
+		public double clerkPriceImpact = 0.5;
+		/** v0.83: a carrier choosing its destination every trip looks at this many nearest markets. */
+		public int carrierRoamChoices = 4;
+		/**
+		 * v0.83: trading units all employees together may buy and sell at one market in one day (0 = no limit), so that
+		 * many carriers on a server do not move the prices too much.
+		 */
+		public int marketDailyUnits = 2048;
+		/** v0.83: employees at their home market stand there as villagers (talk to them to open the staff tab). */
+		public boolean showEmployees = true;
+		/** v0.83: a carrier of one good tells its owner once when it has seen no profit for this many days (0 = never). */
+		public double noMarginNoticeDays = 1.0;
 
 		public Staff() {
 		}
@@ -922,6 +1139,12 @@ public final class TradeExpansionConfig {
 			this.quitChance = accident.quitChance();
 			this.notifyChat = accident.notifyChat();
 			this.carrierBackhaul = accident.backhaul();
+			this.clerkCommission = accident.clerkCommission();
+			this.clerkPriceImpact = accident.clerkPriceImpact();
+			this.carrierRoamChoices = accident.roamChoices();
+			this.marketDailyUnits = accident.marketDailyUnits();
+			this.showEmployees = accident.showEmployees();
+			this.noMarginNoticeDays = accident.noMarginNoticeDays();
 		}
 
 		/**
@@ -929,7 +1152,8 @@ public final class TradeExpansionConfig {
 		 * JSON object.
 		 */
 		private record Accident(double base, double perThousandBlocks, double max, double lossMin, double lossMax, double restDays,
-				double quitChance, boolean notifyChat, boolean backhaul) {
+				double quitChance, boolean notifyChat, boolean backhaul, double clerkCommission, double clerkPriceImpact, int roamChoices,
+				int marketDailyUnits, boolean showEmployees, double noMarginNoticeDays) {
 			static MapCodec<Accident> codec(Staff d) {
 				return RecordCodecBuilder.mapCodec(i -> i.group(
 						Codec.DOUBLE.fieldOf("accidentBase").orElse(d.accidentBase).forGetter(Accident::base),
@@ -940,7 +1164,13 @@ public final class TradeExpansionConfig {
 						Codec.DOUBLE.fieldOf("accidentRestDays").orElse(d.accidentRestDays).forGetter(Accident::restDays),
 						Codec.DOUBLE.fieldOf("quitChance").orElse(d.quitChance).forGetter(Accident::quitChance),
 						Codec.BOOL.fieldOf("notifyChat").orElse(d.notifyChat).forGetter(Accident::notifyChat),
-						Codec.BOOL.fieldOf("carrierBackhaul").orElse(d.carrierBackhaul).forGetter(Accident::backhaul)
+						Codec.BOOL.fieldOf("carrierBackhaul").orElse(d.carrierBackhaul).forGetter(Accident::backhaul),
+						Codec.DOUBLE.fieldOf("clerkCommission").orElse(d.clerkCommission).forGetter(Accident::clerkCommission),
+						Codec.DOUBLE.fieldOf("clerkPriceImpact").orElse(d.clerkPriceImpact).forGetter(Accident::clerkPriceImpact),
+						Codec.INT.fieldOf("carrierRoamChoices").orElse(d.carrierRoamChoices).forGetter(Accident::roamChoices),
+						Codec.INT.fieldOf("marketDailyUnits").orElse(d.marketDailyUnits).forGetter(Accident::marketDailyUnits),
+						Codec.BOOL.fieldOf("showEmployees").orElse(d.showEmployees).forGetter(Accident::showEmployees),
+						Codec.DOUBLE.fieldOf("noMarginNoticeDays").orElse(d.noMarginNoticeDays).forGetter(Accident::noMarginNoticeDays)
 				).apply(i, Accident::new));
 			}
 		}
@@ -964,7 +1194,8 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("carrierSpreadMultiplier").orElse(d.carrierSpreadMultiplier).forGetter(c -> c.carrierSpreadMultiplier),
 					Codec.DOUBLE.fieldOf("carrierPriceImpact").orElse(d.carrierPriceImpact).forGetter(c -> c.carrierPriceImpact),
 					Accident.codec(d).forGetter(c -> new Accident(c.accidentBase, c.accidentPerThousandBlocks, c.accidentMax, c.accidentLossMin,
-							c.accidentLossMax, c.accidentRestDays, c.quitChance, c.notifyChat, c.carrierBackhaul))
+							c.accidentLossMax, c.accidentRestDays, c.quitChance, c.notifyChat, c.carrierBackhaul, c.clerkCommission, c.clerkPriceImpact,
+							c.carrierRoamChoices, c.marketDailyUnits, c.showEmployees, c.noMarginNoticeDays))
 			).apply(i, Staff::new);
 		});
 	}
@@ -1240,6 +1471,38 @@ public final class TradeExpansionConfig {
 		public int festivalIntervalDays = 5;
 		/** v0.51 festival plaza: multiplier of reputation and development points on a festival day. */
 		public double festivalMultiplier = 2.0;
+		/** Mint: coins minted there are worth this many times the minting recipe (E-2). */
+		public double mintValueMultiplier = 1.5;
+		/** v0.79 station: more trade routes the market can have (C-5, added to route.maxRoutesPerMarket). */
+		public int stationExtraRoutes = 2;
+		/** v0.79 station: the least share of price changes on routes from / to the market (instead of route.roadWeight if higher). */
+		public double stationRoadWeight = 0.75;
+		/** v0.79 appraiser: more of today's specials (D-5). */
+		public int appraiserExtraSpecials = 1;
+		/** v0.79 appraiser: multiplier of B for today's specials there (instead of market.specialPriceMultiplier). */
+		public double appraiserSpecialPriceMultiplier = 1.0;
+		/** v0.79 wholesaler: more shortage slots (K, added to demand.maxShortages). */
+		public int wholesalerExtraShortages = 1;
+		/** v0.79 wholesaler: multiplier of the development points for fulfilling a shortage (K-2). */
+		public double wholesalerFulfillMultiplier = 1.5;
+		/** v0.79 guild hall: clerks hired there sell this many times as much (their sales move X by 1 / this per unit). */
+		public double guildHallClerkSpeedMultiplier = 1.5;
+		/** v0.79 guild hall: multiplier of the wage of clerks hired there. */
+		public double guildHallClerkWageMultiplier = 0.75;
+		/** v0.79 chapel: multiplier of the speed reputation fades at the market (0 = it does not fade). */
+		public double chapelReputationDecayMultiplier = 0.5;
+		/** v0.79 town hall: multiplier of the materials the market's other facilities need. */
+		public double townHallMaterialMultiplier = 0.75;
+		/** v0.79 workshop: multiplier of the coin prices of villager trades near the market (H). */
+		public double workshopVillagerPriceMultiplier = 0.9;
+		/** N-11 (v0.86): completed buildings can be raised to level 2 and 3. */
+		public boolean upgradeEnabled = true;
+		/** N-11: development points and materials of raising a building to level 2 / 3, as a multiple of building it. */
+		public List<Double> upgradeCostMultipliers = new ArrayList<>(List.of(1.0, 1.5));
+		/** N-11: strength of the effects at level 2 / 3 (1 = as at level 1; the growth is the part above 1). */
+		public List<Double> upgradeEffectSteps = new ArrayList<>(List.of(1.5, 2.0));
+		/** N-11: the side bonus of a direction (more reputation / development points) per level above 1. */
+		public double upgradePerkBonus = 0.15;
 
 		public Development() {
 		}
@@ -1310,7 +1573,7 @@ public final class TradeExpansionConfig {
 		private record Buildings(double clockTowerRecoveryMultiplier, double watchtowerAccidentMultiplier, double watchtowerRivalMultiplier,
 				double tavernBoardMultiplier, int marketHallExtraGoods, double harborRewardMultiplier, double harborTravelMultiplier,
 				double theaterTrendMultiplier, double hotSpringRestMultiplier, double hotSpringQuitMultiplier, int festivalIntervalDays,
-				double festivalMultiplier) {
+				double festivalMultiplier, double mintValueMultiplier) {
 			static final MapCodec<Buildings> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Development d = new Development();
 				return i.group(
@@ -1325,7 +1588,8 @@ public final class TradeExpansionConfig {
 						Codec.DOUBLE.fieldOf("hotSpringRestMultiplier").orElse(d.hotSpringRestMultiplier).forGetter(Buildings::hotSpringRestMultiplier),
 						Codec.DOUBLE.fieldOf("hotSpringQuitMultiplier").orElse(d.hotSpringQuitMultiplier).forGetter(Buildings::hotSpringQuitMultiplier),
 						Codec.INT.fieldOf("festivalIntervalDays").orElse(d.festivalIntervalDays).forGetter(Buildings::festivalIntervalDays),
-						Codec.DOUBLE.fieldOf("festivalMultiplier").orElse(d.festivalMultiplier).forGetter(Buildings::festivalMultiplier)
+						Codec.DOUBLE.fieldOf("festivalMultiplier").orElse(d.festivalMultiplier).forGetter(Buildings::festivalMultiplier),
+						Codec.DOUBLE.fieldOf("mintValueMultiplier").orElse(d.mintValueMultiplier).forGetter(Buildings::mintValueMultiplier)
 				).apply(i, Buildings::new);
 			});
 		}
@@ -1355,7 +1619,35 @@ public final class TradeExpansionConfig {
 				c.reputationPerPoint, c.requireMaterials, c.materialCountMultiplier, c.constructionEffects, c.fountainReputationMultiplier,
 				c.parkPointsMultiplier, c.siteRadiusPerLevel)));
 
-		static final Codec<Development> CODEC = Codec.mapPair(FIRST_CODEC, Buildings.CODEC).xmap(pair -> {
+		/** Fourth part of the fields (v0.79 buildings). */
+		private record MoreBuildings(int stationExtraRoutes, double stationRoadWeight, int appraiserExtraSpecials,
+				double appraiserSpecialPriceMultiplier, int wholesalerExtraShortages, double wholesalerFulfillMultiplier,
+				double guildHallClerkSpeedMultiplier, double guildHallClerkWageMultiplier, double chapelReputationDecayMultiplier,
+				double townHallMaterialMultiplier, double workshopVillagerPriceMultiplier, boolean upgradeEnabled, List<Double> upgradeCostMultipliers,
+				List<Double> upgradeEffectSteps, double upgradePerkBonus) {
+			static final MapCodec<MoreBuildings> CODEC = RecordCodecBuilder.mapCodec(i -> {
+				Development d = new Development();
+				return i.group(
+						Codec.INT.fieldOf("stationExtraRoutes").orElse(d.stationExtraRoutes).forGetter(MoreBuildings::stationExtraRoutes),
+						Codec.DOUBLE.fieldOf("stationRoadWeight").orElse(d.stationRoadWeight).forGetter(MoreBuildings::stationRoadWeight),
+						Codec.INT.fieldOf("appraiserExtraSpecials").orElse(d.appraiserExtraSpecials).forGetter(MoreBuildings::appraiserExtraSpecials),
+						Codec.DOUBLE.fieldOf("appraiserSpecialPriceMultiplier").orElse(d.appraiserSpecialPriceMultiplier).forGetter(MoreBuildings::appraiserSpecialPriceMultiplier),
+						Codec.INT.fieldOf("wholesalerExtraShortages").orElse(d.wholesalerExtraShortages).forGetter(MoreBuildings::wholesalerExtraShortages),
+						Codec.DOUBLE.fieldOf("wholesalerFulfillMultiplier").orElse(d.wholesalerFulfillMultiplier).forGetter(MoreBuildings::wholesalerFulfillMultiplier),
+						Codec.DOUBLE.fieldOf("guildHallClerkSpeedMultiplier").orElse(d.guildHallClerkSpeedMultiplier).forGetter(MoreBuildings::guildHallClerkSpeedMultiplier),
+						Codec.DOUBLE.fieldOf("guildHallClerkWageMultiplier").orElse(d.guildHallClerkWageMultiplier).forGetter(MoreBuildings::guildHallClerkWageMultiplier),
+						Codec.DOUBLE.fieldOf("chapelReputationDecayMultiplier").orElse(d.chapelReputationDecayMultiplier).forGetter(MoreBuildings::chapelReputationDecayMultiplier),
+						Codec.DOUBLE.fieldOf("townHallMaterialMultiplier").orElse(d.townHallMaterialMultiplier).forGetter(MoreBuildings::townHallMaterialMultiplier),
+						Codec.DOUBLE.fieldOf("workshopVillagerPriceMultiplier").orElse(d.workshopVillagerPriceMultiplier).forGetter(MoreBuildings::workshopVillagerPriceMultiplier),
+						Codec.BOOL.fieldOf("upgradeEnabled").orElse(d.upgradeEnabled).forGetter(MoreBuildings::upgradeEnabled),
+						Codec.DOUBLE.listOf().fieldOf("upgradeCostMultipliers").orElse(d.upgradeCostMultipliers).forGetter(MoreBuildings::upgradeCostMultipliers),
+						Codec.DOUBLE.listOf().fieldOf("upgradeEffectSteps").orElse(d.upgradeEffectSteps).forGetter(MoreBuildings::upgradeEffectSteps),
+						Codec.DOUBLE.fieldOf("upgradePerkBonus").orElse(d.upgradePerkBonus).forGetter(MoreBuildings::upgradePerkBonus)
+				).apply(i, MoreBuildings::new);
+			});
+		}
+
+		static final Codec<Development> CODEC = Codec.mapPair(Codec.mapPair(FIRST_CODEC, Buildings.CODEC).xmap(pair -> {
 			Development c = pair.getFirst();
 			Buildings b = pair.getSecond();
 			c.clockTowerRecoveryMultiplier = b.clockTowerRecoveryMultiplier();
@@ -1370,10 +1662,34 @@ public final class TradeExpansionConfig {
 			c.hotSpringQuitMultiplier = b.hotSpringQuitMultiplier();
 			c.festivalIntervalDays = b.festivalIntervalDays();
 			c.festivalMultiplier = b.festivalMultiplier();
+			c.mintValueMultiplier = b.mintValueMultiplier();
 			return c;
 		}, c -> Pair.of(c, new Buildings(c.clockTowerRecoveryMultiplier, c.watchtowerAccidentMultiplier, c.watchtowerRivalMultiplier,
 				c.tavernBoardMultiplier, c.marketHallExtraGoods, c.harborRewardMultiplier, c.harborTravelMultiplier, c.theaterTrendMultiplier,
-				c.hotSpringRestMultiplier, c.hotSpringQuitMultiplier, c.festivalIntervalDays, c.festivalMultiplier))).codec();
+				c.hotSpringRestMultiplier, c.hotSpringQuitMultiplier, c.festivalIntervalDays, c.festivalMultiplier,
+				c.mintValueMultiplier))), MoreBuildings.CODEC).xmap(pair -> {
+			Development c = pair.getFirst();
+			MoreBuildings b = pair.getSecond();
+			c.stationExtraRoutes = b.stationExtraRoutes();
+			c.stationRoadWeight = b.stationRoadWeight();
+			c.appraiserExtraSpecials = b.appraiserExtraSpecials();
+			c.appraiserSpecialPriceMultiplier = b.appraiserSpecialPriceMultiplier();
+			c.wholesalerExtraShortages = b.wholesalerExtraShortages();
+			c.wholesalerFulfillMultiplier = b.wholesalerFulfillMultiplier();
+			c.guildHallClerkSpeedMultiplier = b.guildHallClerkSpeedMultiplier();
+			c.guildHallClerkWageMultiplier = b.guildHallClerkWageMultiplier();
+			c.chapelReputationDecayMultiplier = b.chapelReputationDecayMultiplier();
+			c.townHallMaterialMultiplier = b.townHallMaterialMultiplier();
+			c.workshopVillagerPriceMultiplier = b.workshopVillagerPriceMultiplier();
+			c.upgradeEnabled = b.upgradeEnabled();
+			c.upgradeCostMultipliers = new ArrayList<>(b.upgradeCostMultipliers());
+			c.upgradeEffectSteps = new ArrayList<>(b.upgradeEffectSteps());
+			c.upgradePerkBonus = b.upgradePerkBonus();
+			return c;
+		}, c -> Pair.of(c, new MoreBuildings(c.stationExtraRoutes, c.stationRoadWeight, c.appraiserExtraSpecials,
+				c.appraiserSpecialPriceMultiplier, c.wholesalerExtraShortages, c.wholesalerFulfillMultiplier, c.guildHallClerkSpeedMultiplier,
+				c.guildHallClerkWageMultiplier, c.chapelReputationDecayMultiplier, c.townHallMaterialMultiplier,
+				c.workshopVillagerPriceMultiplier, c.upgradeEnabled, c.upgradeCostMultipliers, c.upgradeEffectSteps, c.upgradePerkBonus))).codec();
 
 		public int[] levelBonusThresholdArray() {
 			return levelBonusThresholds.stream().mapToInt(Integer::intValue).toArray();

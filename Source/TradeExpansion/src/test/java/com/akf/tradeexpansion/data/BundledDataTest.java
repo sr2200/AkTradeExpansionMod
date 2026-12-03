@@ -106,13 +106,63 @@ class BundledDataTest {
 		assertEquals(groups.keySet(), covered);
 	}
 
-	/** N-4 (v0.38, v0.50, v0.51): the fourteen facilities, one per kind, each with its structure in every style it falls back to. */
+	/**
+	 * V-1: the eight bundled market events decode, their multipliers are on one side of 1, they move existing goods an
+	 * event may move (single items, bought and sold, no auto_add), and each has its name, description and forecast in
+	 * both language files. V-4: on the first day (1/3 strength) no event moves the price as far as the buy / sell gap.
+	 */
+	@Test
+	void marketEventsDecode() throws IOException {
+		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
+		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
+		Map<String, MarketEvents.Definition> events = decodeAll("market_event", MarketEvents.Definition.CODEC);
+		assertEquals(8, events.size());
+		Map<String, String> ja = lang("ja_jp"), en = lang("en_us");
+		int up = 0;
+		for (Map.Entry<String, MarketEvents.Definition> e : events.entrySet()) {
+			MarketEvents.Definition def = e.getValue();
+			assertTrue(def.valid(), e.getKey());
+			assertTrue(def.weight() > 0, e.getKey());
+			if (def.raises()) up++;
+			java.util.List<net.minecraft.resources.Identifier> moved = new java.util.ArrayList<>(def.goods());
+			for (net.minecraft.resources.Identifier group : def.groups()) {
+				assertTrue(groups.containsKey(group.getPath()), e.getKey() + ": unknown group " + group);
+				moved.addAll(groups.get(group.getPath()).goods());
+			}
+			assertFalse(moved.isEmpty(), e.getKey());
+			for (net.minecraft.resources.Identifier id : moved) {
+				GoodsDefinition g = goods.get(id.getPath());
+				assertNotNull(g, e.getKey() + ": unknown goods " + id);
+				assertTrue(g.unit() == 1 && g.autoAdd().isEmpty() && g.buy() && g.sell(), e.getKey() + ": cannot move " + id);
+			}
+			double firstDay = com.akf.tradeexpansion.core.EventMath.multiplier(def.maxMultiplier() > 1 ? def.maxMultiplier() : def.minMultiplier(), 1, 1,
+					com.akf.tradeexpansion.core.EventMath.ramp(0, 0));
+			double gap = (1 + 0.4 / 2) / (1 - 0.4 / 2);
+			assertTrue(firstDay < gap && 1 / firstDay < gap, e.getKey());
+			String key = "market_event.ak_trade_expansion." + e.getKey();
+			for (String suffix : List.of("", ".desc", ".forecast")) {
+				assertTrue(ja.containsKey(key + suffix), "ja_jp: " + key + suffix);
+				assertTrue(en.containsKey(key + suffix), "en_us: " + key + suffix);
+			}
+		}
+		assertTrue(up >= 3 && events.size() - up >= 3, "both directions");
+		assertEquals(List.of(net.minecraft.resources.Identifier.parse("minecraft:the_nether")), events.get("fortress_collapse").dimensions());
+	}
+
+	private static Map<String, String> lang(String name) throws IOException {
+		Map<String, String> map = new HashMap<>();
+		JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/ak_trade_expansion/lang/" + name + ".json")))
+				.getAsJsonObject().entrySet().forEach(e -> map.put(e.getKey(), e.getValue().getAsString()));
+		return map;
+	}
+
+	/** N-4 (v0.38, v0.50, v0.51, mint, v0.79): the twenty-three facilities, one per kind, each with its structure in every style it falls back to. */
 	@Test
 	void facilitiesDecode() throws IOException {
 		Map<String, FacilityDefinition> facilities = decodeAll("facility", FacilityDefinition.CODEC);
-		assertEquals(14, facilities.size());
-		assertEquals(14, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
-		assertEquals(14, com.akf.tradeexpansion.development.FacilityKind.values().length);
+		assertEquals(23, facilities.size());
+		assertEquals(23, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
+		assertEquals(23, com.akf.tradeexpansion.development.FacilityKind.builtIns().size());
 		assertEquals(6, facilities.get("harbor").landRows());
 		assertEquals(-1, facilities.get("bank").landRows());
 		for (Map.Entry<String, FacilityDefinition> e : facilities.entrySet()) {
@@ -336,7 +386,7 @@ class BundledDataTest {
 		Path assets = Path.of("src/main/resources/assets/ak_trade_expansion");
 		Map<String, com.google.gson.JsonObject> all = new HashMap<>();
 		try (Stream<Path> files = Files.list(dir)) {
-			for (Path file : files.toList()) {
+			for (Path file : files.filter(f -> f.toString().endsWith(".json")).toList()) {
 				all.put(file.getFileName().toString().replace(".json", ""), JsonParser.parseString(Files.readString(file)).getAsJsonObject());
 			}
 		}
@@ -390,5 +440,137 @@ class BundledDataTest {
 		});
 		// Every event the server reports is used by some advancement.
 		assertEquals(com.akf.tradeexpansion.advancement.AdvancementEvents.ALL, events);
+	}
+
+	/**
+	 * Every bundled recipe has a recipe-book unlock advancement (advancement/recipes/misc/<recipe>.json) that rewards
+	 * exactly that recipe, unlocks it by holding an existing item, and has the same load conditions as the recipe.
+	 */
+	@Test
+	void recipeUnlockAdvancements() throws IOException {
+		Path recipes = Path.of("src/main/resources/data/ak_trade_expansion/recipe");
+		Path unlocks = Path.of("src/main/resources/data/ak_trade_expansion/advancement/recipes/misc");
+		Path assets = Path.of("src/main/resources/assets/ak_trade_expansion");
+		List<Path> recipeFiles;
+		try (Stream<Path> files = Files.list(recipes)) {
+			recipeFiles = files.filter(f -> f.toString().endsWith(".json")).toList();
+		}
+		try (Stream<Path> files = Files.list(unlocks)) {
+			assertEquals(recipeFiles.size(), files.count(), "unlock advancements without a recipe");
+		}
+		for (Path recipeFile : recipeFiles) {
+			String name = recipeFile.getFileName().toString().replace(".json", "");
+			Path file = unlocks.resolve(name + ".json");
+			assertTrue(Files.exists(file), "no unlock advancement for recipe " + name);
+			com.google.gson.JsonObject recipe = JsonParser.parseString(Files.readString(recipeFile)).getAsJsonObject();
+			com.google.gson.JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+			assertEquals(recipe.get("fabric:load_conditions"), json.get("fabric:load_conditions"), name + ": load conditions");
+			assertEquals("minecraft:recipes/root", json.get("parent").getAsString());
+			assertEquals("ak_trade_expansion:" + name, json.getAsJsonObject("rewards").getAsJsonArray("recipes").get(0).getAsString());
+			com.google.gson.JsonObject criteria = json.getAsJsonObject("criteria");
+			assertEquals("ak_trade_expansion:" + name, criteria.getAsJsonObject("has_the_recipe").getAsJsonObject("conditions").get("recipes").getAsString());
+			List<String> requirement = json.getAsJsonArray("requirements").get(0).getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList();
+			assertEquals(new java.util.HashSet<>(criteria.keySet()), new java.util.HashSet<>(requirement), name + ": requirements");
+			assertTrue(criteria.size() >= 2, name + ": no item condition");
+			for (Map.Entry<String, JsonElement> c : criteria.entrySet()) {
+				if (c.getKey().equals("has_the_recipe")) continue;
+				com.google.gson.JsonObject criterion = c.getValue().getAsJsonObject();
+				assertEquals("minecraft:inventory_changed", criterion.get("trigger").getAsString());
+				for (JsonElement predicate : criterion.getAsJsonObject("conditions").getAsJsonArray("items")) {
+					net.minecraft.resources.Identifier item = net.minecraft.resources.Identifier.parse(predicate.getAsJsonObject().get("items").getAsString());
+					assertTrue(item.getNamespace().equals("ak_trade_expansion")
+							? Files.exists(assets.resolve("items/" + item.getPath() + ".json"))
+							: net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(item), name + ": unknown item " + item);
+				}
+			}
+		}
+	}
+
+	/**
+	 * goods-design 1-1 / appendix A (v0.12): crafting. A recipe from one kind of material (with sticks for tools) must not
+	 * pay: product B &lt; materials × 1.109. A recipe combining several goods pays for the work: product B is at least
+	 * materials × 1.15, but below materials × 1.5 in every profile, so that buying the materials and selling the product
+	 * at the same market never pays without the jitter. Profiles are checked for recipes whose product and goods
+	 * materials can all be in one of their markets.
+	 */
+	@Test
+	void craftingPrices() throws IOException {
+		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
+		Map<String, MarketProfile> profiles = decodeAll("market_profile", MarketProfile.CODEC);
+		// product, items made, materials ("goods:count", or "=c" for a fixed value: stick 1c, planks 2c)
+		List<List<String>> single = List.of(
+				List.of("bread", "1", "wheat:3"), List.of("sandstone", "1", "sand:4"), List.of("glass", "1", "sand:1"),
+				List.of("gold_ingot", "1", "gold_nugget:9"), List.of("gold_nugget", "9", "gold_ingot:1"), List.of("white_wool", "1", "string:4"),
+				List.of("packed_ice", "1", "ice:9"), List.of("leather", "1", "rabbit_hide:4"), List.of("magma_block", "1", "magma_cream:4"),
+				List.of("bucket", "1", "iron_ingot:3"), List.of("shears", "1", "iron_ingot:2"),
+				List.of("iron_helmet", "1", "iron_ingot:5"), List.of("iron_chestplate", "1", "iron_ingot:8"),
+				List.of("iron_leggings", "1", "iron_ingot:7"), List.of("iron_boots", "1", "iron_ingot:4"),
+				List.of("iron_sword", "1", "iron_ingot:2", "=1"), List.of("iron_pickaxe", "1", "iron_ingot:3", "=2"),
+				List.of("iron_axe", "1", "iron_ingot:3", "=2"), List.of("iron_shovel", "1", "iron_ingot:1", "=2"),
+				List.of("diamond_helmet", "1", "diamond:5"), List.of("diamond_chestplate", "1", "diamond:8"),
+				List.of("diamond_leggings", "1", "diamond:7"), List.of("diamond_boots", "1", "diamond:4"),
+				List.of("diamond_sword", "1", "diamond:2", "=1"), List.of("diamond_pickaxe", "1", "diamond:3", "=2"),
+				List.of("diamond_axe", "1", "diamond:3", "=2"), List.of("diamond_shovel", "1", "diamond:1", "=2"),
+				List.of("diamond_hoe", "1", "diamond:2", "=2"));
+		List<List<String>> combined = List.of(
+				List.of("pumpkin_pie", "1", "pumpkin:1", "sugar_cane:1", "egg:1"), List.of("golden_carrot", "1", "carrot:1", "gold_nugget:8"),
+				List.of("golden_apple", "1", "apple:1", "gold_ingot:8"), List.of("torch", "4", "coal:1", "=1"),
+				List.of("arrow", "4", "flint:1", "feather:1", "=1"), List.of("bow", "1", "string:3", "=3"),
+				List.of("shield", "1", "iron_ingot:1", "=12"), List.of("white_bed", "1", "white_wool:3", "=6"),
+				List.of("ender_eye", "1", "ender_pearl:1", "blaze_rod:0.5"), List.of("magma_cream", "1", "slime_ball:1", "blaze_rod:0.5"),
+				List.of("saddle", "1", "leather:3", "iron_ingot:1"), List.of("book", "1", "sugar_cane:3", "leather:1"),
+				List.of("end_rod", "4", "blaze_rod:1", "chorus_fruit:1"));
+		Map<String, MarketProfile> withBase = new java.util.TreeMap<>(profiles);
+		withBase.put("(none)", null);
+		for (Map.Entry<String, MarketProfile> profile : withBase.entrySet()) {
+			for (List<String> recipe : single) {
+				if (!dealsInAll(profile.getValue(), recipe)) continue;
+				double[] r = craftRatio(goods, profile.getValue(), recipe);
+				assertTrue(r[0] < r[1] * 1.109, profile.getKey() + ": " + recipe + " pays (" + r[0] + " vs materials " + r[1] + ")");
+			}
+			for (List<String> recipe : combined) {
+				if (!dealsInAll(profile.getValue(), recipe)) continue;
+				double[] r = craftRatio(goods, profile.getValue(), recipe);
+				assertTrue(r[0] < r[1] * 1.5, profile.getKey() + ": " + recipe + " pays even without the jitter (" + r[0] + " vs " + r[1] + ")");
+				if (profile.getValue() == null) {
+					assertTrue(r[0] >= r[1] * 1.15, recipe + " does not pay for the work (" + r[0] + " vs materials " + r[1] + ")");
+				}
+			}
+		}
+	}
+
+	/** The profile's markets may deal in the product and every goods material of the recipe ({@code null}: always). */
+	private static boolean dealsInAll(MarketProfile profile, List<String> recipe) {
+		if (profile == null) return true;
+		Set<String> ids = new java.util.HashSet<>();
+		profile.always().forEach(id -> ids.add(id.getPath()));
+		profile.pools().forEach(pool -> pool.entries().forEach(e -> ids.add(e.goods().getPath())));
+		if (!ids.contains(recipe.get(0))) return false;
+		for (String m : recipe.subList(2, recipe.size())) {
+			if (!m.startsWith("=") && !ids.contains(m.split(":")[0])) return false;
+		}
+		return true;
+	}
+
+	/** {product B × items made, materials B} of a recipe at a profile ({@code null} = base prices). */
+	private static double[] craftRatio(Map<String, GoodsDefinition> goods, MarketProfile profile, List<String> recipe) {
+		double product = price(goods, profile, recipe.get(0)) * Double.parseDouble(recipe.get(1));
+		double materials = 0;
+		for (String m : recipe.subList(2, recipe.size())) {
+			if (m.startsWith("=")) {
+				materials += Double.parseDouble(m.substring(1));
+			} else {
+				String[] parts = m.split(":");
+				materials += price(goods, profile, parts[0]) * Double.parseDouble(parts[1]);
+			}
+		}
+		return new double[] {product, materials};
+	}
+
+	private static double price(Map<String, GoodsDefinition> goods, MarketProfile profile, String id) {
+		GoodsDefinition def = goods.get(id);
+		assertNotNull(def, "unknown goods " + id);
+		double m = profile == null ? 1.0 : profile.multiplier(net.minecraft.resources.Identifier.fromNamespaceAndPath("ak_trade_expansion", id), def.item());
+		return def.basePrice() * m;
 	}
 }

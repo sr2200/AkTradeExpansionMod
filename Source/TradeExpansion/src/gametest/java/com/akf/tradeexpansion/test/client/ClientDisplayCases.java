@@ -73,7 +73,8 @@ final class ClientDisplayCases {
 	private static final int COLUMN_SLACK = 4;
 	/** Every building of the development tab (the bundled facility data). */
 	private static final List<String> FACILITIES = List.of("quest_hall", "warehouse", "inn", "bank", "fountain", "park", "clock_tower",
-			"watchtower", "tavern", "market_hall", "harbor", "theater", "hot_spring", "festival");
+			"watchtower", "tavern", "market_hall", "harbor", "theater", "hot_spring", "festival", "mint", "station", "appraiser", "wholesaler",
+			"guild_hall", "chapel", "town_hall", "workshop", "school");
 
 	private static String text(String key, Object... args) {
 		return Component.translatable(key, args).getString();
@@ -867,7 +868,7 @@ final class ClientDisplayCases {
 	// ---- 22-20 / 22-21 / 28-1 / 29-1 / 31-3 / 34-1 / 34-2 the development tab
 
 	/**
-	 * The development tab: the points and the market size above, the 14 buildings cheapest first (with the fountain and
+	 * The development tab: the points and the market size above, the 15 buildings cheapest first (with the fountain and
 	 * the park), the level breakdown and each building's effect, size and materials on hover. A click (also after the
 	 * list was scrolled with the wheel) selects the row's building: its name, size (with the full size on hover), cost,
 	 * materials and buttons on the right; a second click goes back.
@@ -963,7 +964,8 @@ final class ClientDisplayCases {
 			String shortSize = text("screen.ak_trade_expansion.town.size.short", w.size().getX(), w.size().getZ(), w.size().getY());
 			TextRecorder.Text size = find(panel, shortSize, "size of the warehouse");
 			TextRecorder.Text name = panel.stream().filter(t -> warehouseName.startsWith(t.text().replace("…", "")) && !t.text().isEmpty()).findFirst().orElseThrow();
-			check(name.x1() <= size.x0() && Math.abs(name.y0() - size.y0()) <= 2, "the size %s is not right of the name %s", size, name);
+			// v0.82: the size is on the line under the name, both beside the icon
+			check(Math.abs(name.x0() - size.x0()) <= 1 && size.y0() >= name.y1(), "the size %s is not under the name %s", size, name);
 			List<TextRecorder.Text> sizeTip = hover(context, size);
 			String full = text("screen.ak_trade_expansion.town.size", w.size().getX(), w.size().getZ(), w.size().getY());
 			check(sizeTip.stream().anyMatch(t -> t.text().equals(full)), "the size's tooltip has no \"%s\": %s", full, strings(sizeTip));

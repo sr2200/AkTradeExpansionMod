@@ -30,12 +30,88 @@ public final class DataReloadListener {
 		loader.registerReloadListener(TradeExpansion.id("goods"), new Goods());
 		loader.registerReloadListener(TradeExpansion.id("market_profiles"), new Profiles());
 		loader.addListenerOrdering(TradeExpansion.id("goods"), TradeExpansion.id("market_profiles"));
+		loader.registerReloadListener(TradeExpansion.id("market_profile_additions"), new ProfileAdditions()); // S-4
+		loader.addListenerOrdering(TradeExpansion.id("market_profiles"), TradeExpansion.id("market_profile_additions"));
 		loader.registerReloadListener(TradeExpansion.id("facilities"), new Facilities());
 		// O-1 / O-2 (v0.46): goods groups need the goods (unknown ids are dropped), guilds need the groups.
 		loader.registerReloadListener(TradeExpansion.id("goods_groups"), new Groups());
 		loader.addListenerOrdering(TradeExpansion.id("goods"), TradeExpansion.id("goods_groups"));
 		loader.registerReloadListener(TradeExpansion.id("rival_guilds"), new Guilds());
 		loader.addListenerOrdering(TradeExpansion.id("goods_groups"), TradeExpansion.id("rival_guilds"));
+		loader.registerReloadListener(TradeExpansion.id("rain_goods"), new Rain()); // U (v0.82)
+		loader.addListenerOrdering(TradeExpansion.id("goods"), TradeExpansion.id("rain_goods"));
+		loader.registerReloadListener(TradeExpansion.id("market_events"), new Events()); // V: the goods and groups must be loaded
+		loader.addListenerOrdering(TradeExpansion.id("goods_groups"), TradeExpansion.id("market_events"));
+	}
+
+	/** V: market events (a definition whose multipliers are not on one side of 1 is skipped). */
+	private static final class Events extends SimpleJsonResourceReloadListener<MarketEvents.Definition> {
+		Events() {
+			super(MarketEvents.Definition.CODEC, FileToIdConverter.json("ak_trade_expansion/market_event"));
+		}
+
+		@Override
+		protected void apply(Map<Identifier, MarketEvents.Definition> loaded, ResourceManager manager, ProfilerFiller profiler) {
+			Map<Identifier, MarketEvents.Definition> valid = new LinkedHashMap<>();
+			loaded.forEach((id, def) -> {
+				if (!def.valid()) {
+					TradeExpansion.LOGGER.warn("Market event {}: min_multiplier / max_multiplier must both be below 1 or both above 1 (and min_days <= max_days), skipped", id);
+					return;
+				}
+				def.goods().forEach(g -> {
+					if (GoodsCatalog.get(g) == null) TradeExpansion.LOGGER.warn("Market event {}: unknown goods {}", id, g);
+				});
+				def.groups().forEach(g -> {
+					if (GoodsGroups.get(g) == null) TradeExpansion.LOGGER.warn("Market event {}: unknown goods group {}", id, g);
+				});
+				valid.put(id, def);
+			});
+			MarketEvents.replace(valid);
+			TradeExpansion.LOGGER.info("Loaded {} market events", valid.size());
+		}
+	}
+
+	/** S-4: additions to the market profiles, applied after the profiles are loaded (files in id order). */
+	private static final class ProfileAdditions extends SimpleJsonResourceReloadListener<MarketProfile.Addition> {
+		ProfileAdditions() {
+			super(MarketProfile.Addition.CODEC, FileToIdConverter.json("ak_trade_expansion/market_profile_addition"));
+		}
+
+		@Override
+		protected void apply(Map<Identifier, MarketProfile.Addition> loaded, ResourceManager manager, ProfilerFiller profiler) {
+			Map<Identifier, MarketProfile> profiles = new LinkedHashMap<>(MarketProfiles.all());
+			loaded.keySet().stream().sorted().forEach(id -> {
+				MarketProfile.Addition addition = loaded.get(id);
+				addition.pools().forEach(pool -> pool.entries().forEach(e -> {
+					if (GoodsCatalog.get(e.goods()) == null) TradeExpansion.LOGGER.warn("Market profile addition {}: unknown goods {}", id, e.goods());
+				}));
+				for (Identifier target : addition.profiles()) {
+					MarketProfile profile = profiles.get(target);
+					if (profile == null) TradeExpansion.LOGGER.warn("Market profile addition {}: unknown market profile {}, skipped", id, target);
+					else profiles.put(target, profile.with(addition));
+				}
+			});
+			MarketProfiles.replace(profiles);
+			TradeExpansion.LOGGER.info("Loaded {} market profile additions", loaded.size());
+		}
+	}
+
+	/** U (v0.82): goods that get cheaper in a rainy spell (all files together). */
+	private static final class Rain extends SimpleJsonResourceReloadListener<GoodsGroups.Group> {
+		Rain() {
+			super(GoodsGroups.Group.CODEC, FileToIdConverter.json("ak_trade_expansion/rain_goods"));
+		}
+
+		@Override
+		protected void apply(Map<Identifier, GoodsGroups.Group> loaded, ResourceManager manager, ProfilerFiller profiler) {
+			java.util.Set<Identifier> goods = new java.util.LinkedHashSet<>();
+			loaded.keySet().stream().sorted().forEach(id -> loaded.get(id).goods().forEach(g -> {
+				if (GoodsCatalog.get(g) == null) TradeExpansion.LOGGER.warn("Rain goods {}: unknown goods {}, skipped", id, g);
+				else goods.add(g);
+			}));
+			RainGoods.replace(goods);
+			TradeExpansion.LOGGER.info("Loaded {} rain goods", goods.size());
+		}
 	}
 
 	/** O-1: goods groups. */

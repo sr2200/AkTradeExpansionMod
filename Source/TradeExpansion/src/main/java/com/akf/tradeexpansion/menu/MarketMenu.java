@@ -54,13 +54,19 @@ public class MarketMenu extends AbstractContainerMenu {
 		}
 	}
 
+	/**
+	 * v0.83: {@code traderId} of a screen opened by talking to an employee at its home market (Q-6): the screen stays valid
+	 * near {@code stallPos} (where it stood), also after a carrier left on a trip.
+	 */
+	public static final int HIRED_HAND = -2;
+
 	private final long marketId;
 	private final BlockPos stallPos;
 	private final int traderId;
 	private final String initialTab;
 	private final SimpleContainer sellSlot = new SimpleContainer(1);
 	private final int sellSlotIndex;
-	private final MarketLayout layout;
+	private MarketLayout layout;
 
 	public MarketMenu(int containerId, Inventory inventory, OpenData data) {
 		super(ModMenus.MARKET, containerId);
@@ -85,8 +91,33 @@ public class MarketMenu extends AbstractContainerMenu {
 		return layout;
 	}
 
+	/**
+	 * A-4 (v0.77, client): moves the sell slot and the player inventory to {@code fitted} when the trade screen is made
+	 * smaller for a smaller window. Only the client looks at slot positions.
+	 */
+	public void relayout(MarketLayout fitted) {
+		int invDx = fitted.inventoryX() - layout.inventoryX(), invDy = fitted.inventoryY() - layout.inventoryY();
+		int sellDx = fitted.sellSlotX() - layout.sellSlotX(), sellDy = fitted.sellSlotY() - layout.sellSlotY();
+		for (int i = 0; i < slots.size(); i++) {
+			Slot slot = slots.get(i);
+			boolean sell = i == sellSlotIndex;
+			com.akf.tradeexpansion.mixin.SlotAccessor moved = (com.akf.tradeexpansion.mixin.SlotAccessor) slot;
+			moved.tradeExpansion$setX(slot.x + (sell ? sellDx : invDx));
+			moved.tradeExpansion$setY(slot.y + (sell ? sellDy : invDy));
+		}
+		layout = fitted;
+	}
+
 	public long marketId() {
 		return marketId;
+	}
+
+	/**
+	 * A-4 (v0.77): the player's trade screen still shows market {@code marketId}, which no longer exists
+	 * ({@code market == null}, deleted with {@code market delete}): the request gets {@code MARKET_GONE}, not {@code INVALID_REQUEST}.
+	 */
+	public static boolean gone(Player player, long marketId, Object market) {
+		return market == null && player.containerMenu instanceof MarketMenu menu && menu.marketId() == marketId;
 	}
 
 	public BlockPos stallPos() {
@@ -135,6 +166,7 @@ public class MarketMenu extends AbstractContainerMenu {
 	@Override
 	public boolean stillValid(Player player) {
 		double max = TradeExpansionConfig.get().trade.maxDistance;
+		if (traderId == HIRED_HAND) return player.distanceToSqr(Vec3.atCenterOf(stallPos)) <= max * max;
 		if (traderId >= 0) {
 			Entity trader = player.level().getEntity(traderId);
 			return trader instanceof TraderEntity && trader.isAlive() && player.distanceToSqr(trader) <= max * max;

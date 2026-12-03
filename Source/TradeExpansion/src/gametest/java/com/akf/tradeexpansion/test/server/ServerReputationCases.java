@@ -521,6 +521,10 @@ final class ServerReputationCases {
 				Identifier good = RivalService.eligibleGoods(market).stream().filter(g -> market.good(g).stock() >= 3)
 						.max(java.util.Comparator.comparingDouble(g -> market.params(g).basePrice()))
 						.orElseThrow(() -> new AutotestCheck.Failed("no good to buy"));
+				// The trades of the earlier cases can leave the pressure at the end of its range, where the guild's push
+				// does nothing: start from no pressure.
+				MarketUpkeep.touch(c.level(), market);
+				market.good(good).setPressure(0);
 				campaign(c, market, good, true, 0.35, 3);
 				c.forget(player);
 				c.openStall(player, stall);
@@ -552,7 +556,14 @@ final class ServerReputationCases {
 						market.shortages().remove(e.getKey());
 						double without = market.params(e.getKey()).basePrice();
 						market.shortages().put(e.getKey(), e.getValue());
-						that(Math.abs(with / without - e.getValue()) < 1e-6, "%s: base price %.2f / %.2f is not x%.3f", e.getKey(), with, without, e.getValue());
+						// V-4: with a trend, a market event or a special the product of the multipliers can reach its cap
+						Identifier g = e.getKey();
+						double others = market.trendMultiplier(g) * market.rainMultiplierFor(g) * market.eventMultiplierFor(g)
+								* (market.isSpecial(g) ? market.specialPriceMultiplier() : 1.0);
+						double expected = com.akf.tradeexpansion.core.EventMath.clampCombined(others * e.getValue())
+								/ com.akf.tradeexpansion.core.EventMath.clampCombined(others);
+						that(Math.abs(with / without - expected) < 1e-6, "%s: base price %.2f / %.2f is not x%.3f (shortage x%.3f, others x%.3f)", g, with, without,
+								expected, e.getValue(), others);
 					}
 				})));
 	}

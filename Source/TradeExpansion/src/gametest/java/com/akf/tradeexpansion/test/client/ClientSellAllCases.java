@@ -188,6 +188,11 @@ final class ClientSellAllCases {
 	}
 
 	/** Clicks "売る" and waits for the status line of its result. */
+	/** The total the last "売る" sent. */
+	private static long sentTotal(ClientGameTestContext context, MarketScreen screen) {
+		return context.computeOnClient(c -> (Long) get(screen, "sellAllSentTotal"));
+	}
+
 	private static String confirm(ClientGameTestContext context, MarketScreen screen) {
 		Component before = context.computeOnClient(c -> (Component) get(screen, "status"));
 		clickWidget(context, text("screen.ak_trade_expansion.sell_all.confirm"));
@@ -297,6 +302,8 @@ final class ClientSellAllCases {
 			long money = serverMoney(s);
 			int soldBefore = serverCount(s, sold.goods()), keptBefore = serverCount(s, kept.goods()), toolBefore = serverCount(s, tool);
 			String status = confirm(context, screen);
+			// The box is repriced every tick: the total sent is the one it showed on the click.
+			shown = sentTotal(context, screen);
 			String done = text("screen.ak_trade_expansion.sell_all.done", 4, CoinItem.formatCopper(shown));
 			check(status.equals(done), "after \"売る\" the screen says \"%s\", not \"%s\"", status, done);
 			check(!context.computeOnClient(c -> (Boolean) get(screen, "sellAllOpen")), "the box is still open after selling");
@@ -467,14 +474,37 @@ final class ClientSellAllCases {
 			String newText = text("screen.ak_trade_expansion.sell_all.total", CoinItem.formatCopper(newTotal), 2);
 			check(TextRecorder.capture(context).stream().anyMatch(t -> t.text().equals(newText)), "the box does not show the new \"%s\"", newText);
 			screenshot(context, result, "18-5_price_changed");
+			MarketSnapshotS2C refused = snapshot(context, screen);
 			s.world.getServer().runOnServer(server -> market(server, stall).good(id).setPressure(oldPressure));
-			// The new total sells (the box opened again: the pressure was put back).
+			// The new total sells (the box opened again: the pressure was put back). On a busy machine the screen may
+			// open with the snapshot of the refusal still: wait for the one sent on opening, with the pressure put back.
 			MarketScreen again = openBox(s);
+			if (snapshot(context, again) == refused) newSnapshot(context, again, refused);
+			context.waitTicks(2);
 			newTotal = total(context, again);
 			int sellUnits = (Integer) field(line(lines(context, again), partial.goods()), "units") + 4;
+			// What the box sends (good, units, total), to compare with the server's prices if the sale is refused.
+			List<Object[]> sent = lines(context, again).stream().filter(l -> !excluded(l) && (Integer) field(l, "units") > 0)
+					.map(l -> new Object[] {((GoodView) field(l, "view")).goods(), field(l, "units"), field(l, "total")}).toList();
 			String done = confirm(context, again);
+			newTotal = sentTotal(context, again); // the box is repriced every tick: the total it showed on the click
 			String expected = text("screen.ak_trade_expansion.sell_all.done", sellUnits, CoinItem.formatCopper(newTotal));
-			check(done.equals(expected), "with the new total \"売る\" says \"%s\", not \"%s\"", done, expected);
+			if (!done.equals(expected)) {
+				String detail = s.world.getServer().computeOnServer(server -> {
+					Market market = market(server, stall);
+					long now = MarketClock.now(server.overworld());
+					StringBuilder b = new StringBuilder();
+					for (Object[] l : sent) {
+						Identifier g = (Identifier) l[0];
+						GoodState st = market.good(g);
+						GoodParams pr = Reputation.params(market, player(server).getUUID(), g, now);
+						b.append(String.format(java.util.Locale.ROOT, "%s x%s box %sc server %dc (pressure %.4f, stock %.2f, room %d); ", g, l[1], l[2],
+								PriceModel.sumSell(pr, st.pressure(), (Integer) l[1]), st.pressure(), st.stock(), PriceModel.sellCapacity(pr, st)));
+					}
+					return b.toString();
+				});
+				check(false, "with the new total \"売る\" says \"%s\", not \"%s\" (%s)", done, expected, detail);
+			}
 			check(serverMoney(s) - money == newTotal, "selling paid %dc, the box said %dc", serverMoney(s) - money, newTotal);
 		} finally {
 			context.setScreen(() -> null);

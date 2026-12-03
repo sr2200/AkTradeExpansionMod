@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.block.FacilitySignBlock;
+import com.akf.tradeexpansion.client.FittedButton;
 import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
@@ -150,7 +151,7 @@ final class ClientTownCases {
 		f.start(core, Rotation.NONE, core, new BoundingBox(core), "plains", now, now + 2 * PriceModel.TICKS_PER_DAY);
 		if (state != State.CONSTRUCTING) {
 			if (state == State.COMPLETE) {
-				level.setBlock(core, ModBlocks.FACILITY_SIGN.defaultBlockState().setValue(FacilitySignBlock.KIND, kind).setValue(FacilitySignBlock.BUILT, true), 2);
+				level.setBlock(core, ModBlocks.FACILITY_SIGN.defaultBlockState().setValue(FacilitySignBlock.KIND, kind.signLook()).setValue(FacilitySignBlock.BUILT, true), 2);
 			}
 			f.complete(core);
 			if (state == State.DESTROYED) f.destroy();
@@ -786,6 +787,164 @@ final class ClientTownCases {
 		if (!row.contains(status)) problems.add("the row of " + name + " does not say \"" + status + "\": " + row);
 	}
 
+	// ---- 44-1 / 44-8 the levels (v0.86)
+
+	private static final int[][] LEVEL_SIZES = {{854, 480, 0}, {854, 480, 4}, {1920, 1080, 4}, {1920, 1080, 0}};
+	/** 44-8: the smallest scale a direction's name may be drawn at in its button (smaller letters run together). */
+	private static final float BRANCH_LABEL_SCALE = 0.7f;
+
+	/**
+	 * 44-1: a completed warehouse at level 1 shows "Lv2 に：発展度 N" and the two directions as buttons, whose tooltip
+	 * tells the direction and the strengths; an inn at level 2 shows "✔ Lv2" and "Lv3 に上げる"; a bank being raised
+	 * "Lv2 工事中 約N分"; a fountain at level 3 "最高の段階です". 44-8: the texts do not overlap at four sizes, in
+	 * Japanese and English. The buildings are made on the server (their levels set directly).
+	 */
+	static void levels(Session s, CaseResult.Builder result, CaseResult.Builder also) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		Saved saved = save(s);
+		BlockPos stall = s.stall;
+		List<BlockPos> signs = List.of(stall.above(5), stall.above(6), stall.above(7), stall.above(8));
+		List<String> names = List.of("warehouse", "inn", "bank", "fountain");
+		try {
+			setPoints(s, -1, 1_000_000);
+			s.world.getServer().runOnServer(server -> {
+				FacilityKind[] kinds = {FacilityKind.WAREHOUSE, FacilityKind.INN, FacilityKind.BANK, FacilityKind.FOUNTAIN};
+				for (int i = 0; i < 4; i++) facility(server, stall, names.get(i), kinds[i], State.COMPLETE, signs.get(i));
+				Market market = market(server, stall);
+				long now = MarketClock.now(server.overworld());
+				Facility inn = market.facilities().get(id("inn"));
+				inn.startUpgrade("a", false, now);
+				inn.finishUpgrade(false);
+				market.facilities().get(id("bank")).startUpgrade("b", false, now + 2 * PriceModel.TICKS_PER_DAY);
+				Facility fountain = market.facilities().get(id("fountain"));
+				fountain.startUpgrade("b", false, now);
+				fountain.finishUpgrade(false);
+				fountain.startUpgrade("b", false, now);
+				fountain.finishUpgrade(false);
+				MarketRegistry.get(server).setDirty();
+			});
+			List<String> problems = new ArrayList<>();
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				for (int[] size : LEVEL_SIZES) {
+					context.getInput().resizeWindow(size[0], size[1]);
+					context.runOnClient(client -> {
+						client.options.guiScale().set(size[2]);
+						client.resizeGui();
+					});
+					context.waitTicks(3);
+					MarketScreen screen = openTown(s);
+					String where = String.format("%s %dx%d GUI %s", language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
+					boolean first = language.equals(ClientChecklistTests.LANGUAGE) && size == LEVEL_SIZES[0];
+					// The rows.
+					expectRow(context, screen, "inn", text(T + "state.complete_level", 2), problems);
+					FacilityView bank = view(context, screen, "bank");
+					check(bank.upgrading(), "the bank is not being raised on the development tab");
+					int minutes = context.computeOnClient(c -> (Integer) call(screen, "minutesUntil", bank.due()));
+					expectRow(context, screen, "bank", text(T + "state.upgrading", 2, minutes), problems);
+					expectRow(context, screen, "warehouse", text(T + "state.complete"), problems);
+					// Level 1: the two directions.
+					selectFacility(context, screen, "warehouse");
+					Button a = button(context, screen, "branchAButton");
+					Button b = button(context, screen, "branchBButton");
+					check(a.visible && b.visible, "the direction buttons are not shown for a completed level 1 building");
+					check(!button(context, screen, "buildButton").visible, "\"build\" is shown beside the direction buttons");
+					check(a.getMessage().getString().equals(text("facility." + NS + ".warehouse.branch.a")), "direction a is labelled %s", a.getMessage().getString());
+					FacilityView w = view(context, screen, "warehouse");
+					String cost = squeeze(text(T + "upgrade_cost", 2, points(w.cost())));
+					check(all(context).contains(cost), "the panel does not say \"%s\"", cost);
+					// Every building's direction names stay readable in the half-width buttons (a long one takes two lines).
+					problems.addAll(context.computeOnClient(c -> {
+						List<String> small = new ArrayList<>();
+						Component kept = a.getMessage();
+						for (FacilityKind kind : FacilityKind.builtIns()) {
+							for (String branch : new String[] {"a", "b"}) {
+								String key = "facility." + NS + "." + kind.getSerializedName() + ".branch." + branch;
+								if (!Language.getInstance().has(key)) continue;
+								a.setMessage(Component.translatable(key));
+								FittedButton.Label label = ((FittedButton) a).label(c.font);
+								if (label.scale() < BRANCH_LABEL_SCALE) {
+									small.add(String.format(Locale.ROOT, "%s: the direction \"%s\" is drawn at %.2f (under %.2f)",
+											where, a.getMessage().getString(), label.scale(), BRANCH_LABEL_SCALE));
+								}
+							}
+						}
+						a.setMessage(kept);
+						return small;
+					}));
+					ClientChecklistTests.checkLayout(context, result, where + " level1", first, problems, null);
+					if (first) {
+						String tip = buttonTooltip(context, a);
+						String strength = squeeze(text(T + "strength", text("facility." + NS + ".warehouse.effect.0"), 175));
+						check(tip.contains(strength), "the tooltip of direction a does not say \"%s\": %s", strength, tip);
+						check(tip.contains(squeeze(text("facility." + NS + ".warehouse.branch.a.desc"))), "the tooltip of direction a has no description: %s", tip);
+						moveTo(context, a.getX() + a.getWidth() / 2.0, a.getY() + a.getHeight() / 2.0);
+						context.waitTicks(3);
+						screenshot(context, result, "44-1_directions");
+						mouseAway(context);
+					}
+					// Level 2: "Lv3 に上げる".
+					selectFacility(context, screen, "inn");
+					Button build = button(context, screen, "buildButton");
+					check(build.visible && build.getMessage().getString().equals(text(T + "upgrade", 3)), "the inn at level 2 shows %s (visible %s)",
+							build.getMessage().getString(), build.visible);
+					check(!button(context, screen, "branchAButton").visible, "the direction buttons are shown at level 2");
+					ClientChecklistTests.checkLayout(context, result, where + " level2", first, problems, null);
+					// Being raised, and the top level: no buttons.
+					selectFacility(context, screen, "bank");
+					check(!button(context, screen, "buildButton").visible && !button(context, screen, "branchAButton").visible,
+							"buttons are shown for a building being raised");
+					ClientChecklistTests.checkLayout(context, result, where + " upgrading", false, problems, null);
+					selectFacility(context, screen, "fountain");
+					check(all(context).contains(squeeze(text(T + "max_level"))), "the fountain at level 3 does not say \"%s\"", text(T + "max_level"));
+					check(!button(context, screen, "buildButton").visible, "\"raise\" is shown at the top level");
+					ClientChecklistTests.checkLayout(context, result, where + " level3", false, problems, null);
+				}
+			}
+			check(problems.isEmpty(), "%s", problems);
+			try {
+				// 44-4: pressing "Lv3 に上げる" starts the raise (it sent "build" before, which the server refused as "already built").
+				ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+				int threshold = TradeExpansionConfig.get().reputation.levelThresholds
+						.get(Math.max(0, TradeExpansionConfig.get().development.buildReputationLevel - 1));
+				setPoints(s, threshold + 50, 1_000_000);
+				s.world.getServer().runOnServer(server -> {
+					Market market = market(server, stall);
+					market.facilities().get(id("bank")).finishUpgrade(false); // frees the one construction allowed at a time
+					for (var w : com.akf.tradeexpansion.data.FacilityCatalog.get(id("inn")).wanted()) {
+						market.donations(id("inn")).put(w.key(), com.akf.tradeexpansion.development.FacilityBuilder.required(market, id("inn"), w));
+					}
+					MarketRegistry.get(server).setDirty();
+				});
+				MarketScreen raiseScreen = openTown(s);
+				selectFacility(context, raiseScreen, "inn");
+				Button raise = button(context, raiseScreen, "buildButton");
+				check(raise.visible && raise.active, "\"%s\" cannot be pressed for the inn at level 2 with everything ready (visible %s): %s",
+						text(T + "upgrade", 3), raise.visible, buttonTooltip(context, raise));
+				clickWidget(context, raise);
+				context.waitTicks(10);
+				boolean raising = s.world.getServer().computeOnServer(server -> market(server, stall).facilities().get(id("inn")).upgrading());
+				check(raising, "pressing \"%s\" did not start raising the inn to level 3 (chat: %s)", text(T + "upgrade", 3), all(context));
+				s.world.getServer().runOnServer(server -> {
+					market(server, stall).clearDonations(id("inn"));
+					MarketRegistry.get(server).setDirty();
+				});
+			} catch (Throwable t) {
+				throw new ClientChecklistTests.AlsoFailed(t);
+			}
+		} finally {
+			context.getInput().resizeWindow(854, 480);
+			context.runOnClient(client -> {
+				client.options.guiScale().set(0);
+				client.resizeGui();
+			});
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			context.setScreen(() -> null);
+			restore(s, saved, names, signs);
+		}
+	}
+
 	// ---- 34-2 the size by the village style
 
 	/** A template's size as the snapshot sends it (x, height, z), or zero without one. */
@@ -867,7 +1026,7 @@ final class ClientTownCases {
 			Sizes kept = differ.getFirst();
 			s.world.getServer().runOnServer(server -> {
 				fillBiome(server, before.center(), "minecraft:desert");
-				facility(server, stall, kept.kind(), FacilityKind.valueOf(kept.kind().toUpperCase(Locale.ROOT)), State.CONSTRUCTING, stall.above(7));
+				facility(server, stall, kept.kind(), FacilityKind.byName(kept.kind()), State.CONSTRUCTING, stall.above(7));
 			});
 			String style = s.world.getServer().computeOnServer(server -> com.akf.tradeexpansion.development.FacilityBuilder.style(server.overworld(), before.center()));
 			check(style.equals("desert"), "the market's center is %s after /fillbiome desert", style);
@@ -933,6 +1092,63 @@ final class ClientTownCases {
 		} finally {
 			context.setScreen(() -> null);
 			restore(s, saved, list.stream().map(Case::name).toList(), signs);
+		}
+	}
+
+	// ---- 37-1 / 37-2 the mint on the exchange tab
+
+	/**
+	 * 37-1 / 37-2: the sign of a mint opens the exchange tab, whose right panel shows the mint: per metal its block, the
+	 * blocks held and "9個→96c"; "9個" mints 9 copper blocks into 96c of coins. The texts do not overlap.
+	 */
+	static void mintPanel(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		Saved saved = save(s);
+		BlockPos stall = s.stall;
+		BlockPos core = stall.east(2);
+		net.minecraft.world.item.Item copper = com.akf.tradeexpansion.currency.MintService.METALS.get(0).block();
+		try {
+			s.world.getServer().runOnServer(server -> {
+				facility(server, stall, "mint", FacilityKind.MINT, State.COMPLETE, core);
+				player(server).getInventory().add(new net.minecraft.world.item.ItemStack(copper, 18));
+			});
+			context.setScreen(() -> null);
+			context.waitTicks(2);
+			context.getInput().lookAt(core);
+			context.waitTicks(2);
+			context.getInput().pressKey(options -> options.keyUse);
+			check(waitClient(context, m -> m.gui.screen() instanceof MarketScreen, 40), "the mint's sign opened no trade screen");
+			context.waitTicks(5);
+			String tab = context.computeOnClient(m -> ((Enum<?>) get(m.gui.screen(), "tab")).name());
+			check(tab.equals("EXCHANGE"), "the mint's sign opened the tab %s, not EXCHANGE", tab);
+			mouseAway(context);
+			context.waitTicks(3);
+			List<String> texts = strings(TextRecorder.capture(context));
+			String value = text("screen.ak_trade_expansion.mint.value", 9, CoinItem.formatCopper(96));
+			check(texts.contains(text("screen.ak_trade_expansion.mint.title")) && texts.contains(value) && texts.contains("×18")
+					&& texts.contains(text("screen.ak_trade_expansion.mint.disabled")),
+					"the mint panel does not show the title, \"%s\", ×18 and the iron row turned off: %s", value, texts);
+			List<String> problems = new ArrayList<>();
+			ClientChecklistTests.checkLayout(context, result, "mint " + "exchange", true, problems, null);
+			check(problems.isEmpty(), "%s", problems);
+			long before = context.computeOnClient(c -> WalletService.balance(c.player));
+			context.clickScreenButton("screen.ak_trade_expansion.mint.one");
+			check(waitClient(context, c -> c.player.getInventory().countItem(copper) == 9, 40), "\"9個\" did not take 9 copper blocks");
+			check(waitClient(context, c -> WalletService.balance(c.player) == before + 96, 40), "minting did not give 96c (%d -> %d)", before,
+					context.computeOnClient(c -> WalletService.balance(c.player)));
+			mouseAway(context);
+			context.waitTicks(3);
+			check(strings(TextRecorder.capture(context)).contains(text("screen.ak_trade_expansion.mint.done", CoinItem.formatCopper(96))),
+					"no message after minting");
+			screenshot(context, result, "37-2_mint");
+		} finally {
+			context.setScreen(() -> null);
+			s.world.getServer().runOnServer(server -> {
+				var inv = player(server).getInventory();
+				for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(copper)) inv.setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+			});
+			restore(s, saved, List.of("mint"), List.of(core));
 		}
 	}
 

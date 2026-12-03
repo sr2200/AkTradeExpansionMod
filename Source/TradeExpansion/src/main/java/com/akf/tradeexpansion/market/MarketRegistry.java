@@ -46,8 +46,32 @@ public final class MarketRegistry extends SavedData {
 			Codec.INT.optionalFieldOf("next_employee_id", 1).forGetter(r -> r.nextEmployeeId),
 			Employee.CODEC.listOf().optionalFieldOf("employees", List.of()).forGetter(r -> List.copyOf(r.employees)),
 			// G: market clock offset of /aktradeex clock advance (ticks)
-			Codec.LONG.optionalFieldOf("clock_offset", 0L).forGetter(r -> r.clockOffset)
+			Codec.LONG.optionalFieldOf("clock_offset", 0L).forGetter(r -> r.clockOffset),
+			// C-5: signposts of the trade routes
+			Signpost.CODEC.listOf().optionalFieldOf("signposts", List.of()).forGetter(MarketRegistry::signpostList),
+			// U (v0.82): rain of the last game days
+			RainDay.CODEC.listOf().optionalFieldOf("rain", List.of()).forGetter(MarketRegistry::rainList),
+			// V: market events
+			Codec.LONG.optionalFieldOf("event_day", Long.MIN_VALUE).forGetter(r -> r.eventDay),
+			Codec.INT.optionalFieldOf("next_event_id", 1).forGetter(r -> r.nextEventId),
+			com.akf.tradeexpansion.event.MarketEvent.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(r -> List.copyOf(r.events))
 	).apply(i, MarketRegistry::new));
+
+	/** U (v0.82): ticks it rained in the overworld on one game day. */
+	public record RainDay(long day, int ticks) {
+		static final Codec<RainDay> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.LONG.fieldOf("day").forGetter(RainDay::day),
+				Codec.INT.fieldOf("ticks").forGetter(RainDay::ticks)
+		).apply(i, RainDay::new));
+	}
+
+	/** C-5: a saved signpost. */
+	public record Signpost(ResourceKey<Level> dimension, BlockPos pos) {
+		static final Codec<Signpost> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Signpost::dimension),
+				BlockPos.CODEC.fieldOf("pos").forGetter(Signpost::pos)
+		).apply(i, Signpost::new));
+	}
 
 	/** No vanilla data fixer applies to mod data; Fabric API skips fixing when the type is null. */
 	public static final SavedDataType<MarketRegistry> TYPE = new SavedDataType<>(
@@ -85,13 +109,32 @@ public final class MarketRegistry extends SavedData {
 	private final List<Employee> employees = new ArrayList<>();
 	/** G: ticks the market clock is ahead of the game clock ({@link MarketClock}). */
 	private long clockOffset;
+	/** C-5: signposts of each dimension, in the order they were placed. */
+	private final Map<ResourceKey<Level>, java.util.LinkedHashSet<BlockPos>> signposts = new HashMap<>();
+	/** C-5: trade routes of each dimension, worked out from the signposts and markets when needed. Not saved. */
+	private final Map<ResourceKey<Level>, TradeRoutes.Cached> routes = new HashMap<>();
+
+	/** U (v0.82): ticks it rained on each of the last game days (game day → ticks), oldest first. */
+	private final Map<Long, Integer> rain = new java.util.TreeMap<>();
+
+	/** V: the last market-clock day events were rolled for, and the events (oldest first). */
+	private long eventDay = Long.MIN_VALUE;
+	private int nextEventId = 1;
+	private final List<com.akf.tradeexpansion.event.MarketEvent> events = new ArrayList<>();
 
 	private MarketRegistry() {
-		this(SCHEMA_VERSION, toList(CoinType.ratios()), 1, List.of(), Long.MIN_VALUE, 1, List.of(), 1, List.of(), 0L);
+		this(SCHEMA_VERSION, toList(CoinType.ratios()), 1, List.of(), Long.MIN_VALUE, 1, List.of(), 1, List.of(), 0L, List.of(), List.of(),
+				Long.MIN_VALUE, 1, List.of());
 	}
 
 	private MarketRegistry(int schemaVersion, List<Integer> currencyRatios, long nextId, List<Market> markets, long rivalDay,
-			int nextCampaignId, List<Campaign> campaigns, int nextEmployeeId, List<Employee> employees, long clockOffset) {
+			int nextCampaignId, List<Campaign> campaigns, int nextEmployeeId, List<Employee> employees, long clockOffset,
+			List<Signpost> signposts, List<RainDay> rain, long eventDay, int nextEventId, List<com.akf.tradeexpansion.event.MarketEvent> events) {
+		this.eventDay = eventDay;
+		this.nextEventId = nextEventId;
+		this.events.addAll(events);
+		rain.forEach(r -> this.rain.put(r.day(), r.ticks()));
+		for (Signpost s : signposts) this.signposts.computeIfAbsent(s.dimension(), k -> new java.util.LinkedHashSet<>()).add(s.pos().immutable());
 		this.clockOffset = Math.max(0, clockOffset);
 		this.nextEmployeeId = nextEmployeeId;
 		this.employees.addAll(employees);
@@ -113,6 +156,35 @@ public final class MarketRegistry extends SavedData {
 		List<Integer> list = new ArrayList<>(values.length);
 		for (int v : values) list.add(v);
 		return list;
+	}
+
+	/** U (v0.82): ticks it rained on each of the last game days (mutable; callers mark the registry dirty). */
+	public Map<Long, Integer> rain() {
+		return rain;
+	}
+
+	private List<RainDay> rainList() {
+		List<RainDay> list = new ArrayList<>();
+		rain.forEach((day, ticks) -> list.add(new RainDay(day, ticks)));
+		return list;
+	}
+
+	/** V: last day market events were rolled for. */
+	public long eventDay() {
+		return eventDay;
+	}
+
+	public void setEventDay(long day) {
+		this.eventDay = day;
+	}
+
+	/** V: market events, oldest first (mutable; callers mark the registry dirty). */
+	public List<com.akf.tradeexpansion.event.MarketEvent> events() {
+		return events;
+	}
+
+	public int takeEventId() {
+		return nextEventId++;
 	}
 
 	/** O-4: last day campaigns were rolled for. */
@@ -151,6 +223,54 @@ public final class MarketRegistry extends SavedData {
 		if (ticks <= 0) return;
 		clockOffset += ticks;
 		setDirty();
+	}
+
+	private List<Signpost> signpostList() {
+		List<Signpost> list = new ArrayList<>();
+		signposts.forEach((dimension, set) -> set.forEach(pos -> list.add(new Signpost(dimension, pos))));
+		list.sort(Comparator.comparing((Signpost s) -> s.dimension().identifier().toString()));
+		return list;
+	}
+
+	/** C-5: signposts of the dimension, oldest first (read only). */
+	public java.util.Set<BlockPos> signposts(ResourceKey<Level> dimension) {
+		java.util.Set<BlockPos> set = signposts.get(dimension);
+		return set == null ? java.util.Set.of() : java.util.Collections.unmodifiableSet(set);
+	}
+
+	/** C-5: records a signpost; false when it was already recorded. */
+	public boolean addSignpost(ResourceKey<Level> dimension, BlockPos pos) {
+		boolean added = signposts.computeIfAbsent(dimension, k -> new java.util.LinkedHashSet<>()).add(pos.immutable());
+		if (added) {
+			routes.remove(dimension);
+			setDirty();
+		}
+		return added;
+	}
+
+	/** C-5: forgets a signpost; false when it was not recorded. */
+	public boolean removeSignpost(ResourceKey<Level> dimension, BlockPos pos) {
+		java.util.Set<BlockPos> set = signposts.get(dimension);
+		if (set == null || !set.remove(pos)) return false;
+		if (set.isEmpty()) signposts.remove(dimension);
+		routes.remove(dimension);
+		setDirty();
+		return true;
+	}
+
+	/** v0.79: the routes of the dimension are worked out again on next use (a station was completed or destroyed). */
+	public void invalidateRoutes(ResourceKey<Level> dimension) {
+		routes.remove(dimension);
+	}
+
+	/** C-5: the trade routes of the dimension (worked out again after signposts, markets or the settings change). */
+	public TradeRoutes.Cached routes(ResourceKey<Level> dimension) {
+		TradeRoutes.Cached cached = routes.get(dimension);
+		if (cached == null || !cached.current()) {
+			cached = TradeRoutes.compute(dimension, signposts(dimension), inDimension(dimension));
+			routes.put(dimension, cached);
+		}
+		return cached;
 	}
 
 	/** Coin ratios this world was created with (E-4). */
@@ -310,6 +430,7 @@ public final class MarketRegistry extends SavedData {
 		MarketFactory.populate(level, market, sameDimension);
 		markets.put(market.id(), market);
 		indexAdd(market);
+		routes.remove(market.dimension()); // C-5: a new market may sit at the end of a road
 		TradeExpansion.LOGGER.info("Created market #{} ({}, {}, level {}, {} goods) at {} in {}", market.id(), origin.getSerializedName(),
 				market.profileId(), market.level(), market.goods().size(), center.toShortString(), level.dimension().identifier());
 		return market;
@@ -321,6 +442,7 @@ public final class MarketRegistry extends SavedData {
 		if (market == null) return false;
 		SpatialHash<Market> hash = index.get(market.dimension());
 		if (hash != null) hash.remove(market);
+		routes.remove(market.dimension());
 		setDirty();
 		return true;
 	}

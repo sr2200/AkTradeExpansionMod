@@ -128,9 +128,17 @@ final class ServerCommandCases {
 			ctx.keepConfigFile();
 			ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 				TradeExpansionConfig config = TradeExpansionConfig.get();
-				// A good of the market that is not a consumable.
+				// A good of the market that is not a consumable. The goods are drawn at random, so all of them can be
+				// consumables: then add one from the catalog.
 				Identifier good = market.regularGoods().stream().filter(g -> GoodsCatalog.get(g) != null && !GoodsCatalog.get(g).consumable(config)).findFirst()
-						.orElseThrow(() -> new AutotestCheck.Failed("the market has no good that is not a consumable"));
+						.orElse(null);
+				if (good == null) {
+					good = GoodsCatalog.all().entrySet().stream().filter(e -> e.getValue().buy() && e.getValue().sell() && !e.getValue().consumable(config))
+							.map(java.util.Map.Entry::getKey).sorted().findFirst()
+							.orElseThrow(() -> new AutotestCheck.Failed("the catalog has no good that is not a consumable"));
+					long now = MarketUpkeep.touch(c.level(), market);
+					if (market.good(good) == null) market.addGood(good, new GoodState(1.0, 0, GoodsCatalog.get(good).targetStock(), now));
+				}
 				String item = GoodsCatalog.get(good).item().toString();
 				double usual = market.params(good).halfLifeDays();
 				int listed = c.commandResult(player, "aktradeex consumable list");

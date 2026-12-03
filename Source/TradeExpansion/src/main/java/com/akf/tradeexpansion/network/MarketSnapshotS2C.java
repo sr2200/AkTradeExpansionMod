@@ -53,10 +53,12 @@ import java.util.List;
  *                     are already those of that player
  * @param development  N (v0.36): development points and facilities of the market
  * @param staffTab     Q (v0.48.2): show the staff tab: staff is on, or the player still has employees (to take their money and goods back)
+ * @param mint         N-4: minting at the market's mint (exchange tab)
+ * @param outlook      v0.79: with a school, how long the shortages and trends of the market still last
  */
 public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, int level, List<GoodView> goods,
 		List<RequestView> requests, BulkDiscount bulkDiscount, ReputationView reputation, DevelopmentView development,
-		List<TrendView> trends, boolean staffTab) implements CustomPacketPayload {
+		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook) implements CustomPacketPayload {
 	public static final Type<MarketSnapshotS2C> TYPE = new Type<>(TradeExpansion.id("market_snapshot"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MarketSnapshotS2C> CODEC = StreamCodec.ofMember(MarketSnapshotS2C::write, MarketSnapshotS2C::read);
 
@@ -72,13 +74,31 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param shortageMultiplier K: multiplier of B while short (1 = not short)
 	 * @param trends        P (v0.46): the market's trends that apply to this good
 	 * @param rival         O-5 (v0.46): the rival campaign felt most on this good here
+	 * @param shortageLeft  K-2 (v0.78): units still to sell to fulfill the shortage (0 = not short or cannot be fulfilled)
+	 * @param rainMultiplier U (v0.82): multiplier of B of a rainy spell (1 = none)
+	 * @param event         V: the market event felt most on this good here
 	 */
 	public record GoodView(Identifier goods, Identifier item, int unit, GoodParams params, double pressure, double stock, boolean buy, boolean sell,
 			boolean shortage, boolean special, DataComponentPatch patch, boolean acceptDamaged, List<Double> history,
-			double shortageMultiplier, List<TrendView> trends, Optional<RivalView> rival) {
-		/** Which stacks count as this good (client-side counting and preview). */
+			double shortageMultiplier, List<TrendView> trends, Optional<RivalView> rival, int shortageLeft, double rainMultiplier,
+			Optional<EventView> event) {
+		/** Which stacks count as this good (client-side counting and preview), without its valuation (S-7). */
 		public InventoryUtil.Match match() {
 			return new InventoryUtil.Match(BuiltInRegistries.ITEM.getValue(item), patch, acceptDamaged);
+		}
+
+		/**
+		 * Which stacks this market takes as this good, like {@code TradeService.sellMatch} on the server: with its
+		 * valuation (S-7) and without the stacks that the other sellable goods of {@code market} take.
+		 */
+		public InventoryUtil.Match match(List<GoodView> market) {
+			com.akf.tradeexpansion.api.ItemValuation valuation = unit == 1 ? com.akf.tradeexpansion.trade.ItemValuations.get(goods) : null;
+			if (valuation == null) return match();
+			List<InventoryUtil.Match> others = new java.util.ArrayList<>();
+			for (GoodView other : market) {
+				if (!other.goods.equals(goods) && other.sell && !com.akf.tradeexpansion.trade.ItemValuations.has(other.goods)) others.add(other.match());
+			}
+			return new InventoryUtil.Match(BuiltInRegistries.ITEM.getValue(item), patch, acceptDamaged, valuation, others);
 		}
 
 		public ItemStack displayStack() {
@@ -115,6 +135,9 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			buf.writeDouble(shortageMultiplier);
 			TrendView.CODEC.apply(ByteBufCodecs.list()).encode(buf, trends);
 			ByteBufCodecs.optional(RivalView.CODEC).encode(buf, rival);
+			buf.writeVarInt(shortageLeft);
+			buf.writeDouble(rainMultiplier);
+			ByteBufCodecs.optional(EventView.CODEC).encode(buf, event);
 		}
 
 		private static GoodView read(RegistryFriendlyByteBuf buf) {
@@ -135,9 +158,26 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			double shortageMultiplier = buf.readDouble();
 			List<TrendView> trends = TrendView.CODEC.apply(ByteBufCodecs.list()).decode(buf);
 			Optional<RivalView> rival = ByteBufCodecs.optional(RivalView.CODEC).decode(buf);
+			int shortageLeft = buf.readVarInt();
+			double rainMultiplier = buf.readDouble();
+			Optional<EventView> event = ByteBufCodecs.optional(EventView.CODEC).decode(buf);
 			return new GoodView(goods, item, unit, params, pressure, stock, buy, sell, shortage, special, patch, acceptDamaged, history,
-					shortageMultiplier, trends, rival);
+					shortageMultiplier, trends, rival, shortageLeft, rainMultiplier, event);
 		}
+	}
+
+	/**
+	 * V-5: a market event as shown on a goods row.
+	 *
+	 * @param multiplier the multiplier of B it gives this good here today
+	 * @param daysLeft   days after today (0 = ends today)
+	 */
+	public record EventView(Identifier event, double multiplier, int daysLeft) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, EventView> CODEC = StreamCodec.composite(
+				Identifier.STREAM_CODEC, EventView::event,
+				ByteBufCodecs.DOUBLE, EventView::multiplier,
+				ByteBufCodecs.VAR_INT, EventView::daysLeft,
+				EventView::new);
 	}
 
 	/**
@@ -164,8 +204,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		/** In fashion first, then out of fashion, each by multiplier. */
 		public static List<TrendView> of(Market market) {
 			List<TrendView> list = new ArrayList<>();
-			boolean theater = market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.THEATER);
-			market.trends().forEach((group, m) -> list.add(new TrendView(group, Market.theater(m, theater)))); // v0.51 theater
+			market.trends().forEach((group, m) -> list.add(new TrendView(group, Market.theater(m, market)))); // v0.51 theater
 			list.sort(java.util.Comparator.comparingDouble(TrendView::multiplier).reversed());
 			return list;
 		}
@@ -178,7 +217,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			List<TrendView> list = new ArrayList<>();
 			for (Identifier group : com.akf.tradeexpansion.data.GoodsGroups.groupsOf(goodsId)) {
 				Double m = market.trends().get(group);
-				if (m != null) list.add(new TrendView(group, Market.theater(m, market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.THEATER))));
+				if (m != null) list.add(new TrendView(group, Market.theater(m, market)));
 			}
 			return list;
 		}
@@ -272,8 +311,35 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param freeBuilds    constructions that may still start ({@code development.maxConcurrentBuilds} minus those under way)
 	 */
 	public record DevelopmentView(boolean enabled, double points, double mine, List<ContributorView> top, int measuredLevel, int bonus,
-			boolean bank, boolean canChoose, int buildLevel, int freeBuilds, List<FacilityView> facilities, int festivalIn) {
-		public static final DevelopmentView DISABLED = new DevelopmentView(false, 0, 0, List.of(), 1, 0, false, false, 0, 0, List.of(), -1);
+			boolean bank, boolean canChoose, int buildLevel, int freeBuilds, List<FacilityView> facilities, int festivalIn, double vigor,
+			double vigorMultiplier, int shortagesFulfilled, int villagersEvery, Levels levels) {
+		public static final DevelopmentView DISABLED = new DevelopmentView(false, 0, 0, List.of(), 1, 0, false, false, 0, 0, List.of(), -1,
+				100, 1, 0, 0, Levels.OFF);
+
+		/**
+		 * N-11 (v0.86): the settings of the buildings' levels the screen needs to show how strong they are
+		 * ({@code development.upgradeEnabled}, {@code upgradeEffectSteps}, {@code upgradePerkBonus}).
+		 */
+		public record Levels(boolean enabled, List<Double> steps, double perkBonus) {
+			public static final Levels OFF = new Levels(false, List.of(), 0);
+			static final StreamCodec<RegistryFriendlyByteBuf, Levels> CODEC = StreamCodec.composite(
+					ByteBufCodecs.BOOL, Levels::enabled,
+					ByteBufCodecs.DOUBLE.apply(ByteBufCodecs.list()), Levels::steps,
+					ByteBufCodecs.DOUBLE, Levels::perkBonus,
+					Levels::new);
+
+			/** Strength of effect {@code effect} of {@code kind} at {@code level} in direction {@code branch} (1 = as at level 1). */
+			public double strength(com.akf.tradeexpansion.development.FacilityKind kind, int level, String branch, int effect) {
+				if (!enabled) return 1.0;
+				return com.akf.tradeexpansion.core.FacilityLevelMath.strength(level, kind.role(branch, effect), steps);
+			}
+
+			/** Multiplier of the side bonus of direction {@code branch} at {@code level} (1 = none). */
+			public double perk(com.akf.tradeexpansion.development.FacilityKind kind, int level, String branch) {
+				if (!enabled || kind.perk(branch) == com.akf.tradeexpansion.development.FacilityKind.Perk.NONE) return 1.0;
+				return com.akf.tradeexpansion.core.FacilityLevelMath.perk(level, perkBonus);
+			}
+		}
 
 		static final StreamCodec<RegistryFriendlyByteBuf, DevelopmentView> CODEC = StreamCodec.ofMember(DevelopmentView::write, DevelopmentView::read);
 
@@ -290,12 +356,18 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			buf.writeVarInt(freeBuilds);
 			FacilityView.CODEC.apply(ByteBufCodecs.list()).encode(buf, facilities);
 			buf.writeVarInt(festivalIn + 1);
+			buf.writeDouble(vigor);
+			buf.writeDouble(vigorMultiplier);
+			buf.writeVarInt(shortagesFulfilled);
+			buf.writeVarInt(villagersEvery);
+			Levels.CODEC.encode(buf, levels);
 		}
 
 		private static DevelopmentView read(RegistryFriendlyByteBuf buf) {
 			return new DevelopmentView(buf.readBoolean(), buf.readDouble(), buf.readDouble(), ContributorView.CODEC.apply(ByteBufCodecs.list()).decode(buf),
 					buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(),
-					FacilityView.CODEC.apply(ByteBufCodecs.list()).decode(buf), buf.readVarInt() - 1);
+					FacilityView.CODEC.apply(ByteBufCodecs.list()).decode(buf), buf.readVarInt() - 1, buf.readDouble(), buf.readDouble(),
+					buf.readVarInt(), buf.readVarInt(), Levels.CODEC.decode(buf));
 		}
 	}
 
@@ -307,22 +379,63 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param due   market-clock time the construction ends (state 1)
 	 * @param materialsReady every wanted material is donated, or materials are not required (v0.42, development.requireMaterials)
 	 * @param size          N-6 (v0.58): size of the building in this market's look (x = width, y = height, z = depth); 0 when unknown
+	 * @param level         N-11 (v0.86): its level (1..3; a destroyed one keeps the level it is rebuilt at)
+	 * @param branch        N-11: the direction chosen at level 2 ({@code a} / {@code b}), empty before
+	 * @param upgrading     N-11: a completed building is being raised to the next level ({@code due} is when it is done)
+	 * @param tallLook      N-11: its level 3 has a second storey (when the space above is free)
+	 * @param effects       N-12 (v0.98): the kind's effects that grow with the level (the client does not read definitions)
+	 * @param perk          N-12: the kind's side bonus of direction b ({@link com.akf.tradeexpansion.development.FacilityKind.Perk} name)
 	 */
 	public record FacilityView(String id, String kind, Identifier icon, int state, long cost, long due, List<WantedView> wanted,
-			boolean materialsReady, BlockPos size) {
+			boolean materialsReady, BlockPos size, int level, String branch, boolean upgrading, boolean tallLook, int effects, String perk) {
 		public static final int NONE = 0, CONSTRUCTING = 1, COMPLETE = 2, DESTROYED = 3;
 
-		static final StreamCodec<RegistryFriendlyByteBuf, FacilityView> CODEC = StreamCodec.composite(
-				ByteBufCodecs.STRING_UTF8, FacilityView::id,
-				ByteBufCodecs.STRING_UTF8, FacilityView::kind,
-				Identifier.STREAM_CODEC, FacilityView::icon,
-				ByteBufCodecs.VAR_INT, FacilityView::state,
-				ByteBufCodecs.VAR_LONG, FacilityView::cost,
-				ByteBufCodecs.VAR_LONG, FacilityView::due,
-				WantedView.CODEC.apply(ByteBufCodecs.list()), FacilityView::wanted,
-				ByteBufCodecs.BOOL, FacilityView::materialsReady,
-				BlockPos.STREAM_CODEC, FacilityView::size,
-				FacilityView::new);
+		static final StreamCodec<RegistryFriendlyByteBuf, FacilityView> CODEC = StreamCodec.ofMember(FacilityView::write, FacilityView::read);
+
+		private void write(RegistryFriendlyByteBuf buf) {
+			buf.writeUtf(id);
+			buf.writeUtf(kind);
+			Identifier.STREAM_CODEC.encode(buf, icon);
+			buf.writeVarInt(state);
+			buf.writeVarLong(cost);
+			buf.writeVarLong(due);
+			WantedView.CODEC.apply(ByteBufCodecs.list()).encode(buf, wanted);
+			buf.writeBoolean(materialsReady);
+			BlockPos.STREAM_CODEC.encode(buf, size);
+			buf.writeVarInt(level);
+			buf.writeUtf(branch);
+			buf.writeBoolean(upgrading);
+			buf.writeBoolean(tallLook);
+			buf.writeVarInt(effects);
+			buf.writeUtf(perk);
+		}
+
+		private static FacilityView read(RegistryFriendlyByteBuf buf) {
+			return new FacilityView(buf.readUtf(), buf.readUtf(), Identifier.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarLong(),
+					buf.readVarLong(), WantedView.CODEC.apply(ByteBufCodecs.list()).decode(buf), buf.readBoolean(), BlockPos.STREAM_CODEC.decode(buf),
+					buf.readVarInt(), buf.readUtf(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readUtf());
+		}
+
+		/** N-11: the kind, or {@code null} for an unknown one. N-12: a kind of another mod gets its levels from this view. */
+		public com.akf.tradeexpansion.development.FacilityKind facilityKind() {
+			com.akf.tradeexpansion.development.FacilityKind k = com.akf.tradeexpansion.development.FacilityKind.byName(kind);
+			if (k == null || k.isBuiltIn()) return k;
+			com.akf.tradeexpansion.development.FacilityKind.Perk p = com.akf.tradeexpansion.development.FacilityKind.Perk.NONE;
+			for (com.akf.tradeexpansion.development.FacilityKind.Perk each : com.akf.tradeexpansion.development.FacilityKind.Perk.values()) {
+				if (each.getSerializedName().equals(perk)) p = each;
+			}
+			return com.akf.tradeexpansion.development.FacilityKind.define(k.id(), effects, p, k.tab());
+		}
+
+		/** N-12: language key of the kind's name ({@code .effect}, {@code .branch.a} and so on follow it). */
+		public String translationKey() {
+			return com.akf.tradeexpansion.development.FacilityKind.translationKey(kind);
+		}
+
+		/** N-11: completed, not being raised and below the top level (the levels being on is checked by the caller). */
+		public boolean upgradeable() {
+			return state == COMPLETE && !upgrading && level < com.akf.tradeexpansion.core.FacilityLevelMath.MAX_LEVEL;
+		}
 	}
 
 	/**
@@ -360,15 +473,21 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			Campaign campaign = RivalService.strongest(registry, market, goodsId, gameTime);
 			Optional<RivalView> rival = campaign == null ? Optional.empty()
 					: Optional.of(new RivalView(campaign.guild(), campaign.buying(), campaign.daysLeft(RivalService.day(gameTime))));
+			com.akf.tradeexpansion.event.MarketEvent marketEvent = com.akf.tradeexpansion.event.EventService.strongest(registry, market, goodsId, gameTime);
+			Optional<EventView> event = marketEvent == null || market.eventMultiplierFor(goodsId) == 1.0 ? Optional.empty()
+					: Optional.of(new EventView(marketEvent.event(), market.eventMultiplierFor(goodsId),
+							marketEvent.daysLeft(com.akf.tradeexpansion.event.EventService.day(gameTime))));
 			views.add(new GoodView(goodsId, def.item(), def.unit(), params, state.pressure(), state.stock(), def.buy(), def.sell(),
 					market.shortages().containsKey(goodsId), market.isSpecial(goodsId), GoodsCatalog.patch(goodsId), def.acceptsDamaged() && def.unit() == 1,
-					List.copyOf(state.history()), market.shortages().getOrDefault(goodsId, 1.0), TrendView.of(market, goodsId), rival));
+					List.copyOf(state.history()), market.shortages().getOrDefault(goodsId, 1.0), TrendView.of(market, goodsId), rival,
+					com.akf.tradeexpansion.quest.DemandService.left(market, goodsId), market.rainMultiplierFor(goodsId), event));
 		});
 		List<RequestView> requests = new ArrayList<>();
 		for (Request r : market.requests()) {
-			GoodsDefinition def = GoodsCatalog.get(r.goods());
-			if (def == null) continue;
-			requests.add(new RequestView(r.withReward(Reputation.reward(market, uuid, r, gameTime)), def.item(), r.accepted().contains(uuid),
+			GoodsDefinition def = r.isCustom() ? null : GoodsCatalog.get(r.goods());
+			if (def == null && !r.isCustom()) continue;
+			Identifier item = r.isCustom() ? r.custom().get().icon() : def.item(); // S-8: another mod's kind shows its icon
+			requests.add(new RequestView(r.withReward(Reputation.reward(market, uuid, r, gameTime)), item, r.accepted().contains(uuid),
 					!Reputation.canDeliver(market, uuid, r, gameTime), TransportView.of(registry, market, r)));
 		}
 		TradeExpansionConfig.Reputation rc = TradeExpansionConfig.get().reputation;
@@ -378,7 +497,75 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				rc.hardQuestLevel, rc.specialBonusLevel);
 		return new MarketSnapshotS2C(market.id(), market.center(), gameTime, market.level(), views, requests,
 				TradeExpansionConfig.get().trade.bulkDiscount(), reputation, developmentView(market, player, gameTime), TrendView.of(market),
-				TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid)));
+				TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid)), MintView.of(market),
+				OutlookView.of(player.level(), market, gameTime));
+	}
+
+	/**
+	 * v0.79 school: days (rounded up, at least 1) until the market's shortages and trends change; {@code school} false
+	 * (and the days 0) when the market has no school.
+	 */
+	public record OutlookView(boolean school, int shortageDays, int trendDays) {
+		public static final OutlookView NONE = new OutlookView(false, 0, 0);
+		static final StreamCodec<RegistryFriendlyByteBuf, OutlookView> CODEC = StreamCodec.composite(
+				ByteBufCodecs.BOOL, OutlookView::school,
+				ByteBufCodecs.VAR_INT, OutlookView::shortageDays,
+				ByteBufCodecs.VAR_INT, OutlookView::trendDays,
+				OutlookView::new);
+
+		public static OutlookView of(net.minecraft.server.level.ServerLevel level, Market market, long now) {
+			if (!market.hasFacility(FacilityKind.SCHOOL)) return NONE;
+			return new OutlookView(true, shortageDays(market, now), trendDays(level, market, now));
+		}
+
+		/** Days until the shortages of {@code market} are rolled again. */
+		public static int shortageDays(Market market, long now) {
+			long length = com.akf.tradeexpansion.core.TrendMath.length(TradeExpansionConfig.get().demand.durationDays);
+			long end = (Math.floorDiv(now, length) + 1) * length; // QuestMath.period
+			return days(end - now);
+		}
+
+		/** Days until the trends of {@code market} are chosen again (each market's period is shifted, TrendService). */
+		public static int trendDays(net.minecraft.server.level.ServerLevel level, Market market, long now) {
+			double duration = TradeExpansionConfig.get().trend.durationDays;
+			long length = com.akf.tradeexpansion.core.TrendMath.length(duration);
+			long offset = com.akf.tradeexpansion.core.TrendMath.offset(com.akf.tradeexpansion.market.MarketFactory.seed(level, market.center()), duration);
+			long end = (Math.floorDiv(now + offset, length) + 1) * length - offset;
+			return days(end - now);
+		}
+
+		private static int days(long ticks) {
+			return (int) Math.max(1, Math.ceil(ticks / (double) com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY - 1e-9));
+		}
+	}
+
+	/**
+	 * N-4: the mint of the exchange tab: whether the market has a completed mint, and per metal of
+	 * {@code MintService.METALS} its block, the copper value of one minting (9 blocks) and whether it is allowed.
+	 */
+	public record MintView(boolean built, List<MintOption> options) {
+		public static final MintView NONE = new MintView(false, List.of());
+		static final StreamCodec<RegistryFriendlyByteBuf, MintView> CODEC = StreamCodec.composite(
+				ByteBufCodecs.BOOL, MintView::built,
+				MintOption.CODEC.apply(ByteBufCodecs.list()), MintView::options,
+				MintView::new);
+
+		static MintView of(Market market) {
+			if (!market.hasFacility(FacilityKind.MINT)) return NONE;
+			List<MintOption> options = new ArrayList<>();
+			for (com.akf.tradeexpansion.currency.MintService.Metal m : com.akf.tradeexpansion.currency.MintService.METALS) {
+				options.add(new MintOption(BuiltInRegistries.ITEM.getKey(m.block()), m.mintValue(market), m.enabled()));
+			}
+			return new MintView(true, options);
+		}
+	}
+
+	public record MintOption(Identifier block, long value, boolean enabled) {
+		static final StreamCodec<RegistryFriendlyByteBuf, MintOption> CODEC = StreamCodec.composite(
+				Identifier.STREAM_CODEC, MintOption::block,
+				ByteBufCodecs.VAR_LONG, MintOption::value,
+				ByteBufCodecs.BOOL, MintOption::enabled,
+				MintOption::new);
 	}
 
 	/** N: points, contributors (top 5 and the player) of a market that develops. */
@@ -389,6 +576,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		Market.Contributor mine = market.contributors().get(player.getUUID());
 		TradeExpansionConfig.Development c = Development.config();
 		List<FacilityView> facilities = new ArrayList<>();
+		java.util.Map<String, Long> order = new java.util.HashMap<>(); // N-6: the order is by the cost of building (not of the next level)
 		net.minecraft.server.MinecraftServer server = player.level().getServer();
 		net.minecraft.server.level.ServerLevel marketLevel = server.getLevel(market.dimension());
 		String placeStyle = marketLevel == null ? "plains" : FacilityBuilder.style(marketLevel, market.center());
@@ -397,7 +585,11 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			Facility f = market.facilities().get(e.getKey());
 			// v0.58: the size of the look it has (under construction or built) or would get here (also a rebuild)
 			String style = f != null && f.state() != Facility.State.DESTROYED ? f.style() : placeStyle;
-			BlockPos size = FacilityBuilder.template(server, def, style).map(t -> new BlockPos(t.getSize().getX(), t.getSize().getY(), t.getSize().getZ())).orElse(BlockPos.ZERO);
+			// N-11 (v0.86): the size of the look of its level
+			java.util.Optional<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate> look = f != null
+					? FacilityBuilder.template(server, def, style, f.level(), f.tall(), f.branch()) : FacilityBuilder.template(server, def, style);
+			BlockPos size = look.map(t -> new BlockPos(t.getSize().getX(), t.getSize().getY(), t.getSize().getZ())).orElse(BlockPos.ZERO);
+			boolean tallLook = FacilityBuilder.template(server, def, style, com.akf.tradeexpansion.core.FacilityLevelMath.MAX_LEVEL, true).isPresent();
 			int state = f == null ? FacilityView.NONE : switch (f.state()) {
 				case CONSTRUCTING -> FacilityView.CONSTRUCTING;
 				case COMPLETE -> FacilityView.COMPLETE;
@@ -409,17 +601,23 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				wanted.add(new WantedView(BuiltInRegistries.ITEM.getKey(w.displayItem()), w.tag().map(Identifier::toString).orElse(""), FacilityBuilder.required(market, e.getKey(), w),
 						donated.getOrDefault(w.key(), 0)));
 			}
+			boolean upgrading = f != null && f.upgrading();
 			facilities.add(new FacilityView(e.getKey().toString(), def.kind().getSerializedName(), def.icon(), state,
-					FacilityBuilder.cost(market, e.getKey()), f == null ? 0 : f.due(), wanted, FacilityBuilder.materialsReady(market, e.getKey()), size));
+					FacilityBuilder.cost(market, e.getKey()), f == null ? 0 : upgrading ? f.upgradeDue() : f.due(), wanted,
+					FacilityBuilder.materialsReady(market, e.getKey()), size, f == null ? 1 : f.level(), f == null ? "" : f.branch(), upgrading, tallLook,
+					def.kind().effects(), def.kind().perk().getSerializedName()));
+			order.put(e.getKey().toString(), def.cost());
 		}
 		// N-6: cheapest first (ties by id), the order the town can grow in.
-		facilities.sort(java.util.Comparator.comparingLong(FacilityView::cost).thenComparing(FacilityView::id));
+		facilities.sort(java.util.Comparator.comparingLong((FacilityView v) -> order.getOrDefault(v.id(), v.cost())).thenComparing(FacilityView::id));
 		int buildLevel = c.buildReputationLevel;
 		return new DevelopmentView(true, Development.points(market, now), mine == null ? 0 : mine.points(), top, market.measuredLevel(),
 				com.akf.tradeexpansion.market.MarketFactory.levelBonus(market), market.hasFacility(FacilityKind.BANK),
 				Reputation.level(market, player.getUUID(), now) >= buildLevel, buildLevel,
 				(int) Math.max(0, c.maxConcurrentBuilds - FacilityBuilder.constructing(market)), facilities,
-				com.akf.tradeexpansion.development.Festival.daysUntil(market, now));
+				com.akf.tradeexpansion.development.Festival.daysUntil(market, now), market.vigor(), Development.vigorMultiplier(market),
+				market.shortagesFulfilled(), com.akf.tradeexpansion.config.TradeExpansionConfig.get().demand.villagersEvery,
+				new DevelopmentView.Levels(c.upgradeEnabled, List.copyOf(c.upgradeEffectSteps), c.upgradePerkBonus));
 	}
 
 	/** N-6: contributors listed on the development tab. */
@@ -442,6 +640,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		DevelopmentView.CODEC.encode(buf, development);
 		TrendView.CODEC.apply(ByteBufCodecs.list()).encode(buf, trends);
 		buf.writeBoolean(staffTab);
+		MintView.CODEC.encode(buf, mint);
+		OutlookView.CODEC.encode(buf, outlook);
 	}
 
 	private static MarketSnapshotS2C read(RegistryFriendlyByteBuf buf) {
@@ -459,8 +659,9 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		ReputationView reputation = ReputationView.CODEC.decode(buf);
 		DevelopmentView development = DevelopmentView.CODEC.decode(buf);
 		List<TrendView> trends = TrendView.CODEC.apply(ByteBufCodecs.list()).decode(buf);
+		boolean staffTab = buf.readBoolean();
 		return new MarketSnapshotS2C(marketId, center, gameTime, level, goods, requests, new BulkDiscount(tiers), reputation, development, trends,
-				buf.readBoolean());
+				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf));
 	}
 
 	@Override

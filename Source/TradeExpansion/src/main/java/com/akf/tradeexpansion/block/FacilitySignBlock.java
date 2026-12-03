@@ -1,7 +1,7 @@
 package com.akf.tradeexpansion.block;
 
 import com.akf.tradeexpansion.development.FacilityBuilder;
-import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.development.FacilitySignLook;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -30,7 +30,8 @@ import java.util.Map;
  * opens the trade screen on the facility's tab, and breaking it ends the facility's effect.
  */
 public class FacilitySignBlock extends HorizontalDirectionalBlock {
-	public static final EnumProperty<FacilityKind> KIND = EnumProperty.create("kind", FacilityKind.class);
+	/** The sign's look (v0.98, N-12: kinds of other mods share {@code other}). Which facility it belongs to is found by its position. */
+	public static final EnumProperty<FacilitySignLook> KIND = EnumProperty.create("kind", FacilitySignLook.class);
 	public static final BooleanProperty BUILT = BooleanProperty.create("built");
 	/** A post with a board on top, defined facing north (matches the block models). */
 	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Shapes.or(
@@ -39,7 +40,7 @@ public class FacilitySignBlock extends HorizontalDirectionalBlock {
 
 	public FacilitySignBlock(Properties properties) {
 		super(properties);
-		registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(KIND, FacilityKind.WAREHOUSE).setValue(BUILT, true));
+		registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(KIND, FacilitySignLook.WAREHOUSE).setValue(BUILT, true));
 	}
 
 	@Override

@@ -38,17 +38,29 @@ public final class Reputation {
 		if (standing == null || !config().enabled) return 0;
 		double days = (now - standing.since()) / (double) PriceModel.TICKS_PER_DAY;
 		if (days <= 0) return standing.points();
-		double decayed = ReputationMath.decay(standing.points(), days, config().halfLifeDays);
+		double decayed = ReputationMath.decay(standing.points(), days, halfLifeDays(market));
 		market.setStanding(new Market.Standing(player, decayed, now));
 		return decayed;
+	}
+
+	/** Half-life of the reputation at {@code market}; v0.79: a chapel makes it fade more slowly (0 = never). */
+	public static double halfLifeDays(Market market) {
+		double h = config().halfLifeDays;
+		if (h <= 0 || !market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.CHAPEL)) return h;
+		double k = com.akf.tradeexpansion.development.FacilityEffects.raise(market, com.akf.tradeexpansion.development.FacilityKind.CHAPEL, 0,
+				Math.clamp(TradeExpansionConfig.get().development.chapelReputationDecayMultiplier, 0.0, 1.0)); // N-11: stronger with its level
+		return k <= 0 ? 0 : h / k;
 	}
 
 	/** Adds (or with a negative {@code delta} removes) points; never below 0. The caller marks the registry dirty. */
 	public static void add(Market market, UUID player, double delta, long now) {
 		if (!config().enabled || delta == 0) return;
 		if (delta > 0 && market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.FOUNTAIN)) { // N-4 (v0.50): gains only
-			delta *= TradeExpansionConfig.get().development.fountainReputationMultiplier;
+			delta *= com.akf.tradeexpansion.development.FacilityEffects.raise(market, com.akf.tradeexpansion.development.FacilityKind.FOUNTAIN, 0,
+					TradeExpansionConfig.get().development.fountainReputationMultiplier); // N-11: stronger with its level
 		}
+		// N-11 (v0.86): buildings whose direction gives more reputation
+		if (delta > 0) delta *= com.akf.tradeexpansion.development.FacilityEffects.perk(market, com.akf.tradeexpansion.development.FacilityKind.Perk.REPUTATION);
 		if (delta > 0) delta *= com.akf.tradeexpansion.development.Festival.multiplier(market, now); // v0.51 festival day
 		double points = Math.max(0, points(market, player, now) + delta);
 		market.setStanding(new Market.Standing(player, points, now));

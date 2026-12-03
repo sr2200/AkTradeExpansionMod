@@ -40,6 +40,23 @@ public final class ConfigValidator {
 		d.farRadius = clamp("distance.farRadius", d.farRadius, d.nearRadius + 1, 100000);
 		d.falloffExponent = clamp("distance.falloffExponent", d.falloffExponent, 0.5, 5);
 		d.minNewMarketDistance = clamp("distance.minNewMarketDistance", d.minNewMarketDistance, 0, 10000);
+		TradeExpansionConfig.Route rt = c.route;
+		rt.signpostSpacing = clamp("route.signpostSpacing", rt.signpostSpacing, 16, 256);
+		rt.roadWeight = clamp("route.roadWeight", rt.roadWeight, 0, 1);
+		rt.maxRoutesPerMarket = clamp("route.maxRoutesPerMarket", rt.maxRoutesPerMarket, 0, 16);
+		TradeExpansionConfig.Notebook nb = c.notebook; // T
+		nb.keepDays = clamp("notebook.keepDays", nb.keepDays, 1, 30);
+		nb.priceNotes = clamp("notebook.priceNotes", nb.priceNotes, 0, 64);
+		TradeExpansionConfig.Events ev = c.events; // V
+		ev.chancePerDay = clamp("events.chancePerDay", ev.chancePerDay, 0, 1);
+		ev.maxActive = clamp("events.maxActive", ev.maxActive, 0, 20);
+		ev.nearRadius = clamp("events.nearRadius", ev.nearRadius, 0, 100_000);
+		ev.farRadius = clamp("events.farRadius", ev.farRadius, ev.nearRadius, 100_000);
+		ev.strength = clamp("events.strength", ev.strength, 0, 2);
+		TradeExpansionConfig.Weather wt = c.weather; // U
+		wt.rainDays = clamp("weather.rainDays", wt.rainDays, 0.1, 3);
+		wt.rainMultiplier = clamp("weather.rainMultiplier", wt.rainMultiplier, 0.3, 1);
+		wt.stormRewardMultiplier = clamp("weather.stormRewardMultiplier", wt.stormRewardMultiplier, 1, 5);
 
 		TradeExpansionConfig.Market m = c.market;
 		m.minGoods = clamp("market.minGoods", m.minGoods, 1, 100);
@@ -103,6 +120,14 @@ public final class ConfigValidator {
 		dm.durationDays = clamp("demand.durationDays", dm.durationDays, 0.5, 30);
 		dm.minMultiplier = clamp("demand.minMultiplier", dm.minMultiplier, 1, 5);
 		dm.maxMultiplier = clamp("demand.maxMultiplier", dm.maxMultiplier, dm.minMultiplier, 5);
+		dm.fulfillCount = clamp("demand.fulfillCount", dm.fulfillCount, 0, 1000);
+		dm.fulfillPointsRatio = clamp("demand.fulfillPointsRatio", dm.fulfillPointsRatio, 0, 100);
+		dm.villagersEvery = clamp("demand.villagersEvery", dm.villagersEvery, 0, 100);
+		dm.vigorGain = clamp("demand.vigorGain", dm.vigorGain, 0, 100);
+		dm.vigorLoss = clamp("demand.vigorLoss", dm.vigorLoss, 0, 100);
+		dm.vigorPenalty = clamp("demand.vigorPenalty", dm.vigorPenalty, 0, 1);
+		dm.vigorPerPoint = clamp("demand.vigorPerPoint", dm.vigorPerPoint, 0, 10);
+		dm.vigorRecoverPerDay = clamp("demand.vigorRecoverPerDay", dm.vigorRecoverPerDay, 0, 100);
 
 		TradeExpansionConfig.Rivals rv = c.rivals;
 		rv.chancePerDay = clamp("rivals.chancePerDay", rv.chancePerDay, 0, 1);
@@ -136,6 +161,11 @@ public final class ConfigValidator {
 		st.accidentLossMax = clamp("staff.accidentLossMax", st.accidentLossMax, st.accidentLossMin, 1);
 		st.accidentRestDays = clamp("staff.accidentRestDays", st.accidentRestDays, 0, 30);
 		st.quitChance = clamp("staff.quitChance", st.quitChance, 0, 1);
+		st.clerkCommission = clamp("staff.clerkCommission", st.clerkCommission, 0, 1);
+		st.clerkPriceImpact = clamp("staff.clerkPriceImpact", st.clerkPriceImpact, 0.05, 1);
+		st.carrierRoamChoices = clamp("staff.carrierRoamChoices", st.carrierRoamChoices, 1, 30);
+		st.marketDailyUnits = clamp("staff.marketDailyUnits", st.marketDailyUnits, 0, 1_000_000);
+		st.noMarginNoticeDays = clamp("staff.noMarginNoticeDays", st.noMarginNoticeDays, 0, 30);
 		TradeExpansionConfig.Trend tr = c.trend;
 		tr.durationDays = clamp("trend.durationDays", tr.durationDays, 0.5, 60);
 		tr.popularCount = clamp("trend.popularCount", tr.popularCount, 0, 5);
@@ -204,6 +234,22 @@ public final class ConfigValidator {
 		dv.hotSpringQuitMultiplier = clamp("development.hotSpringQuitMultiplier", dv.hotSpringQuitMultiplier, 0, 1);
 		dv.festivalIntervalDays = clamp("development.festivalIntervalDays", dv.festivalIntervalDays, 2, 100);
 		dv.festivalMultiplier = clamp("development.festivalMultiplier", dv.festivalMultiplier, 1, 10);
+		dv.mintValueMultiplier = clamp("development.mintValueMultiplier", dv.mintValueMultiplier, 1, 10);
+		dv.stationExtraRoutes = clamp("development.stationExtraRoutes", dv.stationExtraRoutes, 0, 8);
+		dv.stationRoadWeight = clamp("development.stationRoadWeight", dv.stationRoadWeight, 0, 1);
+		dv.appraiserExtraSpecials = clamp("development.appraiserExtraSpecials", dv.appraiserExtraSpecials, 0, 5);
+		dv.appraiserSpecialPriceMultiplier = clamp("development.appraiserSpecialPriceMultiplier", dv.appraiserSpecialPriceMultiplier, 0.5, 2);
+		dv.wholesalerExtraShortages = clamp("development.wholesalerExtraShortages", dv.wholesalerExtraShortages, 0, 5);
+		dv.wholesalerFulfillMultiplier = clamp("development.wholesalerFulfillMultiplier", dv.wholesalerFulfillMultiplier, 1, 10);
+		dv.guildHallClerkSpeedMultiplier = clamp("development.guildHallClerkSpeedMultiplier", dv.guildHallClerkSpeedMultiplier, 1, 5);
+		dv.guildHallClerkWageMultiplier = clamp("development.guildHallClerkWageMultiplier", dv.guildHallClerkWageMultiplier, 0, 1);
+		dv.chapelReputationDecayMultiplier = clamp("development.chapelReputationDecayMultiplier", dv.chapelReputationDecayMultiplier, 0, 1);
+		dv.townHallMaterialMultiplier = clamp("development.townHallMaterialMultiplier", dv.townHallMaterialMultiplier, 0.1, 1);
+		dv.workshopVillagerPriceMultiplier = clamp("development.workshopVillagerPriceMultiplier", dv.workshopVillagerPriceMultiplier, 0.1, 1);
+		// N-11 (v0.86): levels 2 and 3
+		dv.upgradeCostMultipliers = doubleList("development.upgradeCostMultipliers", dv.upgradeCostMultipliers, 2, 0.1, 20, List.of(1.0, 1.5));
+		dv.upgradeEffectSteps = doubleList("development.upgradeEffectSteps", dv.upgradeEffectSteps, 2, 1, 5, List.of(1.5, 2.0));
+		dv.upgradePerkBonus = clamp("development.upgradePerkBonus", dv.upgradePerkBonus, 0, 1);
 		dv.reputationPerPoint = clamp("development.reputationPerPoint", dv.reputationPerPoint, 0, 10);
 		dv.materialCountMultiplier = clamp("development.materialCountMultiplier", dv.materialCountMultiplier, 0.1, 100);
 

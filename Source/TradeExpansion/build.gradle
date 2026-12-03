@@ -70,6 +70,12 @@ tasks.named("check") {
 // -Pautotest.only=2-10,stall runs only the automated cases whose name or checklist number matches (see
 // ServerChecklistTests / ClientChecklistTests).
 def autotestOnly = providers.gradleProperty("autotest.only").orElse("")
+// -Pautotest.looks=plains or -Pautotest.looks=plains+desert:inn+warehouse: autotest.bat looks takes only these looks
+// (and buildings, after the colon) instead of all 161 pictures (ClientLookCases).
+def autotestLooks = providers.gradleProperty("autotest.looks").orElse("")
+// -Pautotest.looksLevel=3t: the pictures show this level of the buildings (N-11): 1 (default), 2 or 3, "t" the tall look
+// of level 3, "b" the look of direction b (e.g. 2b, 3tb).
+def autotestLooksLevel = providers.gradleProperty("autotest.looksLevel").orElse("1")
 loom {
 	runs {
 		configureEach {
@@ -127,6 +133,8 @@ loom {
 			configName = "Client Game Test (building pictures)"
 			getRunDirectory().set(file("build/run/clientGameTestLooks"))
 			vmArg "-Dak.autotest.variant=looks"
+			vmArg "-Dak.looks.only=${autotestLooks.get()}"
+			vmArg "-Dak.looks.level=${autotestLooksLevel.get()}"
 		}
 		// Screenshots for the download page (shots.bat, called by release.bat): PostScreenshots in the test mod writes
 		// docs/release/Screenshot/auto/*.png. A run directory of its own, emptied first (a new world every time).
@@ -291,6 +299,8 @@ java {
 	// if it is present.
 	// If you remove this line, sources will not be generated.
 	withSourcesJar()
+	// S-5: javadoc of the public API only (javadoc below), published with the mod for other mods' authors.
+	withJavadocJar()
 
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
@@ -335,11 +345,36 @@ def releaseZip = tasks.register("releaseZip", Zip) {
 }
 
 
-// configure the maven publication
+// S-5: the javadoc covers the public API (com.akf.tradeexpansion.api) only.
+javadoc {
+	include "com/akf/tradeexpansion/api/**"
+	options.encoding = "UTF-8"
+	options.addStringOption("Xdoclint:none", "-quiet")
+}
+
+// S-5: the public API alone, for other mods to compile against (classifier "api"; the mod itself must still be present
+// at runtime). Published together with the mod jar.
+def apiJar = tasks.register("apiJar", Jar) {
+	group = "build"
+	description = "Packs the public API classes (com.akf.tradeexpansion.api) only."
+	def projectName = project.name
+	archiveClassifier = "api"
+	from(sourceSets.main.output) {
+		include "com/akf/tradeexpansion/api/**"
+	}
+	from(licenseFile) {
+		rename { "${it}_$projectName" }
+	}
+}
+tasks.named("assemble") { dependsOn apiJar }
+
+// Maven publication (S-5): "gradlew publishToMavenLocal" puts the mod jar, the api, sources and javadoc jars into the
+// local Maven repository (~/.m2), as com.akf.tradeexpansion:ak_trade_expansion:<version>, for other mods to depend on.
 publishing {
 	publications {
 		create("mavenJava", MavenPublication) {
 			from components.java
+			artifact apiJar
 		}
 	}
 

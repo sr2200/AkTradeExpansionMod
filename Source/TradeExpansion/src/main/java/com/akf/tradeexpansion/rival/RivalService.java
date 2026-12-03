@@ -30,6 +30,8 @@ import java.util.Random;
 public final class RivalService {
 	/** O-4: how many days back campaigns are rolled / applied; finished campaigns are dropped this long after their end. */
 	public static final int KEEP_DAYS = 16;
+	/** O-3 (v0.82): a market a player visited this many days back (today included) counts as visited lately. */
+	public static final int RECENT_DAYS = 3;
 
 	private RivalService() {
 	}
@@ -69,28 +71,48 @@ public final class RivalService {
 	 */
 	public static Campaign startNow(ServerLevel level, MarketRegistry registry, Market center, long now) {
 		long today = day(now);
-		Campaign campaign = roll(registry, center, today, new Random(level.getSeed() ^ now ^ registry.campaigns().size()));
+		// Spread the seed: seeds a tick apart would give java.util.Random almost the same first draws (the same center).
+		long seed = (level.getSeed() ^ now ^ registry.campaigns().size()) * 0x9E3779B97F4A7C15L;
+		Campaign campaign = roll(registry, center, today, new Random(seed ^ (seed >>> 31)));
 		if (campaign == null) return null;
 		registry.campaigns().add(campaign);
 		registry.setDirty();
 		return campaign;
 	}
 
-	/** O-3: chooses the center market, good, guild, direction, length and strength of a new campaign. */
+	/**
+	 * O-3: chooses the center market, good, guild, direction, length and strength of a new campaign. v0.82: the center
+	 * is drawn from the markets near ({@code board.radius}) a market players visited lately, or from all markets when
+	 * no market qualifies there.
+	 */
 	private static Campaign roll(MarketRegistry registry, Market fixedCenter, long day, Random random) {
 		TradeExpansionConfig.Rivals c = config();
 		List<Market> markets = new ArrayList<>(fixedCenter != null ? List.of(fixedCenter) : registry.all());
 		markets.sort(Comparator.comparingLong(Market::id));
+		List<Market> visited = registry.all().stream().filter(m -> RivalMath.visitedLately(m.lastVisit(), day, RECENT_DAYS)).toList();
+		double radius = TradeExpansionConfig.get().board.radius;
 		List<Market> centers = new ArrayList<>();
 		List<List<Identifier>> choices = new ArrayList<>();
+		List<Market> nearCenters = new ArrayList<>();
+		List<List<Identifier>> nearChoices = new ArrayList<>();
 		List<Campaign> running = active(registry, day);
 		for (Market m : markets) {
 			List<Identifier> goods = eligibleGoods(m);
 			// Not the same good twice in one region at the same time.
 			goods.removeIf(g -> running.stream().anyMatch(other -> other.goods().equals(g) && near(registry, m, other)));
+			// V-3: nor a good a market event near here is moving (news pointing opposite ways side by side)
+			goods.removeIf(g -> com.akf.tradeexpansion.event.EventService.blocksRival(registry, m, g, day));
 			if (goods.isEmpty()) continue;
 			centers.add(m);
 			choices.add(goods);
+			if (nearVisited(m, visited, radius)) {
+				nearCenters.add(m);
+				nearChoices.add(goods);
+			}
+		}
+		if (!nearCenters.isEmpty()) {
+			centers = nearCenters;
+			choices = nearChoices;
 		}
 		if (centers.isEmpty()) return null;
 		int index = random.nextInt(centers.size());
@@ -103,6 +125,14 @@ public final class RivalService {
 		int days = c.minDays + random.nextInt(Math.max(1, c.maxDays - c.minDays + 1));
 		double impact = c.minImpact + (c.maxImpact - c.minImpact) * random.nextDouble();
 		return new Campaign(registry.takeCampaignId(), guild, good, center.id(), buying, day, day + days, impact);
+	}
+
+	/** O-3 (v0.82): {@code m} is within {@code radius} of a market players visited lately (in the same dimension). */
+	static boolean nearVisited(Market m, List<Market> visited, double radius) {
+		for (Market v : visited) {
+			if (v.dimension().equals(m.dimension()) && v.horizontalDistanceTo(m.center()) <= radius) return true;
+		}
+		return false;
 	}
 
 	private static boolean near(MarketRegistry registry, Market m, Campaign other) {
@@ -190,7 +220,7 @@ public final class RivalService {
 		double w = baseWeight(registry, market, c);
 		// v0.51: a watchtower sees the guild coming; its market feels less of the push
 		if (w > 0 && market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.WATCHTOWER)) {
-			w *= Math.clamp(TradeExpansionConfig.get().development.watchtowerRivalMultiplier, 0.0, 1.0);
+			w *= com.akf.tradeexpansion.development.FacilityEffects.raise(market, com.akf.tradeexpansion.development.FacilityKind.WATCHTOWER, 1, Math.clamp(TradeExpansionConfig.get().development.watchtowerRivalMultiplier, 0.0, 1.0)); // N-11
 		}
 		return w;
 	}

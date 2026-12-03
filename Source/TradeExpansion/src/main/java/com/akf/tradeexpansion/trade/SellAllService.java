@@ -59,6 +59,7 @@ public final class SellAllService {
 
 	private static TradeResultS2C process(ServerPlayer player, MarketRegistry registry, Market market, SellAllC2S request, long now) {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
+		if (MarketMenu.gone(player, request.marketId(), market)) return fail(TradeResult.MARKET_GONE);
 		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id() || request.lines().isEmpty()) {
 			return fail(TradeResult.INVALID_REQUEST);
 		}
@@ -66,7 +67,7 @@ public final class SellAllService {
 		if (player.isCreative() && !config.trade.allowCreative) return fail(TradeResult.CREATIVE_NOT_ALLOWED);
 		boolean card = request.useCard();
 		if (card && !BankService.hasValidCard(player)) return fail(TradeResult.CARD_INVALID);
-		MarketUpkeep.touch(player.level(), market);
+		MarketUpkeep.visit(player.level(), market); // O-3: a player trades here
 		Container sellSlot = menu.sellSlot();
 
 		// 1. Plan every line exactly like a single sale; any problem cancels the whole sale.
@@ -83,7 +84,7 @@ public final class SellAllService {
 				return fail(TradeResult.NOT_AVAILABLE);
 			}
 			GoodParams params = Reputation.params(market, player.getUUID(), goodsId, now);
-			InventoryUtil.Match match = GoodsCatalog.match(goodsId);
+			InventoryUtil.Match match = TradeService.sellMatch(market, player.getUUID(), goodsId, now); // S-7
 			int units = line.units();
 			if (units > PriceModel.sellCapacity(params, state)) return fail(TradeResult.STOCK_FULL);
 			int itemCount = units * def.unit();
@@ -110,6 +111,7 @@ public final class SellAllService {
 			Propagation.apply(registry, market, p.goods(), p.units(), now).forEach(m -> changed.add(m.id()));
 			Reputation.onTrade(market, player.getUUID(), p.total(), market.shortages().containsKey(p.goods()), now);
 			Development.onTrade(market, player, p.total(), now); // N-2
+			com.akf.tradeexpansion.quest.DemandService.onSold(player.level(), market, player, p.goods(), p.units(), now); // K-2: fulfilling a shortage
 			if (config.log.trades) {
 				TradeExpansion.LOGGER.info("{} SELL {} x{} @market#{} total={}{} (sell all)", player.getPlainTextName(), p.def().item(),
 						p.units() * p.def().unit(), market.id(), CoinItem.formatCopper(p.total()), card ? " (card)" : "");

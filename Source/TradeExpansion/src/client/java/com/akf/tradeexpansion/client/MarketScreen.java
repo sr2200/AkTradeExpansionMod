@@ -18,6 +18,9 @@ import com.akf.tradeexpansion.network.BoardRequestC2S;
 import com.akf.tradeexpansion.network.BoardS2C;
 import com.akf.tradeexpansion.network.ExchangeRequestC2S;
 import com.akf.tradeexpansion.network.ExchangeResultS2C;
+import com.akf.tradeexpansion.network.MintRequestC2S;
+import com.akf.tradeexpansion.network.MintResultS2C;
+import com.akf.tradeexpansion.core.DevelopmentMath;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.RequestView;
@@ -74,6 +77,13 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private static final int LIST_Y = 36;
 	private static final int ROW_H = MarketLayout.ROW_H;
 	private static final int PANEL_W = 78;
+	/** N-4 mint panel (exchange tab): top of its title and the height of one metal (icon and text, then the buttons). */
+	private static final int MINT_Y = 36;
+	private static final int MINT_ROW_H = 38;
+	private static final int MINT_MAX_BATCHES = 64;
+	/** Notes and warnings on the light right panel. */
+	private static final int COLOR_PANEL_NOTE = 0xFF606060;
+	private static final int COLOR_PANEL_WARN = 0xFFA02020;
 	private static final int TAB_W = 32;
 
 	private static final int COLOR_BG = 0xFFC6C6C6;
@@ -87,6 +97,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private static final int COLOR_GREEN = 0xFF55FF55;
 	private static final int COLOR_GOLD = 0xFFFFD700;
 	private static final int COLOR_ORANGE = 0xFFFFAA33;
+	private static final int COLOR_RAIN = 0xFF66BBFF;
 	private static final int COLOR_WARNING = 0xFFA02020;
 	private static final int COLOR_UNAVAILABLE_ROW = 0xFF7E6A6A;
 	private static final int COLOR_SPECIAL = 0xFF8FE3FF;
@@ -157,6 +168,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** A-4 (v0.32): the "sell all" confirmation is open (drawn over the list and the right panel). */
 	private boolean sellAllOpen;
 	private boolean sellAllPending;
+	/** The total the last "売る" of the box sent (the box is repriced every tick, so it may differ from an earlier read). */
+	private long sellAllSentTotal;
 	private final List<SellAllLine> sellAllLines = new ArrayList<>();
 	private int sellAllScroll;
 	/** Which scrollbar thumb is being dragged (A-4, v0.33.1). */
@@ -167,6 +180,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private final List<Button> tradeWidgets = new ArrayList<>();
 	private final List<Button> bankWidgets = new ArrayList<>();
 	private final List<Button> exchangeWidgets = new ArrayList<>();
+	/** N-4 mint: per metal of the snapshot's MintView, "9 blocks" and "all" (exchange tab, right panel). */
+	private final List<Button[]> mintButtons = new ArrayList<>();
 	/** N (v0.36): development tab buttons (coin donations), shown while no facility is selected. */
 	private final List<Button> townWidgets = new ArrayList<>();
 	/** N-6 (v0.38): selected facility id on the development tab, or {@code null}. */
@@ -174,40 +189,81 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private Button buildButton;
 	private Button donateItemsButton;
 	private Button markerButton;
+	/** N-11 (v0.86): the two directions to choose when a building is raised to level 2. */
+	private Button branchAButton;
+	private Button branchBButton;
 	/** Q (v0.48): the staff tab (its own widgets and drawing). */
 	private final StaffTab staffTab = new StaffTab(this);
 
-	/** A-4 (v0.33): sizes from the layout the menu was made with (fits the window when the screen opened). */
-	private final MarketLayout layout;
-	private final int listW;
-	private final int rows;
-	private final int panelX;
+	/**
+	 * A-4 (v0.33): sizes from the layout the menu was made with (fits the window when the screen opened). v0.77: made
+	 * smaller when the window no longer fits it ({@link #fitWindow}).
+	 */
+	private MarketLayout layout;
+	private int listW;
+	private int rows;
+	private int panelX;
 	/** Extra width of the list over the base 200: added to the name columns. */
-	private final int wide;
-	private final int sellAllW;
-	private final int sellAllH;
-	private final int sellAllRows;
+	private int wide;
+	private int sellAllW;
+	private int sellAllH;
+	private int sellAllRows;
 
 	public MarketScreen(MarketMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, menu.layout().width(), menu.layout().height());
-		this.layout = menu.layout();
-		this.wide = layout.extraWidth();
-		this.listW = 200 + wide;
-		this.rows = layout.rows();
-		this.panelX = LIST_X + listW + 6;
-		this.sellAllW = layout.width() - 16;
-		this.sellAllH = 134 + layout.extraRows() * ROW_H;
-		this.sellAllRows = 5 + layout.extraRows();
+		applyLayout(menu.layout());
 		this.snapshot = ClientMarketCache.get(menu.marketId());
 		if (snapshot != null) recordBaseline(snapshot);
 		// N-4: a facility's sign opens its tab.
 		for (Tab t : Tab.values()) {
 			if (t.key.equals(menu.initialTab())) tab = t;
 		}
+		// v0.83: an employee at its home market opens the staff tab with itself selected ("staff:<id>").
+		if (menu.initialTab().startsWith("staff:")) {
+			tab = Tab.STAFF;
+			try {
+				staffPreselect = Integer.parseInt(menu.initialTab().substring("staff:".length()));
+			} catch (NumberFormatException e) {
+				staffPreselect = -1;
+			}
+		}
+	}
+
+	/** v0.83: the employee to select when the screen opens on the staff tab (-1: none), and whether it was asked for. */
+	private int staffPreselect = -1;
+	private boolean staffOpened;
+
+	/** A-4: the sizes that follow the layout. */
+	private void applyLayout(MarketLayout l) {
+		this.layout = l;
+		this.wide = l.extraWidth();
+		this.listW = 200 + wide;
+		this.rows = l.rows();
+		this.panelX = LIST_X + listW + 6;
+		this.sellAllW = l.width() - 16;
+		this.sellAllH = 134 + l.extraRows() * ROW_H;
+		this.sellAllRows = 5 + l.extraRows();
+	}
+
+	/**
+	 * A-4 (v0.77): when the window became too small for the screen (resized while open), the screen and its slots shrink
+	 * to what fits. It does not grow again while open (a larger window is used the next time it opens).
+	 */
+	private void fitWindow() {
+		MarketLayout fit = MarketLayout.fit(width, height);
+		if (fit.extraRows() >= layout.extraRows() && fit.extraWidth() >= layout.extraWidth()) return;
+		MarketLayout smaller = new MarketLayout(Math.min(fit.extraRows(), layout.extraRows()), Math.min(fit.extraWidth(), layout.extraWidth()));
+		menu.relayout(smaller);
+		var image = (com.akf.tradeexpansion.mixin.client.AbstractContainerScreenAccessor) this;
+		image.tradeExpansion$setImageWidth(smaller.width());
+		image.tradeExpansion$setImageHeight(smaller.height());
+		applyLayout(smaller);
+		scroll = Math.clamp(scroll, 0, Math.max(0, rowCount() - rows));
 	}
 
 	@Override
 	protected void init() {
+		fitWindow(); // before super.init(), which centres the screen by its size
 		super.init();
 		int x = leftPos;
 		int y = topPos;
@@ -215,6 +271,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		tradeWidgets.clear();
 		bankWidgets.clear();
 		exchangeWidgets.clear();
+		mintButtons.clear();
 		townWidgets.clear();
 
 		Tab[] tabs = Tab.values();
@@ -266,6 +323,17 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			exchangeWidgets.add(addRenderableWidget(Button.builder(Component.literal("↑10"), b -> exchange(tier, true, 10)).bounds(x + LIST_X + 177, ry, 20, 14).build()));
 		}
 
+		// N-4 mint: two metals (copper and iron blocks), each with "9 blocks" and "all" in the right panel.
+		for (int i = 0; i < 2; i++) {
+			int metal = i;
+			int by = y + MINT_Y + 14 + i * MINT_ROW_H + 19;
+			Button one = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.mint.one"), b -> mint(metal, 1))
+					.bounds(x + panelX, by, 30, 14).build());
+			Button all = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.mint.all"), b -> mint(metal, -1))
+					.bounds(x + panelX + 32, by, PANEL_W - 32, 14).build());
+			mintButtons.add(new Button[] {one, all});
+		}
+
 		// Development tab (N-6): coin donations and the stake in the right panel; a selected facility's buttons.
 		for (int i = 0; i < DONATIONS.length; i++) {
 			long amount = DONATIONS[i];
@@ -275,9 +343,13 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		markerButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.town.marker"),
 				b -> townRequest(DevelopmentRequestC2S.Action.MARKER, "")).bounds(x + panelX, y + 104, PANEL_W, 14).build());
 		buildButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.town.build"),
-				b -> townRequest(DevelopmentRequestC2S.Action.BUILD, selectedFacility)).bounds(x + panelX, y + 122, PANEL_W, 16).build());
+				b -> buildOrRaise()).bounds(x + panelX, y + 122, PANEL_W, 16).build());
 		donateItemsButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.town.donate_items"),
 				b -> townRequest(DevelopmentRequestC2S.Action.DONATE_ITEMS, selectedFacility)).bounds(x + panelX, y + 139, PANEL_W, 14).build());
+		// N-11 (v0.86): raising a building to level 2 chooses one of two directions; to level 3 uses the build button
+		int half = (PANEL_W - 2) / 2;
+		branchAButton = addRenderableWidget(FittedButton.createWrapping(Component.empty(), b -> upgradeRequest(0), x + panelX, y + 122, half, 16));
+		branchBButton = addRenderableWidget(FittedButton.createWrapping(Component.empty(), b -> upgradeRequest(1), x + panelX + PANEL_W - half, y + 122, half, 16));
 
 		// Request tab (J) and board (I)
 		deliverButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.deliver"), b -> deliver())
@@ -451,6 +523,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				case DONATE_COINS -> Component.translatable("screen.ak_trade_expansion.town.donated", CoinItem.formatCopper(result.amount()), points(result.points()));
 				case DONATE_ITEMS -> Component.translatable("screen.ak_trade_expansion.town.donated_items", result.amount(), points(result.points()));
 				case BUILD -> Component.translatable("screen.ak_trade_expansion.town.build_started", points(result.points()));
+				case UPGRADE -> Component.translatable("screen.ak_trade_expansion.town.upgrade_started", points(result.points()));
 				case MARKER -> Component.translatable("screen.ak_trade_expansion.town.marker_given");
 			}, true);
 		} else {
@@ -478,6 +551,89 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		pending = true;
 		ClientPlayNetworking.send(new DevelopmentRequestC2S(menu.marketId(), action, 0, facility, useCard()));
 		updateButtons();
+	}
+
+	/**
+	 * The build button: builds the selected facility, or raises it when it is a completed building above level 1 (the
+	 * button then reads "Lv3 に上げる"; the server keeps the direction chosen at level 2).
+	 */
+	private void buildOrRaise() {
+		MarketSnapshotS2C.FacilityView facility = selectedFacilityView();
+		if (facility != null && raisable(facility)) {
+			upgradeRequest(0);
+		} else {
+			townRequest(DevelopmentRequestC2S.Action.BUILD, selectedFacility);
+		}
+	}
+
+	/** N-11 (v0.86): raise the selected building to the next level; {@code branch} chooses the direction at level 1. */
+	private void upgradeRequest(int branch) {
+		if (pending || selectedFacility == null) return;
+		pending = true;
+		ClientPlayNetworking.send(new DevelopmentRequestC2S(menu.marketId(), DevelopmentRequestC2S.Action.UPGRADE, branch, selectedFacility, useCard()));
+		updateButtons();
+	}
+
+	/** N-11: the selected building can be raised now (the levels are on and it is completed, below the top, not being raised). */
+	private boolean raisable(MarketSnapshotS2C.FacilityView f) {
+		return f != null && snapshot != null && snapshot.development().levels().enabled() && f.upgradeable() && f.facilityKind() != null;
+	}
+
+	/** Why the selected facility cannot be built or raised now, or {@code null}. */
+	private Component buildReason(MarketSnapshotS2C.DevelopmentView d, MarketSnapshotS2C.FacilityView facility) {
+		return !d.canChoose() ? Component.translatable("screen.ak_trade_expansion.town.reason.reputation", reputationName(d.buildLevel()))
+				: d.freeBuilds() <= 0 ? Component.translatable("screen.ak_trade_expansion.town.reason.limit")
+				: !facility.materialsReady() ? Component.translatable("screen.ak_trade_expansion.town.reason.materials", missing(facility))
+				: d.points() + 1e-9 < facility.cost() ? Component.translatable("screen.ak_trade_expansion.town.reason.points", points(facility.cost() - d.points()))
+				: null;
+	}
+
+	/** N-11: the tooltip of a direction's button: what it does and how strong the effects get at level 2. */
+	private List<Component> branchLines(MarketSnapshotS2C.FacilityView f, String branch, Component reason) {
+		List<Component> lines = new ArrayList<>();
+		String key = f.translationKey() + ".branch." + branch;
+		lines.add(Component.translatable(key));
+		lines.add(Component.translatable(key + ".desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+		lines.addAll(strengthLines(f, f.level() + 1, branch));
+		if (reason != null) lines.add(reason.copy().withStyle(net.minecraft.ChatFormatting.RED));
+		return lines;
+	}
+
+	/** N-11: how strong each effect of the building is at {@code level} in direction {@code branch} (100% = as at level 1). */
+	private List<Component> strengthLines(MarketSnapshotS2C.FacilityView f, int level, String branch) {
+		List<Component> lines = new ArrayList<>();
+		com.akf.tradeexpansion.development.FacilityKind kind = f.facilityKind();
+		if (kind == null || snapshot == null) return lines;
+		MarketSnapshotS2C.DevelopmentView.Levels levels = snapshot.development().levels();
+		for (int i = 0; i < kind.effects(); i++) {
+			long percent = Math.round(levels.strength(kind, level, branch, i) * 100);
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.strength",
+					Component.translatable(f.translationKey() + ".effect." + i), percent).withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+		com.akf.tradeexpansion.development.FacilityKind.Perk perk = kind.perk(branch);
+		if (perk != com.akf.tradeexpansion.development.FacilityKind.Perk.NONE) {
+			long percent = Math.round((levels.perk(kind, level, branch) - 1) * 100);
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.perk." + perk.name().toLowerCase(Locale.ROOT), percent)
+					.withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+		return lines;
+	}
+
+	/** Lines of a button's tooltip as one text (line breaks between them). */
+	private static Component joinLines(List<Component> lines) {
+		net.minecraft.network.chat.MutableComponent text = Component.empty();
+		for (int i = 0; i < lines.size(); i++) {
+			if (i > 0) text.append("\n");
+			text.append(lines.get(i));
+		}
+		return text;
+	}
+
+	/** N-11: "Lv2", with the direction's name after level 1 ("Lv2 · Big rooms"). */
+	private static Component levelName(MarketSnapshotS2C.FacilityView f) {
+		if (f.branch().isEmpty()) return Component.translatable("screen.ak_trade_expansion.town.level_short", f.level());
+		return Component.translatable("screen.ak_trade_expansion.town.level_branch", f.level(),
+				Component.translatable(f.translationKey() + ".branch." + f.branch()));
 	}
 
 	private MarketSnapshotS2C.FacilityView selectedFacilityView() {
@@ -561,7 +717,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			boardMarket = -1;
 			ClientPlayNetworking.send(new BoardRequestC2S(menu.marketId()));
 		}
-		if (newTab == Tab.STAFF) staffTab.open();
+		if (newTab == Tab.STAFF) {
+			staffOpened = true;
+			staffTab.open();
+		}
 		updateButtons();
 	}
 
@@ -571,6 +730,50 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		long value = amount;
 		if (amount < 0) value = action == BankRequestC2S.Action.DEPOSIT ? WalletService.balance(player) : account == null ? 0 : account.bankBalance();
 		ClientPlayNetworking.send(new BankRequestC2S(menu.marketId(), action, value));
+	}
+
+	/** N-4: mint {@code batches} times 9 blocks of {@code metal} (-1 = as many as held, at most 64 times). */
+	private void mint(int metal, int batches) {
+		MarketSnapshotS2C.MintOption option = mintOption(metal);
+		if (option == null) return;
+		int n = batches < 0 ? DevelopmentMath.mintBatches(mintHeld(option), MINT_MAX_BATCHES) : batches;
+		if (n <= 0) return;
+		ClientPlayNetworking.send(new MintRequestC2S(menu.marketId(), metal, n));
+	}
+
+	public void onMintResult(MintResultS2C result) {
+		boolean ok = result.result() == TradeResult.SUCCESS;
+		setStatus(ok ? Component.translatable("screen.ak_trade_expansion.mint.done", CoinItem.formatCopper(result.value()))
+				: Component.translatable(result.result().translationKey()), ok);
+	}
+
+	private MarketSnapshotS2C.MintOption mintOption(int metal) {
+		if (snapshot == null || !snapshot.mint().built() || metal >= snapshot.mint().options().size()) return null;
+		return snapshot.mint().options().get(metal);
+	}
+
+	/** Blocks of the option's metal in the inventory (the server takes them from there, not from the sell slot). */
+	private long mintHeld(MarketSnapshotS2C.MintOption option) {
+		Player player = player();
+		return player == null ? 0 : InventoryUtil.countPlain(player, BuiltInRegistries.ITEM.getValue(option.block()));
+	}
+
+	/** Shows the mint buttons on the exchange tab of a market with a mint; enabled when a minting is possible. */
+	private void updateMintButtons() {
+		for (int i = 0; i < mintButtons.size(); i++) {
+			MarketSnapshotS2C.MintOption option = tab == Tab.EXCHANGE && !sellAllOpen ? mintOption(i) : null;
+			int batches = option == null ? 0 : DevelopmentMath.mintBatches(mintHeld(option), MINT_MAX_BATCHES);
+			for (Button b : mintButtons.get(i)) {
+				b.visible = option != null;
+				b.active = option != null && option.enabled() && batches > 0;
+			}
+			if (option != null) {
+				mintButtons.get(i)[0].setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(
+						"screen.ak_trade_expansion.mint.one.tooltip", DevelopmentMath.MINT_BATCH, CoinItem.formatCopper(option.value()))));
+				mintButtons.get(i)[1].setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(
+						"screen.ak_trade_expansion.mint.all.tooltip", batches * DevelopmentMath.MINT_BATCH, CoinItem.formatCopper(option.value() * batches))));
+			}
+		}
 	}
 
 	/** E-3: {@code up} makes {@code count} coins of {@code tier} from the tier below; otherwise breaks {@code count} of them. */
@@ -622,7 +825,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			case BUY, SELL -> visibleGoods().size();
 			case QUEST -> snapshot == null ? 0 : snapshot.requests().size();
 			// A market's goods list has a header line, so one row fewer fits: count it as one more row.
-			case BOARD -> board == null ? 0 : boardEntry() != null ? boardEntry().goods().size() + 1 : board.news().size() + board.markets().size();
+			case BOARD -> board == null ? 0 : boardEntry() != null ? boardEntry().goods().size() + 1 : board.newsCount() + board.markets().size();
 			case STAFF -> staffTab.rowCount();
 			default -> 0;
 		};
@@ -668,7 +871,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 					: WalletService.balance(player);
 			return PriceModel.maxAffordable(params, state.pressure(), funds, max, view.unit(), snapshot.bulkDiscount());
 		}
-		int held = PriceModel.units(InventoryUtil.count(player, match, menu.sellSlot()), view.unit());
+		int held = PriceModel.units(InventoryUtil.count(player, sellMatch(view), menu.sellSlot()), view.unit());
 		return Math.min(limit, Math.min(held, PriceModel.sellCapacity(params, state)));
 	}
 
@@ -677,11 +880,16 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		updateButtons();
 	}
 
+	/** Which stacks the market takes as {@code view} when selling (valuations S-7 included). */
+	private InventoryUtil.Match sellMatch(GoodView view) {
+		return snapshot == null ? view.match() : view.match(snapshot.goods());
+	}
+
 	private long previewTotal(GoodView view, int qty) {
 		GoodState state = currentState(view);
 		if (tab == Tab.BUY) return PriceModel.sumBuy(view.params(), state.pressure(), qty, view.unit(), snapshot.bulkDiscount());
 		Player player = player();
-		double[] ratios = player != null && view.unit() == 1 ? InventoryUtil.sellRatios(player, view.match(), menu.sellSlot(), qty) : null;
+		double[] ratios = player != null && view.unit() == 1 ? InventoryUtil.sellRatios(player, sellMatch(view), menu.sellSlot(), qty) : null;
 		return ratios != null ? PriceModel.sumSell(view.params(), state.pressure(), ratios) : PriceModel.sumSell(view.params(), state.pressure(), qty);
 	}
 
@@ -740,7 +948,12 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	private void updateButtons() {
 		if (confirmButton == null) return;
-		if (tab == Tab.BANK && !bankAvailable() || tab == Tab.TOWN && !townAvailable() || tab == Tab.STAFF && !staffAvailable()) tab = Tab.BUY;
+		// v0.83: opened on the staff tab, it waits for the first snapshot before deciding the tab is not there
+		if (tab == Tab.BANK && !bankAvailable() || tab == Tab.TOWN && !townAvailable() || tab == Tab.STAFF && snapshot != null && !staffAvailable()) tab = Tab.BUY;
+		if (tab == Tab.STAFF && !staffOpened) {
+			staffOpened = true;
+			staffTab.open(staffPreselect);
+		}
 		tabButtons.forEach((t, b) -> b.active = t != tab);
 		tabButtons.get(Tab.BANK).visible = bankAvailable();
 		tabButtons.get(Tab.TOWN).visible = townAvailable();
@@ -750,6 +963,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		for (Button b : tradeWidgets) b.visible = tradeTab();
 		for (Button b : bankWidgets) b.visible = tab == Tab.BANK;
 		for (Button b : exchangeWidgets) b.visible = tab == Tab.EXCHANGE;
+		updateMintButtons();
 		MarketSnapshotS2C.FacilityView facility = tab == Tab.TOWN ? selectedFacilityView() : null;
 		for (Button b : townWidgets) {
 			b.visible = tab == Tab.TOWN && facility == null;
@@ -758,17 +972,34 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		markerButton.visible = tab == Tab.TOWN && facility == null;
 		markerButton.active = !pending;
 		boolean open = facility != null && (facility.state() == MarketSnapshotS2C.FacilityView.NONE || facility.state() == MarketSnapshotS2C.FacilityView.DESTROYED);
-		buildButton.visible = open;
-		donateItemsButton.visible = open && !facility.wanted().isEmpty();
-		if (open) {
+		boolean raise = raisable(facility); // N-11 (v0.86)
+		boolean choose = raise && facility.level() == 1;
+		buildButton.visible = open || raise && !choose;
+		branchAButton.visible = choose;
+		branchBButton.visible = choose;
+		donateItemsButton.visible = (open || raise) && !facility.wanted().isEmpty();
+		buildButton.setMessage(raise ? Component.translatable("screen.ak_trade_expansion.town.upgrade", facility.level() + 1)
+				: Component.translatable("screen.ak_trade_expansion.town.build"));
+		if (open || raise) {
 			MarketSnapshotS2C.DevelopmentView d = snapshot.development();
-			Component reason = !d.canChoose() ? Component.translatable("screen.ak_trade_expansion.town.reason.reputation", reputationName(d.buildLevel()))
-					: d.freeBuilds() <= 0 ? Component.translatable("screen.ak_trade_expansion.town.reason.limit")
-					: !facility.materialsReady() ? Component.translatable("screen.ak_trade_expansion.town.reason.materials", missing(facility))
-					: d.points() + 1e-9 < facility.cost() ? Component.translatable("screen.ak_trade_expansion.town.reason.points", points(facility.cost() - d.points()))
-					: null;
+			Component reason = buildReason(d, facility);
 			buildButton.active = !pending && reason == null;
 			buildButton.setTooltip(reason == null ? null : net.minecraft.client.gui.components.Tooltip.create(reason));
+			if (raise && !choose) {
+				List<Component> lines = new ArrayList<>(strengthLines(facility, facility.level() + 1, facility.branch()));
+				if (facility.level() + 1 == com.akf.tradeexpansion.core.FacilityLevelMath.MAX_LEVEL && facility.tallLook()) {
+					lines.add(Component.translatable("screen.ak_trade_expansion.town.upgrade.tall").withStyle(net.minecraft.ChatFormatting.GRAY));
+				}
+				if (reason != null) lines.add(reason.copy().withStyle(net.minecraft.ChatFormatting.RED));
+				buildButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(joinLines(lines)));
+			}
+			for (int b = 0; b < 2 && choose; b++) {
+				String branch = b == 0 ? "a" : "b";
+				Button button = b == 0 ? branchAButton : branchBButton;
+				button.setMessage(Component.translatable(facility.translationKey() + ".branch." + branch));
+				button.active = !pending && reason == null;
+				button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(joinLines(branchLines(facility, branch, reason))));
+			}
 			int donatable = donatable(facility);
 			donateItemsButton.active = !pending && donatable > 0;
 			donateItemsButton.setMessage(Component.translatable("screen.ak_trade_expansion.town.donate_items", donatable));
@@ -783,7 +1014,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		boolean transport = r != null && r.transport().isPresent();
 		deliverButton.visible = tab == Tab.QUEST && !transport;
 		deliverButton.active = !pending && r != null && player != null && !r.locked()
-				&& InventoryUtil.count(player, InventoryUtil.Match.plain(BuiltInRegistries.ITEM.getValue(r.item())), menu.sellSlot()) >= r.request().quantity();
+				&& InventoryUtil.count(player, requestMatch(r), menu.sellSlot()) >= r.request().quantity();
 		// J-2: on a transport request the button takes the cargo crate (unless another player already took it).
 		acceptButton.visible = tab == Tab.QUEST && r != null && !r.locked()
 				&& (transport ? !r.request().taken() || r.accepted() : snapshot != null && snapshot.reputation().enabled());
@@ -809,6 +1040,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			paymentButton.visible = false;
 			mapHereButton.visible = false;
 			buildButton.visible = false;
+			branchAButton.visible = false;
+			branchBButton.visible = false;
 			donateItemsButton.visible = false;
 			markerButton.visible = false;
 		} else {
@@ -852,7 +1085,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		goods.sort(BY_PRICE);
 		for (GoodView view : goods) {
 			if (!view.sell()) continue;
-			InventoryUtil.Match match = view.match();
+			InventoryUtil.Match match = sellMatch(view);
 			int heldUnits = PriceModel.units(InventoryUtil.count(player, match, menu.sellSlot(), true), view.unit());
 			if (heldUnits <= 0) continue;
 			GoodState state = currentState(view);
@@ -881,7 +1114,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		if (lines.isEmpty() || sellAllPending) return;
 		sellAllPending = true;
 		pending = true;
-		ClientPlayNetworking.send(new SellAllC2S(menu.marketId(), lines, sellAllTotal(), useCard()));
+		sellAllSentTotal = sellAllTotal();
+		ClientPlayNetworking.send(new SellAllC2S(menu.marketId(), lines, sellAllSentTotal, useCard()));
 		updateButtons();
 	}
 
@@ -952,6 +1186,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		super.containerTick();
 		autoSelectFromSellSlot();
 		staffTab.tick(tab == Tab.STAFF);
+		// The box's prices recover over time like the single-sale preview: the server prices the sale when it arrives,
+		// so a box priced only when the snapshot came would be refused after a wait at a price on a rounding edge.
+		if (sellAllOpen && !sellAllPending) rebuildSellAll();
 		// Inventory, balance, recovery and the Shift key change over time.
 		updateButtons();
 	}
@@ -963,8 +1200,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		lastSellSlot = inSlot.copy();
 		if (inSlot.isEmpty() || snapshot == null) return;
 		for (GoodView view : snapshot.goods()) {
-			InventoryUtil.Match match = view.match();
-			if (view.sell() && (match.exact(inSlot) || match.damagedRatio(inSlot) >= 0)) {
+			if (view.sell() && sellMatch(view).accepts(inSlot)) {
 				if (tab != Tab.SELL) setTab(Tab.SELL);
 				selected = view.goods();
 				quantity = Math.clamp(PriceModel.units(inSlot.getCount(), view.unit()), 1, TradeExpansionConfig.get().trade.maxPerTransaction);
@@ -1027,10 +1263,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				case STAFF -> staffTab.clickRow(index);
 				case BOARD -> {
 					if (board != null && boardMarket < 0) {
-						// O-5: news rows come first; a news row opens its center market when it is listed.
+						// O-5 / V-5: news rows come first; a news row opens its center market when it is listed.
 						long id = -1;
-						if (index < board.news().size()) id = board.news().get(index).marketId();
-						else if (index - board.news().size() < board.markets().size()) id = board.markets().get(index - board.news().size()).id();
+						if (index < board.newsCount()) id = board.newsMarket(index);
+						else if (index - board.newsCount() < board.markets().size()) id = board.markets().get(index - board.newsCount()).id();
 						long chosen = id;
 						if (id >= 0 && board.markets().stream().anyMatch(e -> e.id() == chosen)) {
 							boardMarket = id;
@@ -1062,7 +1298,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				return true;
 			}
 		}
-		int maxScroll = Math.max(0, rowCount() - rows);
+		int maxScroll = tab == Tab.STAFF && staffTab.summaryOverflows() ? staffTab.summaryTotal() - staffTab.summaryVisible() // v0.77: by line
+				: Math.max(0, rowCount() - rows);
 		if (maxScroll > 0 && mouseX - leftPos < panelX && mouseY - topPos < LIST_Y + rows * ROW_H) {
 			scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, maxScroll);
 			return true;
@@ -1130,8 +1367,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		ItemStack inSlot = menu.sellSlotItem();
 		if (inSlot.isEmpty() || snapshot == null) return false;
 		for (GoodView view : snapshot.goods()) {
-			InventoryUtil.Match match = view.match();
-			if (view.sell() && (match.exact(inSlot) || match.damagedRatio(inSlot) >= 0)) {
+			if (view.sell() && sellMatch(view).accepts(inSlot)) {
 				return PriceModel.sellCapacity(view.params(), currentState(view)) < 1;
 			}
 		}
@@ -1168,6 +1404,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	/** The goods / requests / board list, or {@code null} on tabs without a list. */
 	private Scrollbar listScrollbar() {
+		if (tab == Tab.STAFF && staffTab.summaryOverflows() && !sellAllOpen) { // v0.77: the hiring setup page, by line
+			return new Scrollbar(leftPos + LIST_X + listW - SCROLLBAR_W, topPos + LIST_Y, rows * ROW_H, staffTab.summaryTotal(), staffTab.summaryVisible());
+		}
 		if (!(tradeTab() || tab == Tab.QUEST || tab == Tab.BOARD || tab == Tab.STAFF && staffTab.scrollable()) || sellAllOpen) return null;
 		return new Scrollbar(leftPos + LIST_X + listW - SCROLLBAR_W, topPos + LIST_Y, rows * ROW_H, rowCount(), rows);
 	}
@@ -1290,17 +1529,33 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 	}
 
-	/** Tooltip of a goods row: special (D-5), shortage (K), trends (P), rival guild (O-5), debug values (A-4). */
+	/** Tooltip of a goods row: special (D-5), shortage (K), trends (P), rival guild (O-5), market event (V-5), rain (U), debug values (A-4). */
 	private List<Component> rowTooltip(GoodView view) {
 		List<Component> lines = new ArrayList<>();
 		if (view.special()) lines.add(Component.translatable("screen.ak_trade_expansion.special.tooltip"));
 		if (view.shortage()) {
 			lines.add(Component.translatable("screen.ak_trade_expansion.shortage.tooltip", multiplier(view.shortageMultiplier())).withColor(COLOR_ORANGE));
+			if (view.shortageLeft() > 0) { // K-2 (v0.78)
+				lines.add(Component.translatable("screen.ak_trade_expansion.shortage.left", view.shortageLeft()).withStyle(net.minecraft.ChatFormatting.GRAY));
+			}
+			if (snapshot.outlook().school()) lines.add(outlookLine("shortage", snapshot.outlook().shortageDays())); // v0.79 school
 		}
 		for (MarketSnapshotS2C.TrendView t : view.trends()) lines.add(trendLine(t, true));
+		if (!view.trends().isEmpty() && snapshot.outlook().school()) lines.add(outlookLine("trend", snapshot.outlook().trendDays()));
 		view.rival().ifPresent(r -> lines.add(rivalLine(r.guild(), r.buying(), r.daysLeft())));
+		view.event().ifPresent(e -> lines.add(Component.translatable("screen.ak_trade_expansion.event.tooltip", // V-5
+				com.akf.tradeexpansion.data.MarketEvents.name(e.event()), multiplier(e.multiplier()), daysLeftText(e.daysLeft()))
+				.withColor(e.multiplier() > 1 ? COLOR_RED : COLOR_GREEN)));
+		if (view.rainMultiplier() != 1.0) { // U (v0.82): a rainy spell
+			lines.add(Component.translatable("screen.ak_trade_expansion.weather.rain.tooltip", multiplier(view.rainMultiplier())).withColor(COLOR_RAIN));
+		}
 		if (TradeExpansionConfig.get().client.showDebugTooltip) lines.addAll(debugLines(view));
 		return lines;
+	}
+
+	/** v0.79 school: "学舎の見立て：品不足はあと2日で入れ替わります". */
+	private static Component outlookLine(String what, int days) {
+		return Component.translatable("screen.ak_trade_expansion.outlook." + what, days).withColor(COLOR_GRAY);
 	}
 
 	/** "×1.22" */
@@ -1579,9 +1834,15 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		if (snapshot == null) return;
 		MarketSnapshotS2C.DevelopmentView d = snapshot.development();
 		g.fill(tx, ty, tx + listW, ty + TOWN_HEADER_H, COLOR_DARK);
-		g.text(font, Component.translatable("screen.ak_trade_expansion.town.points", points(d.points())), tx + 4, ty + 1, COLOR_GOLD);
+		Component pointsText = Component.translatable("screen.ak_trade_expansion.town.points", points(d.points()));
+		g.text(font, pointsText, tx + 4, ty + 1, COLOR_GOLD);
 		String level = Component.translatable("screen.ak_trade_expansion.town.level", com.akf.tradeexpansion.block.MarketStallBlockEntity.levelName(snapshot.level()), snapshot.level()).getString();
-		g.text(font, level, tx + listW - 4 - font.width(level), ty + 1, COLOR_WHITE);
+		int levelX = tx + listW - 4 - font.width(level);
+		g.text(font, level, levelX, ty + 1, COLOR_WHITE);
+		// K-2 (v0.78): the village's vigor, between the points and the level when it fits (always in the tooltip)
+		String vigor = Component.translatable("screen.ak_trade_expansion.town.vigor", (long) Math.floor(d.vigor())).getString();
+		int vigorX = tx + 4 + font.width(pointsText) + 8;
+		if (vigorX + font.width(vigor) <= levelX - 6) g.text(font, vigor, vigorX, ty + 1, vigorColor(d.vigor()));
 		boolean overHeader = mouseX >= tx && mouseX < tx + listW && mouseY >= ty && mouseY < ty + TOWN_HEADER_H;
 
 		List<MarketSnapshotS2C.FacilityView> facilities = d.facilities();
@@ -1621,12 +1882,18 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 					color = COLOR_ORANGE;
 				}
 				case MarketSnapshotS2C.FacilityView.COMPLETE -> {
-					status = Component.translatable("screen.ak_trade_expansion.town.state.complete").getString();
+					// N-11 (v0.86): the level when the levels are on; a raise under way shows how long it still takes
+					status = (d.levels().enabled() && f.level() > 1 ? Component.translatable("screen.ak_trade_expansion.town.state.complete_level", f.level())
+							: Component.translatable("screen.ak_trade_expansion.town.state.complete")).getString();
 					if (f.kind().equals("festival") && d.festivalIn() >= 0) { // v0.51
 						status = (d.festivalIn() == 0 ? Component.translatable("screen.ak_trade_expansion.town.state.festival_today")
 								: Component.translatable("screen.ak_trade_expansion.town.state.festival_in", d.festivalIn())).getString();
 					}
 					color = COLOR_GREEN;
+					if (f.upgrading()) {
+						status = Component.translatable("screen.ak_trade_expansion.town.state.upgrading", f.level() + 1, minutesUntil(f.due())).getString();
+						color = COLOR_ORANGE;
+					}
 				}
 				case MarketSnapshotS2C.FacilityView.DESTROYED -> {
 					status = Component.translatable("screen.ak_trade_expansion.town.state.destroyed", points(f.cost())).getString();
@@ -1666,21 +1933,61 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** N-6: the selected facility: name, effect, cost, wanted materials (still wanted / required). */
 	private void extractFacilityPanel(GuiGraphicsExtractor g, MarketSnapshotS2C.FacilityView f, int px, int y, int mouseX, int mouseY) {
 		g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(f.icon())), px, y + 36);
-		// v0.58: the size (width x depth x height) at the right of the name; the full wording on hover
+		// v0.58: the size (width x depth x height) under the name, beside the icon; the full wording on hover.
+		// A name too long for one line takes both lines instead, and the size is shown only on hover.
 		String size = f.size().getX() > 0 ? Component.translatable("screen.ak_trade_expansion.town.size.short", f.size().getX(), f.size().getZ(), f.size().getY()).getString() : "";
-		int sizeW = size.isEmpty() ? 0 : font.width(size);
-		fitText(g, facilityName(f).getString(), px + 18, y + 40, PANEL_W - 18 - (sizeW > 0 ? sizeW + 4 : 0), COLOR_TEXT, false);
-		if (sizeW > 0) {
-			int sx = px + PANEL_W - sizeW;
-			g.text(font, size, sx, y + 40, COLOR_DARK, false);
-			if (mouseX >= sx && mouseX < sx + sizeW && mouseY >= y + 38 && mouseY < y + 50) {
-				g.setTooltipForNextFrame(font, wrap(List.of(sizeLine(f))), Optional.empty(), mouseX, tooltipY(mouseY));
+		// N-11 (v0.86): the level of a built (or destroyed, rebuilt at it) building before the size
+		boolean levels = snapshot != null && snapshot.development().levels().enabled();
+		if (levels && f.state() != MarketSnapshotS2C.FacilityView.NONE && f.level() > 1) {
+			size = Component.translatable("screen.ak_trade_expansion.town.level_short", f.level()).getString() + (size.isEmpty() ? "" : " " + size);
+		}
+		String name = facilityName(f).getString();
+		int nx = px + 18;
+		int nameW = PANEL_W - 18;
+		if (font.width(name) <= nameW) {
+			if (size.isEmpty()) {
+				g.text(font, name, nx, y + 40, COLOR_TEXT, false);
+			} else {
+				g.text(font, name, nx, y + 36, COLOR_TEXT, false);
+				fitText(g, size, nx, y + 45, nameW, COLOR_DARK, false);
+			}
+		} else {
+			List<FormattedCharSequence> nameLines = font.split(Component.literal(name), nameW);
+			if (nameLines.size() <= 2) {
+				for (int i = 0; i < nameLines.size(); i++) g.text(font, nameLines.get(i), nx, y + 36 + i * 9, COLOR_TEXT, false);
+			} else {
+				fitText(g, name, nx, y + 40, nameW, COLOR_TEXT, false);
 			}
 		}
-		List<FormattedCharSequence> effect = font.split(Component.translatable("facility.ak_trade_expansion." + f.kind() + ".effect"), PANEL_W);
+		if (!size.isEmpty() && mouseX >= nx && mouseX < px + PANEL_W && mouseY >= y + 36 && mouseY < y + 54) {
+			List<Component> lines = new ArrayList<>();
+			if (levels && f.state() != MarketSnapshotS2C.FacilityView.NONE) {
+				lines.add(levelName(f));
+				if (f.state() == MarketSnapshotS2C.FacilityView.COMPLETE) lines.addAll(strengthLines(f, f.level(), f.branch()));
+			}
+			if (f.size().getX() > 0) lines.add(sizeLine(f));
+			g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+		List<FormattedCharSequence> effect = font.split(Component.translatable(f.translationKey() + ".effect"), PANEL_W);
 		for (int i = 0; i < Math.min(3, effect.size()); i++) g.text(font, effect.get(i), px, y + 54 + i * 9, COLOR_DARK, false);
-		if (f.state() == MarketSnapshotS2C.FacilityView.CONSTRUCTING || f.state() == MarketSnapshotS2C.FacilityView.COMPLETE) return;
-		fitText(g, Component.translatable("screen.ak_trade_expansion.town.cost", points(f.cost())).getString(), px, y + 83, PANEL_W, COLOR_TEXT, false);
+		if (f.state() == MarketSnapshotS2C.FacilityView.CONSTRUCTING) return;
+		if (f.state() == MarketSnapshotS2C.FacilityView.COMPLETE) {
+			// N-11 (v0.86): a raise under way, the top level, or what the next level costs (its materials below, as for building)
+			if (!levels) return;
+			if (f.upgrading()) {
+				fitText(g, Component.translatable("screen.ak_trade_expansion.town.upgrading", f.level() + 1, minutesUntil(f.due())).getString(), px, y + 83,
+						PANEL_W, COLOR_TEXT, false);
+				return;
+			}
+			if (f.level() >= com.akf.tradeexpansion.core.FacilityLevelMath.MAX_LEVEL) {
+				fitText(g, Component.translatable("screen.ak_trade_expansion.town.max_level").getString(), px, y + 83, PANEL_W, COLOR_TEXT, false);
+				return;
+			}
+			fitText(g, Component.translatable("screen.ak_trade_expansion.town.upgrade_cost", f.level() + 1, points(f.cost())).getString(), px, y + 83,
+					PANEL_W, COLOR_TEXT, false);
+		} else {
+			fitText(g, Component.translatable("screen.ak_trade_expansion.town.cost", points(f.cost())).getString(), px, y + 83, PANEL_W, COLOR_TEXT, false);
+		}
 		// Wanted materials: icon and the number still wanted (green when done).
 		for (int i = 0; i < Math.min(3, f.wanted().size()); i++) {
 			MarketSnapshotS2C.WantedView w = f.wanted().get(i);
@@ -1705,7 +2012,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	}
 
 	private static Component facilityName(MarketSnapshotS2C.FacilityView f) {
-		return Component.translatable("facility.ak_trade_expansion." + f.kind());
+		return Component.translatable(f.translationKey());
 	}
 
 	private int minutesUntil(long time) {
@@ -1716,7 +2023,11 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private List<Component> facilityTooltip(MarketSnapshotS2C.FacilityView f) {
 		List<Component> lines = new ArrayList<>();
 		lines.add(facilityName(f));
-		lines.add(Component.translatable("facility.ak_trade_expansion." + f.kind() + ".effect").withStyle(net.minecraft.ChatFormatting.GRAY));
+		lines.add(Component.translatable(f.translationKey() + ".effect").withStyle(net.minecraft.ChatFormatting.GRAY));
+		if (snapshot != null && snapshot.development().levels().enabled() && f.state() == MarketSnapshotS2C.FacilityView.COMPLETE) { // N-11
+			lines.add(levelName(f).copy().withStyle(net.minecraft.ChatFormatting.GREEN));
+			lines.addAll(strengthLines(f, f.level(), f.branch()));
+		}
 		if (f.size().getX() > 0) lines.add(sizeLine(f).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
 		for (MarketSnapshotS2C.WantedView w : f.wanted()) {
 			Component name = new ItemStack(BuiltInRegistries.ITEM.getValue(w.item())).getHoverName();
@@ -1734,7 +2045,24 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		lines.add(Component.translatable("screen.ak_trade_expansion.town.level.bonus", d.bonus()));
 		lines.add(Component.translatable("screen.ak_trade_expansion.town.level.total", com.akf.tradeexpansion.block.MarketStallBlockEntity.levelName(snapshot.level()), snapshot.level()));
 		lines.add(Component.translatable("screen.ak_trade_expansion.town.how").withStyle(net.minecraft.ChatFormatting.GRAY));
+		// K-2 (v0.78): vigor, its effect on the points and the shortages fulfilled
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.vigor", (long) Math.floor(d.vigor())).withColor(vigorColor(d.vigor())));
+		if (d.vigorMultiplier() < 1 - 1e-9) {
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.vigor.low", multiplier(d.vigorMultiplier())).withColor(COLOR_ORANGE));
+		}
+		if (d.villagersEvery() > 0) {
+			int next = d.villagersEvery() - d.shortagesFulfilled() % d.villagersEvery();
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.vigor.fulfilled", d.shortagesFulfilled(), next).withStyle(net.minecraft.ChatFormatting.GRAY));
+		} else {
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.vigor.fulfilled_only", d.shortagesFulfilled()).withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.vigor.how").withStyle(net.minecraft.ChatFormatting.GRAY));
 		return lines;
+	}
+
+	/** K-2: green from 50 up, yellow from 25, red below. */
+	private static int vigorColor(double vigor) {
+		return vigor >= 50 ? COLOR_GREEN : vigor >= 25 ? COLOR_GOLD : COLOR_RED;
 	}
 
 	private List<Component> contributorsTooltip(MarketSnapshotS2C.DevelopmentView d) {
@@ -1763,6 +2091,28 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		double fee = TradeExpansionConfig.get().currency.exchangeFee;
 		g.text(font, Component.translatable("screen.ak_trade_expansion.exchange.help", Math.round(fee * 100)), ex + 4, ey + rows * ROW_H - 10, COLOR_GRAY);
+		extractMint(g, leftPos + panelX, topPos);
+	}
+
+	/** N-4: the mint in the right panel of the exchange tab: per metal its block, how many are held and what 9 are worth. */
+	private void extractMint(GuiGraphicsExtractor g, int px, int y) {
+		updateMintButtons(); // the held blocks change while the screen is open
+		if (snapshot == null || !snapshot.mint().built()) {
+			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.mint.none"), px, y + MINT_Y, PANEL_W, COLOR_PANEL_NOTE, false);
+			return;
+		}
+		g.text(font, Component.translatable("screen.ak_trade_expansion.mint.title"), px, y + MINT_Y, COLOR_TEXT, false);
+		List<MarketSnapshotS2C.MintOption> options = snapshot.mint().options();
+		for (int i = 0; i < options.size() && i < mintButtons.size(); i++) {
+			MarketSnapshotS2C.MintOption option = options.get(i);
+			int ry = y + MINT_Y + 14 + i * MINT_ROW_H;
+			g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(option.block())), px, ry);
+			fitText(g, "×" + mintHeld(option), px + 18, ry, PANEL_W - 18, COLOR_TEXT, false);
+			Component value = option.enabled()
+					? Component.translatable("screen.ak_trade_expansion.mint.value", DevelopmentMath.MINT_BATCH, CoinItem.formatCopper(option.value()))
+					: Component.translatable("screen.ak_trade_expansion.mint.disabled");
+			fitText(g, value.getString(), px + 18, ry + 9, PANEL_W - 18, option.enabled() ? COLOR_PANEL_NOTE : COLOR_PANEL_WARN, false);
+		}
 	}
 
 	/** J: request list. */
@@ -1778,7 +2128,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			if (r.request().id() == selectedRequest) g.fill(rx, y, rx + listW, y + ROW_H, 0xFF6F6F9F);
 			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.item()));
 			g.item(stack, rx + 2, y + 1);
-			String label = stack.getHoverName().getString() + " ×" + r.request().quantity();
+			String label = requestName(r, stack) + " ×" + r.request().quantity();
 			if (r.transport().isPresent()) label += " → " + r.transport().get().destinationName().getString(); // J-2
 			boolean othersCargo = r.request().taken() && !r.accepted(); // J-2: another player carries it
 			String reward = othersCargo ? Component.translatable("screen.ak_trade_expansion.quest.cargo.carrying").getString()
@@ -1791,8 +2141,22 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			g.text(font, stars, starsX, y + 5, r.locked() ? COLOR_GRAY : COLOR_GOLD);
 			if (r.accepted()) g.text(font, "✔", starsX - 8, y + 5, COLOR_GREEN);
 			fitText(g, label, rx + 20, y + 5, Math.min(100 + wide, starsX - 8 - 4 - (rx + 20)), othersCargo ? COLOR_GRAY : COLOR_WHITE, true);
-			if (mouseX >= rx + 2 && mouseX < rx + 18 && mouseY >= y && mouseY < y + ROW_H) g.setTooltipForNextFrame(font, stack, mouseX, mouseY);
+			if (mouseX >= rx + 2 && mouseX < rx + 18 && mouseY >= y && mouseY < y + ROW_H) {
+				if (r.request().isCustom()) g.setTooltipForNextFrame(font, r.request().custom().get().title(), mouseX, mouseY);
+				else g.setTooltipForNextFrame(font, stack, mouseX, mouseY);
+			}
 		}
+	}
+
+	/** The name of what a request asks for: the item, or the title of another mod's request kind (S-8). */
+	private static String requestName(RequestView r, ItemStack stack) {
+		return r.request().isCustom() ? r.request().custom().get().title().getString() : stack.getHoverName().getString();
+	}
+
+	/** Which items count for the request: the plain item, or what another mod's request kind accepts (S-8). */
+	private static InventoryUtil.Match requestMatch(RequestView r) {
+		return r.request().isCustom() ? com.akf.tradeexpansion.quest.RequestProviders.match(r.request())
+				: InventoryUtil.Match.plain(BuiltInRegistries.ITEM.getValue(r.item()));
 	}
 
 	private void extractRequestPanel(GuiGraphicsExtractor g, int px, int y) {
@@ -1803,7 +2167,11 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.item()));
 		g.item(stack, px, y + 36);
-		g.text(font, "×" + r.request().quantity(), px + 18, y + 40, COLOR_TEXT, false);
+		if (r.request().isCustom()) { // S-8: what another mod's kind wants, next to its icon
+			fitText(g, r.request().custom().get().title().getString() + " ×" + r.request().quantity(), px + 18, y + 40, PANEL_W - 18, COLOR_TEXT, false);
+		} else {
+			g.text(font, "×" + r.request().quantity(), px + 18, y + 40, COLOR_TEXT, false);
+		}
 		if (r.transport().isPresent()) {
 			extractTransportPanel(g, px, y, r, r.transport().get());
 			return;
@@ -1816,7 +2184,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		g.text(font, Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes), px, y + 72, COLOR_TEXT, false);
 		Player player = player();
-		int held = player == null ? 0 : InventoryUtil.count(player, InventoryUtil.Match.plain(stack.getItem()), menu.sellSlot());
+		int held = player == null ? 0 : InventoryUtil.count(player, requestMatch(r), menu.sellSlot());
 		g.text(font, Component.translatable("screen.ak_trade_expansion.quest.held", held), px, y + 84, held >= r.request().quantity() ? 0xFF207020 : 0xFFA02020, false);
 		if (r.locked() && snapshot != null) {
 			// M: 3-star requests need reputation.hardQuestLevel.
@@ -1873,18 +2241,20 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		BoardS2C.Entry entry = boardEntry();
 		if (entry == null) {
-			if (board.markets().isEmpty() && board.news().isEmpty()) {
+			if (board.markets().isEmpty() && board.newsCount() == 0) {
 				g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.board.none", board.radius()),
 						bx + 4, by + 4, listW - 8, COLOR_WHITE, false);
 				return;
 			}
 			BoardS2C.Entry hovered = null;
-			int newsCount = board.news().size();
+			int newsCount = board.newsCount();
+			int eventCount = board.events().size();
 			for (int row = 0; row < rows && scroll + row < newsCount + board.markets().size(); row++) {
 				int rowY = by + row * ROW_H;
 				boolean over = mouseX >= bx && mouseX < bx + listW && mouseY >= rowY && mouseY < rowY + ROW_H;
 				if (scroll + row < newsCount) {
-					extractNews(g, board.news().get(scroll + row), bx, rowY, over, mouseX, mouseY);
+					if (scroll + row < eventCount) extractEventNews(g, board.events().get(scroll + row), bx, rowY, over, mouseX, mouseY);
+					else extractNews(g, board.news().get(scroll + row - eventCount), bx, rowY, over, mouseX, mouseY);
 					continue;
 				}
 				BoardS2C.Entry e = board.markets().get(scroll + row - newsCount);
@@ -2013,6 +2383,38 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	}
 
 	private static final int COLOR_NEWS_BG = 0xFF4A4A5A;
+
+	/** V-5: one news row of the board (a market event, running or forecast). */
+	private void extractEventNews(GuiGraphicsExtractor g, BoardS2C.EventNews n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
+		g.fill(bx, rowY, bx + listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
+		if (!n.items().isEmpty()) g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(n.items().getFirst())), bx + 2, rowY + 1);
+		int y = rowY + 5;
+		String where = n.dx() == 0 && n.dz() == 0 ? Component.translatable("screen.ak_trade_expansion.board.news.here").getString()
+				: Component.translatable("screen.ak_trade_expansion.board.where", direction(n.dx(), n.dz()),
+						(int) Math.round(Math.sqrt((double) n.dx() * n.dx() + (double) n.dz() * n.dz()))).getString();
+		Component when = n.forecast() ? Component.translatable("screen.ak_trade_expansion.board.event.tomorrow") : daysLeftText(n.daysLeft());
+		String right = where + " " + when.getString();
+		int rx = bx + listW - 8 - font.width(right);
+		g.text(font, right, rx, y, COLOR_GOLD);
+		String key = "screen.ak_trade_expansion.board.event." + (n.forecast() ? "forecast." : "") + (n.raises() ? "up" : "down");
+		Component text = Component.translatable(key, com.akf.tradeexpansion.data.MarketEvents.name(n.event()), n.goods());
+		fitText(g, text.getString(), bx + 20, y, rx - bx - 24, n.raises() ? 0xFFFF8080 : 0xFF80FF80, true);
+		if (over && mouseX < bx + listW - SCROLLBAR_W) {
+			String eventKey = com.akf.tradeexpansion.data.MarketEvents.key(n.event());
+			List<Component> lines = new ArrayList<>();
+			lines.add(com.akf.tradeexpansion.data.MarketEvents.name(n.event()).copy().withColor(n.raises() ? COLOR_RED : COLOR_GREEN));
+			lines.add(Component.translatable(eventKey + (n.forecast() ? ".forecast" : ".desc"), n.market()));
+			lines.add(n.forecast() ? Component.translatable("screen.ak_trade_expansion.board.event.tooltip.forecast", n.daysLeft(), multiplier(n.multiplier()))
+					: Component.translatable("screen.ak_trade_expansion.board.event.tooltip.multiplier", multiplier(n.multiplier()), daysLeftText(n.daysLeft())));
+			lines.add(Component.translatable("screen.ak_trade_expansion.board.event.tooltip.ramp").withColor(COLOR_GRAY));
+			if (n.felt()) lines.add(Component.translatable(n.forecast() ? "screen.ak_trade_expansion.board.event.felt_forecast"
+					: "screen.ak_trade_expansion.board.event.felt").withColor(COLOR_GOLD));
+			if (board.markets().stream().anyMatch(e -> e.id() == n.marketId())) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.board.news.open").withColor(COLOR_GRAY));
+			}
+			g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+	}
 
 	/** O-5: one news row of the board (a rival campaign). */
 	private void extractNews(GuiGraphicsExtractor g, BoardS2C.News n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
@@ -2148,6 +2550,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			lines.add(Component.translatable("screen.ak_trade_expansion.trend.title"));
 			for (MarketSnapshotS2C.TrendView t : snapshot.trends()) lines.add(trendLine(t, false));
 			lines.add(Component.translatable("screen.ak_trade_expansion.trend.hint").withColor(COLOR_GRAY));
+			if (snapshot.outlook().school()) lines.add(outlookLine("trend", snapshot.outlook().trendDays())); // v0.79 school
 			g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
 		}
 	}

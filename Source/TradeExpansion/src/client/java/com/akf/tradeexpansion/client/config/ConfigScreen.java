@@ -111,7 +111,12 @@ public final class ConfigScreen {
 				.option(doubleField("distance.farRadius", d.distance.farRadius, () -> dist.farRadius, v -> dist.farRadius = v, 9, 100000))
 				.option(doubleField("distance.falloffExponent", d.distance.falloffExponent, () -> dist.falloffExponent, v -> dist.falloffExponent = v, 0.5, 5))
 				.option(doubleField("distance.minNewMarketDistance", d.distance.minNewMarketDistance, () -> dist.minNewMarketDistance, v -> dist.minNewMarketDistance = v, 0, 10000))
-				.option(bool("distance.linkNetherToOverworld", d.distance.linkNetherToOverworld, () -> dist.linkNetherToOverworld, v -> dist.linkNetherToOverworld = v));
+				.option(bool("distance.linkNetherToOverworld", d.distance.linkNetherToOverworld, () -> dist.linkNetherToOverworld, v -> dist.linkNetherToOverworld = v))
+				// C-5: trade routes (signposts)
+				.option(bool("route.enabled", d.route.enabled, () -> edit.route.enabled, v -> edit.route.enabled = v))
+				.option(intField("route.signpostSpacing", d.route.signpostSpacing, () -> edit.route.signpostSpacing, v -> edit.route.signpostSpacing = v, 16, 256))
+				.option(doubleField("route.roadWeight", d.route.roadWeight, () -> edit.route.roadWeight, v -> edit.route.roadWeight = v, 0, 1))
+				.option(intField("route.maxRoutesPerMarket", d.route.maxRoutesPerMarket, () -> edit.route.maxRoutesPerMarket, v -> edit.route.maxRoutesPerMarket = v, 0, 16));
 
 		ConfigCategory.Builder marketCat = category("market")
 				.option(intField("market.minGoods", d.market.minGoods, () -> market.minGoods, v -> market.minGoods = v, 1, 100))
@@ -150,6 +155,12 @@ public final class ConfigScreen {
 		ConfigCategory.Builder wallet = category("wallet")
 				.option(longField("wallet.capacity", d.wallet.capacity, () -> edit.wallet.capacity, v -> edit.wallet.capacity = v, 1000, 1_000_000_000L))
 				.option(bool("wallet.autoCollect", d.wallet.autoCollect, () -> edit.wallet.autoCollect, v -> edit.wallet.autoCollect = v));
+
+		// T (v0.81): the merchant's notebook and the morning report
+		ConfigCategory.Builder notebook = category("notebook")
+				.option(bool("notebook.dailyReport", d.notebook.dailyReport, () -> edit.notebook.dailyReport, v -> edit.notebook.dailyReport = v))
+				.option(intField("notebook.keepDays", d.notebook.keepDays, () -> edit.notebook.keepDays, v -> edit.notebook.keepDays = v, 1, 30))
+				.option(intField("notebook.priceNotes", d.notebook.priceNotes, () -> edit.notebook.priceNotes, v -> edit.notebook.priceNotes = v, 0, 64));
 
 		ConfigCategory.Builder bank = category("bank")
 				.option(intField("bank.minMarketLevel", d.bank.minMarketLevel, () -> edit.bank.minMarketLevel, v -> edit.bank.minMarketLevel = v, 1, 5))
@@ -214,6 +225,14 @@ public final class ConfigScreen {
 				.option(doubleField("demand.durationDays", d.demand.durationDays, () -> demand.durationDays, v -> demand.durationDays = v, 0.5, 30))
 				.option(doubleField("demand.minMultiplier", d.demand.minMultiplier, () -> demand.minMultiplier, v -> demand.minMultiplier = v, 1, 5))
 				.option(doubleField("demand.maxMultiplier", d.demand.maxMultiplier, () -> demand.maxMultiplier, v -> demand.maxMultiplier = v, 1, 5))
+				.option(intField("demand.fulfillCount", d.demand.fulfillCount, () -> demand.fulfillCount, v -> demand.fulfillCount = v, 0, 1000))
+				.option(doubleField("demand.fulfillPointsRatio", d.demand.fulfillPointsRatio, () -> demand.fulfillPointsRatio, v -> demand.fulfillPointsRatio = v, 0, 100))
+				.option(intField("demand.villagersEvery", d.demand.villagersEvery, () -> demand.villagersEvery, v -> demand.villagersEvery = v, 0, 100))
+				.option(doubleField("demand.vigorGain", d.demand.vigorGain, () -> demand.vigorGain, v -> demand.vigorGain = v, 0, 100))
+				.option(doubleField("demand.vigorLoss", d.demand.vigorLoss, () -> demand.vigorLoss, v -> demand.vigorLoss = v, 0, 100))
+				.option(doubleField("demand.vigorPenalty", d.demand.vigorPenalty, () -> demand.vigorPenalty, v -> demand.vigorPenalty = v, 0, 1))
+				.option(doubleField("demand.vigorPerPoint", d.demand.vigorPerPoint, () -> demand.vigorPerPoint, v -> demand.vigorPerPoint = v, 0, 10))
+				.option(doubleField("demand.vigorRecoverPerDay", d.demand.vigorRecoverPerDay, () -> demand.vigorRecoverPerDay, v -> demand.vigorRecoverPerDay = v, 0, 100))
 				// O (v0.46): rival guilds
 				.option(bool("rivals.enabled", d.rivals.enabled, () -> edit.rivals.enabled, v -> edit.rivals.enabled = v))
 				.option(doubleField("rivals.chancePerDay", d.rivals.chancePerDay, () -> edit.rivals.chancePerDay, v -> edit.rivals.chancePerDay = v, 0, 1))
@@ -224,6 +243,18 @@ public final class ConfigScreen {
 				.option(doubleField("rivals.maxImpact", d.rivals.maxImpact, () -> edit.rivals.maxImpact, v -> edit.rivals.maxImpact = v, 0, 2))
 				.option(doubleField("rivals.nearRadius", d.rivals.nearRadius, () -> edit.rivals.nearRadius, v -> edit.rivals.nearRadius = v, 0, 100_000))
 				.option(doubleField("rivals.farRadius", d.rivals.farRadius, () -> edit.rivals.farRadius, v -> edit.rivals.farRadius = v, 0, 100_000))
+				// V: market events
+				.option(bool("events.enabled", d.events.enabled, () -> edit.events.enabled, v -> edit.events.enabled = v))
+				.option(bool("events.priceUp", d.events.priceUp, () -> edit.events.priceUp, v -> edit.events.priceUp = v))
+				.option(bool("events.priceDown", d.events.priceDown, () -> edit.events.priceDown, v -> edit.events.priceDown = v))
+				.option(bool("events.forecast", d.events.forecast, () -> edit.events.forecast, v -> edit.events.forecast = v))
+				.option(bool("events.notifyChat", d.events.notifyChat, () -> edit.events.notifyChat, v -> edit.events.notifyChat = v))
+				.option(bool("events.otherDimensions", d.events.otherDimensions, () -> edit.events.otherDimensions, v -> edit.events.otherDimensions = v))
+				.option(doubleField("events.chancePerDay", d.events.chancePerDay, () -> edit.events.chancePerDay, v -> edit.events.chancePerDay = v, 0, 1))
+				.option(intField("events.maxActive", d.events.maxActive, () -> edit.events.maxActive, v -> edit.events.maxActive = v, 0, 20))
+				.option(doubleField("events.nearRadius", d.events.nearRadius, () -> edit.events.nearRadius, v -> edit.events.nearRadius = v, 0, 100_000))
+				.option(doubleField("events.farRadius", d.events.farRadius, () -> edit.events.farRadius, v -> edit.events.farRadius = v, 0, 100_000))
+				.option(doubleField("events.strength", d.events.strength, () -> edit.events.strength, v -> edit.events.strength = v, 0, 2))
 				// P (v0.46): village trends
 				.option(doubleField("trend.durationDays", d.trend.durationDays, () -> edit.trend.durationDays, v -> edit.trend.durationDays = v, 0.5, 60))
 				.option(intField("trend.popularCount", d.trend.popularCount, () -> edit.trend.popularCount, v -> edit.trend.popularCount = v, 0, 5))
@@ -233,6 +264,12 @@ public final class ConfigScreen {
 				.option(doubleField("trend.unpopularMin", d.trend.unpopularMin, () -> edit.trend.unpopularMin, v -> edit.trend.unpopularMin = v, 0.1, 1))
 				.option(doubleField("trend.unpopularMax", d.trend.unpopularMax, () -> edit.trend.unpopularMax, v -> edit.trend.unpopularMax = v, 0.1, 1))
 				.option(intField("trend.minGoods", d.trend.minGoods, () -> edit.trend.minGoods, v -> edit.trend.minGoods = v, 1, 20))
+				// U (v0.82): the weather moves the market
+				.option(bool("weather.enabled", d.weather.enabled, () -> edit.weather.enabled, v -> edit.weather.enabled = v))
+				.option(doubleField("weather.rainDays", d.weather.rainDays, () -> edit.weather.rainDays, v -> edit.weather.rainDays = v, 0.1, 3))
+				.option(doubleField("weather.rainMultiplier", d.weather.rainMultiplier, () -> edit.weather.rainMultiplier, v -> edit.weather.rainMultiplier = v, 0.3, 1))
+				.option(doubleField("weather.stormRewardMultiplier", d.weather.stormRewardMultiplier, () -> edit.weather.stormRewardMultiplier, v -> edit.weather.stormRewardMultiplier = v, 1, 5))
+				.option(bool("weather.notifyChat", d.weather.notifyChat, () -> edit.weather.notifyChat, v -> edit.weather.notifyChat = v))
 				.option(bool("trader.spawnOnOpen", d.trader.spawnOnOpen, () -> edit.trader.spawnOnOpen, v -> edit.trader.spawnOnOpen = v))
 				.option(bool("villager.coinTrades", d.villager.coinTrades, () -> edit.villager.coinTrades, v -> edit.villager.coinTrades = v))
 				.option(bool("villager.wanderingTraderCoins", d.villager.wanderingTraderCoins, () -> edit.villager.wanderingTraderCoins, v -> edit.villager.wanderingTraderCoins = v))
@@ -312,7 +349,26 @@ public final class ConfigScreen {
 				.option(doubleField("development.hotSpringRestMultiplier", dd.hotSpringRestMultiplier, () -> dev.hotSpringRestMultiplier, v -> dev.hotSpringRestMultiplier = v, 0, 1))
 				.option(doubleField("development.hotSpringQuitMultiplier", dd.hotSpringQuitMultiplier, () -> dev.hotSpringQuitMultiplier, v -> dev.hotSpringQuitMultiplier = v, 0, 1))
 				.option(intField("development.festivalIntervalDays", dd.festivalIntervalDays, () -> dev.festivalIntervalDays, v -> dev.festivalIntervalDays = v, 2, 100))
-				.option(doubleField("development.festivalMultiplier", dd.festivalMultiplier, () -> dev.festivalMultiplier, v -> dev.festivalMultiplier = v, 1, 10));
+				.option(doubleField("development.festivalMultiplier", dd.festivalMultiplier, () -> dev.festivalMultiplier, v -> dev.festivalMultiplier = v, 1, 10))
+				.option(doubleField("development.mintValueMultiplier", dd.mintValueMultiplier, () -> dev.mintValueMultiplier, v -> dev.mintValueMultiplier = v, 1, 10))
+				.option(intField("development.stationExtraRoutes", dd.stationExtraRoutes, () -> dev.stationExtraRoutes, v -> dev.stationExtraRoutes = v, 0, 8))
+				.option(doubleField("development.stationRoadWeight", dd.stationRoadWeight, () -> dev.stationRoadWeight, v -> dev.stationRoadWeight = v, 0, 1))
+				.option(intField("development.appraiserExtraSpecials", dd.appraiserExtraSpecials, () -> dev.appraiserExtraSpecials, v -> dev.appraiserExtraSpecials = v, 0, 5))
+				.option(doubleField("development.appraiserSpecialPriceMultiplier", dd.appraiserSpecialPriceMultiplier, () -> dev.appraiserSpecialPriceMultiplier, v -> dev.appraiserSpecialPriceMultiplier = v, 0.5, 2))
+				.option(intField("development.wholesalerExtraShortages", dd.wholesalerExtraShortages, () -> dev.wholesalerExtraShortages, v -> dev.wholesalerExtraShortages = v, 0, 5))
+				.option(doubleField("development.wholesalerFulfillMultiplier", dd.wholesalerFulfillMultiplier, () -> dev.wholesalerFulfillMultiplier, v -> dev.wholesalerFulfillMultiplier = v, 1, 10))
+				.option(doubleField("development.guildHallClerkSpeedMultiplier", dd.guildHallClerkSpeedMultiplier, () -> dev.guildHallClerkSpeedMultiplier, v -> dev.guildHallClerkSpeedMultiplier = v, 1, 5))
+				.option(doubleField("development.guildHallClerkWageMultiplier", dd.guildHallClerkWageMultiplier, () -> dev.guildHallClerkWageMultiplier, v -> dev.guildHallClerkWageMultiplier = v, 0, 1))
+				.option(doubleField("development.chapelReputationDecayMultiplier", dd.chapelReputationDecayMultiplier, () -> dev.chapelReputationDecayMultiplier, v -> dev.chapelReputationDecayMultiplier = v, 0, 1))
+				.option(doubleField("development.townHallMaterialMultiplier", dd.townHallMaterialMultiplier, () -> dev.townHallMaterialMultiplier, v -> dev.townHallMaterialMultiplier = v, 0.1, 1))
+				.option(doubleField("development.workshopVillagerPriceMultiplier", dd.workshopVillagerPriceMultiplier, () -> dev.workshopVillagerPriceMultiplier, v -> dev.workshopVillagerPriceMultiplier = v, 0.1, 1))
+				// N-11 (v0.86): levels of the buildings
+				.option(bool("development.upgradeEnabled", dd.upgradeEnabled, () -> dev.upgradeEnabled, v -> dev.upgradeEnabled = v))
+				.option(stringField("development.upgradeCostMultipliers", joinDoubles(dd.upgradeCostMultipliers), () -> joinDoubles(dev.upgradeCostMultipliers),
+						v -> dev.upgradeCostMultipliers = splitDoubles(v)))
+				.option(stringField("development.upgradeEffectSteps", joinDoubles(dd.upgradeEffectSteps), () -> joinDoubles(dev.upgradeEffectSteps),
+						v -> dev.upgradeEffectSteps = splitDoubles(v)))
+				.option(doubleField("development.upgradePerkBonus", dd.upgradePerkBonus, () -> dev.upgradePerkBonus, v -> dev.upgradePerkBonus = v, 0, 1));
 
 		// Q (v0.48): hired staff.
 		TradeExpansionConfig.Staff st = edit.staff;
@@ -341,7 +397,14 @@ public final class ConfigScreen {
 				.option(doubleField("staff.accidentRestDays", sd.accidentRestDays, () -> st.accidentRestDays, v -> st.accidentRestDays = v, 0, 30))
 				.option(doubleField("staff.quitChance", sd.quitChance, () -> st.quitChance, v -> st.quitChance = v, 0, 1))
 				.option(bool("staff.notifyChat", sd.notifyChat, () -> st.notifyChat, v -> st.notifyChat = v))
-				.option(bool("staff.carrierBackhaul", sd.carrierBackhaul, () -> st.carrierBackhaul, v -> st.carrierBackhaul = v));
+				.option(bool("staff.carrierBackhaul", sd.carrierBackhaul, () -> st.carrierBackhaul, v -> st.carrierBackhaul = v))
+				// v0.83
+				.option(doubleField("staff.clerkCommission", sd.clerkCommission, () -> st.clerkCommission, v -> st.clerkCommission = v, 0, 1))
+				.option(doubleField("staff.clerkPriceImpact", sd.clerkPriceImpact, () -> st.clerkPriceImpact, v -> st.clerkPriceImpact = v, 0.05, 1))
+				.option(intField("staff.carrierRoamChoices", sd.carrierRoamChoices, () -> st.carrierRoamChoices, v -> st.carrierRoamChoices = v, 1, 30))
+				.option(intField("staff.marketDailyUnits", sd.marketDailyUnits, () -> st.marketDailyUnits, v -> st.marketDailyUnits = v, 0, 1_000_000))
+				.option(doubleField("staff.noMarginNoticeDays", sd.noMarginNoticeDays, () -> st.noMarginNoticeDays, v -> st.noMarginNoticeDays = v, 0, 30))
+				.option(bool("staff.showEmployees", sd.showEmployees, () -> st.showEmployees, v -> st.showEmployees = v));
 
 		// Client settings are always editable.
 		ConfigCategory.Builder client = category("client")
@@ -369,7 +432,7 @@ public final class ConfigScreen {
 		return YetAnotherConfigLib.createBuilder()
 				.title(Component.translatable(KEY + "title"))
 				.categories(List.of(currency.build(), priceCat.build(), goods.build(), recovery.build(), distance.build(), marketCat.build(),
-						wallet.build(), bank.build(), tradeCat.build(), village.build(), reputation.build(), development.build(), staff.build(), other.build(),
+						wallet.build(), notebook.build(), bank.build(), tradeCat.build(), village.build(), reputation.build(), development.build(), staff.build(), other.build(),
 						client.build()))
 				.save(this::save)
 				.build();
@@ -467,6 +530,23 @@ public final class ConfigScreen {
 		List<String> list = new ArrayList<>();
 		for (String part : value.split(",")) {
 			if (!part.isBlank()) list.add(part.trim());
+		}
+		return list;
+	}
+
+	private static String joinDoubles(List<Double> values) {
+		return String.join(", ", values.stream().map(String::valueOf).toList());
+	}
+
+	/** "1.5, 2" → [1.5, 2.0]; entries that are not numbers are dropped (the validator corrects the rest). */
+	private static List<Double> splitDoubles(String value) {
+		List<Double> list = new ArrayList<>();
+		for (String part : splitList(value)) {
+			try {
+				list.add(Double.parseDouble(part));
+			} catch (NumberFormatException ignored) {
+				// not a number
+			}
 		}
 		return list;
 	}
