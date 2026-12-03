@@ -26,7 +26,7 @@ Minecraft Java Edition 26.3 向けの Fabric Mod です。コインと屋台で�
 | 配布 | [Crafters Colony（マイクラコミュニティ）の投稿ページ](https://minecraft-mcworld.com/272453/)（0.1.0 から公開） |
 | ライセンス | GNU LGPL v2.1 のみ（LGPL-2.1-only） |
 
-関連する文書：[更新内容（CHANGES.md）](docs/release/CHANGES.md)・[更新内容の要約](docs/release/CHANGES-short.md) ／ [設計書](docs/trade-mod-design.md) ／ [商品・品揃え設計書](docs/goods-design.md) ／ [TODO](docs/TODO)
+関連する文書：[更新内容（CHANGES.md）](docs/release/CHANGES.md)・[更新内容の要約](docs/release/CHANGES-short.md) ／ [設計書](docs/trade-mod-design.md) ／ [商品・品揃え設計書](docs/goods-design.md) ／ [TODO](docs/TODO.todo)
 
 ---
 
@@ -372,6 +372,7 @@ Minecraft Java Edition 26.3 向けの Fabric Mod です。コインと屋台で�
 |---|---|
 | Mod Menu＋YetAnotherConfigLib（YACL） | Mod 一覧の AK Trade Expansion の「設定」ボタンから、ゲーム内の画面で設定を変えられます（「[設定](#設定)」） |
 | JourneyMap | 掲示板の「地図に登録」「この市場を登録」で、市場を地図の地点として追加できます（無い時は座標をチャットに出します） |
+| AK Garden Breeding | 花の品種改良の Mod。一緒に入れると、育てた切り花・株・種がどの市場でも売れ（珍しいほど高い）、村ごとに好まれる花の品種、「寒さに強い赤い八重の株」のような花の依頼、村の建物「花屋」が加わります（設定や遊び方はその Mod の説明を見てください） |
 | JEI か REI | 市場で扱う品で R（レシピ）か U（使い道）を押すと「**市場の相場**」のページが出ます。今いる場所から半径512ブロック以内（同じ次元）でその品を扱う市場を、近い順に5つまで、方角と距離・買値・売値・在庫と一緒に並べます（値段は自分の評判の割引込み。開いている間は数秒ごとに更新）。品不足の市場は名前がオレンジです。EMI には対応していません |
 
 ---
