@@ -14,8 +14,8 @@ Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジト�
 
 | コマンド | 内容 |
 |---|---|
-| `build.bat` | 普段のビルド。`gradle.properties` と README.md のバージョンの末尾を上げ（0.1.1 → 0.1.2）、`gradlew build`（テスト＋jar）を実行する。`build.bat nobump` なら上げない。`build.bat gametest` ならサーバーのゲーム内自動テスト（画面なし、約1分）も実行してチェックリストに記録する（`nobump` と併用可） |
-| `release.bat` | 配布用。バージョンの真ん中を上げ（0.1.3 → 0.2.0）、jar と `build/distributions/AKTradeExpansion-<version>.zip` を作る。続けてサムネイル、投稿ページの下書き（`docs/release/post-draft.md` のバージョンと商品・建物・進捗の数、`tools/release/postdraft.js`）、投稿用のスクリーンショット（`shots.bat`）も作り直す（ゲームのウィンドウが数分開く）。**ユーザーに確認してから実行する** |
+| `build.bat` | 普段のビルド。`gradlew build`（テスト＋jar）を実行する。版は上げない（開発中の版が自動で付く。下の「版の付け方」）。`build.bat gametest` ならサーバーのゲーム内自動テスト（画面なし、約1分）も実行してチェックリストに記録する |
+| `release.bat patch` / `minor` / `major` | 公開用。版を上げ（下の「版の付け方」）、`docs/release/CHANGES.md`・`CHANGES-short.md` の「未リリース」を版と日付にし、jar と `build/distributions/AKTradeExpansion-<版>+26.3.zip` を作る（`-Prelease`）。`release.bat nobump` は版を上げずに作り直す。続けてサムネイル、投稿ページの下書き（`docs/release/post-draft.md` のバージョンと商品・建物・進捗の数、`tools/release/postdraft.js`）、投稿用のスクリーンショット（`shots.bat`）も作り直す（ゲームのウィンドウが数分開く）。**ユーザーに確認してから実行する** |
 | `shots.bat` | 投稿ページ用のスクリーンショット4枚（交易画面・村の屋台と商人・掲示板・村の建物、1920×1080）を `docs/release/Screenshot/auto/` に撮る（`runClientGameTestShots`、テストの `PostScreenshots`。決まったシードの普通の世界で村を探して撮る。ゲームのウィンドウが約5分開く、操作しない）。`release.bat` が呼ぶ |
 | `wiki.bat` | 設計書2つを GitHub の Wiki に写す。Wiki のリポジトリを `build/wiki` に clone（あれば pull）し、`tools/wiki/genwiki.js` で章ごとのページ（`Home`・`_Sidebar` と、`2. 推奨仕様` は A〜S 章ごと）に作り直して commit と push をする。`wiki.bat nopush` なら push しない。**push するので、ユーザーに確認してから実行する** |
 | `./gradlew test` | 単体テストだけ実行（ゲームは起動しない） |
@@ -24,7 +24,13 @@ Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジト�
 | `autotest.bat` | ゲーム内の自動テスト（サーバー → クライアント → 他の Mod を外したクライアント3つ：Mod Menu・YACL なし、Mod Menu だけ、YACL だけ → JEI・REI・JourneyMap をそれぞれ足したクライアント3つ）を実行し、結果を `docs/release/ingame-checklist.md` と `autotest-report.md` に書き込む。`autotest.bat server` / `client` / `minimal`（Mod Menu・YACL なし）/ `variants`（外したもの3つ）/ `mods`（JEI・REI・JourneyMap）でそれだけ。`autotest.bat looks` は建物23種類×見た目7種類の画像（161枚、人が見る）を撮る（全体の実行には入らない）。クライアントはゲームのウィンドウが開く（数分、操作しない）。`-Pautotest.only=2-10+stall` で項目番号かテスト名で絞る |
 
 - Git Bash（Bash ツール）から .bat を実行するときは、フルパスで `cmd` に渡す（`build.bat` とだけ書くと中の `gradlew.bat` が見つからず失敗する）。例：`Source/TradeExpansion` で `cmd //c "$(cygpath -w "$PWD/build.bat") --offline -q"`。`gradlew` を直接使うときも同じ形（`cmd //c "$(cygpath -w "$PWD/gradlew.bat") test --offline -q"`）。
-- バージョンの上げ方は `tools/version/bump.ps1`。手で書き換えない。
+- 版の付け方（2026-12-04 に変えた。テンプレート `../_ModTemplate` と同じ）：
+  - 版は `大.中.小+Minecraft の版`（例 `0.5.0+26.3`）。`+` から後ろは版の比べ方に使われない
+  - 小は直しだけ（`release.bat patch`）、中は機能を足した・変えた（`release.bat minor`）、大はワールド・設定・データパックの形や API が変わる（`release.bat major`）。`0.x` はベータ版で、`1.0.0` にする時はユーザーが決める
+  - `gradle.properties` の `version` は**最後に公開した版**。変えるのは `release.bat`（`tools/version/bump.ps1`）だけ。手で書きかえない
+  - 開発中のビルドは `build.gradle` が自動で `<次の小の版>-dev.<タグ v<版> からのコミット数>+26.3` にする（例 `0.4.1-dev.3+26.3`）。公開用は `-Prelease` を付ける（`release.bat` が付ける）
+  - 公開したら、コミットしてからタグ `v<版>`（例 `v0.5.0`。Minecraft の版は付けない）を付けて push する（ユーザーに確認してから）
+  - `gradlew publishToMavenLocal` で出す API の版も同じ形になる。Garden Breeding などに使わせる時は `gradlew publishToMavenLocal -Prelease`（`0.4.0+26.3`）にし、使う側の版の指定もそれに合わせる
 - OneDrive の同期フォルダで `Failed to clean up stale outputs` が出たら `build` フォルダを消して再実行する。
 - README の「商品一覧」は生成物。商品データを変えたら、リポジトリ直下で `node Source/TradeExpansion/tools/docs/goodslist.js .` を実行して作り直す。村の屋台の構造物 NBT は `tools/structures/genstall.js`、進捗の JSON と言語ファイルの訳は `tools/advancements/genadv.js`（表を直して `Source/TradeExpansion` で実行）、Mod のアイコンは `tools/icon/genicon.js`、荷箱のテクスチャは `tools/icon/gencrate.js`、商人の手帳のテクスチャは `tools/icon/gennotebook.js`、公開ページ用のサムネイルは `tools/thumbnail/genthumb.ps1` で生成する（pwsh で実行する。Windows PowerShell 5 では日本語が化ける。`release.bat` も最後に作り直す）。
 - .bat ファイルは CRLF で保存する。バックスラッシュを含むスクリプトをシェルのヒアドキュメントで書くと崩れることがあるので、ファイルに書いてから実行する。
@@ -46,9 +52,9 @@ Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジト�
 ## 文書と運用ルール
 
 - 仕様の正本は `docs/trade-mod-design.md`（章 A〜S、`v0.xx` の版表記は設計書の版で、Mod のバージョンとは別）と `docs/goods-design.md`。仕様を変えたら設計書も更新する（先頭の版と、付録B の改版履歴も）。README は遊ぶ人向けの説明で、ソースと一致させる。GitHub の Wiki の設計書は `wiki.bat` で作る写しで、Wiki では直接編集しない（正本はいつも `docs/`）。章の見出し（`##`、推奨仕様の中は `###`）がページ名になるので、見出しを変えると Wiki のページ名も変わる。
-- TODO は `docs/TODO.todo`（Todo+ 書式：`☐` と `✔ ... @done(yy-mm-dd HH:MM)`）。README や設計書には書かない。
+- TODO は `TODO.todo`（Todo+ 書式：`☐` と `✔ ... @done(yy-mm-dd HH:MM)`）、拡張案は `docs/ideas.md` に書く。README や設計書には TODO を書かない。
 - 0.1.0 より後に入れた、遊ぶ人に見える変更は `docs/release/CHANGES.md` の「未リリース」に、遊ぶ人向けの言葉で書く（追加、変更、修正。設定を足したら設定名も書く。公開前の機能を直した時は、その機能の「追加」の説明を書き直す）。短い版 `docs/release/CHANGES-short.md`（投稿ページの更新履歴用、1つの変更を1行）も合わせて直す。`release.bat` を実行したら、両方の「未リリース」の見出しをそのバージョンと日付に変え、新しい「未リリース」を上に作る。同時に投稿ページの下書き `docs/release/post-draft.md` も直す：「更新履歴」の先頭に、そのバージョンの `CHANGES-short.md` を1行にまとめて足し、機能を足した時は「できること」も直す（バージョン・数・スクリーンショットは `release.bat` が更新済み。撮った4枚は見て、おかしければ伝える）。
 - ゲーム内で確認が必要な項目は `docs/release/ingame-checklist.md` に足す（番号は重ねない。記録スクリプトが番号で行を探す）。自動で確かめられるものはテストも足し、`autotest-plan.md` の表を直す。チェックリストの〔自動 ✔〕〔一部自動 ✔〕〔自動 ✘〕の注記は `record.js` が書くので手で直さない。`autotest-report.md` は生成物
 - 作業の終わりは `build.bat` → コミット（push はしない）。`release.bat` は聞いてから実行する。
-- ビルドとコミットのたびに新しいセッションで続ける運用なので、やり残したことや次の作業は会話ではなく `docs/TODO.todo` に残す。
+- ビルドとコミットのたびに新しいセッションで続ける運用なので、やり残したことや次の作業は会話ではなく `TODO.todo` に残す。
 - 文書とコミットメッセージは日本語で書く。コードのコメントは英語で書く（既存のコードに合わせる）。

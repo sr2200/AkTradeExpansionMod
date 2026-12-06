@@ -1,20 +1,19 @@
 @echo off
 rem AK Trade Expansion: development build.
-rem   1. Raises the last number of "version" in gradle.properties and README.md (0.1.2 -> 0.1.3)
-rem      (skip with: build.bat nobump)
-rem   2. Runs "gradlew build": tests and the mod jar (build\libs). No distribution zip (use release.bat).
-rem   3. With "gametest": also runs the server game tests (no window, about 1 minute) and records the results in
+rem   The version is not raised: build.gradle names a development build <next patch>-dev.<commits>+<Minecraft>
+rem   (e.g. 0.4.1-dev.3+26.3). gradle.properties changes only when publishing (release.bat patch / minor / major).
+rem   "nobump" is accepted and ignored (the old way raised the version on every build).
+rem   Runs "gradlew build": tests and the mod jar (build\libs). No distribution zip (use release.bat).
+rem   With "gametest": also runs the server game tests (no window, about 1 minute) and records the results in
 rem      docs\release\ingame-checklist.md and docs\release\autotest-report.md (needs node). The client game tests
 rem      (game window) run only with autotest.bat.
-rem   Other arguments go to Gradle (e.g. build.bat --offline, build.bat nobump gametest --offline)
+rem   Other arguments go to Gradle (e.g. build.bat --offline, build.bat gametest --offline)
 setlocal
 cd /d "%~dp0"
 
-set "BUMP=1"
 set "GAMETEST=0"
 :args
 if /i "%~1"=="nobump" (
-  set "BUMP=0"
   shift
   goto args
 )
@@ -23,14 +22,7 @@ if /i "%~1"=="gametest" (
   shift
   goto args
 )
-if "%BUMP%"=="0" goto build
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\version\bump.ps1" -Part patch
-if errorlevel 1 (
-  echo Version update failed.
-  exit /b 1
-)
 
-:build
 set "TASKS=build"
 if "%GAMETEST%"=="1" (
   set "TASKS=build runGameTest --continue"
