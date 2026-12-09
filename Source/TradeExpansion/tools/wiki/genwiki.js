@@ -1,4 +1,5 @@
-// Generates GitHub Wiki pages from the design documents (docs/trade-mod-design.md, docs/goods-design.md).
+// Generates GitHub Wiki pages from the README (how to play) and the design documents
+// (docs/trade-mod-design.md, docs/goods-design.md).
 // The documents in the repository stay the source of truth; the wiki is a read-only copy split by chapter.
 //   node tools/wiki/genwiki.js <repo root> <wiki folder>
 // Every *.md in the wiki folder is deleted and written again (pages of removed chapters disappear).
@@ -16,6 +17,7 @@ const out = path.resolve(process.argv[3] || 'wiki');
 // and which heading levels become pages (a heading of level split[i] is split only inside the
 // "## " section whose title starts with the given prefix; '*' = every "## " section).
 const DOCS = [
+  { file: 'README.md', top: '使い方', prefix: '使い方', subsplit: ['遊び方'] },
   { file: 'docs/trade-mod-design.md', top: '設計書', prefix: '設計書', subsplit: ['2.'] },
   { file: 'docs/goods-design.md', top: '商品設計書', prefix: '商品設計書', subsplit: [] },
 ];
@@ -47,14 +49,30 @@ function scan(text) {
   });
 }
 
-/** Rewrites links: other design document -> its wiki page, other relative paths -> the file on GitHub. */
+/** GitHub's anchor for a heading: lower case, punctuation dropped, spaces become '-'. */
+function slug(title) {
+  return title.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+}
+
+// Anchors of every document: file name -> { anchor -> { page, top } } (top: the heading is the page's own heading).
+const ANCHORS = {};
+
+/** Link target for an anchor of a document: the page that holds the heading (with the anchor unless it is the page heading). */
+function anchorTarget(base, hash) {
+  const a = ANCHORS[base] && ANCHORS[base][decodeURIComponent(hash).toLowerCase()];
+  if (!a) return encodeURI(DOC_PAGE[base]);
+  return encodeURI(a.page) + (a.top ? '' : '#' + hash);
+}
+
+/** Rewrites links: other document -> its wiki page (the page of the heading for an anchor), other relative paths -> the file on GitHub. */
 function fixLinks(text, docFile) {
   const dir = path.posix.dirname(docFile);
   return text.replace(/\]\(([^)\s]+)\)/g, (all, target) => {
-    if (/^[a-z]+:/i.test(target) || target.startsWith('#')) return all;
+    if (/^[a-z]+:/i.test(target)) return all;
+    if (target.startsWith('#')) return '](' + anchorTarget(path.posix.basename(docFile), target.slice(1)) + ')';
     const [file, hash] = target.split('#');
     const base = path.posix.basename(file);
-    if (DOC_PAGE[base]) return '](' + encodeURI(DOC_PAGE[base]) + ')';
+    if (DOC_PAGE[base]) return '](' + (hash ? anchorTarget(base, hash) : encodeURI(DOC_PAGE[base])) + ')';
     const repoPath = path.posix.normalize(path.posix.join(dir, file));
     return '](' + REPO_URL + '/blob/' + BRANCH + '/' + encodeURI(repoPath) + (hash ? '#' + hash : '') + ')';
   });
@@ -73,7 +91,8 @@ function wikiLink(text, page) {
 const pages = []; // { name, body }
 const toc = [];   // per document: { doc, top, title, entries: [{ title, page, depth }] }
 
-for (const d of DOCS) {
+// First pass: chapters and anchors of every document (links may point into another document).
+const parsed = DOCS.map((d) => {
   const src = fs.readFileSync(path.join(root, d.file), 'utf8');
   const lines = scan(src);
   const firstH2 = lines.findIndex((l) => l.level === 2);
@@ -95,6 +114,19 @@ for (const d of DOCS) {
   }
   chapters.forEach((c, i) => { c.end = i + 1 < chapters.length ? chapters[i + 1].start : lines.length; });
   for (const c of chapters) c.page = pageName(d.prefix, c.title);
+
+  const anchors = (ANCHORS[path.basename(d.file)] = {});
+  for (const c of chapters) {
+    for (let i = c.start; i < c.end; i++) {
+      const l = lines[i];
+      if (l.level && !anchors[slug(l.title)]) anchors[slug(l.title)] = { page: c.page, top: i === c.start };
+    }
+  }
+  return { d, lines, firstH2, title, chapters };
+});
+
+// Second pass: the pages.
+for (const { d, lines, firstH2, title, chapters } of parsed) {
 
   const entries = chapters.map((c) => ({ title: c.title, page: c.page, depth: c.level - 2 }));
   toc.push({ doc: d, title, entries });
@@ -158,11 +190,11 @@ for (const p of pages) {
 const home = [
   '# AK Trade Expansion Wiki',
   '',
-  'Minecraft Java Edition 26.4 向けの Fabric Mod「AK Trade Expansion」の設計書です。遊び方は [README](' + REPO_URL + '#readme) を見てください。',
+  'Minecraft Java Edition 26.4 向けの Fabric Mod「AK Trade Expansion」の使い方と設計書です。',
   '',
   ...toc.map((t) => '- ' + wikiLink(t.title, t.doc.top)),
   '',
-  '> 設計書の正本はリポジトリの `docs/` にあり、この Wiki はそこから自動で作っています。',
+  '> 使い方の正本はリポジトリの README、設計書の正本は `docs/` にあり、この Wiki はそこから自動で作っています。',
   '',
 ].join('\n');
 

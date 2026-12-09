@@ -1,5 +1,5 @@
 @echo off
-rem AK Trade Expansion: copies the design documents (docs\trade-mod-design.md, docs\goods-design.md) to the GitHub Wiki.
+rem AK Trade Expansion: copies the README (how to play) and the design documents (docs\trade-mod-design.md, docs\goods-design.md) to the GitHub Wiki.
 rem   The documents in the repository are the source of truth: the wiki pages are generated, never edit them on GitHub.
 rem   1. Clones the wiki repository to build\wiki (or pulls it if it is already there)
 rem   2. Writes the pages again, split by chapter (tools\wiki\genwiki.js, needs node)
@@ -46,7 +46,7 @@ if not errorlevel 1 (
 )
 
 for /f %%h in ('git -C "%~dp0..\.." rev-parse --short HEAD') do set "SRC=%%h"
-git -C "%WIKI_DIR%" commit -q -m "Update design documents (source %SRC%)"
+git -C "%WIKI_DIR%" commit -q -m "Update documents (source %SRC%)"
 if errorlevel 1 (
   echo Wiki commit failed.
   exit /b 1
