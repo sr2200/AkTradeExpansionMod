@@ -23,7 +23,7 @@ Minecraft Java Edition 26.4 向けの Fabric Mod です。コインと屋台で�
 | 対応 | Minecraft Java Edition 26.4 / Fabric Loader 0.20.1 以上 / Fabric API（必須） / Java 25 以上 |
 | 動作環境 | シングルプレイ・マルチプレイ（サーバーとクライアントの両方に入れます） |
 | 任意の連携 | Mod Menu＋YACL、JourneyMap、Xaero's Minimap、JEI か REI（「[他の Mod との連携](#他の-mod-との連携)」） |
-| 配布 | [Crafters Colony（マイクラコミュニティ）の投稿ページ](https://minecraft-mcworld.com/272453/)（0.1.0 から公開） |
+| 配布 | [Crafters Colony（マイクラコミュニティ）の投稿ページ](https://minecraft-mcworld.com/272453/)（最新公開版 0.4.0+26.3、2026-12-05） |
 | ライセンス | GNU LGPL v2.1 のみ（LGPL-2.1-only） |
 
 関連する文書：[更新内容（CHANGES.md）](docs/release/CHANGES.md)・[更新内容の要約](docs/release/CHANGES-short.md) ／ [設計書](docs/trade-mod-design.md) ／ [商品・品揃え設計書](docs/goods-design.md) ／ [TODO](TODO.todo) ／ [拡張案](docs/ideas.md)
