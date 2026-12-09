@@ -9,12 +9,12 @@ import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.DoubleArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -36,7 +36,7 @@ final class ClockCommand {
 	static LiteralArgumentBuilder<CommandSourceStack> build(LiteralArgumentBuilder<CommandSourceStack> node) {
 		return node.executes(ClockCommand::info)
 				.then(Commands.literal("advance")
-						.then(Commands.argument("days", DoubleArgumentType.doubleArg(0, 3650))
+						.then(Commands.argument("days", DoubleArgument.doubleArg(0, 3650))
 								.executes(ClockCommand::advance)));
 	}
 
@@ -52,7 +52,7 @@ final class ClockCommand {
 
 	private static int advance(CommandContext<CommandSourceStack> context) {
 		MinecraftServer server = context.getSource().getServer();
-		double days = DoubleArgumentType.getDouble(context, "days");
+		double days = DoubleArgument.getDouble(context, "days");
 		long ticks = Math.round(days * PriceModel.TICKS_PER_DAY);
 		MarketRegistry registry = MarketRegistry.get(server);
 		registry.addClockOffset(ticks);

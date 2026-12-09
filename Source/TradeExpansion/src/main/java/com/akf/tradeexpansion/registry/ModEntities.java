@@ -34,7 +34,7 @@ public final class ModEntities {
 
 	private static SpawnEggItem registerSpawnEgg() {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, TradeExpansion.id("trader_spawn_egg"));
-		return Registry.register(BuiltInRegistries.ITEM, key, new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(TRADER)));
+		return Registry.register(BuiltInRegistries.ITEM, key, new SpawnEggItem(new Item.Properties().setId(key).spawns(TRADER)));
 	}
 
 	public static void init() {

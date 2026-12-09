@@ -4,7 +4,7 @@
 #   -Part major : 0.3.0 -> 1.0.0（ワールド・設定・データパックの形が変わる）
 #   1. gradle.properties の version（最後に公開した版）を新しい版にする
 #   2. Docs/release/CHANGES.md・CHANGES-short.md の「## 未リリース」を「## <版>（<日付>）」にし、新しい「## 未リリース」を上に作る
-#   開発中のビルドの版（0.2.1-dev.3+26.3 など）は build.gradle が付けるので、ここでは扱わない。
+#   開発中のビルドの版（0.2.1-dev.3+26.4 など）は build.gradle が付けるので、ここでは扱わない。
 param(
     [Parameter(Mandatory = $true)]
     [ValidateSet('patch', 'minor', 'major')]

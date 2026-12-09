@@ -246,15 +246,17 @@ public class NotebookScreen extends Screen {
 	// ---- rendering ----
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		super.extractBackground(g);
 		g.fill(left - 2, top - 2, left + panelW + 2, top + panelH + 2, COLOR_EDGE);
 		g.fill(left, top, left + panelW, top + panelH, COLOR_PAGE);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
+		super.extractRenderState(g);
 		switch (tab) {
 			case TODAY -> extractDay(g, mouseX, mouseY, data.today());
 			case YESTERDAY -> extractDay(g, mouseX, mouseY, data.today() - 1);

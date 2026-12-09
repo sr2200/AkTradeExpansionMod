@@ -28,7 +28,6 @@ public final class SettlementRule {
 	public static @Nullable BoundingBox villageAt(ServerLevel level, BlockPos pos) {
 		return level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(VILLAGE)
 				.map(set -> level.structureManager().getStructureAt(pos, set))
-				.filter(start -> start.isValid())
 				.map(start -> start.getBoundingBox())
 				.orElse(null);
 	}

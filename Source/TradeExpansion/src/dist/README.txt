@@ -1,6 +1,6 @@
 ==============================================================
  AK Trade Expansion  バージョン @VERSION@
- Minecraft Java Edition 26.3 / Fabric
+ Minecraft Java Edition 26.4 / Fabric
 ==============================================================
 
 コインと屋台で取引する「相場が動く経済」を追加する Mod です。
@@ -24,19 +24,19 @@
 
 
 ■ 動作環境
- - Minecraft Java Edition 26.3
+ - Minecraft Java Edition 26.4
  - Fabric Loader 0.20.1 以上
  - Fabric API（必須）
  - Java 25 以上（Minecraft のランチャーに含まれています）
  - Mod Menu と YetAnotherConfigLib（YACL）（任意。入れるとゲーム内の設定画面が使えます）
- - JourneyMap（任意、26.3 版。入れると掲示板の市場を地図の地点として登録できます）
- - JEI か REI（任意、26.3 版。入れるとアイテムのレシピの画面で近くの市場の相場が見られます）
+ - JourneyMap（任意、26.4 版。入れると掲示板の市場を地図の地点として登録できます）
+ - JEI か REI（任意、26.4 版。入れるとアイテムのレシピの画面で近くの市場の相場が見られます）
  - AK Garden Breeding（任意。入れると育てた花が市場で売れ、花の依頼と村の建物「花屋」が加わります）
  - シングルプレイ・マルチプレイ（サーバーとクライアントの両方に入れてください）
 
 
 ■ 導入方法
- 1. Fabric Loader をインストールし、Minecraft 26.3 の Fabric の起動構成を作る
+ 1. Fabric Loader をインストールし、Minecraft 26.4 の Fabric の起動構成を作る
  2. Fabric API を mods フォルダに入れる
  3. この zip の中の ak_trade_expansion-@VERSION@.jar を mods フォルダに入れる
     （古いバージョンの jar（ak_trade_expansion-*.jar）が mods フォルダにあれば、先に消してください）

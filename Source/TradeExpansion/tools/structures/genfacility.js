@@ -36,7 +36,7 @@ const fs = require('fs');
 const path = require('path');
 // Usage: node tools/structures/genfacility.js src/main/resources/data/ak_trade_expansion/structure/facility
 const out = process.argv[2];
-const DATA_VERSION = 5023;
+const DATA_VERSION = 5136;
 
 // roof / bankRoof: the stem of <stem>_stairs and <stem>_slab. flat: a flat roof of roofBlock with a parapet instead.
 const styles = {

@@ -366,7 +366,7 @@ final class ClientScreenCases {
 	}
 
 	static boolean visible(ClientGameTestContext context, String key) {
-		return context.computeOnClient(c -> c.gui.screen().children().stream().anyMatch(ch -> ch instanceof AbstractWidget w && w.visible
+		return context.computeOnClient(c -> c.gui.screen().children().stream().anyMatch(ch -> ch instanceof AbstractWidget w && w.isVisible()
 				&& w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)));
 	}
 
@@ -620,7 +620,7 @@ final class ClientScreenCases {
 			check(minLevel > 0, "hiring needs no reputation (staff.minReputationLevel %d)", minLevel);
 			for (String key : List.of("screen." + NS + ".staff.hire.carrier", "screen." + NS + ".staff.hire.clerk")) {
 				AbstractWidget button = widget(context, key);
-				check(button.visible && !button.active, "\"%s\" can be pressed with the reputation よそ者", text(key));
+				check(button.isVisible() && !button.active, "\"%s\" can be pressed with the reputation よそ者", text(key));
 			}
 			mouseAway(context);
 			String reason = text("screen." + NS + ".staff.reason.reputation", Component.translatable("screen." + NS + ".reputation.level." + minLevel));

@@ -151,8 +151,8 @@ final class StaffTab {
 		StaffS2C.View view = shown && mode == Mode.LIST ? selectedView() : null;
 		boolean list = shown && mode == Mode.LIST;
 		boolean canHire = data != null && data.info().enabled() && hireBlocker() == null;
-		hireCarrierButton.visible = list && view == null;
-		hireClerkButton.visible = list && view == null;
+		hireCarrierButton.setVisible(list && view == null);
+		hireClerkButton.setVisible(list && view == null);
 		hireCarrierButton.active = canHire && !pending && data != null && !data.carrierGoods().isEmpty();
 		hireClerkButton.active = canHire && !pending && data != null && !data.clerkGoods().isEmpty();
 		if (data != null) {
@@ -162,28 +162,28 @@ final class StaffTab {
 			hireClerkButton.setTooltip(Tooltip.create(blocker != null ? blocker : Component.translatable("screen.ak_trade_expansion.staff.hire.clerk.tooltip",
 					CoinItem.formatCopper(data.info().clerkFee()), percent(data.info().clerkCommission()))));
 		}
-		for (Button b : listButtons) b.visible = false;
+		for (Button b : listButtons) b.setVisible(false);
 		if (view != null) {
 			boolean quit = view.phase() == PHASE_QUIT;
 			boolean home = view.atHome();
 			boolean carrier = view.role() == CARRIER;
 			boolean carrierHome = !carrier || view.phase() == PHASE_HOME || quit;
-			depositSmallButton.visible = home && !quit;
-			depositLargeButton.visible = home && !quit;
-			withdrawButton.visible = home;
-			configureButton.visible = home && !quit;
-			depositItemsButton.visible = home && !quit && !carrier;
-			withdrawItemsButton.visible = home && (!carrier || view.stock() > 0 || view.returnItems() > 0);
-			pauseButton.visible = !quit;
-			changeButton.visible = home && !quit;
+			depositSmallButton.setVisible(home && !quit);
+			depositLargeButton.setVisible(home && !quit);
+			withdrawButton.setVisible(home);
+			configureButton.setVisible(home && !quit);
+			depositItemsButton.setVisible(home && !quit && !carrier);
+			withdrawItemsButton.setVisible(home && (!carrier || view.stock() > 0 || view.returnItems() > 0));
+			pauseButton.setVisible(!quit);
+			changeButton.setVisible(home && !quit);
 			changeButton.active = !pending && carrierHome;
-			autoButton.visible = home && !quit && carrier && !view.auto(); // v0.83 (the clerk's "deposit" place)
+			autoButton.setVisible(home && !quit && carrier && !view.auto()); // v0.83 (the clerk's "deposit" place)
 			autoButton.active = !pending && carrierHome;
 			autoButton.setTooltip(Tooltip.create(Component.translatable(carrierHome ? "screen.ak_trade_expansion.staff.to_auto.tooltip"
 					: "trade.ak_trade_expansion.result.staff_away")));
 			changeButton.setTooltip(Tooltip.create(Component.translatable(carrierHome ? "screen.ak_trade_expansion.staff.change.tooltip"
 					: "trade.ak_trade_expansion.result.staff_away")));
-			dismissButton.visible = home;
+			dismissButton.setVisible(home);
 			withdrawButton.active = !pending && view.purse() > 0;
 			withdrawItemsButton.active = !pending && (view.stock() > 0 || view.returnItems() > 0) && carrierHome;
 			depositItemsButton.active = !pending && heldUnits(view.goods()) > 0;
@@ -207,14 +207,14 @@ final class StaffTab {
 			dismissButton.setTooltip(Tooltip.create(Component.translatable(!carrierHome ? "trade.ak_trade_expansion.result.staff_away"
 					: quit ? "screen.ak_trade_expansion.staff.settle.tooltip" : "screen.ak_trade_expansion.staff.dismiss.tooltip")));
 		}
-		backButton.visible = shown && mode != Mode.LIST;
+		backButton.setVisible(shown && mode != Mode.LIST);
 		backButton.active = true;
 		boolean setup = shown && mode == Mode.SETUP;
-		confirmButton.visible = setup;
+		confirmButton.setVisible(setup);
 		for (int row = 0; row < spinners.length; row++) {
 			boolean visible = setup && spinnerShown(row);
-			spinners[row][0].visible = visible;
-			spinners[row][1].visible = visible;
+			spinners[row][0].setVisible(visible);
+			spinners[row][1].setVisible(visible);
 		}
 		if (setup && data != null) {
 			confirmButton.setMessage(editing >= 0 || changing >= 0 ? Component.translatable("screen.ak_trade_expansion.staff.apply")

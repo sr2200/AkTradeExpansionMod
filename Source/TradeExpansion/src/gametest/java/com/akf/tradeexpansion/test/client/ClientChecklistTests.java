@@ -563,7 +563,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		Screen screen = context.computeOnClient(client -> client.gui.screen());
 		check(screen != null && !(screen instanceof TitleScreen), "the config screen did not open (%s)", screen);
 		// YACL's tabs are a TabNavigationBar, not buttons: select each tab through it.
-		List<String> titles = context.computeOnClient(client -> tabBar(client.gui.screen()).getTabs().stream().map(t -> t.getTabTitle().getString()).toList());
+		List<String> titles = context.computeOnClient(client -> tabTitles(tabBar(client.gui.screen())));
 		List<String> expected = CONFIG_TABS.stream().map(t -> Component.translatable("config.ak_trade_expansion.category." + t).getString()).toList();
 		List<String> missing = expected.stream().filter(t -> !titles.contains(t)).toList();
 		check(missing.isEmpty(), "config tabs not found: %s (tabs: %s)", missing, titles);
@@ -863,7 +863,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 	static List<String> visibleTabs(Screen screen) {
 		List<String> keys = new ArrayList<>();
 		for (var child : screen.children()) {
-			if (child instanceof AbstractWidget w && w.visible && w.getMessage().getContents() instanceof TranslatableContents t
+			if (child instanceof AbstractWidget w && w.isVisible() && w.getMessage().getContents() instanceof TranslatableContents t
 					&& t.getKey().startsWith("screen.ak_trade_expansion.tab.")) {
 				keys.add(t.getKey());
 			}
@@ -895,8 +895,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 	private static void addWidgets(List<? extends net.minecraft.client.gui.components.events.GuiEventListener> children, List<LayoutCheck.Widget> widgets) {
 		for (var child : children) {
 			if (child instanceof net.minecraft.client.gui.components.events.ContainerEventHandler holder) {
-				if (!(child instanceof AbstractWidget w) || w.visible) addWidgets(holder.children(), widgets);
-			} else if (child instanceof AbstractWidget w && w.visible && w.getWidth() > 0 && w.getHeight() > 0) {
+				if (!(child instanceof AbstractWidget w) || w.isVisible()) addWidgets(holder.children(), widgets);
+			} else if (child instanceof AbstractWidget w && w.isVisible() && w.getWidth() > 0 && w.getHeight() > 0) {
 				String label = w.getMessage().getString();
 				if (w instanceof net.minecraft.client.gui.components.EditBox box) label = box.getValue() + " " + label;
 				widgets.add(new LayoutCheck.Widget(w.getX(), w.getY(), w.getX() + w.getWidth(), w.getY() + w.getHeight(), label));

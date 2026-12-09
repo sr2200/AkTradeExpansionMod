@@ -112,7 +112,7 @@ final class ClientConfigCases {
 		for (int i = 0; i < tabs; i++) {
 			int index = i;
 			context.runOnClient(client -> tabBar(client.gui.screen()).selectTab(index, false));
-			String title = context.computeOnClient(client -> tabBar(client.gui.screen()).getTabs().get(index).getTabTitle().getString());
+			String title = context.computeOnClient(client -> tabTitles(tabBar(client.gui.screen())).get(index));
 			// YACL's tab bar scrolls sideways: its tabs beyond the screen and its arrows are YACL's own layout, not checked.
 			int tabsBottom = context.computeOnClient(client -> ((YACLScreen) client.gui.screen()).tabArea.top());
 			checkScreen(context, result, String.format("config %s %02d %s", at, i + 1, title), t -> t.y0() >= tabsBottom, null, problems);
@@ -228,7 +228,7 @@ final class ClientConfigCases {
 			Option<Double> priceExponent = (Option<Double>) option(screen, KEY + "market.specialPriceExponent");
 			// Show the tab, for a person to look at.
 			int index = context.computeOnClient(client -> {
-				List<String> titles = tabBar(client.gui.screen()).getTabs().stream().map(t -> t.getTabTitle().getString()).toList();
+				List<String> titles = tabTitles(tabBar(client.gui.screen()));
 				return titles.indexOf(market);
 			});
 			check(index >= 0, "no tab \"%s\" on the config screen", market);

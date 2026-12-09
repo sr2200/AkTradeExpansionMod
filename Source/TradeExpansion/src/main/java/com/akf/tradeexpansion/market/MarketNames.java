@@ -6,6 +6,7 @@ import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.data.MarketProfile;
 import com.akf.tradeexpansion.data.MarketProfiles;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,7 +53,7 @@ public final class MarketNames {
 	 */
 	public static boolean canRename(ServerPlayer player, Market market) {
 		if (player.level().getServer().isSingleplayerOwner(player.nameAndId())) return true;
-		boolean op = Commands.<net.minecraft.commands.CommandSourceStack>hasPermission(Commands.LEVEL_GAMEMASTERS).test(player.createCommandSourceStack());
+		boolean op = Commands.<net.minecraft.commands.CommandSourceStack>hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS).test(player.createCommandSourceStack());
 		return switch (TradeExpansionConfig.get().market.renamePermission) {
 			case ANYONE -> true;
 			case OP_ONLY -> op;

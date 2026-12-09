@@ -5,7 +5,6 @@ import com.akf.tradeexpansion.block.ConstructionMarkerBlock;
 import com.akf.tradeexpansion.block.FacilitySignBlock;
 import com.akf.tradeexpansion.block.MarketStallBlock;
 import com.akf.tradeexpansion.block.SignpostBlock;
-import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -13,9 +12,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 
 public final class ModBlocks {
 	public static final MarketStallBlock MARKET_STALL = register("market_stall",
@@ -23,7 +23,7 @@ public final class ModBlocks {
 					.setId(blockKey("market_stall"))
 					.mapColor(MapColor.WOOD)
 					.strength(2.5f)
-					.sound(SoundType.WOOD)
+					.sound(BlockSoundSets.WOOD)
 					.noOcclusion()));
 
 	/** N-4: core of a facility building / construction sign. Not obtainable as an item; cannot be pushed; drops nothing. */
@@ -32,7 +32,7 @@ public final class ModBlocks {
 					.setId(blockKey("facility_sign"))
 					.mapColor(MapColor.WOOD)
 					.strength(2.0f, 6.0f)
-					.sound(SoundType.WOOD)
+					.sound(BlockSoundSets.WOOD)
 					.pushReaction(PushReaction.IMMOVEABLE)
 					.noOcclusion()
 					.noLootTable()));
@@ -43,7 +43,7 @@ public final class ModBlocks {
 					.setId(blockKey("construction_marker"))
 					.mapColor(MapColor.WOOD)
 					.instabreak()
-					.sound(SoundType.WOOD)
+					.sound(BlockSoundSets.WOOD)
 					.noOcclusion()
 					.pushReaction(PushReaction.POPPED)));
 
@@ -54,7 +54,7 @@ public final class ModBlocks {
 					.mapColor(MapColor.WOOD)
 					.strength(1.5f)
 					.lightLevel(state -> 15)
-					.sound(SoundType.WOOD)
+					.sound(BlockSoundSets.WOOD)
 					.noOcclusion()
 					.pushReaction(PushReaction.IMMOVEABLE)));
 

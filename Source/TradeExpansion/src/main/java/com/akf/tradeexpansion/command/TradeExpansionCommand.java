@@ -21,24 +21,28 @@ import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.trade.TradeService;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.LongArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.DoubleArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.LongArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionSet;
 
 import java.util.Comparator;
 import java.util.List;
@@ -58,44 +62,44 @@ public final class TradeExpansionCommand {
 				.then(Commands.literal("balance")
 						.executes(TradeExpansionCommand::balance))
 				.then(admin(Commands.literal("pay"))
-						.then(Commands.argument("amount", LongArgumentType.longArg(0))
+						.then(Commands.argument("amount", LongArgument.longArg(0))
 								.executes(TradeExpansionCommand::pay)))
 				.then(admin(Commands.literal("give"))
-						.then(Commands.argument("amount", LongArgumentType.longArg(0, 1_000_000_000L))
+						.then(Commands.argument("amount", LongArgument.longArg(0, 1_000_000_000L))
 								.executes(TradeExpansionCommand::give)))
 				.then(Commands.literal("bank")
 						.then(Commands.literal("balance")
 								.executes(TradeExpansionCommand::bankBalance))
 						.then(admin(Commands.literal("set"))
 								.then(Commands.argument("player", EntityArgument.player())
-										.then(Commands.argument("amount", LongArgumentType.longArg(0, 1_000_000_000_000L))
+										.then(Commands.argument("amount", LongArgument.longArg(0, 1_000_000_000_000L))
 												.executes(c -> bankChange(c, true)))))
 						.then(admin(Commands.literal("add"))
 								.then(Commands.argument("player", EntityArgument.player())
-										.then(Commands.argument("amount", LongArgumentType.longArg(-1_000_000_000_000L, 1_000_000_000_000L))
+										.then(Commands.argument("amount", LongArgument.longArg(-1_000_000_000_000L, 1_000_000_000_000L))
 												.executes(c -> bankChange(c, false))))))
 				.then(admin(Commands.literal("reload"))
 						.executes(TradeExpansionCommand::reload))
 				.then(admin(Commands.literal("simulate"))
 						.then(Commands.argument("goods", IdentifierArgument.id())
-								.suggests((c, b) -> SharedSuggestionProvider.suggestResource(GoodsCatalog.all().keySet(), b))
+								.suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggestResource(GoodsCatalog.all().keySet(), b)))
 								.then(Commands.literal("buy")
-										.then(Commands.argument("count", IntegerArgumentType.integer(1, 2304))
+										.then(Commands.argument("count", IntegerArgument.integer(1, 2304))
 												.executes(c -> simulate(c, true))))
 								.then(Commands.literal("sell")
-										.then(Commands.argument("count", IntegerArgumentType.integer(1, 2304))
+										.then(Commands.argument("count", IntegerArgument.integer(1, 2304))
 												.executes(c -> simulate(c, false))))))
 				.then(Commands.literal("reputation")
 						.executes(TradeExpansionCommand::reputation)
 						.then(admin(Commands.literal("set"))
-								.then(Commands.argument("points", DoubleArgumentType.doubleArg(0, 1_000_000))
+								.then(Commands.argument("points", DoubleArgument.doubleArg(0, 1_000_000))
 										.executes(TradeExpansionCommand::reputationSet))))
 				// N (v0.36): development of the nearest market
 				.then(Commands.literal("development")
 						.executes(DevelopmentCommand::info)
 						.then(Commands.literal("info").executes(DevelopmentCommand::info))
 						.then(admin(Commands.literal("add"))
-								.then(Commands.argument("points", DoubleArgumentType.doubleArg(-1_000_000_000, 1_000_000_000))
+								.then(Commands.argument("points", DoubleArgument.doubleArg(-1_000_000_000, 1_000_000_000))
 										.executes(DevelopmentCommand::add)))
 						.then(admin(Commands.literal("complete")).executes(DevelopmentCommand::complete)))
 				.then(Commands.literal("where")
@@ -116,39 +120,58 @@ public final class TradeExpansionCommand {
 				.then(admin(Commands.literal("market"))
 						.then(Commands.literal("setx")
 								.then(Commands.argument("goods", IdentifierArgument.id())
-										.suggests((c, b) -> SharedSuggestionProvider.suggestResource(GoodsCatalog.all().keySet(), b))
-										.then(Commands.argument("x", DoubleArgumentType.doubleArg(-10000, 10000))
+										.suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggestResource(GoodsCatalog.all().keySet(), b)))
+										.then(Commands.argument("x", DoubleArgument.doubleArg(-10000, 10000))
 												.executes(TradeExpansionCommand::marketSetX))))
 						.then(Commands.literal("info")
 								.executes(TradeExpansionCommand::marketInfo))
 						.then(Commands.literal("advance")
-								.then(Commands.argument("days", DoubleArgumentType.doubleArg(0, 100))
+								.then(Commands.argument("days", DoubleArgument.doubleArg(0, 100))
 										.executes(TradeExpansionCommand::marketAdvance)))
 						.then(withOptionalId(Commands.literal("reset"), TradeExpansionCommand::marketReset))
 						.then(withOptionalId(Commands.literal("reroll"), TradeExpansionCommand::marketReroll))
 						.then(Commands.literal("delete")
-								.then(Commands.argument("id", LongArgumentType.longArg(1))
+								.then(Commands.argument("id", LongArgument.longArg(1))
 										.executes(TradeExpansionCommand::marketDelete)))
 						.then(Commands.literal("name")
-								.then(Commands.argument("id", LongArgumentType.longArg(1))
+								.then(Commands.argument("id", LongArgument.longArg(1))
 										.then(Commands.literal("reset").executes(c -> marketName(c, null)))
-										.then(Commands.argument("name", StringArgumentType.greedyString())
-												.executes(c -> marketName(c, StringArgumentType.getString(c, "name"))))))));
+										.then(Commands.argument("name", StringArgument.greedyString())
+												.executes(c -> marketName(c, StringArgument.getString(c, "name"))))))));
 		dispatcher.register(Commands.literal("ak_trade_expansion").redirect(root));
 	}
 
-	/** {@code command.permissionLevel} 0..4 → the 26.3 permission constants (design G). Read on every check, so reload applies. */
+	/** Needs {@code command.permissionLevel} (design G). Read on every check, so {@code /aktradeex reload} applies. */
 	private static <T extends ArgumentBuilder<CommandSourceStack, T>> T admin(T builder) {
-		return builder.requires(source -> Commands.<CommandSourceStack>hasPermission(permission()).test(source));
+		// 26.4 accepts only vanilla's permission checks in requires(): the configured level goes in as a PermissionCheck.
+		return builder.requires(Commands.hasPermission(ConfiguredLevel.INSTANCE));
+	}
+
+	/**
+	 * {@code command.permissionLevel} 0..4 → the permission constants, looked up on every check. Its codec is only used
+	 * when the command tree is written out as a report (not sent to clients, which get only the commands they may use).
+	 */
+	private record ConfiguredLevel() implements PermissionCheck {
+		static final ConfiguredLevel INSTANCE = new ConfiguredLevel();
+
+		@Override
+		public boolean check(PermissionSet permissions) {
+			return permission().check(permissions);
+		}
+
+		@Override
+		public MapCodec<ConfiguredLevel> codec() {
+			return MapCodec.unit(INSTANCE);
+		}
 	}
 
 	private static PermissionCheck permission() {
 		return switch (TradeExpansionConfig.get().command.permissionLevel) {
-			case 0 -> Commands.LEVEL_ALL;
-			case 1 -> Commands.LEVEL_MODERATORS;
-			case 3 -> Commands.LEVEL_ADMINS;
-			case 4 -> Commands.LEVEL_OWNERS;
-			default -> Commands.LEVEL_GAMEMASTERS;
+			case 0 -> CommandPermissionLevels.LEVEL_ALL;
+			case 1 -> CommandPermissionLevels.LEVEL_MODERATORS;
+			case 3 -> CommandPermissionLevels.LEVEL_ADMINS;
+			case 4 -> CommandPermissionLevels.LEVEL_OWNERS;
+			default -> CommandPermissionLevels.LEVEL_GAMEMASTERS;
 		};
 	}
 
@@ -157,8 +180,8 @@ public final class TradeExpansionCommand {
 			Function<Market, Function<CommandContext<CommandSourceStack>, Integer>> action) {
 		return literal
 				.executes(c -> run(c, nearestMarket(c.getSource().getPlayerOrException()), action))
-				.then(Commands.argument("id", LongArgumentType.longArg(1))
-						.executes(c -> run(c, MarketRegistry.get(c.getSource().getServer()).get(LongArgumentType.getLong(c, "id")), action)));
+				.then(Commands.argument("id", LongArgument.longArg(1))
+						.executes(c -> run(c, MarketRegistry.get(c.getSource().getServer()).get(LongArgument.getLong(c, "id")), action)));
 	}
 
 	private static int run(CommandContext<CommandSourceStack> context, Market market,
@@ -179,7 +202,7 @@ public final class TradeExpansionCommand {
 
 	private static int pay(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
-		long amount = LongArgumentType.getLong(context, "amount");
+		long amount = LongArgument.getLong(context, "amount");
 		if (!WalletService.pay(player, amount)) {
 			context.getSource().sendFailure(Component.translatable("command.ak_trade_expansion.insufficient_funds",
 					CoinItem.formatCopper(WalletService.balance(player)), CoinItem.formatCopper(amount)));
@@ -194,7 +217,7 @@ public final class TradeExpansionCommand {
 
 	private static int give(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
-		long amount = LongArgumentType.getLong(context, "amount");
+		long amount = LongArgument.getLong(context, "amount");
 		WalletService.give(player, amount);
 		long balance = WalletService.balance(player);
 		context.getSource().sendSuccess(() -> Component.translatable("command.ak_trade_expansion.given",
@@ -213,7 +236,7 @@ public final class TradeExpansionCommand {
 	/** E-7: admin set / add of a player's bank balance. */
 	private static int bankChange(CommandContext<CommandSourceStack> context, boolean set) throws CommandSyntaxException {
 		ServerPlayer target = EntityArgument.getPlayer(context, "player");
-		long amount = LongArgumentType.getLong(context, "amount");
+		long amount = LongArgument.getLong(context, "amount");
 		BankAccounts bank = BankService.accounts(target); // E-7: interest up to now before the change
 		if (set) bank.set(target.getUUID(), amount);
 		else bank.add(target.getUUID(), amount);
@@ -259,7 +282,7 @@ public final class TradeExpansionCommand {
 			return 0;
 		}
 		long now = MarketClock.now(player.level());
-		double points = DoubleArgumentType.getDouble(context, "points");
+		double points = DoubleArgument.getDouble(context, "points");
 		market.setStanding(new Market.Standing(player.getUUID(), points, now));
 		MarketRegistry.get(player.level().getServer()).setDirty();
 		return reputation(context);
@@ -314,7 +337,7 @@ public final class TradeExpansionCommand {
 			context.getSource().sendFailure(Component.translatable("command.ak_trade_expansion.no_market"));
 			return 0;
 		}
-		double days = DoubleArgumentType.getDouble(context, "days");
+		double days = DoubleArgument.getDouble(context, "days");
 		MarketRegistry registry = MarketRegistry.get(player.level().getServer());
 		long now = MarketClock.now(player.level());
 		market.refresh(now);
@@ -362,7 +385,7 @@ public final class TradeExpansionCommand {
 
 	/** Deletes a market; its stalls get a market again on next use (A-3, using their stored origin). */
 	private static int marketDelete(CommandContext<CommandSourceStack> context) {
-		long id = LongArgumentType.getLong(context, "id");
+		long id = LongArgument.getLong(context, "id");
 		if (!MarketRegistry.get(context.getSource().getServer()).remove(id)) {
 			context.getSource().sendFailure(Component.translatable("command.ak_trade_expansion.no_market"));
 			return 0;
@@ -394,7 +417,7 @@ public final class TradeExpansionCommand {
 
 	/** C-4: {@code market name <id> <name>|reset}; administrators may rename any market. */
 	private static int marketName(CommandContext<CommandSourceStack> context, String raw) {
-		long id = LongArgumentType.getLong(context, "id");
+		long id = LongArgument.getLong(context, "id");
 		MarketRegistry registry = MarketRegistry.get(context.getSource().getServer());
 		Market market = registry.get(id);
 		if (market == null) {
@@ -426,7 +449,7 @@ public final class TradeExpansionCommand {
 			return 0;
 		}
 		long now = MarketUpkeep.touch(player.level(), market);
-		state.setPressure(p.clampPressure(DoubleArgumentType.getDouble(context, "x")));
+		state.setPressure(p.clampPressure(DoubleArgument.getDouble(context, "x")));
 		MarketRegistry registry = MarketRegistry.get(player.level().getServer());
 		registry.setDirty();
 		TradeService.broadcast(player.level().getServer(), registry, Set.of(market.id()), now);
@@ -472,7 +495,7 @@ public final class TradeExpansionCommand {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		Market market = nearestMarket(player);
 		Identifier goodsId = IdentifierArgument.getId(context, "goods");
-		int count = IntegerArgumentType.getInteger(context, "count");
+		int count = IntegerArgument.getInteger(context, "count");
 		GoodState state = market == null ? null : market.good(goodsId);
 		GoodParams p = market == null ? null : market.params(goodsId);
 		if (state == null || p == null) {

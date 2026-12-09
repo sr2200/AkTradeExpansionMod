@@ -9,8 +9,9 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -48,7 +49,7 @@ final class ConsumableCommand {
 	private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Identifier> item(
 			BiConsumer<TradeExpansionConfig.Consumables, String> change, String message) {
 		return Commands.argument("item", IdentifierArgument.id())
-				.suggests((c, b) -> SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), b))
+				.suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggestResource(BuiltInRegistries.ITEM.keySet(), b)))
 				.executes(context -> {
 					Identifier id = IdentifierArgument.getId(context, "item");
 					if (!BuiltInRegistries.ITEM.containsKey(id)) {

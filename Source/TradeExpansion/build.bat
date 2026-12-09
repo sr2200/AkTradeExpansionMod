@@ -1,7 +1,7 @@
 @echo off
 rem AK Trade Expansion: development build.
 rem   The version is not raised: build.gradle names a development build <next patch>-dev.<commits>+<Minecraft>
-rem   (e.g. 0.4.1-dev.3+26.3). gradle.properties changes only when publishing (release.bat patch / minor / major).
+rem   (e.g. 0.4.1-dev.3+26.4). gradle.properties changes only when publishing (release.bat patch / minor / major).
 rem   "nobump" is accepted and ignored (the old way raised the version on every build).
 rem   Runs "gradlew build": tests and the mod jar (build\libs). No distribution zip (use release.bat).
 rem   With "gametest": also runs the server game tests (no window, about 1 minute) and records the results in

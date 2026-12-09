@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, '..', '..');
 const draftPath = path.resolve(root, '..', '..', 'docs', 'release', 'post-draft.md');
 const data = path.join(root, 'src', 'main', 'resources', 'data', 'ak_trade_expansion');
 
-// The file names carry the release version and the Minecraft version (0.5.0+26.3), as build.gradle names them.
+// The file names carry the release version and the Minecraft version (0.5.0+26.4), as build.gradle names them.
 const properties = fs.readFileSync(path.join(root, 'gradle.properties'), 'utf8');
 const version = /^version\s*=\s*(\S+)/m.exec(properties)[1] + '+' + /^minecraft_version\s*=\s*(\S+)/m.exec(properties)[1];
 const jsonFiles = (dir) => fs.readdirSync(dir).filter(f => f.endsWith('.json'));

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 概要
 
-Minecraft Java Edition 26.3 向けの Fabric Mod「AK Trade Expansion」（Mod ID `ak_trade_expansion`、パッケージ `com.akf.tradeexpansion`）。コインと屋台で取引する、相場が動く経済を追加する。Java 25、Fabric Loader 0.20.1、Fabric API。Minecraft 26.3 は難読化されていないので Mixin の refmap は無い（`-proc:none`）。
+Minecraft Java Edition 26.4 向けの Fabric Mod「AK Trade Expansion」（Mod ID `ak_trade_expansion`、パッケージ `com.akf.tradeexpansion`）。コインと屋台で取引する、相場が動く経済を追加する。Java 25、Fabric Loader 0.20.1、Fabric API。Minecraft 26.4 は難読化されていないので Mixin の refmap は無い（`-proc:none`）。
 
 Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジトリ直下には文書だけがある。
 
@@ -25,12 +25,12 @@ Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジト�
 
 - Git Bash（Bash ツール）から .bat を実行するときは、フルパスで `cmd` に渡す（`build.bat` とだけ書くと中の `gradlew.bat` が見つからず失敗する）。例：`Source/TradeExpansion` で `cmd //c "$(cygpath -w "$PWD/build.bat") --offline -q"`。`gradlew` を直接使うときも同じ形（`cmd //c "$(cygpath -w "$PWD/gradlew.bat") test --offline -q"`）。
 - 版の付け方（2026-12-04 に変えた。テンプレート `../_ModTemplate` と同じ）：
-  - 版は `大.中.小+Minecraft の版`（例 `0.5.0+26.3`）。`+` から後ろは版の比べ方に使われない
+  - 版は `大.中.小+Minecraft の版`（例 `0.5.0+26.4`）。`+` から後ろは版の比べ方に使われない
   - 小は直しだけ（`release.bat patch`）、中は機能を足した・変えた（`release.bat minor`）、大はワールド・設定・データパックの形や API が変わる（`release.bat major`）。`0.x` はベータ版で、`1.0.0` にする時はユーザーが決める
   - `gradle.properties` の `version` は**最後に公開した版**。変えるのは `release.bat`（`tools/version/bump.ps1`）だけ。手で書きかえない
-  - 開発中のビルドは `build.gradle` が自動で `<次の小の版>-dev.<タグ v<版> からのコミット数>+26.3` にする（例 `0.4.1-dev.3+26.3`）。公開用は `-Prelease` を付ける（`release.bat` が付ける）
+  - 開発中のビルドは `build.gradle` が自動で `<次の小の版>-dev.<タグ v<版> からのコミット数>+26.4` にする（例 `0.4.1-dev.3+26.4`）。公開用は `-Prelease` を付ける（`release.bat` が付ける）
   - 公開したら、コミットしてからタグ `v<版>`（例 `v0.5.0`。Minecraft の版は付けない）を付けて push する（ユーザーに確認してから）
-  - `gradlew publishToMavenLocal` で出す API の版も同じ形になる。Garden Breeding などに使わせる時は `gradlew publishToMavenLocal -Prelease`（`0.4.0+26.3`）にし、使う側の版の指定もそれに合わせる
+  - `gradlew publishToMavenLocal` で出す API の版も同じ形になる。Garden Breeding などに使わせる時は `gradlew publishToMavenLocal -Prelease`（`0.4.1+26.4` のような形）にし、使う側の版の指定もそれに合わせる
 - OneDrive の同期フォルダで `Failed to clean up stale outputs` が出たら `build` フォルダを消して再実行する。
 - README の「商品一覧」は生成物。商品データを変えたら、リポジトリ直下で `node Source/TradeExpansion/tools/docs/goodslist.js .` を実行して作り直す。村の屋台の構造物 NBT は `tools/structures/genstall.js`、進捗の JSON と言語ファイルの訳は `tools/advancements/genadv.js`（表を直して `Source/TradeExpansion` で実行）、Mod のアイコンは `tools/icon/genicon.js`、荷箱のテクスチャは `tools/icon/gencrate.js`、商人の手帳のテクスチャは `tools/icon/gennotebook.js`、公開ページ用のサムネイルは `tools/thumbnail/genthumb.ps1` で生成する（pwsh で実行する。Windows PowerShell 5 では日本語が化ける。`release.bat` も最後に作り直す）。
 - .bat ファイルは CRLF で保存する。バックスラッシュを含むスクリプトをシェルのヒアドキュメントで書くと崩れることがあるので、ファイルに書いてから実行する。

@@ -284,8 +284,8 @@ final class ClientTownCases {
 			for (int i = 0; i < 3; i++) {
 				Button b = donation(context, screen, i);
 				String label = coins(new long[] {100, 1_000, 10_000}[i]);
-				check(b.visible && b.getMessage().getString().equals(label), "the donation button %d says \"%s\" (visible %s), not \"%s\"", i,
-						b.getMessage().getString(), b.visible, label);
+				check(b.isVisible() && b.getMessage().getString().equals(label), "the donation button %d says \"%s\" (visible %s), not \"%s\"", i,
+						b.getMessage().getString(), b.isVisible(), label);
 			}
 			screenshot(context, result, "22-2_town_donations");
 
@@ -440,7 +440,7 @@ final class ClientTownCases {
 			MarketScreen screen = openTown(s);
 			selectFacility(context, screen, "warehouse");
 			Button build = button(context, screen, "buildButton");
-			check(build.visible && !build.active, "\"建てる\" can be pressed with the reputation 0 (visible %s)", build.visible);
+			check(build.isVisible() && !build.active, "\"建てる\" can be pressed with the reputation 0 (visible %s)", build.isVisible());
 			int level = development(context, screen).buildLevel();
 			String reputation = squeeze(text(T + "reason.reputation", Component.translatable("screen." + NS + ".reputation.level." + level)));
 			String tip = buttonTooltip(context, build);
@@ -511,7 +511,7 @@ final class ClientTownCases {
 			MarketScreen shown = screen;
 			int donatable = context.computeOnClient(c -> (Integer) call(shown, "donatable", selected));
 			check(donatable >= give, "only %d of the %d given count as donatable", donatable, give);
-			check(donate.visible && donate.active && donate.getMessage().getString().equals(text(T + "donate_items", donatable)),
+			check(donate.isVisible() && donate.active && donate.getMessage().getString().equals(text(T + "donate_items", donatable)),
 					"the button says \"%s\" (active %s), not \"%s\"", donate.getMessage().getString(), donate.active, text(T + "donate_items", donatable));
 			int left0 = wanted.required() - wanted.donated();
 			double points0 = serverDevelopment(s);
@@ -535,7 +535,7 @@ final class ClientTownCases {
 			try {
 				selectFacilityNone(context, screen);
 				Button marker = button(context, screen, "markerButton");
-				check(marker.visible && marker.getMessage().getString().equals(text(T + "marker")), "no \"%s\" button", text(T + "marker"));
+				check(marker.isVisible() && marker.getMessage().getString().equals(text(T + "marker")), "no \"%s\" button", text(T + "marker"));
 				clickWidget(context, marker);
 				mouseAway(context);
 				check(waitClient(context, c -> c.player.getInventory().contains(new net.minecraft.world.item.ItemStack(ModBlocks.CONSTRUCTION_MARKER)), 40),
@@ -848,8 +848,8 @@ final class ClientTownCases {
 					selectFacility(context, screen, "warehouse");
 					Button a = button(context, screen, "branchAButton");
 					Button b = button(context, screen, "branchBButton");
-					check(a.visible && b.visible, "the direction buttons are not shown for a completed level 1 building");
-					check(!button(context, screen, "buildButton").visible, "\"build\" is shown beside the direction buttons");
+					check(a.isVisible() && b.isVisible(), "the direction buttons are not shown for a completed level 1 building");
+					check(!button(context, screen, "buildButton").isVisible(), "\"build\" is shown beside the direction buttons");
 					check(a.getMessage().getString().equals(text("facility." + NS + ".warehouse.branch.a")), "direction a is labelled %s", a.getMessage().getString());
 					FacilityView w = view(context, screen, "warehouse");
 					String cost = squeeze(text(T + "upgrade_cost", 2, points(w.cost())));
@@ -887,18 +887,18 @@ final class ClientTownCases {
 					// Level 2: "Lv3 に上げる".
 					selectFacility(context, screen, "inn");
 					Button build = button(context, screen, "buildButton");
-					check(build.visible && build.getMessage().getString().equals(text(T + "upgrade", 3)), "the inn at level 2 shows %s (visible %s)",
-							build.getMessage().getString(), build.visible);
-					check(!button(context, screen, "branchAButton").visible, "the direction buttons are shown at level 2");
+					check(build.isVisible() && build.getMessage().getString().equals(text(T + "upgrade", 3)), "the inn at level 2 shows %s (visible %s)",
+							build.getMessage().getString(), build.isVisible());
+					check(!button(context, screen, "branchAButton").isVisible(), "the direction buttons are shown at level 2");
 					ClientChecklistTests.checkLayout(context, result, where + " level2", first, problems, null);
 					// Being raised, and the top level: no buttons.
 					selectFacility(context, screen, "bank");
-					check(!button(context, screen, "buildButton").visible && !button(context, screen, "branchAButton").visible,
+					check(!button(context, screen, "buildButton").isVisible() && !button(context, screen, "branchAButton").isVisible(),
 							"buttons are shown for a building being raised");
 					ClientChecklistTests.checkLayout(context, result, where + " upgrading", false, problems, null);
 					selectFacility(context, screen, "fountain");
 					check(all(context).contains(squeeze(text(T + "max_level"))), "the fountain at level 3 does not say \"%s\"", text(T + "max_level"));
-					check(!button(context, screen, "buildButton").visible, "\"raise\" is shown at the top level");
+					check(!button(context, screen, "buildButton").isVisible(), "\"raise\" is shown at the top level");
 					ClientChecklistTests.checkLayout(context, result, where + " level3", false, problems, null);
 				}
 			}
@@ -920,8 +920,8 @@ final class ClientTownCases {
 				MarketScreen raiseScreen = openTown(s);
 				selectFacility(context, raiseScreen, "inn");
 				Button raise = button(context, raiseScreen, "buildButton");
-				check(raise.visible && raise.active, "\"%s\" cannot be pressed for the inn at level 2 with everything ready (visible %s): %s",
-						text(T + "upgrade", 3), raise.visible, buttonTooltip(context, raise));
+				check(raise.isVisible() && raise.active, "\"%s\" cannot be pressed for the inn at level 2 with everything ready (visible %s): %s",
+						text(T + "upgrade", 3), raise.isVisible(), buttonTooltip(context, raise));
 				clickWidget(context, raise);
 				context.waitTicks(10);
 				boolean raising = s.world.getServer().computeOnServer(server -> market(server, stall).facilities().get(id("inn")).upgrading());
@@ -959,12 +959,8 @@ final class ClientTownCases {
 		BlockPos a = new BlockPos(center.getX() - 8, Math.max(level.getMinY(), center.getY() - 8), center.getZ() - 8);
 		BlockPos b = new BlockPos(center.getX() + 8, Math.min(level.getMaxY(), center.getY() + 8), center.getZ() + 8);
 		String command = String.format(Locale.ROOT, "fillbiome %d %d %d %d %d %d %s", a.getX(), a.getY(), a.getZ(), b.getX(), b.getY(), b.getZ(), biome);
-		try {
-			int n = server.getCommands().getDispatcher().execute(command, server.createCommandSourceStack().withSuppressedOutput());
-			check(n > 0, "/%s changed nothing", command);
-		} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-			throw new AssertionError("/" + command + " failed: " + e.getMessage(), e);
-		}
+		int n = com.akf.tradeexpansion.test.server.ServerCtx.runCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+		check(n > 0, "/%s changed nothing", command);
 	}
 
 	/** The tooltip of a building's row (scrolled into view, the mouse over its name). */
@@ -1156,7 +1152,7 @@ final class ClientTownCases {
 
 	private static boolean tabShown(ClientGameTestContext context, String tab) {
 		String key = "screen." + NS + ".tab." + tab;
-		return context.computeOnClient(c -> c.gui.screen().children().stream().anyMatch(ch -> ch instanceof AbstractWidget w && w.visible
+		return context.computeOnClient(c -> c.gui.screen().children().stream().anyMatch(ch -> ch instanceof AbstractWidget w && w.isVisible()
 				&& w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)));
 	}
 
@@ -1219,7 +1215,7 @@ final class ClientTownCases {
 			ClientStaffCases.select(context, staff, hired[0]);
 			String dismiss = ClientStaffCases.text(ClientStaffCases.K + "dismiss");
 			net.minecraft.client.gui.components.Button dismissButton = context.computeOnClient(c -> ClientStaffCases.button(staff, "dismissButton"));
-			check(context.computeOnClient(c -> dismissButton.visible && dismissButton.active), "\"%s\" cannot be pressed with staff.enabled off", dismiss);
+			check(context.computeOnClient(c -> dismissButton.isVisible() && dismissButton.active), "\"%s\" cannot be pressed with staff.enabled off", dismiss);
 			clickWidget(context, dismissButton);
 			mouseAway(context);
 			check(waitClient(context, c -> ((com.akf.tradeexpansion.network.StaffS2C) get(staff, "data")).staff().isEmpty(), 60),

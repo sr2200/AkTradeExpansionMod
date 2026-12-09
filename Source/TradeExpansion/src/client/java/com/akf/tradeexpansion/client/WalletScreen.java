@@ -60,8 +60,8 @@ public class WalletScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g);
 		int left = width / 2 - 100;
 		int top = height / 2 - 60;
 		long balance = WalletItem.balance(wallet());

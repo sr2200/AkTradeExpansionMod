@@ -986,7 +986,7 @@ final class ClientDisplayCases {
 	}
 
 	private static boolean widgetVisible(ClientGameTestContext context, String key) {
-		return context.computeOnClient(c -> c.gui.screen().children().stream().anyMatch(ch -> ch instanceof AbstractWidget w && w.visible
+		return context.computeOnClient(c -> c.gui.screen().children().stream().anyMatch(ch -> ch instanceof AbstractWidget w && w.isVisible()
 				&& w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)));
 	}
 

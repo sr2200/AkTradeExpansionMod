@@ -124,7 +124,7 @@ final class ClientUtil {
 	static void clickWidget(ClientGameTestContext context, String text) {
 		double[] at = context.computeOnClient(client -> {
 			for (var child : client.gui.screen().children()) {
-				if (child instanceof AbstractWidget w && w.visible && w.active && w.getMessage().getString().equals(text)) {
+				if (child instanceof AbstractWidget w && w.isVisible() && w.active && w.getMessage().getString().equals(text)) {
 					return new double[] {w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0};
 				}
 			}
@@ -403,5 +403,10 @@ final class ClientUtil {
 			throw new RuntimeException("Could not copy the screenshot " + taken, e);
 		}
 		result.screenshot("screenshots/" + file + ".png");
+	}
+
+	/** Titles of a tab bar's tabs, in order. 26.4: a tab no longer has a title; its button (the bar's children) does. */
+	static List<String> tabTitles(net.minecraft.client.gui.components.tabs.TabNavigationBar bar) {
+		return bar.children().stream().map(c -> ((AbstractWidget) c).getMessage().getString()).toList();
 	}
 }

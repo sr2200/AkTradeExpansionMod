@@ -99,11 +99,11 @@ public interface MarketCondition {
 			BlockPos pos = c.center();
 			if (structure.tag()) {
 				return lookup.get(TagKey.create(Registries.STRUCTURE, structure.id()))
-						.map(set -> c.world().structureManager().getStructureAt(pos, set).isValid())
+						.map(set -> c.world().structureManager().getStructureAt(pos, set) != null)
 						.orElse(false);
 			}
 			return lookup.get(ResourceKey.create(Registries.STRUCTURE, structure.id()))
-					.map(holder -> c.world().structureManager().getStructureAt(pos, holder.value()).isValid())
+					.map(holder -> c.world().structureManager().getStructureAt(pos, holder.value()) != null)
 					.orElse(false);
 		}
 

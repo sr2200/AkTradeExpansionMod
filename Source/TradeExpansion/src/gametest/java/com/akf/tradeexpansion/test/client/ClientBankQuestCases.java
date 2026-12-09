@@ -75,7 +75,7 @@ final class ClientBankQuestCases {
 
 	private static boolean tabShown(ClientGameTestContext context, String tab) {
 		String key = S + "tab." + tab;
-		return context.computeOnClient(c -> c.gui.screen().children().stream().anyMatch(ch -> ch instanceof AbstractWidget w && w.visible
+		return context.computeOnClient(c -> c.gui.screen().children().stream().anyMatch(ch -> ch instanceof AbstractWidget w && w.isVisible()
 				&& w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)));
 	}
 
@@ -300,14 +300,14 @@ final class ClientBankQuestCases {
 			MarketScreen screen = reopen(s);
 			context.clickScreenButton(S + "tab.buy");
 			context.waitTicks(2);
-			check(!field(context, screen, "paymentButton").visible, "the payment button shows without a card");
+			check(!field(context, screen, "paymentButton").isVisible(), "the payment button shows without a card");
 
 			context.clickScreenButton(S + "tab.bank");
 			context.waitTicks(3);
 			@SuppressWarnings("unchecked")
 			Button issue = context.computeOnClient(c -> ((List<Button>) get(screen, "bankWidgets")).getLast());
-			check(issue.visible && issue.getMessage().getString().equals(text(S + "bank.issue_card", coins(fee))), "the issue button says \"%s\" (visible %s), not \"%s\"",
-					issue.getMessage().getString(), issue.visible, text(S + "bank.issue_card", coins(fee)));
+			check(issue.isVisible() && issue.getMessage().getString().equals(text(S + "bank.issue_card", coins(fee))), "the issue button says \"%s\" (visible %s), not \"%s\"",
+					issue.getMessage().getString(), issue.isVisible(), text(S + "bank.issue_card", coins(fee)));
 			long bank0 = bankBalance(s);
 			long cash0 = serverMoney(s);
 			clickWidget(context, issue);
@@ -323,8 +323,8 @@ final class ClientBankQuestCases {
 			context.clickScreenButton(S + "tab.buy");
 			context.waitTicks(2);
 			Button pay = field(context, screen, "paymentButton");
-			check(pay.visible && pay.getMessage().getString().equals(text(S + "pay.card")), "the payment button says \"%s\" (visible %s), not \"%s\"",
-					pay.getMessage().getString(), pay.visible, text(S + "pay.card"));
+			check(pay.isVisible() && pay.getMessage().getString().equals(text(S + "pay.card")), "the payment button says \"%s\" (visible %s), not \"%s\"",
+					pay.getMessage().getString(), pay.isVisible(), text(S + "pay.card"));
 			MarketSnapshotS2C.GoodView good = visibleGoods(context, screen).stream()
 					.filter(v -> v.buy() && v.sell() && v.unit() == 1 && v.stock() >= 4 && v.patch().isEmpty())
 					.min(java.util.Comparator.comparingDouble(v -> v.params().basePrice()))
@@ -462,7 +462,7 @@ final class ClientBankQuestCases {
 		// 16-5: accept.
 		try {
 			Button accept = field(context, screen, "acceptButton");
-			check(accept.visible && accept.active && accept.getMessage().getString().equals(text(S + "quest.accept")), "no \"%s\" button",
+			check(accept.isVisible() && accept.active && accept.getMessage().getString().equals(text(S + "quest.accept")), "no \"%s\" button",
 					text(S + "quest.accept"));
 			clickWidget(context, accept);
 			mouseAway(context);
@@ -695,7 +695,7 @@ final class ClientBankQuestCases {
 		// Take the crate.
 		try {
 			Button take = field(context, screen, "acceptButton");
-			check(take.visible && take.active && take.getMessage().getString().equals(text(S + "quest.cargo.take")), "no \"%s\" button (%s)",
+			check(take.isVisible() && take.active && take.getMessage().getString().equals(text(S + "quest.cargo.take")), "no \"%s\" button (%s)",
 					text(S + "quest.cargo.take"), take.getMessage().getString());
 			long before = serverMoney(s);
 			clickWidget(context, take);
@@ -709,7 +709,7 @@ final class ClientBankQuestCases {
 		} catch (Throwable e) {
 			throw new AssertionError("taking the crate: " + e.getMessage(), e);
 		}
-		check(!field(context, screen, "cargoButton").visible, "\"%s\" shows at the market that gave the request", text(S + "quest.cargo.deliver", 1));
+		check(!field(context, screen, "cargoButton").isVisible(), "\"%s\" shows at the market that gave the request", text(S + "quest.cargo.deliver", 1));
 
 		// The destination.
 		Vec3Pos home = homePos(s);
@@ -718,7 +718,7 @@ final class ClientBankQuestCases {
 			context.clickScreenButton(S + "tab.quest");
 			context.waitTicks(3);
 			Button deliver = field(context, there, "cargoButton");
-			check(deliver.visible && deliver.getMessage().getString().equals(text(S + "quest.cargo.deliver", 1)), "the destination shows no \"%s\" (%s)",
+			check(deliver.isVisible() && deliver.getMessage().getString().equals(text(S + "quest.cargo.deliver", 1)), "the destination shows no \"%s\" (%s)",
 					text(S + "quest.cargo.deliver", 1), deliver.getMessage().getString());
 			screenshot(context, result, "21-5_deliver_button");
 			long money = serverMoney(s);
@@ -753,7 +753,7 @@ final class ClientBankQuestCases {
 					.orElseThrow(() -> new AssertionError("the row does not say \"" + carrying + "\": " + strings(row)));
 			check(shown.color() == COLOR_GRAY, "\"%s\" is %08X, not gray", carrying, shown.color());
 			selectRequest(context, screen, id);
-			check(!field(context, screen, "acceptButton").visible, "the crate someone else took can still be taken");
+			check(!field(context, screen, "acceptButton").isVisible(), "the crate someone else took can still be taken");
 			check(panel(context, screen).contains(squeeze(carrying)), "the panel does not say \"%s\"", carrying);
 			screenshot(context, result, "21-4_taken_by_other");
 		} finally {

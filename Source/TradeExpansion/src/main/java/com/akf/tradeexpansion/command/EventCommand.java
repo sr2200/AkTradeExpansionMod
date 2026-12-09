@@ -14,8 +14,9 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -35,7 +36,7 @@ final class EventCommand {
 				.then(Commands.literal("start")
 						.executes(c -> start(c, null))
 						.then(Commands.argument("event", IdentifierArgument.id())
-								.suggests((c, b) -> SharedSuggestionProvider.suggestResource(MarketEvents.all().keySet(), b))
+								.suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggestResource(MarketEvents.all().keySet(), b)))
 								.executes(c -> start(c, IdentifierArgument.getId(c, "event")))))
 				.then(Commands.literal("clear").executes(EventCommand::clear));
 	}

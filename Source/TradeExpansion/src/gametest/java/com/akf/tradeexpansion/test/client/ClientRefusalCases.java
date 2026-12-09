@@ -363,7 +363,7 @@ final class ClientRefusalCases {
 			Button upTop = buttons.get((top - 1) * 4 + 2);
 			check(downTop.getMessage().getString().equals("↓1") && upTop.getMessage().getString().equals("↑1"), "the buttons of the last row say \"%s\" and \"%s\"",
 					downTop.getMessage().getString(), upTop.getMessage().getString());
-			check(downTop.visible && downTop.active && upTop.visible && upTop.active, "the buttons of the last row are not shown or not active");
+			check(downTop.isVisible() && downTop.active && upTop.isVisible() && upTop.active, "the buttons of the last row are not shown or not active");
 			String key = "trade." + NS + ".result.insufficient_funds";
 			expectRefusal(context, screen, "break without coins", key, () -> clickWidget(context, downTop), problems);
 			if (!java.util.Arrays.equals(coins(context), before)) problems.add("breaking a coin not carried changed the coins " + java.util.Arrays.toString(before)

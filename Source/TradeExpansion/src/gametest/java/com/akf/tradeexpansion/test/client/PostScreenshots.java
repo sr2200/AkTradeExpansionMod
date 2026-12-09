@@ -30,7 +30,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.StructureTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -242,7 +241,7 @@ final class PostScreenshots {
 			history.clear();
 			double x = (random.nextDouble() - 0.5) * 20;
 			for (int day = 0; day < 10; day++) {
-				x = params.clampPressure(Mth.clamp(x + (random.nextDouble() - 0.5) * 18, -40, 40));
+				x = params.clampPressure(Math.clamp(x + (random.nextDouble() - 0.5) * 18, -40, 40));
 				history.add(x);
 			}
 			state.setPressure(x);
@@ -396,16 +395,20 @@ final class PostScreenshots {
 	 */
 	private static void hoverAt(ClientGameTestContext context, double guiX, double guiY) {
 		moveTo(context, guiX, guiY);
+		// 26.4 has no MouseHandler.xpos(): the window position is estimated from the GUI one, then corrected step by step.
+		double[] raw = null;
 		for (int i = 0; i < 3; i++) {
 			double[] now = context.computeOnClient(client -> new double[] {
 					client.mouseHandler.getScaledXPos(client.getWindow()), client.mouseHandler.getScaledYPos(client.getWindow()),
-					client.mouseHandler.xpos(), client.mouseHandler.ypos(),
 					(double) client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth(),
 					(double) client.getWindow().getScreenHeight() / client.getWindow().getGuiScaledHeight()});
 			double dx = guiX - now[0];
 			double dy = guiY - now[1];
 			if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-			context.getInput().setCursorPos(now[2] + dx * now[4], now[3] + dy * now[5]);
+			if (raw == null) raw = new double[] {now[0] * now[2], now[1] * now[3]};
+			raw[0] += dx * now[2];
+			raw[1] += dy * now[3];
+			context.getInput().setCursorPos(raw[0], raw[1]);
 			context.waitTicks(1);
 		}
 	}

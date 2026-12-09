@@ -10,8 +10,8 @@ import net.minecraft.client.model.npc.VillagerModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.VillagerRenderState;
-import net.minecraft.client.renderer.texture.ReloadableTexture;
 import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -55,7 +55,7 @@ public class HiredHandRenderer extends MobRenderer<HiredHandEntity, HiredHandRen
 		if (registered) return;
 		registered = true;
 		var manager = Minecraft.getInstance().getTextureManager();
-		for (int i = 0; i < TEXTURES.length; i++) manager.registerAndLoad(TEXTURES[i], new LayeredTexture(TEXTURES[i], PROFESSIONS[i]));
+		for (int i = 0; i < TEXTURES.length; i++) manager.registerProvider(TEXTURES[i], new LayeredTexture(PROFESSIONS[i]));
 	}
 
 	public static class State extends VillagerRenderState {
@@ -63,16 +63,15 @@ public class HiredHandRenderer extends MobRenderer<HiredHandEntity, HiredHandRen
 	}
 
 	/** The base villager with the plains clothes and a profession's clothes drawn over it (alpha blended). */
-	private static class LayeredTexture extends ReloadableTexture {
+	private static class LayeredTexture extends TextureProvider2d {
 		private final Identifier profession;
 
-		LayeredTexture(Identifier id, Identifier profession) {
-			super(id);
+		LayeredTexture(Identifier profession) {
 			this.profession = profession;
 		}
 
 		@Override
-		public TextureContents loadContents(ResourceManager resources) throws IOException {
+		public TextureContents prepareState(ResourceManager resources, Identifier id) throws IOException {
 			TextureContents contents = TextureContents.load(resources, BASE);
 			NativeImage image = contents.image();
 			for (Identifier layer : new Identifier[] {TYPE, profession}) {

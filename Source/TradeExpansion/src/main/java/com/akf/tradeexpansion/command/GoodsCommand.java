@@ -6,15 +6,16 @@ import com.akf.tradeexpansion.config.ServerConfig;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.DoubleArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -34,14 +35,14 @@ final class GoodsCommand {
 		RequiredArgumentBuilder<CommandSourceStack, Identifier> set = goods();
 		RequiredArgumentBuilder<CommandSourceStack, Identifier> reset = goods();
 		for (GoodsOverride.NumberKey key : GoodsOverride.NumberKey.values()) {
-			set.then(Commands.literal(key.json).then(Commands.argument("value", DoubleArgumentType.doubleArg(key.min, key.max))
-					.executes(c -> change(c, o -> o.with(key, Optional.of(DoubleArgumentType.getDouble(c, "value"))), true))));
+			set.then(Commands.literal(key.json).then(Commands.argument("value", DoubleArgument.doubleArg(key.min, key.max))
+					.executes(c -> change(c, o -> o.with(key, Optional.of(DoubleArgument.getDouble(c, "value"))), true))));
 			reset.then(Commands.literal(key.json).executes(c -> change(c, o -> o.with(key, Optional.empty()), false)));
 		}
-		set.then(Commands.literal("buy").then(Commands.argument("value", BoolArgumentType.bool())
-				.executes(c -> change(c, o -> o.withBuy(Optional.of(BoolArgumentType.getBool(c, "value"))), true))));
-		set.then(Commands.literal("sell").then(Commands.argument("value", BoolArgumentType.bool())
-				.executes(c -> change(c, o -> o.withSell(Optional.of(BoolArgumentType.getBool(c, "value"))), true))));
+		set.then(Commands.literal("buy").then(Commands.argument("value", BooleanArgument.bool())
+				.executes(c -> change(c, o -> o.withBuy(Optional.of(BooleanArgument.getBool(c, "value"))), true))));
+		set.then(Commands.literal("sell").then(Commands.argument("value", BooleanArgument.bool())
+				.executes(c -> change(c, o -> o.withSell(Optional.of(BooleanArgument.getBool(c, "value"))), true))));
 		reset.then(Commands.literal("buy").executes(c -> change(c, o -> o.withBuy(Optional.empty()), false)));
 		reset.then(Commands.literal("sell").executes(c -> change(c, o -> o.withSell(Optional.empty()), false)));
 		reset.executes(c -> change(c, o -> GoodsOverride.EMPTY, false));
@@ -53,7 +54,7 @@ final class GoodsCommand {
 
 	private static RequiredArgumentBuilder<CommandSourceStack, Identifier> goods() {
 		return Commands.argument("goods", IdentifierArgument.id())
-				.suggests((c, b) -> SharedSuggestionProvider.suggestResource(GoodsCatalog.all().keySet(), b));
+				.suggests(SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggestResource(GoodsCatalog.all().keySet(), b)));
 	}
 
 	/** "dandelion" means ak_trade_expansion:dandelion (the command parser would make it minecraft:dandelion), like the config file. */

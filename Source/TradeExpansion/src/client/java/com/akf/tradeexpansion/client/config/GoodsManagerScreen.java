@@ -175,7 +175,7 @@ public final class GoodsManagerScreen extends Screen {
 
 	private void updateWidgets() {
 		for (int i = 0; i < modeButtons.size(); i++) modeButtons.get(i).active = Mode.values()[i] != mode;
-		price.visible = mode == Mode.GOODS;
+		price.setVisible(mode == Mode.GOODS);
 		addButton.active = picked != null;
 		removeButton.active = selectedEntry != null;
 	}
@@ -428,8 +428,10 @@ public final class GoodsManagerScreen extends Screen {
 	// ---- rendering ----
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
+		super.extractRenderState(g);
 		int left = left();
 		int top = top();
 

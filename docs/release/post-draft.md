@@ -11,7 +11,7 @@
 >   - 機能を足した時は「できること」も直す
 > - 【ソースコードのURL】：GitHub のリポジトリを公開するなら `https://github.com/sr2200/AkTradeExpansionMod`。非公開のままなら、その行を消して「ソースコードはご連絡ください」などにする
 
-**タイトル案**：【Java版26.3/Fabric】AK Trade Expansion ― 相場が動く市場で、運んで・売って・村を育てる経済 MOD
+**タイトル案**：【Java版26.4/Fabric】AK Trade Expansion ― 相場が動く市場で、運んで・売って・村を育てる経済 MOD
 
 **カテゴリ**：Java版 ＞ MOD
 
@@ -85,15 +85,15 @@
 
 | 項目 | 内容 |
 |---|---|
-| Minecraft | Java Edition 26.3 |
+| Minecraft | Java Edition 26.4 |
 | 前提 MOD | Fabric Loader 0.20.1 以上、**Fabric API**（必須） |
-| 任意 | **Mod Menu ＋ YetAnotherConfigLib（YACL）**：ゲーム内の設定画面<br>**JourneyMap**（26.3 版）：市場を地図に登録<br>**JEI** か **REI**（26.3 版）：アイテムの画面で相場を見る |
+| 任意 | **Mod Menu ＋ YetAnotherConfigLib（YACL）**：ゲーム内の設定画面<br>**JourneyMap**（26.4 版）：市場を地図に登録<br>**JEI** か **REI**（26.4 版）：アイテムの画面で相場を見る |
 | Java | 25 以上（Minecraft のランチャーに含まれています） |
 | マルチプレイ | 対応。サーバーとクライアントの両方に入れてください |
 
 ## 導入方法
 
-1. Fabric Loader をインストールし、Minecraft 26.3 の Fabric の起動構成を作ります
+1. Fabric Loader をインストールし、Minecraft 26.4 の Fabric の起動構成を作ります
 2. Fabric API を `mods` フォルダに入れます
 3. ダウンロードした zip を展開し、中の `ak_trade_expansion-0.4.0.jar` を `mods` フォルダに入れます（古いバージョンの jar があれば先に消してください）
 4. （任意）Mod Menu と YACL、JourneyMap、JEI か REI を `mods` フォルダに入れます

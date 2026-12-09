@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 // Usage: node tools/structures/genstall.js src/main/resources/data/ak_trade_expansion/structure/village
 const out = process.argv[2];
-const DATA_VERSION = 5023;
+const DATA_VERSION = 5136;
 
 const types = {
   plains:  { floor: 'minecraft:cobblestone',      fence: 'minecraft:oak_fence',    awning: ['minecraft:red_wool', 'minecraft:white_wool'] },

@@ -1,8 +1,8 @@
-# AK Trade Expansion 設計書（Minecraft Java Edition 26.3 / Fabric）
+# AK Trade Expansion 設計書（Minecraft Java Edition 26.4 / Fabric）
 
-- 版：v1.00（段階0〜14と拡張機能の実装結果、確認事項 Q1〜Q59 の決定を反映。v0.66 で全体をソースと照らし合わせて見直した。v0.67 で建てる場所を探す範囲を市場レベルで広げた。v0.68 で見張り塔のはしごと港の桟橋の柱を直した。v0.70 で雇い人に所持金を入れた時にすぐ仕入れるようにした。v0.71 で「追加の商品と消耗品」をタイトル画面から開けなくした。v0.72 で雪原の村の建物の見た目とエンドの公園のコーラスを直した。v0.74 で建物「鋳造所」と交易路（道標）を足した。v0.75 でレシピの解禁の条件と、襲撃者の旗持ちの金貨を足した。v0.76 で REI では交易所から「市場の相場」を開けないことを書いた。v0.77 で自動テストで見つかった6件を直した。v0.78 で品不足を満たすと村が育つ仕組み（K-2）を足した。v0.79 で村の建物8種（駅舎・目利きの店・問屋・商人組合の会館・礼拝堂・村役場・職人の工房・学舎）を足した。v0.80 で杭を置いた時はチャットに出さず、右クリックした時だけ出すようにした。v0.81 で商人の手帳と朝の日報（T章）を足した。v0.82 で商会の動きの中心をプレイヤーの近くから選ぶようにし、天気で相場が動く仕組み（U章）を足した。v0.83 で雇い人を見直した（行き先を毎回選ぶ・番頭の歩合・村人の姿など、Q章）。v0.84 で木組みの家の見た目を良くした（軒・雨戸・煙突など、N-5）。v0.85 で商人の手帳を書見台に置けるようにした（T-3）。v0.86 で建物の段階（Lv2・Lv3、N-11）を足した。v0.87 で石造りの建物の見た目・2階への階段・高い形・方向ごとの旗の色・段階の進捗を足した（N-5・N-11・R）。v0.88 で公園・屋根つき市場・港・野外劇場・温泉・祭りの広場にも高い形を足し、噴水の水を左右の2本にした（N-5・N-11）。v0.89 で2階への階段の頭の上を広げ、依頼所のはしごの前を空けた（N-11）。v0.90 で村の元気を保ちやすくした（K-2）。v0.91 で他 Mod 向けの API に書き換え・お金・データでの拡張・配り方と AK Garden Breeding との連携の計画を足した（S）。v0.92 で「追加の商品と消耗品」の一覧にスクロールバーを付け、推奨の基準価格を入れるようにした（G）。v0.93 で品の値付けの仕組み（ItemValuation、S-7）を足した。v0.95 で商人の手帳に「昨日」のタブを足した（T-3）。v0.96 で市場イベント（V章）を足した。v0.97 で依頼の種類を足す仕組み（RequestProvider、S-8）を足した。v0.98 で建物の種類を ID にし、ほかの Mod の建物をデータで足せるようにした（N-12）。v0.99 でまとめて売る枠の額を開いている間も計算し直すようにした（A-4）。v1.00 で JourneyMap の市場の地点のアイコンを家の形にした（I章））　作成日：2026-11-02　更新日：2026-12-02（改版履歴は付録B）
-- 対象：Minecraft Java Edition 26.3、Java 25
-- ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠）：Fabric Loader 0.20.1、Fabric API 0.165.0+26.3、Loom 1.19-SNAPSHOT（実際に解決されたのは 1.19.3、`net.fabricmc.fabric-loom`）、Gradle 9.8.2、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
+- 版：v1.01（段階0〜14と拡張機能の実装結果、確認事項 Q1〜Q59 の決定を反映。v0.66 で全体をソースと照らし合わせて見直した。v0.67 で建てる場所を探す範囲を市場レベルで広げた。v0.68 で見張り塔のはしごと港の桟橋の柱を直した。v0.70 で雇い人に所持金を入れた時にすぐ仕入れるようにした。v0.71 で「追加の商品と消耗品」をタイトル画面から開けなくした。v0.72 で雪原の村の建物の見た目とエンドの公園のコーラスを直した。v0.74 で建物「鋳造所」と交易路（道標）を足した。v0.75 でレシピの解禁の条件と、襲撃者の旗持ちの金貨を足した。v0.76 で REI では交易所から「市場の相場」を開けないことを書いた。v0.77 で自動テストで見つかった6件を直した。v0.78 で品不足を満たすと村が育つ仕組み（K-2）を足した。v0.79 で村の建物8種（駅舎・目利きの店・問屋・商人組合の会館・礼拝堂・村役場・職人の工房・学舎）を足した。v0.80 で杭を置いた時はチャットに出さず、右クリックした時だけ出すようにした。v0.81 で商人の手帳と朝の日報（T章）を足した。v0.82 で商会の動きの中心をプレイヤーの近くから選ぶようにし、天気で相場が動く仕組み（U章）を足した。v0.83 で雇い人を見直した（行き先を毎回選ぶ・番頭の歩合・村人の姿など、Q章）。v0.84 で木組みの家の見た目を良くした（軒・雨戸・煙突など、N-5）。v0.85 で商人の手帳を書見台に置けるようにした（T-3）。v0.86 で建物の段階（Lv2・Lv3、N-11）を足した。v0.87 で石造りの建物の見た目・2階への階段・高い形・方向ごとの旗の色・段階の進捗を足した（N-5・N-11・R）。v0.88 で公園・屋根つき市場・港・野外劇場・温泉・祭りの広場にも高い形を足し、噴水の水を左右の2本にした（N-5・N-11）。v0.89 で2階への階段の頭の上を広げ、依頼所のはしごの前を空けた（N-11）。v0.90 で村の元気を保ちやすくした（K-2）。v0.91 で他 Mod 向けの API に書き換え・お金・データでの拡張・配り方と AK Garden Breeding との連携の計画を足した（S）。v0.92 で「追加の商品と消耗品」の一覧にスクロールバーを付け、推奨の基準価格を入れるようにした（G）。v0.93 で品の値付けの仕組み（ItemValuation、S-7）を足した。v0.95 で商人の手帳に「昨日」のタブを足した（T-3）。v0.96 で市場イベント（V章）を足した。v0.97 で依頼の種類を足す仕組み（RequestProvider、S-8）を足した。v0.98 で建物の種類を ID にし、ほかの Mod の建物をデータで足せるようにした（N-12）。v0.99 でまとめて売る枠の額を開いている間も計算し直すようにした（A-4）。v1.00 で JourneyMap の市場の地点のアイコンを家の形にした（I章）。v1.01 で Minecraft 26.4 に移した（付録A の後の「26.4 への移行」））　作成日：2026-11-02　更新日：2026-12-09（改版履歴は付録B）
+- 対象：Minecraft Java Edition 26.4、Java 25（v1.00 までは 26.3）
+- ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4 に移した）：Fabric Loader 0.20.1、Fabric API 0.169.2+26.4、Loom 1.19-SNAPSHOT（実際に解決されたのは 1.19.3、`net.fabricmc.fabric-loom`）、Gradle 9.8.2、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
 - 実装状況：段階0〜14 と拡張機能（輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U）を実装済み（5-1 の表を参照）。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
 - Mod名：**AK Trade Expansion**（v0.25 で「Trade Expansion」から変更。Mod ID・アイテムID・コマンド・設定ファイル名・パッケージ名は変えていない）
 - 配布ファイル：jar は `ak_trade_expansion-<バージョン>.jar`、配布用 zip は `AKTradeExpansion-<バージョン>.zip`（v0.25）
@@ -963,7 +963,7 @@ MarketRegistry
 - 保存すると `config/ak_trade_expansion.json` に書き込む。**シングルプレイ**では内部サーバーが同じファイルを使うので、保存した時点で反映する（`/aktradeex reload` と同じ処理を呼ぶ）。
 - **マルチプレイに接続中**は、サーバー側の項目を「サーバーの値（変更不可）」として灰色で表示し、クライアント側の項目（`client.*`）だけ変更できる。サーバーの設定を変えるには、サーバーの `config/ak_trade_expansion.json` を編集して `/aktradeex reload` を実行する。
 - **依存関係**：Mod Menu と YACL は任意の依存（`fabric.mod.json` の `suggests`）。入っていない環境でも Mod は動き、設定画面の代わりに設定ファイルを直接編集する。コードは Mod Menu の `modmenu` エントリーポイント（`ModMenuApi`）から YACL を呼ぶ形にし、YACL が無い時はクラスを読み込まないようにする（読み込むとクラッシュするため）。
-- **対応版**：YACL `3.9.7+26.3-fabric`（maven.isxander.dev）、Mod Menu `21.0.0`（maven.terraformersmc.com）。どちらも公式の Maven で 26.3 向けを確認済み（段階8）。`build.gradle` では `compileOnly` ＋ `localRuntime`（開発時だけ読み込み、配布物には含めない）。
+- **対応版**：YACL `3.9.11+26.4-fabric`（maven.isxander.dev）、Mod Menu `22.0.0-beta.2`（maven.terraformersmc.com）。v1.00 までは 26.3 向けの YACL `3.9.7+26.3-fabric`・Mod Menu `21.0.0`（段階8）。26.4 向けはどちらも 26.4 の正式版より前の版（YACL は 26.4-pre-1 向け、Mod Menu は beta）で、正式版向けが出たら上げる。`build.gradle` では `compileOnly` ＋ `localRuntime`（開発時だけ読み込み、配布物には含めない）。
 - 価格・相場など一部の項目は、変えると既存の市場の価格がすぐ変わる。設定画面の説明文でその旨を示す。
 
 > **実装状況**：設定ファイルは段階8で実装済み。JSON はカテゴリごとのオブジェクトで、キーは下表のとおり（例：`{"recovery": {"halfLifeDays": 2.0}, "trade": {"allowCreative": false}}`）。初回起動時に全項目を既定値で書き出す。書かれていない項目は既定値、範囲外の値は範囲内に直して警告ログを出す（ファイル全体を捨てない）。【v0.67】ファイルは保存するまで書き直さないので、前の版の**既定値**が残っていることがある。既定を変えた項目のうち必要なものは、読み込む時に古いファイルを見分けて新しい既定に読み替える（`ConfigManager.migrate`。今は `development.siteSearchLimit` だけ：`siteRadiusPerLevel` が無いファイルで 256 なら 4096 にして情報ログを出す）。`/aktradeex reload` か設定画面の保存で読み直す。表の中の項目はすべて実装済み（v0.31。初回支給とネザー連動を実装して、値だけの項目は無くなった）。掲示板・依頼・需要・商人・村人（`board.*`・`quest.*`・`demand.*`・`trader.*`・`villager.*`）の項目は v0.14 で設定ファイルと設定画面（「掲示板・依頼・需要」タブ）に追加した。v0.27 で「商品」タブを追加し、「追加の商品と消耗品」画面（Q53）を開けるようにした。この画面はアイテムのアイコン一覧（名前・IDで検索）・選んだアイテム・基準価格の入力欄・登録済みの一覧からなり、「追加の商品」「消耗品に追加」「消耗品から除外」の3つを切り替える。「完了」で `goods`・`consumables` だけを設定ファイルに書いてすぐ読み直す（ほかのタブの未保存の変更は書かない）。【v0.92】アイテムの一覧（9列×7行）と登録済みの一覧（8列×4行）の右に、交易画面と同じスクロールバー（A-4。ホイール・つまみのドラッグ・溝のクリックで1ページ）を出す。「追加」した品は登録済みの一覧の見える所までスクロールする。「追加の商品」でアイコンを選ぶと、基準価格の欄に**推奨の基準価格**を入れ、下の行に「推奨 Nc（レシピと材料の値段から）」か「（アイテムの性質からの目安）」と出す（入れた値は直してから「追加」できる）。推奨の値は `data/PriceSuggester`（計算は `core/PriceEstimate`、テスト `PriceEstimateTest`）：ワールドのレシピ（特殊なレシピを除くすべての種類：作業台・かまど類・石切台・鍛冶台）のうち、選んだアイテムを作るものについて、材料それぞれの1個の値段（商品なら基準価格 ÷ 取引単位。`components` のある商品は使わない。商品でない材料はそのレシピから、4段まで）の合計 ÷ できる数。2種類以上の材料を組み合わせる時は ×1.25（商品設計書 1-1 の加工品。合計の1割に満たない材料、例えば道具の棒は種類に数えない）。材料に選べる品が複数ある時はいちばん安いもの、レシピが複数ある時はいちばん安いものを使う。どのレシピも値段が出ない時は、アイテムの性質からの目安：スタック 1 なら 40c、16 まで 10c、それ以外 4c。食べ物は「満腹度 × 2.5 ＋ 隠し満腹度 × 1.5」と比べて高い方、耐久値があれば耐久値 × 0.25 を足し、レア度で ×1・×3・×8・×20。10c 以上は1c単位、それより下は 0.1c 単位に丸める（0.01c 未満にしない）。この画面は1人用のワールド（LAN で公開している人を含む）でしか開けないので、レシピはそのワールドのサーバーから読む。リモートのサーバーにつないでいる間は開けない。【v0.71】タイトル画面（ワールドに入っていない時）も開けない（アイコンを描くアイテムのデータがワールドを読み込むまで無く、開くとゲームが落ちていた）。`trade.bulkDiscounts` は設定ファイルにある段階の数だけ「取引」タブに出る（段階の追加・削除は設定ファイルで行う）。
@@ -1069,7 +1069,7 @@ MarketRegistry
 | 銀行 | `bank.cardFee` | 100 | 0〜1e6 | カード発行手数料（c、E-8） |
 | 銀行 | `bank.cardTransactionFee` | 0.0 | 0〜0.1 | カード払い1回の手数料（割合） |
 | ログ | `log.trades` | true | bool | 取引ログ（v0.9：銀行の預け入れ・引き出しも出す） |
-| 管理 | `command.permissionLevel` | 2 | 0〜4 | `/aktradeex` 管理系サブコマンドに必要な権限レベル（2＝OP）。26.3 の権限判定は数値ではなく定数なので、0→`Commands.LEVEL_ALL`、1→`LEVEL_MODERATORS`、2→`LEVEL_GAMEMASTERS`、3→`LEVEL_ADMINS`、4→`LEVEL_OWNERS` に変換して `Commands.hasPermission(...)` に渡す（判定のたびに設定を読むので `/aktradeex reload` で反映） |
+| 管理 | `command.permissionLevel` | 2 | 0〜4 | `/aktradeex` 管理系サブコマンドに必要な権限レベル（2＝OP）。権限判定は数値ではなく定数なので、0→`CommandPermissionLevels.LEVEL_ALL`、1→`LEVEL_MODERATORS`、2→`LEVEL_GAMEMASTERS`、3→`LEVEL_ADMINS`、4→`LEVEL_OWNERS` に変換する。26.4 ではコマンドの `requires` にバニラの権限判定しか渡せないので、判定のたびに設定を読む `PermissionCheck` を作って `Commands.hasPermission(...)` に渡す（`/aktradeex reload` で反映） |
 | バニラ | `vanilla.disableVillagerTrades` | false | bool | バニラ村人の交易を無効化（フェーズ3） |
 | 掲示板 | `board.radius` | 512 | 64〜4096 | 掲示板に出す市場の水平距離（I章） |
 | 掲示板 | `board.maxMarkets` | 20 | 1〜100 | 掲示板に出す市場の最大数 |
@@ -2879,7 +2879,7 @@ src/client/java/com/akf/tradeexpansion/client/   ★クライアント専用
   },
   "depends": {
     "fabricloader": ">=0.20.1",
-    "minecraft": "~26.3",
+    "minecraft": "~26.4",
     "java": ">=25",
     "fabric-api": "*"
   },
@@ -3092,6 +3092,25 @@ test {
 | 構造物のエンティティ | ジグソーで置かれるピース（`SinglePoolElement`）は `setIgnoreEntities(false)` なので、NBT の `entities` もそのまま置かれる（UUID は新しくなる） | 段階10（A-5 ④） |
 | `/setblock` で消したブロック | 26.3 の `/setblock` はブロックエンティティの `preRemoveSideEffects` を呼ばない。壊した時の後始末に頼れないので、商人は自分で交易所の有無を確かめる | 段階10 |
 
+## 付録A2：26.4 への移行（v1.01）
+
+26.3 から 26.4 に移した時に変えた書き方。付録A の 26.3 の書き方のうち、ここにあるものは 26.4 では使えない。
+
+| 用途 | 26.4 での書き方 | 備考 |
+|---|---|---|
+| コマンドの権限 | `Commands.hasPermission(CommandPermissionLevels.LEVEL_…)`。`requires` に自前のラムダは渡せない（起動時に落ちる） | 設定で変わる権限は `PermissionCheck` を実装して渡す（G章 `command.permissionLevel`） |
+| コマンドの引数・補完 | 数・文字の引数はバニラの `LongArgument`・`IntegerArgument`・`DoubleArgument`・`BooleanArgument`・`StringArgument`（Brigadier の `…ArgumentType` は不可）。補完は `SuggestionProviders.serverOnly((server, c, b) -> SuggestionContext.suggestResource(…))` | 自前のラムダの補完は起動時に落ちる |
+| 構造物の判定 | `structureManager().getStructureAt(...)` は見つからない時 `null`（`isValid()` は無い） | `SettlementRule`・`MarketCondition` |
+| ブロックの音 | `BlockSoundSets.WOOD` | `SoundType` は無くなった |
+| スポーンエッグ | `new Item.Properties().spawns(entityType)` | |
+| スロット | `new Slot(container, index, x, y, Slot.Section.CONTAINER)` | 売却枠 |
+| データパックの条件 | `ResourceCondition.test(HolderGetter.Provider)` | エメラルドのコイン・鋳造のレシピ |
+| 画面・描画の登録 | `Registry.register(BuiltInClientRegistries.MENU_SCREEN / ENTITY_RENDERER, …)` | `MenuScreens.register`・`EntityRenderers.register` は使えない |
+| 色を変えたテクスチャ | `TextureProvider2d` を継承して `prepareState` で作り、`TextureManager.registerProvider` | 商人の服の色・雇い人の服 |
+| 画面の描画 | `extractRenderState(g)` など、マウスの位置は `g.mouseX()`・`g.mouseY()`。ボタンの表示は `setVisible`・`isVisible()` | |
+| 村人の取引画面 | 取引の1行がボタン（`MerchantScreen$TradeOfferButton`）でスクロールする領域に入る。選んだ取引は `selectedOfferIndex` | コインの値段はボタンの描画の最後に描く（H章、`MerchantTradeButtonMixin`） |
+| 構造物 NBT | DataVersion 5136 | `genstall.js`・`genfacility.js` |
+
 ## 付録B：改版履歴
 
 | 版 | 日付 | 内容 |
@@ -3232,3 +3251,4 @@ test {
 | v0.98 | 2026-11-29 | 建物の種類（`FacilityKind`）を決まった一覧から ID に変え、ほかの Mod とデータパックが建物を足せるようにした（N-12）：定義の `kind` に名前空間つきの ID、構造物はその名前空間、段階の効果の数・脇の効果・開くタブも定義で決め、効果はデータの `bonus`（品の値段の倍率・品ぞろえ・依頼の種類の確率と枠）。この Mod の23種類と保存の形はそのまま。看板の見た目に `other` を足した。API に `facilityLevel` を足した。S-6 の AK Garden Breeding の花屋はこれで足す |
 | v0.99 | 2026-12-02 | まとめて売る（A-4）：確認の枠の額を、スナップショットが届いた時だけでなく開いている間も毎 tick 計算し直すようにした。枠を開いたまま待ってから「売る」を押すと、サーバーが押した時の時刻まで回復させて計算するので、値段の端数の境目で 1c ずれて「価格が変動しました」になることがあった（クライアントの自動テスト 18-5 で見つかった） |
 | v1.00 | 2026-12-02 | 地図への登録（I章）：JourneyMap の市場の地点のアイコンを、JourneyMap 付属の家の形（`jwi31house_full`、地点の金色で染まる）にした。画像はリソースにある時だけ使い、無い版では既定のアイコンのまま。JourneyMap ありの自動テスト（20-3・20-5）でアイコンも確かめる |
+| v1.01 | 2026-12-09 | Minecraft 26.4 に移した（付録A2）：Fabric API 0.169.2+26.4、YACL 3.9.11+26.4、Mod Menu 22.0.0-beta.2、JourneyMap API 26.4-2.0.0。JEI・REI・JourneyMap 本体は 26.4 向けがまだ無いので、連携のコンパイルは 26.3 向けの API のまま。遊び方は変えていない |

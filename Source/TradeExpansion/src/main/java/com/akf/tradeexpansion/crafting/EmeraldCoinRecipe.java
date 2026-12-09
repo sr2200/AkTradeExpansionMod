@@ -6,9 +6,9 @@ import com.mojang.serialization.MapCodec;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditionType;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -52,7 +52,7 @@ public class EmeraldCoinRecipe extends StonecutterRecipe {
 		}
 
 		@Override
-		public boolean test(RegistryOps.@Nullable RegistryInfoLookup registryInfo) {
+		public boolean test(HolderGetter.@Nullable Provider registryInfo) {
 			return TradeExpansionConfig.get().currency.emeraldCoinsPerBlock > 0;
 		}
 	}

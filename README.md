@@ -1,6 +1,6 @@
 # AK Trade Expansion
 
-Minecraft Java Edition 26.3 向けの Fabric Mod です。コインと屋台で売り買いする、**相場が動く経済**を追加します。
+Minecraft Java Edition 26.4 向けの Fabric Mod です。コインと屋台で売り買いする、**相場が動く経済**を追加します。
 
 売りすぎると値が下がり、買い占めると値が上がって売り切れます。時間がたつと相場は元に戻ります。近くの市場どうしは相場が連動し、遠くの市場とは値段に差が出るので、安い村で仕入れて高い村で売る「商いの旅」が遊べます。
 
@@ -20,7 +20,7 @@ Minecraft Java Edition 26.3 向けの Fabric Mod です。コインと屋台で�
 |---|---|
 | Mod ID | `ak_trade_expansion`（表示名「AK Trade Expansion」） |
 | バージョン | 0.4.0+26.3（最後に公開した版。`Source/TradeExpansion/gradle.properties` の `version` と Minecraft の版。変わったことは [更新内容](docs/release/CHANGES.md)） |
-| 対応 | Minecraft Java Edition 26.3 / Fabric Loader 0.20.1 以上 / Fabric API（必須） / Java 25 以上 |
+| 対応 | Minecraft Java Edition 26.4 / Fabric Loader 0.20.1 以上 / Fabric API（必須） / Java 25 以上 |
 | 動作環境 | シングルプレイ・マルチプレイ（サーバーとクライアントの両方に入れます） |
 | 任意の連携 | Mod Menu＋YACL、JourneyMap、JEI か REI（「[他の Mod との連携](#他の-mod-との連携)」） |
 | 配布 | [Crafters Colony（マイクラコミュニティ）の投稿ページ](https://minecraft-mcworld.com/272453/)（0.1.0 から公開） |
@@ -32,7 +32,7 @@ Minecraft Java Edition 26.3 向けの Fabric Mod です。コインと屋台で�
 
 ## 導入
 
-1. Fabric Loader をインストールし、Minecraft 26.3 の Fabric の起動構成を作ります
+1. Fabric Loader をインストールし、Minecraft 26.4 の Fabric の起動構成を作ります
 2. Fabric API を `mods` フォルダ（Windows の既定は `%APPDATA%\.minecraft\mods`）に入れます
 3. 配布 zip の中の `ak_trade_expansion-<バージョン>.jar` を `mods` フォルダに入れます（古い `ak_trade_expansion-*.jar` があれば先に消します）
 4. （任意）連携する Mod を入れます
@@ -1186,7 +1186,7 @@ JSON の中は、下の表の「キー」の `.` の前がカテゴリ、後ろ�
 
 | コマンド | 内容 |
 |---|---|
-| `build.bat` | 普段のビルド。テストと jar（`build/libs/ak_trade_expansion-<version>.jar`）を作る。版は上げない（開発中の版 `0.4.1-dev.3+26.3` のような形が自動で付く） |
+| `build.bat` | 普段のビルド。テストと jar（`build/libs/ak_trade_expansion-<version>.jar`）を作る。版は上げない（開発中の版 `0.4.1-dev.3+26.4` のような形が自動で付く） |
 | `release.bat patch` / `minor` / `major` | 公開用のビルド。版を上げて（直しだけなら patch、機能を足したら minor、ワールドや設定の形が変わるなら major）、jar と配布用 zip（`build/distributions/AKTradeExpansion-<version>.zip`：jar・導入方法の README.txt・LICENSE）を作る。続けて、配布ページのサムネイル・下書き（`docs/release/post-draft.md` のバージョンと数）・スクリーンショット（`shots.bat`）も作り直す |
 | `autotest.bat` | ゲーム内の自動テスト（サーバー・クライアント・Mod Menu と YACL なしのクライアント）を実行し、結果を `docs/release/ingame-checklist.md` と `autotest-report.md` に書き込む。クライアントのテストはゲームのウィンドウが数分開く（操作しない）。`autotest.bat server` / `client` / `minimal` でそれだけ。`build.bat gametest` でもサーバーのテストを実行する |
 | `shots.bat` | 配布ページ用のスクリーンショット4枚（交易画面・村の屋台と商人・掲示板・村の建物）を `docs/release/Screenshot/auto/` に撮る（ゲームのウィンドウが約5分開く） |

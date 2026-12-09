@@ -275,7 +275,7 @@ final class ClientStaffCases {
 
 	static boolean shownWithText(ClientGameTestContext context, String label) {
 		return context.computeOnClient(c -> c.gui.screen().children().stream()
-				.anyMatch(ch -> ch instanceof AbstractWidget w && w.visible && w.getMessage().getString().equals(label)));
+				.anyMatch(ch -> ch instanceof AbstractWidget w && w.isVisible() && w.getMessage().getString().equals(label)));
 	}
 
 	static void hurry(Session s) {
@@ -502,7 +502,7 @@ final class ClientStaffCases {
 		// Lower the highest buy price with the setup's "-" button (Shift: the large step) down to 1c.
 		long limitBefore = context.computeOnClient(c -> (Long) get(staff, "buyLimit"));
 		Button minus = context.computeOnClient(c -> ((Button[][]) get(staff, "spinners"))[1][0]);
-		check(context.computeOnClient(c -> minus.visible && minus.active), "the \"-\" of the highest buy price is not shown in the setup");
+		check(context.computeOnClient(c -> minus.isVisible() && minus.active), "the \"-\" of the highest buy price is not shown in the setup");
 		context.getInput().holdShift();
 		try {
 			for (int i = 0; i < 80 && context.computeOnClient(c -> (Long) get(staff, "buyLimit")) > 1; i++) {
@@ -666,7 +666,7 @@ final class ClientStaffCases {
 		clickRow(context, screen, staff, di);
 		check(mode(context, staff).equals("SETUP"), "the destination opened %s", mode(context, staff));
 		Button[][] spinners = context.computeOnClient(c -> (Button[][]) get(staff, "spinners"));
-		boolean[] shown = context.computeOnClient(c -> new boolean[] {spinners[0][0].visible, spinners[1][0].visible, spinners[2][0].visible});
+		boolean[] shown = context.computeOnClient(c -> new boolean[] {spinners[0][0].isVisible(), spinners[1][0].isVisible(), spinners[2][0].isVisible()});
 		check(shown[0] && !shown[1] && !shown[2], "おまかせ's setup shows the rows %s (only the units per trip expected)", java.util.Arrays.toString(shown));
 		String autoSummary = squeeze(prefix(K + "summary.auto"));
 		check(all(context).contains(autoSummary), "the setup page does not say \"%s\"", autoSummary);
@@ -718,7 +718,7 @@ final class ClientStaffCases {
 				List<String> list = new ArrayList<>();
 				for (String f : List.of("depositSmallButton", "depositLargeButton", "withdrawButton", "configureButton", "depositItemsButton",
 						"withdrawItemsButton", "pauseButton", "changeButton", "dismissButton")) {
-					if (button(tab, f).visible) list.add(f);
+					if (button(tab, f).isVisible()) list.add(f);
 				}
 				return list;
 			});
@@ -777,7 +777,7 @@ final class ClientStaffCases {
 						found.addAll(context.computeOnClient(c -> {
 							List<String> cut = new ArrayList<>();
 							for (var child : screen.children()) {
-								if (child instanceof AbstractWidget w && w.visible && w.getWidth() < 100) {
+								if (child instanceof AbstractWidget w && w.isVisible() && w.getWidth() < 100) {
 									// The label area is the width less 2 pixels on each side; a wider label scrolls (only part of it
 									// shows) unless the button shrinks it to fit (FittedButton, down to its smallest scale).
 									int width = c.font.width(w.getMessage());

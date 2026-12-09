@@ -533,11 +533,7 @@ public final class ServerCtx {
 			for (int z0 = pos.getZ() - radius; z0 <= pos.getZ() + radius; z0 += 32) {
 				int x1 = Math.min(pos.getX() + radius, x0 + 31), z1 = Math.min(pos.getZ() + radius, z0 + 31);
 				String command = String.format(java.util.Locale.ROOT, "fillbiome %d %d %d %d %d %d %s", x0, y0, z0, x1, y1, z1, biome);
-				try {
-					server().getCommands().getDispatcher().execute(command, server().createCommandSourceStack().withSuppressedOutput());
-				} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-					throw new AutotestCheck.Failed("/" + command + " failed: " + e.getMessage());
-				}
+				runCommand(server().createCommandSourceStack().withSuppressedOutput(), command);
 			}
 		}
 		AutotestCheck.that(level().getBiome(pos).is(net.minecraft.resources.Identifier.parse(biome)), "/fillbiome did not make %s %s", pos.toShortString(), biome);
@@ -545,12 +541,23 @@ public final class ServerCtx {
 
 	/** Runs a command as {@code player} with full permission and returns its result (what the command returned). */
 	public int commandResult(ServerPlayer player, String command) {
-		CommandSourceStack source = player.createCommandSourceStack().withPermission(LevelBasedPermissionSet.OWNER);
-		try {
-			return server().getCommands().getDispatcher().execute(command, source);
-		} catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
-			throw new AutotestCheck.Failed("/" + command + " failed: " + e.getMessage());
-		}
+		return runCommand(player.createCommandSourceStack().withPermission(LevelBasedPermissionSet.OWNER), command);
+	}
+
+	/**
+	 * Runs {@code command} (without "/") on the server thread and returns its result (what the command returned); fails
+	 * when it cannot be parsed or fails. 26.4's {@code Commands} no longer hands out its dispatcher, so the result comes
+	 * through the source's result callback.
+	 */
+	public static int runCommand(CommandSourceStack source, String command) {
+		boolean[] success = {false};
+		int[] result = {0};
+		source.getServer().getCommands().performPrefixedCommand(source.withCallback((ok, value) -> {
+			success[0] = ok;
+			result[0] = value;
+		}), command);
+		if (!success[0]) throw new AutotestCheck.Failed("/" + command + " failed");
+		return result[0];
 	}
 
 	/** Removes the case's markets, blocks, entities and players and restores the default config. */

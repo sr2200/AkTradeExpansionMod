@@ -764,7 +764,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			MarketSnapshotS2C.MintOption option = tab == Tab.EXCHANGE && !sellAllOpen ? mintOption(i) : null;
 			int batches = option == null ? 0 : DevelopmentMath.mintBatches(mintHeld(option), MINT_MAX_BATCHES);
 			for (Button b : mintButtons.get(i)) {
-				b.visible = option != null;
+				b.setVisible(option != null);
 				b.active = option != null && option.enabled() && batches > 0;
 			}
 			if (option != null) {
@@ -955,29 +955,29 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			staffTab.open(staffPreselect);
 		}
 		tabButtons.forEach((t, b) -> b.active = t != tab);
-		tabButtons.get(Tab.BANK).visible = bankAvailable();
-		tabButtons.get(Tab.TOWN).visible = townAvailable();
-		tabButtons.get(Tab.STAFF).visible = staffAvailable();
-		paymentButton.visible = (tradeTab() || tab == Tab.QUEST || tab == Tab.TOWN || tab == Tab.STAFF) && account != null && account.validCard();
+		tabButtons.get(Tab.BANK).setVisible(bankAvailable());
+		tabButtons.get(Tab.TOWN).setVisible(townAvailable());
+		tabButtons.get(Tab.STAFF).setVisible(staffAvailable());
+		paymentButton.setVisible((tradeTab() || tab == Tab.QUEST || tab == Tab.TOWN || tab == Tab.STAFF) && account != null && account.validCard());
 		paymentButton.setMessage(Component.translatable(payByCard ? "screen.ak_trade_expansion.pay.card" : "screen.ak_trade_expansion.pay.cash"));
-		for (Button b : tradeWidgets) b.visible = tradeTab();
-		for (Button b : bankWidgets) b.visible = tab == Tab.BANK;
-		for (Button b : exchangeWidgets) b.visible = tab == Tab.EXCHANGE;
+		for (Button b : tradeWidgets) b.setVisible(tradeTab());
+		for (Button b : bankWidgets) b.setVisible(tab == Tab.BANK);
+		for (Button b : exchangeWidgets) b.setVisible(tab == Tab.EXCHANGE);
 		updateMintButtons();
 		MarketSnapshotS2C.FacilityView facility = tab == Tab.TOWN ? selectedFacilityView() : null;
 		for (Button b : townWidgets) {
-			b.visible = tab == Tab.TOWN && facility == null;
+			b.setVisible(tab == Tab.TOWN && facility == null);
 			b.active = !pending;
 		}
-		markerButton.visible = tab == Tab.TOWN && facility == null;
+		markerButton.setVisible(tab == Tab.TOWN && facility == null);
 		markerButton.active = !pending;
 		boolean open = facility != null && (facility.state() == MarketSnapshotS2C.FacilityView.NONE || facility.state() == MarketSnapshotS2C.FacilityView.DESTROYED);
 		boolean raise = raisable(facility); // N-11 (v0.86)
 		boolean choose = raise && facility.level() == 1;
-		buildButton.visible = open || raise && !choose;
-		branchAButton.visible = choose;
-		branchBButton.visible = choose;
-		donateItemsButton.visible = (open || raise) && !facility.wanted().isEmpty();
+		buildButton.setVisible(open || raise && !choose);
+		branchAButton.setVisible(choose);
+		branchBButton.setVisible(choose);
+		donateItemsButton.setVisible((open || raise) && !facility.wanted().isEmpty());
 		buildButton.setMessage(raise ? Component.translatable("screen.ak_trade_expansion.town.upgrade", facility.level() + 1)
 				: Component.translatable("screen.ak_trade_expansion.town.build"));
 		if (open || raise) {
@@ -1012,47 +1012,47 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		RequestView r = selectedRequestView();
 		Player player = player();
 		boolean transport = r != null && r.transport().isPresent();
-		deliverButton.visible = tab == Tab.QUEST && !transport;
+		deliverButton.setVisible(tab == Tab.QUEST && !transport);
 		deliverButton.active = !pending && r != null && player != null && !r.locked()
 				&& InventoryUtil.count(player, requestMatch(r), menu.sellSlot()) >= r.request().quantity();
 		// J-2: on a transport request the button takes the cargo crate (unless another player already took it).
-		acceptButton.visible = tab == Tab.QUEST && r != null && !r.locked()
-				&& (transport ? !r.request().taken() || r.accepted() : snapshot != null && snapshot.reputation().enabled());
+		acceptButton.setVisible(tab == Tab.QUEST && r != null && !r.locked()
+				&& (transport ? !r.request().taken() || r.accepted() : snapshot != null && snapshot.reputation().enabled()));
 		acceptButton.active = r != null && !r.accepted() && !pending;
 		acceptButton.setMessage(Component.translatable(transport
 				? (r.accepted() ? "screen.ak_trade_expansion.quest.cargo.took" : "screen.ak_trade_expansion.quest.cargo.take")
 				: (r != null && r.accepted() ? "screen.ak_trade_expansion.quest.accepted" : "screen.ak_trade_expansion.quest.accept")));
 		int crates = player == null ? 0 : Cargo.slotsFor(player, menu.marketId()).size();
-		cargoButton.visible = tab == Tab.QUEST && crates > 0;
+		cargoButton.setVisible(tab == Tab.QUEST && crates > 0);
 		cargoButton.active = !pending;
 		cargoButton.setMessage(Component.translatable("screen.ak_trade_expansion.quest.cargo.deliver", crates));
-		boardBackButton.visible = tab == Tab.BOARD && boardMarket >= 0;
-		mapButton.visible = tab == Tab.BOARD && boardMarket >= 0;
+		boardBackButton.setVisible(tab == Tab.BOARD && boardMarket >= 0);
+		mapButton.setVisible(tab == Tab.BOARD && boardMarket >= 0);
 		mapButton.setMessage(Component.translatable(MapWaypoints.journeyMapReady() ? "screen.ak_trade_expansion.board.map.journeymap" : "screen.ak_trade_expansion.board.map"));
-		mapHereButton.visible = tab == Tab.BOARD && boardMarket < 0 && snapshot != null;
+		mapHereButton.setVisible(tab == Tab.BOARD && boardMarket < 0 && snapshot != null);
 		mapHereButton.setMessage(Component.translatable(MapWaypoints.journeyMapReady() ? "screen.ak_trade_expansion.board.map.here.journeymap" : "screen.ak_trade_expansion.board.map.here"));
-		sellAllButton.visible = tab == Tab.SELL && !sellAllOpen;
+		sellAllButton.setVisible(tab == Tab.SELL && !sellAllOpen);
 		sellAllButton.active = !pending && snapshot != null;
 		if (sellAllOpen) {
 			// The confirmation covers the list and the right panel: only its own buttons work.
-			for (Button b : tradeWidgets) b.visible = false;
-			tabButtons.values().forEach(b -> b.visible = false);
-			paymentButton.visible = false;
-			mapHereButton.visible = false;
-			buildButton.visible = false;
-			branchAButton.visible = false;
-			branchBButton.visible = false;
-			donateItemsButton.visible = false;
-			markerButton.visible = false;
+			for (Button b : tradeWidgets) b.setVisible(false);
+			tabButtons.values().forEach(b -> b.setVisible(false));
+			paymentButton.setVisible(false);
+			mapHereButton.setVisible(false);
+			buildButton.setVisible(false);
+			branchAButton.setVisible(false);
+			branchBButton.setVisible(false);
+			donateItemsButton.setVisible(false);
+			markerButton.setVisible(false);
 		} else {
-			tabButtons.values().forEach(b -> b.visible = true);
-			tabButtons.get(Tab.BANK).visible = bankAvailable();
-			tabButtons.get(Tab.TOWN).visible = townAvailable();
-		tabButtons.get(Tab.STAFF).visible = staffAvailable();
+			tabButtons.values().forEach(b -> b.setVisible(true));
+			tabButtons.get(Tab.BANK).setVisible(bankAvailable());
+			tabButtons.get(Tab.TOWN).setVisible(townAvailable());
+		tabButtons.get(Tab.STAFF).setVisible(staffAvailable());
 		}
 		staffTab.updateButtons(tab == Tab.STAFF && !sellAllOpen);
-		sellAllConfirmButton.visible = sellAllOpen;
-		sellAllCancelButton.visible = sellAllOpen;
+		sellAllConfirmButton.setVisible(sellAllOpen);
+		sellAllCancelButton.setVisible(sellAllOpen);
 		sellAllConfirmButton.active = sellAllOpen && !sellAllPending && sellAllTotal() > 0;
 	}
 
@@ -1310,8 +1310,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	// ---- rendering ----
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	public void extractBackground(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
+		super.extractBackground(g);
 		int x = leftPos;
 		int y = topPos;
 
@@ -1677,7 +1679,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			}
 			for (FormattedText part : font.getSplitter().splitLines(line, max, Style.EMPTY)) {
 				MutableComponent piece = Component.empty();
-				part.visit((style, text) -> {
+				part.visitUnbounded((style, text) -> {
 					piece.append(Component.literal(text).withStyle(style));
 					return Optional.empty();
 				}, Style.EMPTY);
@@ -2484,7 +2486,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	}
 
 	@Override
-	protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+	protected void extractLabels(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
 		// Title, then (M) the player's reputation right after it: "市場名（町）│ 評判：常連". The right end stays free for
 		// buttons other mods add there; a long title shrinks so the reputation always shows.
 		int room = imageWidth - 16 - TITLE_RIGHT_RESERVE;
@@ -2638,8 +2642,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	/** Price graph of the hovered good (A-4, Q17), drawn above everything else. */
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
+		super.extractRenderState(g);
 		if (!tradeTab() || snapshot == null || sellAllOpen) return;
 		int rx = leftPos + LIST_X;
 		int ry = topPos + LIST_Y;

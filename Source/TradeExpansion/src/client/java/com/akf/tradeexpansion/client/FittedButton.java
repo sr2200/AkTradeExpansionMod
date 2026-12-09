@@ -95,7 +95,7 @@ public final class FittedButton extends Button {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+	protected void extractContents(GuiGraphicsExtractor g) {
 		extractDefaultSprite(g);
 		Font font = Minecraft.getInstance().font;
 		Label label = label(font);

@@ -704,7 +704,7 @@ final class ClientScreenMoreCases {
 			// 43-3: the "おまかせ" button of a carrier of one good.
 			ClientStaffCases.select(context, staff, id);
 			Button auto = ClientStaffCases.button(staff, "autoButton");
-			check(context.computeOnClient(c -> auto.visible && auto.active), "the carrier's panel has no \"%s\" to press", text(K + "to_auto"));
+			check(context.computeOnClient(c -> auto.isVisible() && auto.active), "the carrier's panel has no \"%s\" to press", text(K + "to_auto"));
 			int width = context.computeOnClient(c -> c.font.width(auto.getMessage()));
 			check(width <= auto.getWidth() - 4 || auto instanceof FittedButton && width * FittedButton.MIN_SCALE <= auto.getWidth() - 4,
 					"\"%s\" (%d px) is cut in %d px", auto.getMessage().getString(), width, auto.getWidth());
@@ -717,7 +717,7 @@ final class ClientScreenMoreCases {
 			mouseAway(context);
 			ClientStaffCases.waitView(context, staff, id, StaffS2C.View::auto, 100, "おまかせ");
 			ClientStaffCases.select(context, staff, id);
-			check(!context.computeOnClient(c -> auto.visible), "\"%s\" still shows for an おまかせ carrier", text(K + "to_auto"));
+			check(!context.computeOnClient(c -> auto.isVisible()), "\"%s\" still shows for an おまかせ carrier", text(K + "to_auto"));
 			context.setScreen(() -> null);
 			context.waitTicks(2);
 

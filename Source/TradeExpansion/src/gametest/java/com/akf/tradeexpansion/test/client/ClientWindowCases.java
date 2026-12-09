@@ -380,7 +380,7 @@ final class ClientWindowCases {
 					check(good.equals(selected), "%s: the selected good is %s, not %s", where, selected, name);
 					check(quantity == 3, "%s: the quantity is %d, not 3", where, quantity);
 					check(scrollNow == scroll, "%s: the list scrolled from %d to %d", where, scroll, scrollNow);
-					boolean confirm = context.computeOnClient(client -> ((Button) get(screen, "confirmButton")).visible);
+					boolean confirm = context.computeOnClient(client -> ((Button) get(screen, "confirmButton")).isVisible());
 					check(confirm, "%s: the confirm button is gone", where);
 					mouseAway(context);
 					context.runOnClient(client -> client.gui.toastManager().clear());

@@ -3,15 +3,15 @@ package com.akf.tradeexpansion.command;
 import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.development.Facility;
 import com.akf.tradeexpansion.development.FacilityBuilder;
-import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.DoubleArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -73,7 +73,7 @@ final class DevelopmentCommand {
 			return 0;
 		}
 		long now = MarketClock.now(player.level());
-		market.setDevelopment(Development.points(market, now) + DoubleArgumentType.getDouble(context, "points"), now);
+		market.setDevelopment(Development.points(market, now) + DoubleArgument.getDouble(context, "points"), now);
 		MarketRegistry.get(player.level().getServer()).setDirty();
 		return info(context);
 	}

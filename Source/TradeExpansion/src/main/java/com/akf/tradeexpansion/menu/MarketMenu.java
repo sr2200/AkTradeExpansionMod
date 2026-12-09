@@ -76,7 +76,7 @@ public class MarketMenu extends AbstractContainerMenu {
 		this.initialTab = data.tab();
 		this.layout = inventory.player.level().isClientSide() ? clientLayout.get() : MarketLayout.DEFAULT;
 		this.sellSlotIndex = slots.size();
-		addSlot(new Slot(sellSlot, 0, layout.sellSlotX(), layout.sellSlotY()) {
+		addSlot(new Slot(sellSlot, 0, layout.sellSlotX(), layout.sellSlotY(), Slot.Section.CONTAINER) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
 				// Coins are money, not goods (E-1). The emerald coin is not a CoinItem, so it can be sold from here (E-5).
