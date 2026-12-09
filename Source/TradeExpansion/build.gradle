@@ -107,11 +107,19 @@ def autotestLooks = providers.gradleProperty("autotest.looks").orElse("")
 // -Pautotest.looksLevel=3t: the pictures show this level of the buildings (N-11): 1 (default), 2 or 3, "t" the tall look
 // of level 3, "b" the look of direction b (e.g. 2b, 3tb).
 def autotestLooksLevel = providers.gradleProperty("autotest.looksLevel").orElse("1")
+// -Pautotest.graphics=opengl (the default), vulkan or default: the graphics backend of the client game tests
+// (Minecraft's launch argument --graphicsBackend, which overrides the in-game setting; options.txt does not help, the
+// game tests reset the options). OpenGL by default: with Vulkan on a laptop's NVIDIA GPU (RTX 5070 Laptop, driver
+// 621.01) Minecraft 26.4 crashes with VK_ERROR_DEVICE_LOST when the tests resize the window (2026-12-09).
+def autotestGraphics = providers.gradleProperty("autotest.graphics").orElse("opengl")
 loom {
 	runs {
 		configureEach {
 			if (name == "gameTest" || name == "clientGameTest") {
 				vmArg "-Dak.autotest.only=${autotestOnly.get()}"
+			}
+			if (name.startsWith("clientGameTest") && autotestGraphics.get() != "default") {
+				programArgs "--graphicsBackend", autotestGraphics.get()
 			}
 		}
 		named("gameTest") {

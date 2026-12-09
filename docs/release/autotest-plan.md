@@ -36,6 +36,7 @@
 
 ## テストを書く時の注意
 
+- クライアントのテストは OpenGL で動かす（`build.gradle` の `autotest.graphics`、既定 `opengl`。Minecraft の起動引数 `--graphicsBackend` を渡す。options.txt の設定はテストの仕組みが元に戻すので効かない）。26.4 の Vulkan だと、この PC（ノートの NVIDIA RTX 5070 Laptop、ドライバー 621.01）ではウィンドウの大きさを変えた時に `VK_ERROR_DEVICE_LOST` で落ちる（2026-12-09）。Vulkan で試す時は `-Pautotest.graphics=vulkan`、ゲームの既定は `default`
 - A のテストは1つのゲームテストの中で順に実行する（同じバッチのゲームテストは同時に動き、市場はワールド全体で共有されるため）。各項目の後で、市場・商会・雇い人・ブロック・エンティティ・仮のプレイヤー・強制読み込みのチャンクを片付け、設定を既定に戻す
 - Minecraft 標準の仮のプレイヤーはクリエイティブ固定なので、A ではサバイバルの仮プレイヤーを自分で作る（`ServerCtx.player`）。その通信路に残るパケットをそのまま読める（`sent`・`messages`・`lastTradeResult`・`lastSnapshot`）。サーバーは flush せずに書くことがある（コマンドの処理の後など）ので、`sent` は読む前に通信路を flush する
 - 商会の動き（23章、`ServerReputationCases`）は `rivals.chancePerDay` を 0 にして偶然の動きを止め、テストの中で `Campaign` を作って今日の分を各市場に足す（`rivals start` と同じ処理。商品・向き・強さを決めるため）。ワールドの保存（23-8・24-8）は `MarketRegistry.CODEC` で NBT に書き出して読み直し、比べる

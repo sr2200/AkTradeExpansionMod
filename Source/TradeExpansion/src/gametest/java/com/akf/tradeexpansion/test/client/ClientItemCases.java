@@ -16,6 +16,10 @@ import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import net.fabricmc.fabric.api.client.creativetab.v1.FabricCreativeModeInventoryScreen;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.TabButton;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.gui.components.tabs.TabNavigationBar;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -150,12 +154,19 @@ final class ClientItemCases {
 			FabricCreativeModeInventoryScreen pages = (FabricCreativeModeInventoryScreen) (Object) screen;
 			context.runOnClient(client -> pages.switchToPage(pages.getPage(tab)));
 			context.waitTicks(2);
+			// 26.4: the tabs are buttons in two tab bars (top and bottom); each button's tab wraps a creative tab.
 			double[] at = context.computeOnClient(client -> {
-				int x = leftPos(screen) + (Integer) call(screen, "getTabX", tab) + 13;
-				int imageHeight = (Integer) get(screen, AbstractContainerScreen.class, "imageHeight");
-				int y = tab.row() == CreativeModeTab.Row.TOP ? topPos(screen) - 16 : topPos(screen) + imageHeight + 16;
-				return new double[] {x, y};
+				for (String bar : new String[] {"tabBarTop", "tabBarBottom"}) {
+					TabNavigationBar tabs = (TabNavigationBar) get(screen, CreativeModeInventoryScreen.class, bar);
+					for (GuiEventListener child : tabs.children()) {
+						if (child instanceof TabButton button && call(button.tab(), "tab") == tab) {
+							return new double[] {button.getX() + button.getWidth() / 2.0, button.getY() + button.getHeight() / 2.0};
+						}
+					}
+				}
+				return null;
 			});
+			check(at != null, "the creative inventory has no tab button for %s", tab.getDisplayName().getString());
 			clickAt(context, at[0], at[1]);
 			context.waitTicks(3);
 			check(context.computeOnClient(client -> pages.getSelectedTab()) == tab, "clicking the tab at %.0f,%.0f selected %s",
@@ -208,6 +219,18 @@ final class ClientItemCases {
 		return (InventoryScreen) context.computeOnClient(client -> client.gui.screen());
 	}
 
+	/** The slot under the mouse (26.4: the screen keeps slot widgets; getHoveredSlot returns one). */
+	private static Slot hoveredSlot(AbstractContainerScreen<?> screen) {
+		try {
+			Method m = AbstractContainerScreen.class.getDeclaredMethod("getHoveredSlot");
+			m.setAccessible(true);
+			SlotWidget widget = (SlotWidget) m.invoke(screen);
+			return widget == null ? null : widget.slot();
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("cannot call AbstractContainerScreen.getHoveredSlot", e);
+		}
+	}
+
 	/** Puts the mouse on the slot showing slot {@code index} of the player's inventory and returns the texts drawn. */
 	private static List<TextRecorder.Text> hover(ClientGameTestContext context, AbstractContainerScreen<?> screen, int index) {
 		double[] at = context.computeOnClient(client -> {
@@ -220,8 +243,9 @@ final class ClientItemCases {
 		});
 		check(at != null, "the inventory screen has no slot for inventory slot %d", index);
 		moveTo(context, at[0], at[1]);
-		context.waitTicks(2);
-		Slot hovered = context.computeOnClient(client -> (Slot) get(screen, AbstractContainerScreen.class, "hoveredSlot"));
+		// 26.4 wraps a long tooltip line for the first frames after the mouse comes to the slot; it is one line a little later.
+		context.waitTicks(10);
+		Slot hovered = context.computeOnClient(client -> hoveredSlot(screen));
 		check(hovered != null && hovered.container instanceof Inventory && hovered.getContainerSlot() == index,
 				"the mouse at %.0f,%.0f is over %s, not inventory slot %d (holding %s)", at[0], at[1],
 				hovered == null ? "no slot" : hovered.container.getClass().getSimpleName() + " " + hovered.getContainerSlot() + " " + hovered.getItem(),
@@ -230,7 +254,35 @@ final class ClientItemCases {
 	}
 
 	private static void hasLine(List<TextRecorder.Text> texts, String what, String line) {
-		check(texts.stream().anyMatch(t -> t.text().equals(line)), "the tooltip of %s has no line \"%s\": %s", what, line, strings(texts));
+		check(rows(texts).contains(line), "the tooltip of %s has no line \"%s\": %s", what, line,
+				texts.stream().map(t -> t.text() + "@" + t.x0() + "-" + t.x1() + "," + t.y0() + "/" + t.stratum()).toList());
+	}
+
+	/**
+	 * The texts, and runs of texts joined: pieces of one row (each starting where the one before ended) and lines that go
+	 * on at the start of the next rows. 26.4 draws the line "スニーク＋右クリックで下位のコインに崩す" in two pieces, "す" on
+	 * the next row, in the frames the test reads, though the screenshot of the same moment shows one line.
+	 */
+	private static List<String> rows(List<TextRecorder.Text> texts) {
+		List<TextRecorder.Text> sorted = new ArrayList<>(texts);
+		sorted.sort(java.util.Comparator.comparingInt(TextRecorder.Text::stratum).thenComparingInt(TextRecorder.Text::y0).thenComparingInt(TextRecorder.Text::x0));
+		List<String> rows = new ArrayList<>();
+		for (int i = 0; i < sorted.size(); i++) {
+			StringBuilder run = new StringBuilder(sorted.get(i).text());
+			rows.add(run.toString());
+			TextRecorder.Text last = sorted.get(i);
+			int left = last.x0();
+			for (int k = i + 1; k < sorted.size() && run.length() < 200; k++) {
+				TextRecorder.Text t = sorted.get(k);
+				boolean sameRow = t.y0() == last.y0() && Math.abs(t.x0() - last.x1()) <= 1;
+				boolean nextRow = t.x0() == left && t.y0() > last.y0() && t.y0() - last.y0() <= 12;
+				if (t.stratum() != last.stratum() || !(sameRow || nextRow)) break;
+				run.append(t.text());
+				rows.add(run.toString());
+				last = t;
+			}
+		}
+		return rows;
 	}
 
 	/** Empties the inventory and puts {@code stacks} into the main inventory from slot 9 on. */

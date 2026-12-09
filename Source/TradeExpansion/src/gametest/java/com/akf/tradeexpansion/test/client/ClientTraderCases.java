@@ -89,9 +89,17 @@ final class ClientTraderCases {
 			Identifier[] textures = (Identifier[]) get(null, TraderRenderer.class, "TEXTURES");
 			List<String> lost = context.computeOnClient(c -> {
 				List<String> list = new java.util.ArrayList<>();
+				// 26.4: the texture manager keeps an entry per id with the provider that makes the texture (ours recolours
+				// the wandering trader's) and reloads every entry through it; getTexture returns only the GPU handle.
+				java.util.Map<?, ?> byPath = (java.util.Map<?, ?>) get(c.getTextureManager(), net.minecraft.client.renderer.texture.TextureManager.class, "byPath");
 				for (int i = 1; i < textures.length; i++) {
-					var texture = c.getTextureManager().getTexture(textures[i]);
-					if (!texture.getClass().getName().endsWith("VariantTexture")) list.add(textures[i] + " " + texture.getClass().getSimpleName());
+					Object entry = byPath.get(textures[i]);
+					Object provider = entry == null ? null : get(entry, "provider");
+					if (provider == null || !provider.getClass().getName().endsWith("VariantTexture")) {
+						list.add(textures[i] + " " + (provider == null ? "not registered" : provider.getClass().getSimpleName()));
+					} else if (get(entry, "current") == null) {
+						list.add(textures[i] + " has no texture");
+					}
 				}
 				return list;
 			});

@@ -20,6 +20,8 @@ import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.inventory.SlotGroup;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.core.BlockPos;
@@ -777,7 +779,9 @@ final class ClientStaffCases {
 						found.addAll(context.computeOnClient(c -> {
 							List<String> cut = new ArrayList<>();
 							for (var child : screen.children()) {
-								if (child instanceof AbstractWidget w && w.isVisible() && w.getWidth() < 100) {
+								// 26.4: the item slots and their groups are widgets too (the sell slot's group is 18 px, named after the
+								// screen): not buttons.
+								if (child instanceof AbstractWidget w && !(child instanceof SlotWidget) && !(child instanceof SlotGroup) && w.isVisible() && w.getWidth() < 100) {
 									// The label area is the width less 2 pixels on each side; a wider label scrolls (only part of it
 									// shows) unless the button shrinks it to fit (FittedButton, down to its smallest scale).
 									int width = c.font.width(w.getMessage());
