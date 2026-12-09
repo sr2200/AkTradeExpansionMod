@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.client.map;
 
+import com.akf.tradeexpansion.core.XaeroShareText;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -13,7 +14,7 @@ import net.minecraft.world.level.Level;
 /**
  * Map waypoints for markets (I, v0.34). With JourneyMap the market becomes a JourneyMap waypoint (through its API, see
  * {@code compat.journeymap}); without it, the coordinates go to the player's own chat (click to copy), with Xaero's
- * waypoint share text. Uses no type of any map mod, so it loads without them.
+ * waypoint share text when Xaero's Minimap is installed (it turns that line into an "add waypoint" link). Uses no type of any map mod, so it loads without them.
  */
 public final class MapWaypoints {
 	private MapWaypoints() {
@@ -38,7 +39,7 @@ public final class MapWaypoints {
 		return false;
 	}
 
-	/** Stage 1: the coordinates in the player's own chat, clickable to copy, plus Xaero's share text. */
+	/** Stage 1: the coordinates in the player's own chat, clickable to copy, plus Xaero's share text when it is installed. */
 	private static void toChat(Component name, BlockPos pos, ResourceKey<Level> dimension) {
 		Minecraft mc = Minecraft.getInstance();
 		String coords = pos.getX() + " " + pos.getY() + " " + pos.getZ();
@@ -48,18 +49,20 @@ public final class MapWaypoints {
 						.withHoverEvent(new HoverEvent.ShowText(Component.translatable("message.ak_trade_expansion.map.copy"))));
 		if (mc.player == null) return;
 		mc.player.sendSystemMessage(copy); // only in this player's own chat
-		mc.player.sendSystemMessage(Component.literal(xaeroShare(name.getString(), pos, dimension)).withStyle(ChatFormatting.GRAY));
+		if (xaeroMinimapLoaded()) {
+			// Xaero's Minimap replaces this line with its own "add waypoint" message (I, v1.02).
+			mc.player.sendSystemMessage(Component.literal(xaeroShare(name.getString(), pos, dimension)).withStyle(ChatFormatting.GRAY));
+		}
 	}
 
-	/**
-	 * Xaero's Minimap waypoint share text ({@code xaero-waypoint:name:initials:x:y:z:color:false:0:set}). Not an official
-	 * API; Xaero's turns such chat lines into an "add waypoint" link.
-	 */
+	/** Xaero's Minimap, or Xaero's Better PVP (which has the same minimap), is installed. */
+	public static boolean xaeroMinimapLoaded() {
+		FabricLoader loader = FabricLoader.getInstance();
+		return loader.isModLoaded("xaerominimap") || loader.isModLoaded("xaerobetterpvp");
+	}
+
+	/** Xaero's Minimap waypoint share text for this market; see {@link XaeroShareText}. */
 	static String xaeroShare(String name, BlockPos pos, ResourceKey<Level> dimension) {
-		String clean = name.replace(':', ' ').trim();
-		String initials = clean.isEmpty() ? "M" : clean.substring(0, Math.min(1, clean.length()));
-		String set = dimension.equals(Level.NETHER) ? "Internal-the-nether-waypoints"
-				: dimension.equals(Level.END) ? "Internal-the-end-waypoints" : "Internal-overworld-waypoints";
-		return "xaero-waypoint:" + clean + ":" + initials + ":" + pos.getX() + ":" + pos.getY() + ":" + pos.getZ() + ":6:false:0:" + set;
+		return XaeroShareText.of(name, pos.getX(), pos.getY(), pos.getZ(), dimension.identifier().getPath());
 	}
 }

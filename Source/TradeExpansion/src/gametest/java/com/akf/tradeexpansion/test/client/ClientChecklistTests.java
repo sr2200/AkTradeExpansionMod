@@ -44,7 +44,8 @@ import static com.akf.tradeexpansion.test.client.ClientUtil.*;
  * other mods left out: {@code minimal} (without Mod Menu and YACL, runClientGameTestMinimal: the startup and trade
  * cases), {@code modmenu-only} (runClientGameTestModMenuOnly) and {@code yacl-only} (runClientGameTestYaclOnly), each
  * with results in client-<variant>-results.json; and for the runs with one more mod: {@code jei}, {@code rei}
- * (runClientGameTestJei / Rei: the recipe viewer pages) and {@code journeymap} (runClientGameTestJourneyMap); {@code looks}
+ * (runClientGameTestJei / Rei: the recipe viewer pages), {@code journeymap} (runClientGameTestJourneyMap) and {@code xaero}
+ * (runClientGameTestXaero: Xaero's Minimap and World Map); {@code looks}
  * (runClientGameTestLooks) takes the pictures of the buildings.
  */
 public class ClientChecklistTests implements FabricClientGameTest {
@@ -354,6 +355,12 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				List.of("20-5"), "JourneyMap がある時、掲示板の市場の一覧の「この市場を登録」で今いる市場の金色の家の形の地点が JourneyMap に追加され（チャットには出ない）、もう一度押しても増えないこと（近くに市場が無い時は JourneyMap なしでだけ見た）"));
 	}
 
+	/** The run with Xaero's Minimap and World Map (runClientGameTestXaero, checklist 20-2). */
+	private static List<ClientCase> xaeroCases() {
+		return List.of(new ClientCase("xaero_share_line", List.of("20-2"), "Xaero's Minimap と World Map を入れて、掲示板の「この市場の座標」を押すと、Xaero's が共有の行を自分のメッセージに変え、その「追加」で Xaero's の地点の追加画面が今いる市場の名前・中心の座標・金色・地上で開き、確定すると地点が1つ増えること。ネザーの市場の共有の行（名前に「-」「_」「:」を含む）ではネザーの地点として名前が変わらずに開くこと（ネザーの行はチャットに直接出した。World Map の地図の上の表示は見ていない）",
+				true, ClientXaeroCases::shareLine));
+	}
+
 	private static List<ClientCase> minimalCases() {
 		return List.of(new ClientCase("startup_without_modmenu_yacl", List.of("1-1"), null, false, ClientChecklistTests::startupMinimal),
 				new ClientCase("trade_without_modmenu_yacl", List.of("15-3"),
@@ -380,6 +387,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 			case "jei" -> viewerCases("JEI");
 			case "rei" -> viewerCases("REI");
 			case "journeymap" -> journeyMapCases();
+			case "xaero" -> xaeroCases();
 			case "looks" -> looksCases();
 			default -> filter(cases());
 		};

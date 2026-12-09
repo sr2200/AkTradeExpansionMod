@@ -58,7 +58,8 @@ repositories {
 			includeGroup "dev.architectury"
 		}
 	}
-	// JourneyMap itself (not only its API), for the client game tests with JourneyMap (runClientGameTestJourneyMap).
+	// JourneyMap itself (not only its API) and Xaero's Minimap and World Map, for the client game tests with them
+	// (runClientGameTestJourneyMap / Xaero).
 	maven {
 		url = "https://api.modrinth.com/maven"
 		content {
@@ -157,6 +158,13 @@ loom {
 			getRunDirectory().set(file("build/run/clientGameTestJourneyMap"))
 			vmArg "-Dak.autotest.variant=journeymap"
 		}
+		// Checklist 20-2: the client with Xaero's Minimap and World Map.
+		register("clientGameTestXaero") {
+			inherit(getByName("clientGameTest"))
+			configName = "Client Game Test (Xaero's Minimap)"
+			getRunDirectory().set(file("build/run/clientGameTestXaero"))
+			vmArg "-Dak.autotest.variant=xaero"
+		}
 		// Checklist 22-50〜22-56, 28-2〜28-6, 29-2, 29-14: pictures of every building in every look (autotest.bat looks).
 		register("clientGameTestLooks") {
 			inherit(getByName("clientGameTest"))
@@ -178,7 +186,7 @@ loom {
 	}
 }
 
-// JEI, REI (with the libraries it needs) and JourneyMap are on every run's classpath (localRuntime) but Fabric Loader
+// JEI, REI (with the libraries it needs), JourneyMap and Xaero's maps are on every run's classpath (localRuntime) but Fabric Loader
 // leaves them out (fabric.debug.disableModIds) except in the run made for each: runClient and the other runs work as
 // without them. Mod Menu and YACL are left out of the runs that check the client without them.
 def viewerMods = [
@@ -186,11 +194,13 @@ def viewerMods = [
 	jei: ["jei", "mezz_config"],
 	rei: ["roughlyenoughitems", "architectury", "cloth-config"],
 	journeymap: ["journeymap", "commonnetworking", "journeymap-api-fabric", "ar_com_hjg_pngj"],
+	xaero: ["xaerominimap", "xaeroworldmap", "xaerolib"],
 ]
 def keptMods = [
 	clientGameTestJei: ["jei"],
 	clientGameTestRei: ["rei"],
 	clientGameTestJourneyMap: ["journeymap"],
+	clientGameTestXaero: ["xaero"],
 ]
 def leftOutMods = [
 	clientGameTestMinimal: ["modmenu", "yet_another_config_lib_v3"],
@@ -216,7 +226,7 @@ tasks.matching { it.name == "runClientGameTestShots" }.configureEach {
 }
 
 // The runs with other mods left out start from an empty run directory (a new world every time).
-["Minimal", "ModMenuOnly", "YaclOnly", "Jei", "Rei", "JourneyMap", "Looks"].each { variant ->
+["Minimal", "ModMenuOnly", "YaclOnly", "Jei", "Rei", "JourneyMap", "Xaero", "Looks"].each { variant ->
 	def deleteRunDir = tasks.register("deleteClientGameTest${variant}RunDir", Delete) {
 		group = "fabric"
 		delete file("build/run/clientGameTest${variant}")
@@ -262,7 +272,7 @@ dependencies {
 		transitive = false
 	}
 	clientCompileOnly "me.shedaniel.cloth:basic-math:${project.cloth_math_version}"
-	// The full mods, for the client game tests with each of them (runClientGameTestJei / Rei / JourneyMap; left out of the
+	// The full mods, for the client game tests with each of them (runClientGameTestJei / Rei / JourneyMap / Xaero; left out of the
 	// other runs, see disableModIds above). The tests use their APIs.
 	localRuntime("mezz.jei:jei-${project.jei_minecraft_version}-fabric:${project.jei_version}") {
 		transitive = false
@@ -277,6 +287,13 @@ dependencies {
 		transitive = false
 	}
 	localRuntime("maven.modrinth:journeymap:${project.journeymap_version}") {
+		transitive = false
+	}
+	// Xaero's Minimap and World Map have no API: the test reaches them by reflection (ClientXaeroCases).
+	localRuntime("maven.modrinth:xaeros-minimap:${project.xaero_minimap_version}") {
+		transitive = false
+	}
+	localRuntime("maven.modrinth:xaeros-world-map:${project.xaero_worldmap_version}") {
 		transitive = false
 	}
 	gametestCompileOnly "mezz.jei:jei-${project.jei_minecraft_version}-common-api:${project.jei_version}"
