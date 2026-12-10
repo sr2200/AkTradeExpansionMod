@@ -134,6 +134,27 @@ public final class TradeRoutes {
 		return Math.max(road, railWeight(road, lastRun, now));
 	}
 
+	/**
+	 * Board (v1.06): the route between {@code here} and {@code other} as the board shows it, or empty when they are not
+	 * connected (or routes are off).
+	 */
+	public static java.util.Optional<com.akf.tradeexpansion.network.BoardS2C.RouteView> view(MarketRegistry registry, Market here, Market other, long now) {
+		if (!TradeExpansionConfig.get().route.enabled || here == null || other == null || here.dimension() != other.dimension()) {
+			return java.util.Optional.empty();
+		}
+		RouteMath.Result result = registry.routes(here.dimension()).result();
+		if (!result.routes().contains(new RouteMath.Route(here.id(), other.id()))) return java.util.Optional.empty();
+		int percent = (int) Math.round(routeWeight(registry, here, other, now) * 100);
+		if (!result.rail(here.id(), other.id())) {
+			return java.util.Optional.of(new com.akf.tradeexpansion.network.BoardS2C.RouteView(false, percent, -1, false));
+		}
+		TradeExpansionConfig.Route c = TradeExpansionConfig.get().route;
+		Long lastRun = registry.railways(here.dimension()).get(new RouteMath.Route(here.id(), other.id()));
+		double age = lastRun == null ? 0 : ageDays(lastRun, now);
+		return java.util.Optional.of(new com.akf.tradeexpansion.network.BoardS2C.RouteView(true, percent,
+				com.akf.tradeexpansion.core.RailMath.daysLeft(age, c.railExpireDays), com.akf.tradeexpansion.core.RailMath.fading(age, c.railFadeDays)));
+	}
+
 	/** C-6: weight of a railway last run at {@code lastRun}, with {@code road} as the floor it fades to. */
 	public static double railWeight(double road, long lastRun, long now) {
 		TradeExpansionConfig.Route c = TradeExpansionConfig.get().route;
@@ -159,6 +180,7 @@ public final class TradeRoutes {
 			if (before.contains(r)) continue;
 			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.route.opened", pair(registry, r),
 					percent(roadWeight(registry, r))).withStyle(ChatFormatting.GREEN));
+			com.akf.tradeexpansion.advancement.TradeAdvancements.onRoute(player, registry, registry.get(r.a()), registry.get(r.b()), false); // R (v1.06)
 			opened = true;
 		}
 		if (!opened) describe(player, level, pos);

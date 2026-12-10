@@ -43,9 +43,10 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 	 * @param dx / dz offset of the market center from the current market's center
 	 * @param center  the market center (v0.34: for map waypoints)
 	 * @param trends  P (v0.46): the market's trends
+	 * @param route   C-5 / C-6 (v1.06): the trade route between this market and the current one, if any
 	 */
 	public record Entry(long id, Component title, int dx, int dz, net.minecraft.core.BlockPos center, List<Good> goods,
-			List<MarketSnapshotS2C.TrendView> trends) {
+			List<MarketSnapshotS2C.TrendView> trends, java.util.Optional<RouteView> route) {
 		static final StreamCodec<RegistryFriendlyByteBuf, Entry> CODEC = StreamCodec.composite(
 				ByteBufCodecs.VAR_LONG, Entry::id,
 				ComponentSerialization.STREAM_CODEC, Entry::title,
@@ -54,7 +55,25 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 				net.minecraft.core.BlockPos.STREAM_CODEC, Entry::center,
 				Good.CODEC.apply(ByteBufCodecs.list()), Entry::goods,
 				MarketSnapshotS2C.TrendView.CODEC.apply(ByteBufCodecs.list()), Entry::trends,
+				ByteBufCodecs.optional(RouteView.CODEC), Entry::route,
 				Entry::new);
+	}
+
+	/**
+	 * C-5 / C-6 (v1.06): a trade route with the current market.
+	 *
+	 * @param rail     a railway (else a road of signposts)
+	 * @param percent  the least share of price changes passed along it, in %
+	 * @param daysLeft railway: days until it is gone without another run (-1 for a road)
+	 * @param fading   railway: weakening already (no run for route.railFadeDays)
+	 */
+	public record RouteView(boolean rail, int percent, int daysLeft, boolean fading) {
+		static final StreamCodec<RegistryFriendlyByteBuf, RouteView> CODEC = StreamCodec.composite(
+				ByteBufCodecs.BOOL, RouteView::rail,
+				ByteBufCodecs.VAR_INT, RouteView::percent,
+				ByteBufCodecs.VAR_INT, RouteView::daysLeft,
+				ByteBufCodecs.BOOL, RouteView::fading,
+				RouteView::new);
 	}
 
 	/**

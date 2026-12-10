@@ -10,6 +10,8 @@ import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.RailService;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.TradeRoutes;
+import com.akf.tradeexpansion.network.BoardRequestC2S;
+import com.akf.tradeexpansion.network.BoardS2C;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.MintRequestC2S;
 import com.akf.tradeexpansion.network.MintResultS2C;
@@ -131,9 +133,9 @@ final class ServerRouteCases {
 	// ---- 38. trade routes
 
 	private static void routes(List<ServerCase> cases) {
-		cases.add(partial("signpost_route", List.of("38-2", "38-3", "38-4", "38-5", "38-6", "38-7"),
-				"2つの市場（600ブロック、遠い方の端を 400 にした設定で連動 0%）の間に60ブロックおきに道標を並べると、最後の1本で「交易路ができました」と出て、"
-						+ "Aで売った相場の変化の 50% がBに伝わり、道標の右クリックで道標の数・市場・交易路が出て、market info に相手が出て、保存データを書き出して読み直しても道標が残り、"
+		cases.add(partial("signpost_route", List.of("38-2", "38-3", "38-4", "38-5", "38-6", "38-7", "49-1", "49-3"),
+				"2つの市場（600ブロック、遠い方の端を 400 にした設定で連動 0%）の間に60ブロックおきに道標を並べると、最後の1本で「交易路ができました」と出て進捗「道をつなぐ」が付き、"
+						+ "Aで売った相場の変化の 50% がBに伝わり、Aの掲示板に（半径 512 より遠い）Bが道の交易路（50%）つきで出て、道標の右クリックで道標の数・市場・交易路が出て、market info に相手が出て、保存データを書き出して読み直しても道標が残り、"
 						+ "上限を 0 にすると「上限を超える」と出てつながらず、途中の道標を壊すとBに伝わらなくなること（道標は1本だけ実際に置き、ほかは保存データに登録した。道の見た目・音は見ていない）",
 				ctx -> {
 					ctx.config(cfg -> cfg.distance.farRadius = 400);
@@ -158,6 +160,7 @@ final class ServerRouteCases {
 						}
 						that(c.gotMessage(player, "message.ak_trade_expansion.route.opened"), "the last signpost did not open a route");
 						is(List.of(b), TradeRoutes.partners(registry, a), "partners of A");
+						ServerAdvancementCases.done(c, player, "trade_route", "after opening a trade route"); // 49-3
 
 						// Right-click: the road and its route.
 						c.forget(player);
@@ -171,6 +174,8 @@ final class ServerRouteCases {
 
 						// Half of the change at A reaches B, 600 blocks away (beyond the far radius).
 						ServerChapterCases.openAt(c, player, m, 0);
+						// 49-1: the board lists B (beyond board.radius 512) with the road
+						boardRoute(c, player, a, b, false, 50);
 						double moved = sellAndMeasure(c, player, a, b, good, 32);
 						double link = GoodsCatalog.get(good).link();
 						that(Math.abs(moved - 32 * 0.5 * link) < 0.5, "B's X moved %.2f, expected %.2f", moved, 32 * 0.5 * link);
@@ -206,10 +211,10 @@ final class ServerRouteCases {
 	// ---- 48. railways
 
 	private static void railways(List<ServerCase> cases) {
-		cases.add(partial("railway", List.of("48-2", "48-3", "48-4", "48-5", "48-6", "48-8", "48-9", "48-10"),
+		cases.add(partial("railway", List.of("48-2", "48-3", "48-4", "48-5", "48-6", "48-8", "48-9", "48-10", "49-2", "49-3"),
 				"2つの市場（600ブロック、遠い方の端を 400 にした設定で連動 0%）で、Aの市場の中に駅を置くと「駅：市場名」と作り方が出て、市場の外では「市場の範囲の外」と出て、"
-						+ "プレイヤーが乗ったトロッコが駅の横に来ると「出ました」とAが記録され、Bの駅に着いたことにすると「鉄道の交易路ができました」と出て、"
-						+ "Aで売った相場の変化の 85% がBに伝わり、駅の右クリックと market info に鉄道が出て、保存データを書き出して読み直しても残り、"
+						+ "プレイヤーが乗ったトロッコが駅の横に来ると「出ました」とAが記録され、Bの駅に着いたことにすると「鉄道の交易路ができました」と出て進捗「鉄路」が付き、"
+						+ "Aで売った相場の変化の 85% がBに伝わり、Aの掲示板に（半径 512 より遠い）Bが鉄道（85%・あと 14 日）つきで出て、駅の右クリックと market info に鉄道が出て、保存データを書き出して読み直しても残り、"
 						+ "人が乗らない普通のトロッコは数えず、チェスト付きトロッコは数え、時間がかかりすぎた走行は「時間がかかりすぎた」で数えず、"
 						+ "市場の時計を 10.5 日進めると連動が 67.5% に弱まり（右クリックで黄色の行）、もう一度走ると 85% に戻り、14 日進めると鉄道がなくなり、"
 						+ "交易路の上限を 1 本にしても鉄道は残り、0 本にすると「上限を超える」となり、route.enabled を OFF にすると駅が働かないこと"
@@ -257,6 +262,7 @@ final class ServerRouteCases {
 						c.forget(player);
 						is(RailService.Outcome.OPENED, RailService.pass(c.level(), cart, b), "arriving at B");
 						that(c.gotMessage(player, "message.ak_trade_expansion.station.opened"), "no message about the railway");
+						ServerAdvancementCases.done(c, player, "railway", "after riding a railway"); // 49-3
 						is(List.of(b), TradeRoutes.partners(registry, a), "partners of A");
 						that(registry.routes(dim).result().rail(a.id(), b.id()), "the route is not a railway");
 						long now = MarketClock.now(c.level());
@@ -272,6 +278,9 @@ final class ServerRouteCases {
 						double moved = sellAndMeasure(c, player, a, b, good, 32);
 						double link = GoodsCatalog.get(good).link();
 						that(Math.abs(moved - 32 * 0.85 * link) < 0.5, "B's X moved %.2f, expected %.2f", moved, 32 * 0.85 * link);
+						// 49-2: the board lists B with the railway and its days left
+						BoardS2C.RouteView rail = boardRoute(c, player, a, b, true, 85);
+						that(rail.daysLeft() == 14 && !rail.fading(), "railway on the board: %s", rail);
 						player.closeContainer();
 
 						// Right-click and market info.
@@ -332,6 +341,21 @@ final class ServerRouteCases {
 						registry.pruneRailways(Long.MAX_VALUE / 2, 0); // leave no railway for the next cases
 					});
 				}));
+	}
+
+	/** The board of {@code a} (its screen open): B is listed with a route of the kind and weight given. */
+	private static BoardS2C.RouteView boardRoute(ServerCtx c, ServerPlayer player, Market a, Market b, boolean rail, int percent) {
+		that(b.horizontalDistanceTo(a.center()) > com.akf.tradeexpansion.config.TradeExpansionConfig.get().board.radius,
+				"B is within the board's radius");
+		c.forget(player);
+		com.akf.tradeexpansion.board.BoardService.handle(player, new BoardRequestC2S(a.id()));
+		List<BoardS2C> boards = c.payloads(player, BoardS2C.class);
+		that(!boards.isEmpty(), "no board was sent");
+		BoardS2C.Entry entry = boards.getLast().markets().stream().filter(e -> e.id() == b.id()).findFirst()
+				.orElseThrow(() -> new AutotestCheck.Failed("the board does not list B, a market on a route"));
+		BoardS2C.RouteView route = entry.route().orElseThrow(() -> new AutotestCheck.Failed("B on the board has no route"));
+		that(route.rail() == rail && route.percent() == percent, "route of B on the board: %s", route);
+		return route;
 	}
 
 	static AbstractMinecart cart(ServerCtx c, EntityType<? extends AbstractMinecart> type, BlockPos pos) {

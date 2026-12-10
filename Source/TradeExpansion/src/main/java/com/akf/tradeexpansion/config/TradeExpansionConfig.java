@@ -844,12 +844,14 @@ public final class TradeExpansionConfig {
 		public double farRadius = 640;
 		/** Multiplies the deviation (m − 1) of every event's multiplier: 0.5 = half the effect. */
 		public double strength = 1.0;
+		/** V-6 (v1.06): chance that a market feeling an event that raises prices posts a request for one of its goods. */
+		public double requestChance = 0.5;
 
 		public Events() {
 		}
 
 		Events(boolean enabled, boolean priceUp, boolean priceDown, boolean forecast, boolean notifyChat, boolean otherDimensions,
-				double chancePerDay, int maxActive, double nearRadius, double farRadius, double strength) {
+				double chancePerDay, int maxActive, double nearRadius, double farRadius, double strength, double requestChance) {
 			this.enabled = enabled;
 			this.priceUp = priceUp;
 			this.priceDown = priceDown;
@@ -861,6 +863,7 @@ public final class TradeExpansionConfig {
 			this.nearRadius = nearRadius;
 			this.farRadius = farRadius;
 			this.strength = strength;
+			this.requestChance = requestChance;
 		}
 
 		static final Codec<Events> CODEC = RecordCodecBuilder.create(i -> {
@@ -876,7 +879,8 @@ public final class TradeExpansionConfig {
 					Codec.INT.fieldOf("maxActive").orElse(d.maxActive).forGetter(c -> c.maxActive),
 					Codec.DOUBLE.fieldOf("nearRadius").orElse(d.nearRadius).forGetter(c -> c.nearRadius),
 					Codec.DOUBLE.fieldOf("farRadius").orElse(d.farRadius).forGetter(c -> c.farRadius),
-					Codec.DOUBLE.fieldOf("strength").orElse(d.strength).forGetter(c -> c.strength)
+					Codec.DOUBLE.fieldOf("strength").orElse(d.strength).forGetter(c -> c.strength),
+					Codec.DOUBLE.fieldOf("requestChance").orElse(d.requestChance).forGetter(c -> c.requestChance)
 			).apply(i, Events::new);
 		});
 	}

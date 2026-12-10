@@ -25,7 +25,8 @@ import java.util.List;
 
 /**
  * Bulletin board (design I): latest prices of the other markets within {@code board.radius}, with deals (v0.24): goods at
- * least {@code board.dealThreshold} cheaper to buy, or paid that much more, than at the current market.
+ * least {@code board.dealThreshold} cheaper to buy, or paid that much more, than at the current market. Markets on a
+ * trade route with the current one (C-5 / C-6) are listed too, however far, with the route (v1.06).
  */
 public final class BoardService {
 	private BoardService() {
@@ -47,6 +48,11 @@ public final class BoardService {
 				.sorted(Comparator.comparingDouble(m -> m.horizontalDistanceTo(here.center())))
 				.limit((long) Math.ceil(config.maxMarkets * reach))
 				.toList());
+		// C-5 / C-6 (v1.06): markets on a trade route with this one are always listed, however far
+		for (Market partner : com.akf.tradeexpansion.market.TradeRoutes.partners(registry, here)) {
+			if (!nearby.contains(partner)) nearby.add(partner);
+		}
+		nearby.sort(Comparator.comparingDouble(m -> m.horizontalDistanceTo(here.center())));
 		long now = MarketUpkeep.visit(player.level(), here); // O-3: a player looks at the board here
 		java.util.UUID uuid = player.getUUID();
 		double threshold = config.dealThreshold;
@@ -62,7 +68,8 @@ public final class BoardService {
 				goods.add(good(here, uuid, now, goodsId, def, p, state, m.shortages().containsKey(goodsId), threshold));
 			});
 			entries.add(new BoardS2C.Entry(m.id(), com.akf.tradeexpansion.market.MarketNames.title(m), m.center().getX() - here.center().getX(),
-					m.center().getZ() - here.center().getZ(), m.center(), goods, MarketSnapshotS2C.TrendView.of(m)));
+					m.center().getZ() - here.center().getZ(), m.center(), goods, MarketSnapshotS2C.TrendView.of(m),
+					com.akf.tradeexpansion.market.TradeRoutes.view(registry, here, m, now)));
 		}
 		// O-5: rival guild news
 		List<BoardS2C.News> news = new ArrayList<>();

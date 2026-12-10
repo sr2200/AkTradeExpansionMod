@@ -45,8 +45,14 @@ public interface AdvancementEvents {
 	String STAFF_HIRED = "staff_hired";
 	/** Value: a carrier's profit on one round trip, after its pay. */
 	String STAFF_PROFIT = "staff_profit";
+	/** v1.06 (C-5): the player's signpost opened a trade route. */
+	String ROUTE_OPENED = "route_opened";
+	/** v1.06 (C-6): a cart the player rode opened (or ran again) a railway. */
+	String RAILWAY_RUN = "railway_run";
+	/** v1.06: value: routes of a market at either end of a route the player opened or ran. */
+	String ROUTES = "routes";
 
 	Set<String> ALL = Set.of(TRADE, BULK_BUY, SELL_STOPPED, SHORTAGE_SOLD, RIVAL_SOLD, MARKETS, TRADE_NETHER, TRADE_END, WEALTH,
 			BANK_DEPOSIT, CARD_ISSUED, QUEST_DELIVERED, CARGO_DELIVERED, REPUTATION, DONATED, FACILITIES, FACILITY_KINDS,
-			FACILITY_LEVEL, FACILITY_TALL, FACILITIES_MAX_LEVEL, STAFF_HIRED, STAFF_PROFIT);
+			FACILITY_LEVEL, FACILITY_TALL, FACILITIES_MAX_LEVEL, STAFF_HIRED, STAFF_PROFIT, ROUTE_OPENED, RAILWAY_RUN, ROUTES);
 }

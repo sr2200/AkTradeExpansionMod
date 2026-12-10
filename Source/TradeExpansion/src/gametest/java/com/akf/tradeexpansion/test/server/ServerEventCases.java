@@ -27,6 +27,7 @@ import static com.akf.tradeexpansion.test.server.ServerCase.partial;
 /** Checklist 47: market events (design V). */
 final class ServerEventCases {
 	private static final Identifier HARVEST = Identifier.parse("ak_trade_expansion:bumper_harvest");
+	private static final Identifier MINE = Identifier.parse("ak_trade_expansion:mine_accident");
 
 	private ServerEventCases() {
 	}
@@ -163,6 +164,69 @@ final class ServerEventCases {
 						registry.events().addAll(savedEvents);
 						registry.campaigns().clear();
 						registry.campaigns().addAll(savedCampaigns);
+						for (Market x : registry.all()) x.eventMultipliers().clear();
+						registry.setDirty();
+					}
+				})));
+		cases.add(partial("event_request", List.of("49-4", "49-6", "49-7"),
+				"300 ブロック先の市場（B）に届いている鉱山の事故（×1.5、3日目より後）で、B が扱っていない品の依頼の基準価格がイベントの分だけ上がり、"
+						+ "events.requestChance を 1 にすると B がその品の依頼をイベントの印つきで出し（報酬はイベントで上がった基準価格から、締め切りはイベントの終わりまで）、"
+						+ "交易画面のスナップショットの依頼にイベントが入り、1つの市場に2件目は出さず、確率 0・値下がりのイベント・終わったイベントでは出さないこと"
+						+ "（依頼の画面の色・ツールチップは見ていない）",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0, 300}, (c, player, m) -> {
+					Market a = m.get(0), b = m.get(1);
+					MarketRegistry registry = MarketRegistry.get(c.level().getServer());
+					List<MarketEvent> savedEvents = new ArrayList<>(registry.events());
+					try {
+						registry.events().clear();
+						long now = c.now();
+						long today = EventService.day(now);
+						// A good B does not deal in, that can be a request (one item a unit, a plain item).
+						Identifier good = GoodsCatalog.all().entrySet().stream()
+								.filter(x -> b.good(x.getKey()) == null && x.getValue().unit() == 1 && x.getValue().autoAdd().isEmpty()
+										&& x.getValue().components().isEmpty() && x.getValue().link() > 0)
+								.map(java.util.Map.Entry::getKey).sorted().findFirst()
+								.orElseThrow(() -> new AutotestCheck.Failed("no good B does not deal in"));
+						double plain = b.basePriceFor(good);
+						near(plain, com.akf.tradeexpansion.quest.QuestService.requestPrice(registry, b, good, now), "request price without an event");
+						MarketEvent e = new MarketEvent(registry.events().size() + 1, MINE, a.id(), List.of(good), today - 2, today + 2, 1.5);
+						registry.events().add(e);
+						double felt = EventService.multiplier(registry, b, e, good, today);
+						that(felt > 1, "B does not feel the mine accident on %s (%s)", good, felt);
+						double price = com.akf.tradeexpansion.quest.QuestService.requestPrice(registry, b, good, now);
+						that(Math.abs(price - plain * felt) < 1e-6, "request price %.4f, expected %.4f × %.4f", price, plain, felt); // 49-6
+
+						// 49-4: a request for the good, marked with the event.
+						b.requests().clear();
+						c.config(x -> x.events.requestChance = 0);
+						that(com.akf.tradeexpansion.quest.QuestService.createForEvent(registry, b, new java.util.Random(1), now) == null,
+								"a request with events.requestChance 0");
+						c.config(x -> x.events.requestChance = 1);
+						com.akf.tradeexpansion.quest.Request r = com.akf.tradeexpansion.quest.QuestService.createForEvent(registry, b, new java.util.Random(1), now);
+						that(r != null, "no request for the event");
+						that(r.goods().equals(good) && MINE.equals(r.event().orElse(null)), "request for the event: %s", r);
+						that(r.deadline() < (today + 2) * com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY, "the request outlasts the event: %s", r);
+						double value = price * r.quantity();
+						long min = (long) Math.ceil(value * TradeExpansionConfig.get().quest.rewardMultipliers.getFirst() - 1e-9);
+						that(r.reward() >= min, "reward %d below the event's value %.1f × the ★1 multiplier", r.reward(), value);
+						b.requests().add(r);
+						ServerChapterCases.openAt(c, player, m, 1);
+						that(c.lastSnapshot(player).requests().stream().anyMatch(v -> MINE.equals(v.request().event().orElse(null))),
+								"the snapshot's requests have no event request");
+						that(com.akf.tradeexpansion.quest.QuestService.createForEvent(registry, b, new java.util.Random(2), now) == null,
+								"a second event request at the same market");
+						b.requests().clear();
+						// Not for an event that lowers prices, nor one that is over.
+						registry.events().set(0, new MarketEvent(e.id(), MINE, a.id(), List.of(good), today - 2, today + 2, 0.7));
+						that(com.akf.tradeexpansion.quest.QuestService.createForEvent(registry, b, new java.util.Random(1), now) == null,
+								"a request for an event that lowers prices");
+						registry.events().set(0, new MarketEvent(e.id(), MINE, a.id(), List.of(good), today - 4, today, 1.5));
+						that(com.akf.tradeexpansion.quest.QuestService.createForEvent(registry, b, new java.util.Random(1), now) == null,
+								"a request for an event that is over");
+					} finally {
+						registry.events().clear();
+						registry.events().addAll(savedEvents);
+						b.requests().clear();
 						for (Market x : registry.all()) x.eventMultipliers().clear();
 						registry.setDirty();
 					}

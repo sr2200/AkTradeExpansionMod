@@ -157,6 +157,9 @@ public final class RailService {
 					Math.min(TradeRoutes.maxRoutes(from), TradeRoutes.maxRoutes(market))).withStyle(ChatFormatting.RED), false);
 			return Outcome.OVER_LIMIT;
 		}
+		for (Entity passenger : cart.getPassengers()) {
+			if (passenger instanceof ServerPlayer p) com.akf.tradeexpansion.advancement.TradeAdvancements.onRoute(p, registry, from, market, true); // R (v1.06)
+		}
 		String percent = String.valueOf(Math.round(TradeRoutes.routeWeight(registry, from, market, now) * 100));
 		if (opened) {
 			tell(cart, Component.translatable("message.ak_trade_expansion.station.opened", pair, percent).withStyle(ChatFormatting.GREEN), false);

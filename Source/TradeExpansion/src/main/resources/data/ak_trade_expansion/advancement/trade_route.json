@@ -1,0 +1,30 @@
+{
+  "parent": "ak_trade_expansion:peddler",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "route_opened"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_trade_expansion:signpost"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.trade_route.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.trade_route.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

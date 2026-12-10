@@ -47,6 +47,13 @@ const ADVANCEMENTS = [
     ja: ['地底の商談', 'ネザーの市場で取引する'], en: ['Business Below', 'Trade at a market in the Nether'] },
   { id: 'end_market', parent: 'peddler', icon: 'minecraft:chorus_fruit', criterion: event('trade_end'), frame: 'goal', xp: 50,
     ja: ['果ての商談', 'エンドの市場で取引する'], en: ['Business at the End', 'Trade at a market in the End'] },
+  // v1.06 (C-5 / C-6): trade routes and railways
+  { id: 'trade_route', parent: 'peddler', icon: `${NS}:signpost`, criterion: event('route_opened'), xp: 20,
+    ja: ['道をつなぐ', '道標を並べて、2つの市場を交易路でつなぐ'], en: ['Paving the Way', 'Connect two markets with a trade route of signposts'] },
+  { id: 'railway', parent: 'trade_route', icon: `${NS}:station`, criterion: event('railway_run'), frame: 'goal', xp: 50,
+    ja: ['鉄路', 'トロッコに乗って、駅から別の市場の駅まで走る'], en: ['Iron Road', 'Ride a minecart from a station to the station of another market'] },
+  { id: 'trade_hub', parent: 'trade_route', icon: 'minecraft:lodestone', criterion: event('routes', 4), frame: 'challenge', xp: 100,
+    ja: ['交易の要', '1つの市場を4本の交易路でつなぐ'], en: ['Trade Hub', 'Connect one market with four trade routes'] },
   { id: 'first_quest', parent: 'first_trade', icon: 'minecraft:writable_book', criterion: event('quest_delivered', 1), xp: 20,
     ja: ['頼れる人', '市場の依頼を納める'], en: ['Someone to Count On', 'Deliver a market request'] },
   { id: 'hard_quest', parent: 'first_quest', icon: 'minecraft:book', criterion: event('quest_delivered', 3), frame: 'goal', xp: 50,

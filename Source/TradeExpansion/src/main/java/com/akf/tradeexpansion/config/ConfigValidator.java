@@ -57,6 +57,7 @@ public final class ConfigValidator {
 		ev.nearRadius = clamp("events.nearRadius", ev.nearRadius, 0, 100_000);
 		ev.farRadius = clamp("events.farRadius", ev.farRadius, ev.nearRadius, 100_000);
 		ev.strength = clamp("events.strength", ev.strength, 0, 2);
+		ev.requestChance = clamp("events.requestChance", ev.requestChance, 0, 1);
 		TradeExpansionConfig.Weather wt = c.weather; // U
 		wt.rainDays = clamp("weather.rainDays", wt.rainDays, 0.1, 3);
 		wt.rainMultiplier = clamp("weather.rainMultiplier", wt.rainMultiplier, 0.3, 1);

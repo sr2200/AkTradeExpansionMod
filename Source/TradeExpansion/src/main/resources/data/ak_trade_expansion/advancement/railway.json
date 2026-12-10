@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:trade_route",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "railway_run"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_trade_expansion:station"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.railway.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.railway.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

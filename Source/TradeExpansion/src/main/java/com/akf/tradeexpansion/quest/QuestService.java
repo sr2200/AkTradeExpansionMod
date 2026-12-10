@@ -81,15 +81,16 @@ public final class QuestService {
 		int maxRequests = config.maxPerMarket + (hall ? com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.QUEST_HALL, 0, dev.questHallExtraQuests) : 0); // N-11
 		maxRequests += com.akf.tradeexpansion.development.FacilityBonuses.extraRequestSlots(market); // N-12 (v0.98)
 		int maxTransport = config.transportPerMarket + (hall ? com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.QUEST_HALL, 1, dev.questHallExtraTransport) : 0);
+		MarketRegistry registry = MarketRegistry.get(level.getServer());
 		while (market.requests().stream().filter(r -> !r.isTransport()).count() < maxRequests) {
-			Request request = createCustom(market, random, now);
-			if (request == null) request = create(market, random, now);
+			Request request = createForEvent(registry, market, random, now); // V-6 (v1.06)
+			if (request == null) request = createCustom(market, random, now);
+			if (request == null) request = create(registry, market, random, now);
 			if (request == null) break;
 			market.requests().add(request);
 			changed = true;
 		}
 		if (maxTransport > 0) {
-			MarketRegistry registry = MarketRegistry.get(level.getServer());
 			while (market.requests().stream().filter(Request::isTransport).count() < maxTransport) {
 				Request request = createTransport(registry, market, random, now);
 				if (request == null) break;
@@ -149,7 +150,69 @@ public final class QuestService {
 		return null;
 	}
 
-	private static Request create(Market market, Random random, long now) {
+	/**
+	 * V-6 (v1.06): the base price of a good as a request of {@code market} values it. A good the market deals in already
+	 * has the market events in its B ({@link Market#params}); for any other good the running events are applied here, so
+	 * that a request near a mine accident pays more for iron too.
+	 */
+	public static double requestPrice(MarketRegistry registry, Market market, Identifier goodsId, long now) {
+		double base = market.basePriceFor(goodsId);
+		if (market.good(goodsId) != null || !TradeExpansionConfig.get().events.enabled) return base;
+		long today = com.akf.tradeexpansion.event.EventService.day(now);
+		for (com.akf.tradeexpansion.event.MarketEvent e : registry.events()) {
+			base *= com.akf.tradeexpansion.event.EventService.multiplier(registry, market, e, goodsId, today);
+		}
+		return base;
+	}
+
+	/**
+	 * V-6 (v1.06): a request for a good a running event makes short around this market ({@code events.requestChance}), or
+	 * {@code null}. Only events that raise prices and are felt here; at most one such request per market; never a good this
+	 * market sells to players (buying it here to deliver here would pay). It ends with the event at the latest.
+	 */
+	public static Request createForEvent(MarketRegistry registry, Market market, Random random, long now) {
+		TradeExpansionConfig.Events events = TradeExpansionConfig.get().events;
+		if (!events.enabled || events.requestChance <= 0) return null;
+		if (market.requests().stream().anyMatch(r -> r.event().isPresent())) return null;
+		long today = com.akf.tradeexpansion.event.EventService.day(now);
+		Set<Identifier> taken = requestedGoods(market);
+		com.akf.tradeexpansion.event.MarketEvent best = null;
+		List<Identifier> pool = new ArrayList<>();
+		double bestEffect = 1.0;
+		for (com.akf.tradeexpansion.event.MarketEvent e : registry.events()) {
+			if (!e.raises() || !e.activeOn(today)) continue;
+			List<Identifier> goods = new ArrayList<>();
+			double effect = 1.0;
+			for (Identifier goodsId : e.goods()) {
+				GoodsDefinition def = GoodsCatalog.get(goodsId);
+				if (def == null || taken.contains(goodsId) || !requestable(def)) continue;
+				if (market.good(goodsId) != null && def.buy()) continue;
+				double m = com.akf.tradeexpansion.event.EventService.multiplier(registry, market, e, goodsId, today);
+				if (m <= 1.0) continue;
+				goods.add(goodsId);
+				effect = Math.max(effect, m);
+			}
+			if (!goods.isEmpty() && effect > bestEffect) {
+				best = e;
+				bestEffect = effect;
+				pool = goods;
+			}
+		}
+		if (best == null) return null;
+		if (random.nextDouble() >= events.requestChance) return null;
+		pool.sort(Identifier::compareTo);
+		Identifier goodsId = pool.get(random.nextInt(pool.size()));
+		GoodsDefinition def = GoodsCatalog.get(goodsId);
+		int quantity = 1 + random.nextInt(Math.max(1, (int) Math.round(def.targetStock())));
+		double value = requestPrice(registry, market, goodsId, now) * quantity;
+		int difficulty = QuestMath.difficulty(value, thresholds());
+		long reward = Math.max(1, QuestMath.reward(value, difficulty, multipliers()));
+		long deadline = Math.min(now + Math.round(config().durationDays * PriceModel.TICKS_PER_DAY), best.endDay() * PriceModel.TICKS_PER_DAY - 1);
+		return new Request(market.takeRequestId(), goodsId, quantity, reward, deadline, difficulty, List.of(), Optional.empty(), Optional.empty(),
+				Optional.of(best.event()));
+	}
+
+	private static Request create(MarketRegistry registry, Market market, Random random, long now) {
 		TradeExpansionConfig.Quest config = config();
 		Set<Identifier> taken = requestedGoods(market);
 		// Prefer goods this market does not sell to players, so buying here and delivering here cannot profit.
@@ -166,7 +229,7 @@ public final class QuestService {
 		Identifier goodsId = pool.get(random.nextInt(pool.size()));
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		int quantity = 1 + random.nextInt(Math.max(1, (int) Math.round(def.targetStock())));
-		double value = market.basePriceFor(goodsId) * quantity;
+		double value = requestPrice(registry, market, goodsId, now) * quantity; // V-6: with the market events
 		int difficulty = QuestMath.difficulty(value, thresholds());
 		long reward = Math.max(1, QuestMath.reward(value, difficulty, multipliers()));
 		long deadline = now + Math.round(config.durationDays * PriceModel.TICKS_PER_DAY);

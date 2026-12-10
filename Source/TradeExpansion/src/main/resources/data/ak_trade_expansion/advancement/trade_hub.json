@@ -1,0 +1,32 @@
+{
+  "parent": "ak_trade_expansion:trade_route",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "routes",
+        "min": 4
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:lodestone"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.trade_hub.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.trade_hub.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}

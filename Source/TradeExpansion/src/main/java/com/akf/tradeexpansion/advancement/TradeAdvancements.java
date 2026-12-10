@@ -119,6 +119,19 @@ public final class TradeAdvancements implements AdvancementEvents {
 		}
 	}
 
+	/**
+	 * v1.06 (C-5 / C-6): the player opened a trade route ({@code railway}: ran a railway) between {@code a} and {@code b};
+	 * also the number of routes the busier of the two now has.
+	 */
+	public static void onRoute(ServerPlayer player, MarketRegistry registry, Market a, Market b, boolean railway) {
+		event(player, railway ? RAILWAY_RUN : ROUTE_OPENED);
+		int routes = 0;
+		for (Market m : new Market[] {a, b}) {
+			if (m != null) routes = Math.max(routes, com.akf.tradeexpansion.market.TradeRoutes.partners(registry, m).size());
+		}
+		event(player, ROUTES, routes);
+	}
+
 	/** A building of {@code market} was completed: every online player who helped develop it. */
 	public static void onFacilityCompleted(MinecraftServer server, Market market, long now) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {

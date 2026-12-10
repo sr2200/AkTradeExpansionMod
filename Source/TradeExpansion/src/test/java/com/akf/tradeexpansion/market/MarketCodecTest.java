@@ -53,6 +53,8 @@ class MarketCodecTest {
 		m.addGood(IRON, new GoodState(0.9, 4, 3, 950));
 		m.requests().add(new Request(3, BREAD, 16, 400, 50_000, 2).accept(PLAYER));
 		m.requests().add(new Request(4, IRON, 8, 300, 60_000, 1, List.of(), Optional.of(new Request.Transport(9, 120))));
+		m.requests().add(new Request(5, IRON, 20, 900, 70_000, 2, List.of(), Optional.empty(), Optional.empty(),
+				Optional.of(Identifier.parse("ak_trade_expansion:mine_accident")))); // V-6
 		m.shortages().put(IRON, 1.6);
 		m.setShortagePeriod(4);
 		m.setName("麦の里");
@@ -90,9 +92,11 @@ class MarketCodecTest {
 		assertEquals(900, bread.lastTradeGameTime());
 		assertEquals(List.of(1.0, 2.0), bread.history());
 		assertEquals(7, bread.lastSampleDay());
-		assertEquals(2, back.requests().size());
+		assertEquals(3, back.requests().size());
 		assertEquals(List.of(PLAYER), back.requests().getFirst().accepted());
 		assertEquals(new Request.Transport(9, 120), back.requests().get(1).transport().orElseThrow());
+		assertTrue(back.requests().getFirst().event().isEmpty());
+		assertEquals(Identifier.parse("ak_trade_expansion:mine_accident"), back.requests().get(2).event().orElseThrow());
 		assertEquals(1.6, back.shortages().get(IRON));
 		assertEquals(4, back.shortagePeriod());
 		assertEquals("麦の里", back.name());

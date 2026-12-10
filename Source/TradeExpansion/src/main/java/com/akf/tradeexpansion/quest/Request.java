@@ -27,9 +27,10 @@ import java.util.UUID;
  * @param transport  present for a transport request: carry the goods (in a cargo crate) to another market
  * @param custom     present for a request of another mod's kind (S-8, v0.97): {@code goods} is then the kind's id, and the
  *                   kind's {@link com.akf.tradeexpansion.api.RequestProvider} decides which items count
+ * @param event      V-6 (v1.06): the market event this request was posted for (its goods are short around here)
  */
 public record Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
-		Optional<Transport> transport, Optional<Custom> custom) {
+		Optional<Transport> transport, Optional<Custom> custom, Optional<Identifier> event) {
 	/**
 	 * S-8: a request of another mod's kind.
 	 *
@@ -76,7 +77,8 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 			Codec.INT.fieldOf("difficulty").forGetter(Request::difficulty),
 			UUIDUtil.CODEC.listOf().optionalFieldOf("accepted", List.of()).forGetter(Request::accepted),
 			Transport.CODEC.optionalFieldOf("transport").forGetter(Request::transport),
-			Custom.CODEC.optionalFieldOf("custom").forGetter(Request::custom)
+			Custom.CODEC.optionalFieldOf("custom").forGetter(Request::custom),
+			Identifier.CODEC.optionalFieldOf("event").forGetter(Request::event)
 	).apply(i, Request::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, Request> STREAM_CODEC = StreamCodec.ofMember(Request::write, Request::read);
@@ -86,17 +88,22 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 	}
 
 	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty) {
-		this(id, goods, quantity, reward, deadline, difficulty, List.of(), Optional.empty(), Optional.empty());
+		this(id, goods, quantity, reward, deadline, difficulty, List.of(), Optional.empty(), Optional.empty(), Optional.empty());
+	}
+
+	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
+			Optional<Transport> transport, Optional<Custom> custom) {
+		this(id, goods, quantity, reward, deadline, difficulty, accepted, transport, custom, Optional.empty());
 	}
 
 	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
 			Optional<Transport> transport) {
-		this(id, goods, quantity, reward, deadline, difficulty, accepted, transport, Optional.empty());
+		this(id, goods, quantity, reward, deadline, difficulty, accepted, transport, Optional.empty(), Optional.empty());
 	}
 
 	/** S-8: a request of another mod's kind {@code kind}. */
 	public static Request custom(int id, Identifier kind, Custom custom, int quantity, long reward, long deadline, int difficulty) {
-		return new Request(id, kind, quantity, reward, deadline, difficulty, List.of(), Optional.empty(), Optional.of(custom));
+		return new Request(id, kind, quantity, reward, deadline, difficulty, List.of(), Optional.empty(), Optional.of(custom), Optional.empty());
 	}
 
 	/** S-8: a request of another mod's kind. */
@@ -118,12 +125,12 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 		if (accepted.contains(player)) return this;
 		List<UUID> players = new ArrayList<>(accepted);
 		players.add(player);
-		return new Request(id, goods, quantity, reward, deadline, difficulty, players, transport, custom);
+		return new Request(id, goods, quantity, reward, deadline, difficulty, players, transport, custom, event);
 	}
 
 	/** The same request with another reward (the reward a player sees with their reputation bonus). */
 	public Request withReward(long newReward) {
-		return new Request(id, goods, quantity, newReward, deadline, difficulty, accepted, transport, custom);
+		return new Request(id, goods, quantity, newReward, deadline, difficulty, accepted, transport, custom, event);
 	}
 
 	private void write(RegistryFriendlyByteBuf buf) {
@@ -136,11 +143,13 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 		UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, accepted);
 		ByteBufCodecs.optional(Transport.STREAM_CODEC).encode(buf, transport);
 		ByteBufCodecs.optional(Custom.STREAM_CODEC).encode(buf, custom);
+		ByteBufCodecs.optional(Identifier.STREAM_CODEC).encode(buf, event);
 	}
 
 	private static Request read(RegistryFriendlyByteBuf buf) {
 		return new Request(buf.readVarInt(), Identifier.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(),
 				buf.readVarInt(), UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf),
-				ByteBufCodecs.optional(Transport.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Custom.STREAM_CODEC).decode(buf));
+				ByteBufCodecs.optional(Transport.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Custom.STREAM_CODEC).decode(buf),
+				ByteBufCodecs.optional(Identifier.STREAM_CODEC).decode(buf));
 	}
 }

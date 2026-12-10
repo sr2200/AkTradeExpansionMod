@@ -260,6 +260,7 @@ public final class ConfigScreen {
 				.option(doubleField("events.nearRadius", d.events.nearRadius, () -> edit.events.nearRadius, v -> edit.events.nearRadius = v, 0, 100_000))
 				.option(doubleField("events.farRadius", d.events.farRadius, () -> edit.events.farRadius, v -> edit.events.farRadius = v, 0, 100_000))
 				.option(doubleField("events.strength", d.events.strength, () -> edit.events.strength, v -> edit.events.strength = v, 0, 2))
+				.option(doubleField("events.requestChance", d.events.requestChance, () -> edit.events.requestChance, v -> edit.events.requestChance = v, 0, 1))
 				// P (v0.46): village trends
 				.option(doubleField("trend.durationDays", d.trend.durationDays, () -> edit.trend.durationDays, v -> edit.trend.durationDays = v, 0.5, 60))
 				.option(intField("trend.popularCount", d.trend.popularCount, () -> edit.trend.popularCount, v -> edit.trend.popularCount = v, 0, 5))

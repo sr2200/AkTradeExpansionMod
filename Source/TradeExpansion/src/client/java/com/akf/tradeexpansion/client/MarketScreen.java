@@ -2142,12 +2142,22 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			int starsX = Math.min(rx + 132 + wide, rewardX - 3 - font.width(stars));
 			g.text(font, stars, starsX, y + 5, r.locked() ? COLOR_GRAY : COLOR_GOLD);
 			if (r.accepted()) g.text(font, "✔", starsX - 8, y + 5, COLOR_GREEN);
-			fitText(g, label, rx + 20, y + 5, Math.min(100 + wide, starsX - 8 - 4 - (rx + 20)), othersCargo ? COLOR_GRAY : COLOR_WHITE, true);
+			// V-6 (v1.06): a request for a good a market event makes short is orange, with the event under the mouse
+			int labelColor = othersCargo ? COLOR_GRAY : r.request().event().isPresent() ? COLOR_ORANGE : COLOR_WHITE;
+			fitText(g, label, rx + 20, y + 5, Math.min(100 + wide, starsX - 8 - 4 - (rx + 20)), labelColor, true);
 			if (mouseX >= rx + 2 && mouseX < rx + 18 && mouseY >= y && mouseY < y + ROW_H) {
 				if (r.request().isCustom()) g.setTooltipForNextFrame(font, r.request().custom().get().title(), mouseX, mouseY);
 				else g.setTooltipForNextFrame(font, stack, mouseX, mouseY);
+			} else if (r.request().event().isPresent() && mouseX >= rx + 18 && mouseX < rx + listW - SCROLLBAR_W && mouseY >= y && mouseY < y + ROW_H) {
+				g.setTooltipForNextFrame(font, wrap(List.of(requestEventLine(r.request()))), Optional.empty(), mouseX, tooltipY(mouseY));
 			}
 		}
+	}
+
+	/** V-6 (v1.06): "【鉱山の事故】で品不足": the market event a request was posted for. */
+	private static Component requestEventLine(com.akf.tradeexpansion.quest.Request request) {
+		return Component.translatable("screen.ak_trade_expansion.quest.event",
+				request.event().map(com.akf.tradeexpansion.data.MarketEvents::name).orElse(Component.empty())).withColor(COLOR_ORANGE);
 	}
 
 	/** The name of what a request asks for: the item, or the title of another mod's request kind (S-8). */
@@ -2173,6 +2183,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			fitText(g, r.request().custom().get().title().getString() + " ×" + r.request().quantity(), px + 18, y + 40, PANEL_W - 18, COLOR_TEXT, false);
 		} else {
 			g.text(font, "×" + r.request().quantity(), px + 18, y + 40, COLOR_TEXT, false);
+		}
+		if (r.request().event().isPresent()) { // V-6 (v1.06)
+			fitText(g, Component.translatable("screen.ak_trade_expansion.quest.event", com.akf.tradeexpansion.data.MarketEvents.name(r.request().event().get())).getString(),
+					px, y + 50, PANEL_W, 0xFFA05000, false);
 		}
 		if (r.transport().isPresent()) {
 			extractTransportPanel(g, px, y, r, r.transport().get());
@@ -2263,12 +2277,20 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				if (over) {
 					hovered = e;
 					g.fill(bx, rowY, bx + listW, rowY + ROW_H, 0xFF9B9B9B);
-					if (!e.trends().isEmpty() && mouseX < bx + listW - SCROLLBAR_W) {
+					if ((!e.trends().isEmpty() || e.route().isPresent()) && mouseX < bx + listW - SCROLLBAR_W) {
 						List<Component> lines = new ArrayList<>();
 						lines.add(e.title());
+						e.route().ifPresent(r -> lines.add(routeLine(r)));
 						for (MarketSnapshotS2C.TrendView t : e.trends()) lines.add(trendLine(t, false));
 						g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
 					}
+				}
+				// C-5 / C-6 (v1.06): a market on a trade route with this one: a signpost (road) or a rail (railway)
+				int titleX = bx + 4;
+				if (e.route().isPresent()) {
+					g.item(new ItemStack(e.route().get().rail() ? net.minecraft.world.item.Items.RAIL
+							: com.akf.tradeexpansion.registry.ModBlocks.SIGNPOST.asItem()), bx + 2, rowY + 1);
+					titleX = bx + 20;
 				}
 				int y = rowY + 5;
 				String where = Component.translatable("screen.ak_trade_expansion.board.where", direction(e.dx(), e.dz()),
@@ -2291,7 +2313,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 					g.text(font, text, x, y, COLOR_DEAL_BUY);
 					x -= 3;
 				}
-				g.text(font, font.plainSubstrByWidth(e.title().getString(), x - bx - 4), bx + 4, y, COLOR_WHITE);
+				g.text(font, font.plainSubstrByWidth(e.title().getString(), x - titleX), titleX, y, COLOR_WHITE);
 			}
 			extractDeals(g, hovered);
 			return;
@@ -2347,6 +2369,13 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
 			}
 		}
+	}
+
+	/** C-5 / C-6 (v1.06): the tooltip line of a market on a trade route with this one. */
+	private static Component routeLine(BoardS2C.RouteView r) {
+		if (!r.rail()) return Component.translatable("screen.ak_trade_expansion.board.route.road", r.percent()).withColor(COLOR_GREEN);
+		return Component.translatable(r.fading() ? "screen.ak_trade_expansion.board.route.rail_fading" : "screen.ak_trade_expansion.board.route.rail",
+				r.percent(), r.daysLeft()).withColor(r.fading() ? 0xFFFFFF55 : COLOR_GREEN);
 	}
 
 	/** Top of the board's legend and of the map button below it (relative to the panel). */
