@@ -307,7 +307,7 @@ public final class TradeExpansionConfig {
 		});
 	}
 
-	/** C-5: trade routes. Roads are chains of signposts; the ends must be within distance.mergeRadius of a market center. */
+	/** C-5: trade routes. Roads are chains of signposts; the ends must be within distance.mergeRadius of a market center. C-6: railways. */
 	public static final class Route {
 		/** Trade routes on / off (off: signposts can still be placed, but connect nothing). */
 		public boolean enabled = true;
@@ -315,17 +315,30 @@ public final class TradeExpansionConfig {
 		public int signpostSpacing = 64;
 		/** Markets on a route share at least this share of each other's price changes (C-2 weight). */
 		public double roadWeight = 0.5;
-		/** Routes one market can have (the shortest are kept). */
+		/** Routes one market can have (the shortest are kept; railways first). */
 		public int maxRoutesPerMarket = 4;
+		/** C-6 (v1.04): railways share at least this share of price changes while they are in use. */
+		public double railWeight = 0.85;
+		/** C-6: days after the last run before a railway begins to weaken (down to roadWeight). */
+		public int railFadeDays = 7;
+		/** C-6: days after the last run before a railway is gone. */
+		public int railExpireDays = 14;
+		/** C-6: a run counts only when the cart averaged at least this many blocks a second (0: any speed). */
+		public double railMinSpeed = 2.0;
 
 		public Route() {
 		}
 
-		Route(boolean enabled, int signpostSpacing, double roadWeight, int maxRoutesPerMarket) {
+		Route(boolean enabled, int signpostSpacing, double roadWeight, int maxRoutesPerMarket, double railWeight,
+				int railFadeDays, int railExpireDays, double railMinSpeed) {
 			this.enabled = enabled;
 			this.signpostSpacing = signpostSpacing;
 			this.roadWeight = roadWeight;
 			this.maxRoutesPerMarket = maxRoutesPerMarket;
+			this.railWeight = railWeight;
+			this.railFadeDays = railFadeDays;
+			this.railExpireDays = railExpireDays;
+			this.railMinSpeed = railMinSpeed;
 		}
 
 		static final Codec<Route> CODEC = RecordCodecBuilder.create(i -> {
@@ -334,7 +347,11 @@ public final class TradeExpansionConfig {
 					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
 					Codec.INT.fieldOf("signpostSpacing").orElse(d.signpostSpacing).forGetter(c -> c.signpostSpacing),
 					Codec.DOUBLE.fieldOf("roadWeight").orElse(d.roadWeight).forGetter(c -> c.roadWeight),
-					Codec.INT.fieldOf("maxRoutesPerMarket").orElse(d.maxRoutesPerMarket).forGetter(c -> c.maxRoutesPerMarket)
+					Codec.INT.fieldOf("maxRoutesPerMarket").orElse(d.maxRoutesPerMarket).forGetter(c -> c.maxRoutesPerMarket),
+					Codec.DOUBLE.fieldOf("railWeight").orElse(d.railWeight).forGetter(c -> c.railWeight),
+					Codec.INT.fieldOf("railFadeDays").orElse(d.railFadeDays).forGetter(c -> c.railFadeDays),
+					Codec.INT.fieldOf("railExpireDays").orElse(d.railExpireDays).forGetter(c -> c.railExpireDays),
+					Codec.DOUBLE.fieldOf("railMinSpeed").orElse(d.railMinSpeed).forGetter(c -> c.railMinSpeed)
 			).apply(i, Route::new);
 		});
 	}

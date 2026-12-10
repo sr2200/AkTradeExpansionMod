@@ -176,6 +176,7 @@ final class ClientItemCases {
 			List<Item> expected = new ArrayList<>();
 			expected.add(ModBlocks.MARKET_STALL.asItem());
 			expected.add(ModBlocks.SIGNPOST.asItem());
+			expected.add(ModBlocks.STATION.asItem());
 			for (CoinType type : CoinType.values()) expected.add(ModItems.coin(type));
 			expected.add(ModItems.EMERALD_COIN);
 			expected.add(ModItems.WALLET);

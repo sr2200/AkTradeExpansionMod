@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ak_trade_expansion:block/station"
+    },
+    "facing=east": {
+      "model": "ak_trade_expansion:block/station",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ak_trade_expansion:block/station",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ak_trade_expansion:block/station",
+      "y": 270
+    }
+  }
+}

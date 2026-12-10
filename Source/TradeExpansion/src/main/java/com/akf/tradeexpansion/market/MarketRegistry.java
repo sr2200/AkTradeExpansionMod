@@ -54,8 +54,20 @@ public final class MarketRegistry extends SavedData {
 			// V: market events
 			Codec.LONG.optionalFieldOf("event_day", Long.MIN_VALUE).forGetter(r -> r.eventDay),
 			Codec.INT.optionalFieldOf("next_event_id", 1).forGetter(r -> r.nextEventId),
-			com.akf.tradeexpansion.event.MarketEvent.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(r -> List.copyOf(r.events))
+			com.akf.tradeexpansion.event.MarketEvent.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(r -> List.copyOf(r.events)),
+			// C-6 (v1.04): railways
+			Railway.CODEC.listOf().optionalFieldOf("railways", List.of()).forGetter(MarketRegistry::railwayList)
 	).apply(i, MarketRegistry::new));
+
+	/** C-6 (v1.04): a railway between two markets of a dimension, and the market-clock time a cart last ran it. */
+	public record Railway(ResourceKey<Level> dimension, long a, long b, long lastRun) {
+		static final Codec<Railway> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Railway::dimension),
+				Codec.LONG.fieldOf("market_a").forGetter(Railway::a),
+				Codec.LONG.fieldOf("market_b").forGetter(Railway::b),
+				Codec.LONG.fieldOf("last_run").forGetter(Railway::lastRun)
+		).apply(i, Railway::new));
+	}
 
 	/** U (v0.82): ticks it rained in the overworld on one game day. */
 	public record RainDay(long day, int ticks) {
@@ -111,6 +123,8 @@ public final class MarketRegistry extends SavedData {
 	private long clockOffset;
 	/** C-5: signposts of each dimension, in the order they were placed. */
 	private final Map<ResourceKey<Level>, java.util.LinkedHashSet<BlockPos>> signposts = new HashMap<>();
+	/** C-6: railways of each dimension (pair of markets → market-clock time of the last run). */
+	private final Map<ResourceKey<Level>, Map<com.akf.tradeexpansion.core.RouteMath.Route, Long>> railways = new HashMap<>();
 	/** C-5: trade routes of each dimension, worked out from the signposts and markets when needed. Not saved. */
 	private final Map<ResourceKey<Level>, TradeRoutes.Cached> routes = new HashMap<>();
 
@@ -124,12 +138,17 @@ public final class MarketRegistry extends SavedData {
 
 	private MarketRegistry() {
 		this(SCHEMA_VERSION, toList(CoinType.ratios()), 1, List.of(), Long.MIN_VALUE, 1, List.of(), 1, List.of(), 0L, List.of(), List.of(),
-				Long.MIN_VALUE, 1, List.of());
+				Long.MIN_VALUE, 1, List.of(), List.of());
 	}
 
 	private MarketRegistry(int schemaVersion, List<Integer> currencyRatios, long nextId, List<Market> markets, long rivalDay,
 			int nextCampaignId, List<Campaign> campaigns, int nextEmployeeId, List<Employee> employees, long clockOffset,
-			List<Signpost> signposts, List<RainDay> rain, long eventDay, int nextEventId, List<com.akf.tradeexpansion.event.MarketEvent> events) {
+			List<Signpost> signposts, List<RainDay> rain, long eventDay, int nextEventId, List<com.akf.tradeexpansion.event.MarketEvent> events,
+			List<Railway> railways) {
+		for (Railway r : railways) {
+			if (r.a() != r.b()) this.railways.computeIfAbsent(r.dimension(), k -> new LinkedHashMap<>())
+					.merge(new com.akf.tradeexpansion.core.RouteMath.Route(r.a(), r.b()), r.lastRun(), Math::max);
+		}
 		this.eventDay = eventDay;
 		this.nextEventId = nextEventId;
 		this.events.addAll(events);
@@ -258,6 +277,45 @@ public final class MarketRegistry extends SavedData {
 		return true;
 	}
 
+	private List<Railway> railwayList() {
+		List<Railway> list = new ArrayList<>();
+		railways.forEach((dimension, map) -> map.forEach((r, t) -> list.add(new Railway(dimension, r.a(), r.b(), t))));
+		list.sort(Comparator.comparing((Railway r) -> r.dimension().identifier().toString()));
+		return list;
+	}
+
+	/** C-6: railways of the dimension (pair → market-clock time of the last run; read only). */
+	public Map<com.akf.tradeexpansion.core.RouteMath.Route, Long> railways(ResourceKey<Level> dimension) {
+		Map<com.akf.tradeexpansion.core.RouteMath.Route, Long> map = railways.get(dimension);
+		return map == null ? Map.of() : java.util.Collections.unmodifiableMap(map);
+	}
+
+	/** C-6: a cart ran between two markets at {@code now} (market clock); true when the railway is new. */
+	public boolean recordRailway(ResourceKey<Level> dimension, long a, long b, long now) {
+		if (a == b) return false;
+		var route = new com.akf.tradeexpansion.core.RouteMath.Route(a, b);
+		Long before = railways.computeIfAbsent(dimension, k -> new LinkedHashMap<>()).put(route, now);
+		if (before == null) routes.remove(dimension);
+		setDirty();
+		return before == null;
+	}
+
+	/** C-6: forgets the railways last run {@code expireTicks} or more before {@code now}; the number forgotten. */
+	public int pruneRailways(long now, long expireTicks) {
+		int removed = 0;
+		for (var e : railways.entrySet()) {
+			int before = e.getValue().size();
+			e.getValue().values().removeIf(t -> now - t >= expireTicks);
+			if (e.getValue().size() != before) {
+				removed += before - e.getValue().size();
+				routes.remove(e.getKey());
+			}
+		}
+		railways.values().removeIf(Map::isEmpty);
+		if (removed > 0) setDirty();
+		return removed;
+	}
+
 	/** v0.79: the routes of the dimension are worked out again on next use (a station was completed or destroyed). */
 	public void invalidateRoutes(ResourceKey<Level> dimension) {
 		routes.remove(dimension);
@@ -267,7 +325,7 @@ public final class MarketRegistry extends SavedData {
 	public TradeRoutes.Cached routes(ResourceKey<Level> dimension) {
 		TradeRoutes.Cached cached = routes.get(dimension);
 		if (cached == null || !cached.current()) {
-			cached = TradeRoutes.compute(dimension, signposts(dimension), inDimension(dimension));
+			cached = TradeRoutes.compute(dimension, signposts(dimension), inDimension(dimension), railways(dimension).keySet());
 			routes.put(dimension, cached);
 		}
 		return cached;
@@ -442,6 +500,8 @@ public final class MarketRegistry extends SavedData {
 		if (market == null) return false;
 		SpatialHash<Market> hash = index.get(market.dimension());
 		if (hash != null) hash.remove(market);
+		Map<com.akf.tradeexpansion.core.RouteMath.Route, Long> rails = railways.get(market.dimension());
+		if (rails != null) rails.keySet().removeIf(r -> r.has(id)); // C-6
 		routes.remove(market.dimension());
 		setDirty();
 		return true;

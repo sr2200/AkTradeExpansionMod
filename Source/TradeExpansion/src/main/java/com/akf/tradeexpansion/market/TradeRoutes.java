@@ -58,7 +58,8 @@ public final class TradeRoutes {
 		}
 	}
 
-	static Cached compute(ResourceKey<Level> dimension, Set<BlockPos> signposts, List<Market> markets) {
+	static Cached compute(ResourceKey<Level> dimension, Set<BlockPos> signposts, List<Market> markets,
+			java.util.Collection<RouteMath.Route> railways) {
 		Key key = Key.now();
 		List<BlockPos> posts = new ArrayList<>(signposts);
 		Map<BlockPos, Integer> index = new HashMap<>();
@@ -75,7 +76,7 @@ public final class TradeRoutes {
 			if (m.hasFacility(FacilityKind.STATION)) stations.put(m.id(), com.akf.tradeexpansion.development.FacilityEffects.count(m, FacilityKind.STATION, 0, key.stationExtra()));
 		}
 		RouteMath.Result result = RouteMath.routes(points, centers, key.spacing(), key.reach(),
-				id -> !key.enabled() ? 0 : key.max() + stations.getOrDefault(id, 0));
+				id -> !key.enabled() ? 0 : key.max() + stations.getOrDefault(id, 0), key.enabled() ? railways : List.of());
 		return new Cached(result, List.copyOf(posts), Map.copyOf(index), key);
 	}
 
@@ -118,6 +119,30 @@ public final class TradeRoutes {
 
 	private static double roadWeight(MarketRegistry registry, RouteMath.Route r) {
 		return roadWeight(registry.get(r.a()), registry.get(r.b()));
+	}
+
+	/**
+	 * C-6 (v1.04): the least share of price changes between two markets on a route at {@code now} (market clock): the
+	 * road weight ({@link #roadWeight(Market, Market)}), or more on a railway ({@code route.railWeight}, fading after
+	 * {@code route.railFadeDays} without a run).
+	 */
+	public static double routeWeight(MarketRegistry registry, Market a, Market b, long now) {
+		double road = roadWeight(a, b);
+		if (a == null || b == null || a.dimension() != b.dimension()) return road;
+		Long lastRun = registry.railways(a.dimension()).get(new RouteMath.Route(a.id(), b.id()));
+		if (lastRun == null || !registry.routes(a.dimension()).result().rail(a.id(), b.id())) return road;
+		return Math.max(road, railWeight(road, lastRun, now));
+	}
+
+	/** C-6: weight of a railway last run at {@code lastRun}, with {@code road} as the floor it fades to. */
+	public static double railWeight(double road, long lastRun, long now) {
+		TradeExpansionConfig.Route c = TradeExpansionConfig.get().route;
+		return com.akf.tradeexpansion.core.RailMath.weight(c.railWeight, road, ageDays(lastRun, now), c.railFadeDays, c.railExpireDays);
+	}
+
+	/** C-6: game days since {@code lastRun} (market clock). */
+	public static double ageDays(long lastRun, long now) {
+		return (now - lastRun) / (double) com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY;
 	}
 
 	// ---- signpost blocks
@@ -202,12 +227,15 @@ public final class TradeRoutes {
 	}
 
 	/** {@code /aktradeex market info}: the market's routes. */
-	public static List<Component> marketLines(MarketRegistry registry, Market market) {
+	public static List<Component> marketLines(MarketRegistry registry, Market market, long now) {
 		List<Component> lines = new ArrayList<>();
 		if (!TradeExpansionConfig.get().route.enabled) return lines;
 		RouteMath.Result result = registry.routes(market.dimension()).result();
 		for (RouteMath.Route r : result.routes()) {
-			if (r.has(market.id())) lines.add(Component.literal(" route ↔ ").append(name(registry, r.other(market.id()))));
+			if (!r.has(market.id())) continue;
+			Market other = registry.get(r.other(market.id()));
+			lines.add(Component.literal(result.rail(r.a(), r.b()) ? " railway ↔ " : " route ↔ ").append(name(registry, r.other(market.id())))
+					.append(" " + percent(routeWeight(registry, market, other, now)) + "%"));
 		}
 		for (RouteMath.Route r : result.blocked()) {
 			if (r.has(market.id())) lines.add(Component.literal(" route (over the limit) ↔ ").append(name(registry, r.other(market.id()))));
@@ -231,6 +259,48 @@ public final class TradeRoutes {
 	private static Component name(MarketRegistry registry, long id) {
 		Market m = registry.get(id);
 		return m == null ? Component.literal("#" + id) : MarketNames.name(m);
+	}
+
+	// ---- stations (C-6)
+
+	/** Right-click on a station: the market it belongs to and the market's railways. */
+	public static List<Component> stationLines(MarketRegistry registry, ResourceKey<Level> dimension, BlockPos pos, long now) {
+		TradeExpansionConfig config = TradeExpansionConfig.get();
+		List<Component> lines = new ArrayList<>();
+		if (!config.route.enabled) {
+			lines.add(Component.translatable("message.ak_trade_expansion.route.disabled").withStyle(ChatFormatting.GRAY));
+			return lines;
+		}
+		Market market = registry.nearestWithin(dimension, pos, config.distance.mergeRadius);
+		if (market == null) {
+			lines.add(Component.translatable("message.ak_trade_expansion.station.no_market", (int) config.distance.mergeRadius)
+					.withStyle(ChatFormatting.RED));
+			return lines;
+		}
+		lines.add(Component.translatable("message.ak_trade_expansion.station.header", MarketNames.name(market)).withStyle(ChatFormatting.GOLD));
+		RouteMath.Result result = registry.routes(dimension).result();
+		boolean any = false;
+		for (var e : registry.railways(dimension).entrySet()) {
+			RouteMath.Route r = e.getKey();
+			if (!r.has(market.id())) continue;
+			any = true;
+			double age = ageDays(e.getValue(), now);
+			int left = com.akf.tradeexpansion.core.RailMath.daysLeft(age, config.route.railExpireDays);
+			if (!result.rail(r.a(), r.b())) {
+				lines.add(Component.translatable("message.ak_trade_expansion.station.blocked", pair(registry, r), maxRoutes(market))
+						.withStyle(ChatFormatting.RED));
+				continue;
+			}
+			Market other = registry.get(r.other(market.id()));
+			boolean fading = com.akf.tradeexpansion.core.RailMath.fading(age, config.route.railFadeDays);
+			lines.add(Component.translatable(fading ? "message.ak_trade_expansion.station.railway_fading" : "message.ak_trade_expansion.station.railway",
+					pair(registry, r), percent(routeWeight(registry, market, other, now)), left)
+					.withStyle(fading ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
+		}
+		if (!any) {
+			lines.add(Component.translatable("message.ak_trade_expansion.station.hint").withStyle(ChatFormatting.GRAY));
+		}
+		return lines;
 	}
 
 	private static String percent(double weight) {

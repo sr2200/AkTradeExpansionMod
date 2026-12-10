@@ -5,7 +5,9 @@ import com.akf.tradeexpansion.currency.MintService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.market.RailService;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.TradeRoutes;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
@@ -21,6 +23,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -35,7 +41,7 @@ import static com.akf.tradeexpansion.test.server.ServerDevelopmentCases.buildAnd
 import static com.akf.tradeexpansion.test.server.ServerDevelopmentCases.builder;
 import static com.akf.tradeexpansion.test.server.ServerDevelopmentCases.town;
 
-/** Server cases of chapter 37 (the mint) and 38 (trade routes of signposts). */
+/** Server cases of chapter 37 (the mint), 38 (trade routes of signposts) and 48 (railways). */
 final class ServerRouteCases {
 	private ServerRouteCases() {
 	}
@@ -47,6 +53,7 @@ final class ServerRouteCases {
 		List<ServerCase> cases = new ArrayList<>();
 		mint(cases);
 		routes(cases);
+		railways(cases);
 		return cases;
 	}
 
@@ -194,6 +201,157 @@ final class ServerRouteCases {
 						for (int x = 100; x <= 580; x += 60) TradeRoutes.onRemoved(c.level(), a.center().east(x));
 					});
 				}));
+	}
+
+	// ---- 48. railways
+
+	private static void railways(List<ServerCase> cases) {
+		cases.add(partial("railway", List.of("48-2", "48-3", "48-4", "48-5", "48-6", "48-8", "48-9", "48-10"),
+				"2つの市場（600ブロック、遠い方の端を 400 にした設定で連動 0%）で、Aの市場の中に駅を置くと「駅：市場名」と作り方が出て、市場の外では「市場の範囲の外」と出て、"
+						+ "プレイヤーが乗ったトロッコが駅の横に来ると「出ました」とAが記録され、Bの駅に着いたことにすると「鉄道の交易路ができました」と出て、"
+						+ "Aで売った相場の変化の 85% がBに伝わり、駅の右クリックと market info に鉄道が出て、保存データを書き出して読み直しても残り、"
+						+ "人が乗らない普通のトロッコは数えず、チェスト付きトロッコは数え、時間がかかりすぎた走行は「時間がかかりすぎた」で数えず、"
+						+ "市場の時計を 10.5 日進めると連動が 67.5% に弱まり（右クリックで黄色の行）、もう一度走ると 85% に戻り、14 日進めると鉄道がなくなり、"
+						+ "交易路の上限を 1 本にしても鉄道は残り、0 本にすると「上限を超える」となり、route.enabled を OFF にすると駅が働かないこと"
+						+ "（Bの駅は置かず、着いたことは RailService.pass で起こした。実際の線路を走らせてはいない）",
+				ctx -> {
+					ctx.config(cfg -> cfg.distance.farRadius = 400);
+					ServerChapterCases.markets(ctx, new int[] {0, 600}, (c, player, m) -> {
+						Market a = m.get(0), b = m.get(1);
+						MarketRegistry registry = c.registry();
+						var dim = c.level().dimension();
+						Identifier good = ServerChapterCases.shared(c, a, 0, 64, b);
+						that(registry.railways(dim).isEmpty(), "railways before any run: %s", registry.railways(dim));
+
+						// The station block, placed by the player within A.
+						BlockPos station = a.center().east(10).south(5);
+						c.floor(station);
+						player.closeContainer();
+						c.emptyHand(player);
+						c.forget(player);
+						player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.STATION.asItem()));
+						c.click(player, station.below(), Direction.UP);
+						that(c.level().getBlockState(station).is(ModBlocks.STATION), "the station was not placed");
+						that(c.gotMessage(player, "message.ak_trade_expansion.station.header"), "placing a station did not name its market");
+						that(c.gotMessage(player, "message.ak_trade_expansion.station.hint"), "placing a station did not explain the railway");
+						List<String> outside = keys(TradeRoutes.stationLines(registry, dim, a.center().east(300), MarketClock.now(c.level())));
+						that(outside.contains("message.ak_trade_expansion.station.no_market"), "no line about being outside a market: %s", outside);
+
+						// A cart nobody rides is not counted; one the player rides is.
+						BlockPos track = station.east();
+						AbstractMinecart empty = cart(c, EntityTypes.MINECART, track);
+						that(!RailService.counted(empty), "an empty minecart was counted");
+						RailService.scanBlock(c.level(), station);
+						that(empty.getAttached(RailService.DEPARTURE) == null, "an empty minecart got a departure");
+						empty.discard();
+
+						AbstractMinecart cart = cart(c, EntityTypes.MINECART, track);
+						that(player.startRiding(cart, true, true), "the player could not ride the minecart");
+						that(RailService.counted(cart), "a minecart the player rides was not counted");
+						c.forget(player);
+						RailService.scanBlock(c.level(), station);
+						RailService.Departure left = cart.getAttached(RailService.DEPARTURE);
+						that(left != null && left.market() == a.id(), "departure after passing A's station: %s", left);
+
+						// Arriving at B's station: a railway.
+						c.forget(player);
+						is(RailService.Outcome.OPENED, RailService.pass(c.level(), cart, b), "arriving at B");
+						that(c.gotMessage(player, "message.ak_trade_expansion.station.opened"), "no message about the railway");
+						is(List.of(b), TradeRoutes.partners(registry, a), "partners of A");
+						that(registry.routes(dim).result().rail(a.id(), b.id()), "the route is not a railway");
+						long now = MarketClock.now(c.level());
+						double full = TradeRoutes.routeWeight(registry, a, b, now);
+						that(Math.abs(full - 0.85) < 1e-9, "railway weight %.3f", full);
+						left = cart.getAttached(RailService.DEPARTURE);
+						that(left != null && left.market() == b.id(), "the cart did not take B as its departure: %s", left);
+						player.stopRiding();
+						cart.discard();
+
+						// 85% of a change at A reaches B.
+						ServerChapterCases.openAt(c, player, m, 0);
+						double moved = sellAndMeasure(c, player, a, b, good, 32);
+						double link = GoodsCatalog.get(good).link();
+						that(Math.abs(moved - 32 * 0.85 * link) < 0.5, "B's X moved %.2f, expected %.2f", moved, 32 * 0.85 * link);
+						player.closeContainer();
+
+						// Right-click and market info.
+						c.forget(player);
+						c.emptyHand(player);
+						c.click(player, station, Direction.SOUTH);
+						that(c.gotMessage(player, "message.ak_trade_expansion.station.railway"), "right-click: no railway");
+						c.forget(player);
+						c.commandShown(player, "aktradeex market info");
+						that(c.messages(player).stream().anyMatch(s -> s.contains("railway ↔")), "market info lists no railway: %s", c.messages(player));
+
+						// Saved and read back.
+						RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, c.server().registryAccess());
+						MarketRegistry back = MarketRegistry.CODEC.parse(ops, MarketRegistry.CODEC.encodeStart(ops, registry).getOrThrow()).getOrThrow();
+						is(registry.railways(dim), back.railways(dim), "railways read back");
+
+						// A chest minecart counts; a run that took too long does not.
+						AbstractMinecart chest = cart(c, EntityTypes.CHEST_MINECART, track);
+						that(RailService.counted(chest), "a chest minecart was not counted");
+						chest.setAttached(RailService.DEPARTURE, new RailService.Departure(b.id(), c.level().getGameTime() - 1_000_000));
+						is(RailService.Outcome.TOO_SLOW, RailService.pass(c.level(), chest, a), "a run of 1,000,000 ticks");
+						chest.setAttached(RailService.DEPARTURE, new RailService.Departure(b.id(), c.level().getGameTime() - 100));
+						is(RailService.Outcome.RENEWED, RailService.pass(c.level(), chest, a), "a chest minecart from B to A");
+
+						// It fades after 7 days, comes back with a run and is gone after 14.
+						registry.addClockOffset(com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY * 21 / 2);
+						now = MarketClock.now(c.level());
+						double faded = TradeRoutes.routeWeight(registry, a, b, now);
+						that(Math.abs(faded - 0.675) < 1e-6, "railway weight after 10.5 days %.3f", faded);
+						c.forget(player);
+						c.click(player, station, Direction.SOUTH);
+						that(c.gotMessage(player, "message.ak_trade_expansion.station.railway_fading"), "right-click: the railway is not shown fading");
+						chest.setAttached(RailService.DEPARTURE, new RailService.Departure(b.id(), c.level().getGameTime()));
+						is(RailService.Outcome.RENEWED, RailService.pass(c.level(), chest, a), "running again");
+						that(Math.abs(TradeRoutes.routeWeight(registry, a, b, now) - 0.85) < 1e-9, "the railway did not come back to full strength");
+						registry.addClockOffset(com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY * 14);
+						registry.pruneRailways(MarketClock.now(c.level()), com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY * 14);
+						that(registry.railways(dim).isEmpty(), "the railway is left after 14 days");
+						that(TradeRoutes.partners(registry, a).isEmpty(), "A still has a partner after the railway was gone");
+
+						// The limit (railways before roads: RailMathTest).
+						chest.setAttached(RailService.DEPARTURE, new RailService.Departure(b.id(), c.level().getGameTime()));
+						is(RailService.Outcome.OPENED, RailService.pass(c.level(), chest, a), "a new run after the railway was gone");
+						c.config(cfg -> cfg.route.maxRoutesPerMarket = 1);
+						is(List.of(b), TradeRoutes.partners(registry, a), "partners of A with the limit 1");
+						c.config(cfg -> cfg.route.maxRoutesPerMarket = 0);
+						chest.setAttached(RailService.DEPARTURE, new RailService.Departure(b.id(), c.level().getGameTime()));
+						is(RailService.Outcome.OVER_LIMIT, RailService.pass(c.level(), chest, a), "a run over the limit");
+						c.config(cfg -> cfg.route.maxRoutesPerMarket = 4);
+
+						// Routes off: stations do nothing.
+						c.config(cfg -> cfg.route.enabled = false);
+						chest.setAttached(RailService.DEPARTURE, new RailService.Departure(b.id(), c.level().getGameTime()));
+						is(RailService.Outcome.IGNORED, RailService.pass(c.level(), chest, a), "a run with routes off");
+						that(TradeRoutes.partners(registry, a).isEmpty(), "a partner with routes off");
+						c.config(cfg -> cfg.route.enabled = true);
+						chest.discard();
+						registry.pruneRailways(Long.MAX_VALUE / 2, 0); // leave no railway for the next cases
+					});
+				}));
+	}
+
+	static AbstractMinecart cart(ServerCtx c, EntityType<? extends AbstractMinecart> type, BlockPos pos) {
+		c.floor(pos);
+		return cartAt(c, type, pos);
+	}
+
+	/** A minecart at {@code pos} (nothing built under it). */
+	static AbstractMinecart cartAt(ServerCtx c, EntityType<? extends AbstractMinecart> type, BlockPos pos) {
+		AbstractMinecart cart = type.create(c.level(), EntitySpawnReason.COMMAND);
+		that(cart != null, "no minecart");
+		cart.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+		that(c.level().addFreshEntity(cart), "the minecart was not added");
+		return cart;
+	}
+
+	private static List<String> keys(List<net.minecraft.network.chat.Component> lines) {
+		List<String> keys = new ArrayList<>();
+		lines.forEach(l -> keys.add(l.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : ""));
+		return keys;
 	}
 
 	/** Sells {@code qty} of {@code good} at A; how far B's X moved. */

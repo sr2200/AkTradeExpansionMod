@@ -44,6 +44,10 @@ public final class ConfigValidator {
 		rt.signpostSpacing = clamp("route.signpostSpacing", rt.signpostSpacing, 16, 256);
 		rt.roadWeight = clamp("route.roadWeight", rt.roadWeight, 0, 1);
 		rt.maxRoutesPerMarket = clamp("route.maxRoutesPerMarket", rt.maxRoutesPerMarket, 0, 16);
+		rt.railWeight = clamp("route.railWeight", rt.railWeight, 0, 1); // C-6
+		rt.railFadeDays = clamp("route.railFadeDays", rt.railFadeDays, 0, 365);
+		rt.railExpireDays = clamp("route.railExpireDays", rt.railExpireDays, 1, 365);
+		rt.railMinSpeed = clamp("route.railMinSpeed", rt.railMinSpeed, 0, 8);
 		TradeExpansionConfig.Notebook nb = c.notebook; // T
 		nb.keepDays = clamp("notebook.keepDays", nb.keepDays, 1, 30);
 		nb.priceNotes = clamp("notebook.priceNotes", nb.priceNotes, 0, 64);

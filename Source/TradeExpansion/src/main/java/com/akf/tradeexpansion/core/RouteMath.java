@@ -12,6 +12,9 @@ import java.util.TreeSet;
  * a road touches every market whose center is within {@code reach} of one of its signposts, and connects each pair of
  * the markets it touches. Each market keeps at most {@code maxPerMarket} routes, the shortest first (ties: smaller ids).
  * Roads are judged from the saved signpost positions only, never from the blocks between them. Minecraft-independent.
+ * <p>
+ * Railways (C-6, v1.04) are pairs of markets a minecart ran between; they are given here as fixed pairs, kept before
+ * the roads (they count toward the same per-market limit).
  */
 public final class RouteMath {
 	private RouteMath() {
@@ -45,8 +48,9 @@ public final class RouteMath {
 	 * @param blocked   pairs a road connects that were dropped by the per-market limit
 	 * @param road      road number of each signpost (same order as the input)
 	 * @param markets   markets each road touches, by road number (smallest id first)
+	 * @param rails     the routes in effect that are railways (C-6; the same pair may also be on a road)
 	 */
-	public record Result(List<Route> routes, List<Route> blocked, int[] road, List<List<Long>> markets) {
+	public record Result(List<Route> routes, List<Route> blocked, int[] road, List<List<Long>> markets, java.util.Set<Route> rails) {
 		/** Markets connected with {@code market} by a route. */
 		public List<Long> partners(long market) {
 			List<Long> list = new ArrayList<>();
@@ -54,7 +58,12 @@ public final class RouteMath {
 			return list;
 		}
 
-		public static final Result EMPTY = new Result(List.of(), List.of(), new int[0], List.of());
+		/** C-6: whether the route between the two markets is a railway. */
+		public boolean rail(long a, long b) {
+			return rails.contains(new Route(a, b));
+		}
+
+		public static final Result EMPTY = new Result(List.of(), List.of(), new int[0], List.of(), java.util.Set.of());
 	}
 
 	public static Result routes(List<Point> signposts, List<Point> markets, double spacing, double reach, int maxPerMarket) {
@@ -64,8 +73,17 @@ public final class RouteMath {
 	/** As above, with a limit per market (v0.79: a station raises it, N-4). */
 	public static Result routes(List<Point> signposts, List<Point> markets, double spacing, double reach,
 			java.util.function.LongToIntFunction maxPerMarket) {
+		return routes(signposts, markets, spacing, reach, maxPerMarket, List.of());
+	}
+
+	/**
+	 * As above, with railways (C-6): pairs of markets connected by rail. They are kept first (before any road), the
+	 * shortest first; a rail pair whose market is not in {@code markets} is left out.
+	 */
+	public static Result routes(List<Point> signposts, List<Point> markets, double spacing, double reach,
+			java.util.function.LongToIntFunction maxPerMarket, java.util.Collection<Route> railways) {
 		int n = signposts.size();
-		if (n == 0) return Result.EMPTY;
+		if (n == 0 && railways.isEmpty()) return Result.EMPTY;
 		// Roads: union of signposts within spacing of each other (only nearby cells are looked at).
 		int[] parent = new int[n];
 		for (int i = 0; i < n; i++) parent[i] = i;
@@ -84,7 +102,7 @@ public final class RouteMath {
 		Map<Long, Point> byId = new HashMap<>();
 		for (Point m : markets) {
 			byId.put(m.id(), m);
-			for (Integer j : posts.within(m.x(), m.z(), reach)) touched.get(road[j]).add(m.id());
+			if (n > 0) for (Integer j : posts.within(m.x(), m.z(), reach)) touched.get(road[j]).add(m.id());
 		}
 		// Every pair of markets on the same road, shortest first.
 		TreeSet<Route> pairs = new TreeSet<>(Comparator.comparingLong(Route::a).thenComparingLong(Route::b));
@@ -92,8 +110,15 @@ public final class RouteMath {
 			List<Long> list = new ArrayList<>(ids);
 			for (int i = 0; i < list.size(); i++) for (int j = i + 1; j < list.size(); j++) pairs.add(new Route(list.get(i), list.get(j)));
 		}
+		java.util.Set<Route> railSet = new java.util.HashSet<>();
+		for (Route r : railways) {
+			if (r.a() == r.b() || !byId.containsKey(r.a()) || !byId.containsKey(r.b())) continue;
+			railSet.add(r);
+			pairs.add(r);
+		}
 		List<Route> sorted = new ArrayList<>(pairs);
-		sorted.sort(Comparator.<Route>comparingDouble(r -> distance(byId.get(r.a()), byId.get(r.b())))
+		sorted.sort(Comparator.<Route>comparingInt(r -> railSet.contains(r) ? 0 : 1)
+				.thenComparingDouble(r -> distance(byId.get(r.a()), byId.get(r.b())))
 				.thenComparingLong(Route::a).thenComparingLong(Route::b));
 		Map<Long, Integer> count = new HashMap<>();
 		List<Route> routes = new ArrayList<>();
@@ -109,7 +134,9 @@ public final class RouteMath {
 		}
 		List<List<Long>> roadMarkets = new ArrayList<>();
 		for (TreeSet<Long> ids : touched) roadMarkets.add(List.copyOf(ids));
-		return new Result(List.copyOf(routes), List.copyOf(blocked), road, List.copyOf(roadMarkets));
+		java.util.Set<Route> rails = new java.util.HashSet<>();
+		for (Route r : routes) if (railSet.contains(r)) rails.add(r);
+		return new Result(List.copyOf(routes), List.copyOf(blocked), road, List.copyOf(roadMarkets), java.util.Set.copyOf(rails));
 	}
 
 	/** C-5: the propagation weight between two markets on a route: at least {@code roadWeight}. */

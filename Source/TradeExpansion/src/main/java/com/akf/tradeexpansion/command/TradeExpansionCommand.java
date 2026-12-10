@@ -315,8 +315,9 @@ public final class TradeExpansionCommand {
 		if (!market.trends().isEmpty()) {
 			source.sendSuccess(() -> Component.literal(" trends=" + market.trends()), false);
 		}
-		// C-5: trade routes
-		for (Component line : com.akf.tradeexpansion.market.TradeRoutes.marketLines(MarketRegistry.get(level.getServer()), market)) {
+		// C-5: trade routes, C-6: railways
+		for (Component line : com.akf.tradeexpansion.market.TradeRoutes.marketLines(MarketRegistry.get(level.getServer()), market,
+				com.akf.tradeexpansion.market.MarketClock.now(level))) {
 			source.sendSuccess(() -> line, false);
 		}
 		market.goods().forEach((goodsId, state) -> {

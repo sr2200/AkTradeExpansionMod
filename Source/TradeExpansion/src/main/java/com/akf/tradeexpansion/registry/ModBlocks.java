@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.block.ConstructionMarkerBlock;
 import com.akf.tradeexpansion.block.FacilitySignBlock;
 import com.akf.tradeexpansion.block.MarketStallBlock;
 import com.akf.tradeexpansion.block.SignpostBlock;
+import com.akf.tradeexpansion.block.StationBlock;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -57,6 +58,15 @@ public final class ModBlocks {
 					.sound(BlockSoundSets.WOOD)
 					.noOcclusion()
 					.pushReaction(PushReaction.IMMOVEABLE)));
+
+	/** C-6 (v1.04): station of a railway, beside the rails within a market. */
+	public static final StationBlock STATION = register("station",
+			new StationBlock(BlockBehaviour.Properties.of()
+					.setId(blockKey("station"))
+					.mapColor(MapColor.METAL)
+					.strength(1.5f, 6.0f)
+					.sound(BlockSoundSets.METAL)
+					.noOcclusion()));
 
 	private ModBlocks() {
 	}

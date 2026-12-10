@@ -46,7 +46,8 @@ public final class Propagation {
 			if (state == null || params == null) continue;
 
 			double d = MarketRegistry.linkedDistance(source, other);
-			double minWeight = partners.contains(other.id()) ? TradeRoutes.roadWeight(source, other) : 0; // v0.79: stations
+			// v0.79: stations; C-6: railways
+			double minWeight = partners.contains(other.id()) ? TradeRoutes.routeWeight(registry, source, other, gameTime) : 0;
 			if (!PropagationMath.reaches(d, falloff) && minWeight <= 0) continue;
 
 			other.refresh(gameTime);

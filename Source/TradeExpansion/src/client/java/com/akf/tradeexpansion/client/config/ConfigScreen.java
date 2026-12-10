@@ -116,7 +116,12 @@ public final class ConfigScreen {
 				.option(bool("route.enabled", d.route.enabled, () -> edit.route.enabled, v -> edit.route.enabled = v))
 				.option(intField("route.signpostSpacing", d.route.signpostSpacing, () -> edit.route.signpostSpacing, v -> edit.route.signpostSpacing = v, 16, 256))
 				.option(doubleField("route.roadWeight", d.route.roadWeight, () -> edit.route.roadWeight, v -> edit.route.roadWeight = v, 0, 1))
-				.option(intField("route.maxRoutesPerMarket", d.route.maxRoutesPerMarket, () -> edit.route.maxRoutesPerMarket, v -> edit.route.maxRoutesPerMarket = v, 0, 16));
+				.option(intField("route.maxRoutesPerMarket", d.route.maxRoutesPerMarket, () -> edit.route.maxRoutesPerMarket, v -> edit.route.maxRoutesPerMarket = v, 0, 16))
+				// C-6: railways
+				.option(doubleField("route.railWeight", d.route.railWeight, () -> edit.route.railWeight, v -> edit.route.railWeight = v, 0, 1))
+				.option(intField("route.railFadeDays", d.route.railFadeDays, () -> edit.route.railFadeDays, v -> edit.route.railFadeDays = v, 0, 365))
+				.option(intField("route.railExpireDays", d.route.railExpireDays, () -> edit.route.railExpireDays, v -> edit.route.railExpireDays = v, 1, 365))
+				.option(doubleField("route.railMinSpeed", d.route.railMinSpeed, () -> edit.route.railMinSpeed, v -> edit.route.railMinSpeed = v, 0, 8));
 
 		ConfigCategory.Builder marketCat = category("market")
 				.option(intField("market.minGoods", d.market.minGoods, () -> market.minGoods, v -> market.minGoods = v, 1, 100))

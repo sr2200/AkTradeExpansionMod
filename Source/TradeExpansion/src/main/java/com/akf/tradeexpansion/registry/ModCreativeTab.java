@@ -24,6 +24,7 @@ public final class ModCreativeTab {
 				.displayItems((parameters, output) -> {
 					output.accept(ModBlocks.MARKET_STALL);
 					output.accept(ModBlocks.SIGNPOST);
+					output.accept(ModBlocks.STATION);
 					for (CoinType type : CoinType.values()) {
 						output.accept(ModItems.coin(type));
 					}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:rail",
+    "S": "#minecraft:signs"
+  },
+  "pattern": [
+    "ISI",
+    "I I",
+    "RRR"
+  ],
+  "result": {
+    "id": "ak_trade_expansion:station"
+  }
+}

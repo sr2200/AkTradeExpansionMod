@@ -60,6 +60,20 @@ final class ServerMoreFacilityCases {
 
 	static List<ServerCase> all() {
 		List<ServerCase> cases = new ArrayList<>();
+		cases.add(partial("station_building_is_a_station", List.of("48-7"),
+				"駅舎が建つと、その敷地の中のチェスト付きトロッコを駅として数え（出発の市場がその市場になる）、建つ前は数えないこと（駅舎のホームのレールを実際に走らせてはいない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					builder(c, player, market);
+					that(!market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.STATION), "a station building before it was built");
+					buildAndComplete(c, player, market, STATION);
+					var f = market.facilities().get(STATION);
+					net.minecraft.core.BlockPos inside = f.box().getCenter().atY(f.box().minY() + 1);
+					var cart = ServerRouteCases.cartAt(c, net.minecraft.world.entity.EntityTypes.CHEST_MINECART, inside);
+					com.akf.tradeexpansion.market.RailService.scanBuildings(c.level(), c.registry());
+					var left = cart.getAttached(com.akf.tradeexpansion.market.RailService.DEPARTURE);
+					that(left != null && left.market() == market.id(), "departure of a cart in the station building: %s", left);
+					cart.discard();
+				})));
 		cases.add(partial("station_routes", List.of("39-2"),
 				"2つの市場（600ブロック、遠い方の端を 400 にした設定）の間に道標を並べた交易路で、Aで売った相場の変化がBに 50% 伝わり、Aに駅舎が建つと 75% 伝わり、"
 						+ "Aの交易路の上限が 4 + 2 = 6 本になること（道標は保存データに登録した。5本目より多い交易路を実際につないではいない）",
