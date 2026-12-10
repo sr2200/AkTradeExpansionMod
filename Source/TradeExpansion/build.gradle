@@ -47,6 +47,7 @@ repositories {
 		content {
 			includeGroup "info.journeymap"
 			includeGroup "mezz.jei"
+			includeGroup "net.mezzdev.config" // mezz_config, which JEI 32 needs
 		}
 	}
 	// REI API (recipe viewer pages, I v0.47) and the libraries its API refers to.
@@ -198,7 +199,7 @@ loom {
 // leaves them out (fabric.debug.disableModIds) except in the run made for each: runClient and the other runs work as
 // without them. Mod Menu and YACL are left out of the runs that check the client without them.
 def viewerMods = [
-	// With the mods nested in their jars.
+	// With the mods nested in their jars (and the libraries that come with them).
 	jei: ["jei", "mezz_config"],
 	rei: ["roughlyenoughitems", "architectury", "cloth-config"],
 	journeymap: ["journeymap", "commonnetworking", "journeymap-api-fabric", "ar_com_hjg_pngj"],
@@ -283,6 +284,10 @@ dependencies {
 	// The full mods, for the client game tests with each of them (runClientGameTestJei / Rei / JourneyMap / Xaero; left out of the
 	// other runs, see disableModIds above). The tests use their APIs.
 	localRuntime("mezz.jei:jei-${project.jei_minecraft_version}-fabric:${project.jei_version}") {
+		transitive = false
+	}
+	// JEI 32 needs mezz_config (its own config library), not nested in the JEI jar.
+	localRuntime("net.mezzdev.config:mezz_config-${project.jei_minecraft_version}-fabric:${project.mezz_config_version}") {
 		transitive = false
 	}
 	localRuntime("me.shedaniel:RoughlyEnoughItems-fabric:${project.rei_version}") {

@@ -7,12 +7,10 @@
 - クライアント（Mod Menu・YACL なし）：バージョン 0.4.1-dev.5+26.4、2026-12-09 19:40、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 0.4.1-dev.5+26.4、2026-12-09 19:39、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 0.4.1-dev.5+26.4、2026-12-09 19:39、2 件中 0 件失敗
-- クライアント（JEI）：バージョン 0.3.33、2026-12-02 20:40、8 件中 0 件失敗
-- クライアント（REI）：バージョン 0.3.33、2026-12-02 20:40、7 件中 0 件失敗
-- クライアント（JourneyMap）：バージョン 0.3.33、2026-12-02 20:40、3 件中 0 件失敗
-- クライアント（Xaero's Minimap）：バージョン 0.4.1-dev.4+26.4、2026-12-09 18:09、2 件中 0 件失敗
+- クライアント（JEI）：バージョン 0.4.1-dev.9+26.4、2026-12-10 10:10、8 件中 0 件失敗
+- クライアント（Xaero's Minimap）：バージョン 0.4.1-dev.8+26.4、2026-12-10 10:05、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 0.3.17、2026-11-23 16:05、2 件中 0 件失敗
-- チェックリスト 434 項目のうち、今回 自動で完了 221・一部を確認 184・失敗 0
+- チェックリスト 434 項目のうち、今回 自動で完了 220・一部を確認 183・失敗 0
 
 ## すべての項目
 
@@ -435,16 +433,6 @@
 | 25-8 | `viewer_reload` | クライアント（JEI） | ✔ | 全部 |
 | 30-1 | `viewer_new_goods` | クライアント（JEI） | ✔ | JEI で、新しい商品（エリトラ・トライデント・ダイヤのツルハシとチェストプレート）に「市場の相場」のページがあり、ページの品が耐久値の減っていない新品であること（アイコンの見た目は画像で見る） |
 | 25-2 | `log_has_no_mod_errors` | クライアント（JEI） | ✔ | JEI を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
-| 25-7 | `viewer_keys` | クライアント（REI） | ✔ | REI で、R と U のどちらでも「市場の相場」のページが出て、岩盤には出ないこと（25-2 の分） |
-| 25-7 | `viewer_page` | クライアント（REI） | ✔ | REI で、25-3 のページの中身（近い順に5つ、屋台と同じ値段、品不足のオレンジとツールチップ）が出ること |
-| 25-7 | `viewer_page` | クライアント（REI） | ✔ | REI で、ページを開いたまま値段が変わると数秒で新しくなること（25-4 の分。サーバーで相場の押しを変える） |
-| 25-7 | `viewer_page_none` | クライアント（REI） | ✔ | REI で、近くに市場が無い時に「近くにこの品を扱う市場はありません…」が出ること（25-5 の分。board.radius を 16 にした） |
-| 25-7 | `viewer_reload` | クライアント（REI） | ✔ | REI で、/aktradeex goods で品を外す・戻す、設定ファイルで品を足して /aktradeex reload すると、ページが消える・出ること（25-8 の分） |
-| 30-1 | `viewer_new_goods` | クライアント（REI） | ✔ | REI で、新しい商品（エリトラ・トライデント・ダイヤのツルハシとチェストプレート）に「市場の相場」のページがあり、ページの品が耐久値の減っていない新品であること（アイコンの見た目は画像で見る） |
-| 25-7 | `log_has_no_mod_errors` | クライアント（REI） | ✔ | REI を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
-| 20-3 | `journeymap_waypoints` | クライアント（JourneyMap） | ✔ | 全部 |
-| 20-5 | `journeymap_waypoints` | クライアント（JourneyMap） | ✔ | JourneyMap がある時、掲示板の市場の一覧の「この市場を登録」で今いる市場の金色の家の形の地点が JourneyMap に追加され（チャットには出ない）、もう一度押しても増えないこと（近くに市場が無い時は JourneyMap なしでだけ見た） |
-| 20-3 | `log_has_no_mod_errors` | クライアント（JourneyMap） | ✔ | JourneyMap を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
 | 20-2 | `xaero_share_line` | クライアント（Xaero's Minimap） | ✔ | Xaero's Minimap と World Map を入れて、掲示板の「この市場の座標」を押すと、Xaero's が共有の行を自分のメッセージに変え、その「追加」で Xaero's の地点の追加画面が今いる市場の名前・中心の座標・金色・地上で開き、確定すると地点が1つ増えること。ネザーの市場の共有の行（名前に「-」「_」「:」を含む）ではネザーの地点として名前が変わらずに開くこと（ネザーの行はチャットに直接出した。World Map の地図の上の表示は見ていない） |
 | 20-2 | `log_has_no_mod_errors` | クライアント（Xaero's Minimap） | ✔ | Xaero's Minimap と World Map を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
 | 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 | `building_looks` | クライアント（建物の画像） | ✔ | 23種類の建物を7種類の見た目で、完成の時と同じく構造物を置いて、正面の斜め上から撮った画像（161枚、look_<見た目>_<建物>.png）があり、どの建物にも看板があること（材料と形の見た目・扉や窓や屋根の向き・水の張り方は画像で見る。向きは1つ。鐘を鳴らせる・寝られる・村人が来るは見ていない） |
@@ -784,19 +772,6 @@
 - 30-1 `viewer_new_goods`：[30-1_JEI_trident.png](../../Source/TradeExpansion/build/autotest/screenshots/30-1_JEI_trident.png)
 - 30-1 `viewer_new_goods`：[30-1_JEI_diamond_pickaxe.png](../../Source/TradeExpansion/build/autotest/screenshots/30-1_JEI_diamond_pickaxe.png)
 - 30-1 `viewer_new_goods`：[30-1_JEI_diamond_chestplate.png](../../Source/TradeExpansion/build/autotest/screenshots/30-1_JEI_diamond_chestplate.png)
-- 25-7 `viewer_keys`：[25-2_REI_R.png](../../Source/TradeExpansion/build/autotest/screenshots/25-2_REI_R.png)
-- 25-7 `viewer_keys`：[25-2_REI_U.png](../../Source/TradeExpansion/build/autotest/screenshots/25-2_REI_U.png)
-- 25-7 `viewer_page`：[25-3_REI_page.png](../../Source/TradeExpansion/build/autotest/screenshots/25-3_REI_page.png)
-- 25-7 `viewer_page`：[25-3_REI_shortage_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/25-3_REI_shortage_tooltip.png)
-- 25-7 `viewer_page`：[25-4_REI_new_price.png](../../Source/TradeExpansion/build/autotest/screenshots/25-4_REI_new_price.png)
-- 25-7 `viewer_page_none`：[25-5_REI_none.png](../../Source/TradeExpansion/build/autotest/screenshots/25-5_REI_none.png)
-- 25-7 `viewer_reload`：[25-8_REI_added_good.png](../../Source/TradeExpansion/build/autotest/screenshots/25-8_REI_added_good.png)
-- 30-1 `viewer_new_goods`：[30-1_REI_elytra.png](../../Source/TradeExpansion/build/autotest/screenshots/30-1_REI_elytra.png)
-- 30-1 `viewer_new_goods`：[30-1_REI_trident.png](../../Source/TradeExpansion/build/autotest/screenshots/30-1_REI_trident.png)
-- 30-1 `viewer_new_goods`：[30-1_REI_diamond_pickaxe.png](../../Source/TradeExpansion/build/autotest/screenshots/30-1_REI_diamond_pickaxe.png)
-- 30-1 `viewer_new_goods`：[30-1_REI_diamond_chestplate.png](../../Source/TradeExpansion/build/autotest/screenshots/30-1_REI_diamond_chestplate.png)
-- 20-3 `journeymap_waypoints`：[20-3_journeymap_board.png](../../Source/TradeExpansion/build/autotest/screenshots/20-3_journeymap_board.png)
-- 20-5 `journeymap_waypoints`：[20-5_journeymap_here.png](../../Source/TradeExpansion/build/autotest/screenshots/20-5_journeymap_here.png)
 - 20-2 `xaero_share_line`：[20-2_xaero_chat.png](../../Source/TradeExpansion/build/autotest/screenshots/20-2_xaero_chat.png)
 - 20-2 `xaero_share_line`：[20-2_xaero_add.png](../../Source/TradeExpansion/build/autotest/screenshots/20-2_xaero_add.png)
 - 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_quest_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_quest_hall_lv3t.png)
