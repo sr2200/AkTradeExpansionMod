@@ -1174,7 +1174,7 @@ public final class StaffService {
 		return list;
 	}
 
-	/** v0.79 school: what moves the price of {@code goodsId} at {@code m} and for how long (empty: nothing). */
+	/** v0.79 school: what moves the price of {@code goodsId} at {@code m} and for how long (empty: nothing); V-5: market events too. */
 	private static Optional<StaffS2C.Outlook> outlook(MarketRegistry registry, ServerLevel level, Market m, Identifier goodsId, long now) {
 		double shortage = m.shortages().getOrDefault(goodsId, 1.0);
 		double trend = m.trendMultiplier(goodsId);
@@ -1182,8 +1182,17 @@ public final class StaffService {
 		StaffS2C.Outlook o = new StaffS2C.Outlook(shortage, com.akf.tradeexpansion.network.MarketSnapshotS2C.OutlookView.shortageDays(m, now),
 				trend, com.akf.tradeexpansion.network.MarketSnapshotS2C.OutlookView.trendDays(level, m, now),
 				c == null ? Optional.empty() : Optional.of(c.guild()), c != null && c.buying(),
-				c == null ? 0 : c.daysLeft(com.akf.tradeexpansion.rival.RivalService.day(now)));
+				c == null ? 0 : c.daysLeft(com.akf.tradeexpansion.rival.RivalService.day(now)), event(registry, m, goodsId, now));
 		return o.empty() ? Optional.empty() : Optional.of(o);
+	}
+
+	/** V-5: the market event felt most on {@code goodsId} at {@code m}, as on its goods row (empty: none moves the price there). */
+	private static Optional<com.akf.tradeexpansion.network.MarketSnapshotS2C.EventView> event(MarketRegistry registry, Market m, Identifier goodsId, long now) {
+		com.akf.tradeexpansion.event.MarketEvent e = com.akf.tradeexpansion.event.EventService.strongest(registry, m, goodsId, now);
+		double multiplier = m.eventMultiplierFor(goodsId);
+		if (e == null || multiplier == 1.0) return Optional.empty();
+		return Optional.of(new com.akf.tradeexpansion.network.MarketSnapshotS2C.EventView(e.event(), multiplier,
+				e.daysLeft(com.akf.tradeexpansion.event.EventService.day(now))));
 	}
 
 	/** v0.48.1: what an automatic carrier would take to each destination now (all goods together). */

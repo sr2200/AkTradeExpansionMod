@@ -1178,6 +1178,10 @@ final class StaffTab {
 				: "screen.ak_trade_expansion.staff.outlook.rival_selling", com.akf.tradeexpansion.data.RivalGuilds.name(g),
 				o.rivalDays() <= 0 ? Component.translatable("screen.ak_trade_expansion.rival.today")
 						: Component.translatable("screen.ak_trade_expansion.rival.days_left", o.rivalDays())).withStyle(ChatFormatting.GRAY)));
+		o.event().ifPresent(e -> lines.add(Component.translatable("screen.ak_trade_expansion.staff.outlook.event", // V-5
+				com.akf.tradeexpansion.data.MarketEvents.name(e.event()), String.format(java.util.Locale.ROOT, "×%.2f", e.multiplier()),
+				e.daysLeft() <= 0 ? Component.translatable("screen.ak_trade_expansion.rival.today")
+						: Component.translatable("screen.ak_trade_expansion.rival.days_left", e.daysLeft())).withStyle(ChatFormatting.GRAY)));
 		return lines;
 	}
 

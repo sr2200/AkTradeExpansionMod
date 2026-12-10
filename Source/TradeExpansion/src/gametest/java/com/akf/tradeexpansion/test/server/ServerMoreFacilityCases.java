@@ -10,6 +10,8 @@ import com.akf.tradeexpansion.data.FacilityDefinition;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.development.FacilityBuilder;
+import com.akf.tradeexpansion.event.EventService;
+import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketRegistry;
@@ -207,7 +209,7 @@ final class ServerMoreFacilityCases {
 		})));
 		cases.add(partial("school_outlook", List.of("39-9"),
 				"学舎が建つと、交易画面のスナップショットに品不足・流行の残り日数（1日以上、それぞれの入れ替えの日数以下）が入り、雇い人タブの行き先（品を決めた運び屋）に、"
-						+ "行き先の品不足の倍率と残り日数が入ること。学舎が無い時はどちらも入らない（画面の文の表示は見ていない）",
+						+ "行き先の品不足の倍率と残り日数、行き先で起きている市場のイベント（名前・倍率・残り日数）が入ること。学舎が無い時はどちらも入らない（画面の文の表示は見ていない）",
 				ctx -> ServerFacilityCases.townMarkets(ctx, new int[] {0, 300}, (c, player, m) -> {
 					Market a = m.get(0), b = m.get(1);
 					builder(c, player, a);
@@ -232,6 +234,28 @@ final class ServerMoreFacilityCases {
 					that(d1.outlook().isPresent(), "no outlook with a school");
 					that(Math.abs(d1.outlook().get().shortage() - 1.8) < 1e-9, "shortage in the outlook: %s", d1.outlook().get());
 					that(d1.outlook().get().shortageDays() >= 1, "shortage days in the outlook: %s", d1.outlook().get());
+					// V-5: a market event centered on B shows in the outlook with its multiplier there and its days left.
+					MarketRegistry registry = MarketRegistry.get(c.level().getServer());
+					List<MarketEvent> savedEvents = new ArrayList<>(registry.events());
+					try {
+						registry.events().clear();
+						long today = EventService.day(c.now());
+						registry.events().add(new MarketEvent(9901, Identifier.parse("ak_trade_expansion:mine_accident"), b.id(), List.of(good),
+								today - 3, today + 3, 1.5));
+						MarketUpkeep.touch(c.levelOf(b), b);
+						that(b.eventMultiplierFor(good) > 1.0, "the event does not move %s at B: %s", good, b.eventMultiplierFor(good));
+						StaffS2C.Destination d2 = destination(c, player, a, b, good);
+						that(d2.outlook().isPresent() && d2.outlook().get().event().isPresent(), "no event in the outlook: %s", d2.outlook());
+						MarketSnapshotS2C.EventView ev = d2.outlook().get().event().get();
+						that(Identifier.parse("ak_trade_expansion:mine_accident").equals(ev.event()), "event in the outlook: %s", ev.event());
+						that(Math.abs(ev.multiplier() - b.eventMultiplierFor(good)) < 1e-9, "event multiplier in the outlook: %s", ev);
+						equal(2, ev.daysLeft(), "event days left in the outlook");
+					} finally {
+						registry.events().clear();
+						registry.events().addAll(savedEvents);
+						for (Market x : registry.all()) x.eventMultipliers().clear();
+						registry.setDirty();
+					}
 				})));
 		return cases;
 	}

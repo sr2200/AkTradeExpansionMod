@@ -241,12 +241,14 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 
 	/**
 	 * v0.79 school: the outlook of a good at a destination: its shortage (multiplier of B, 1 = none) and the days it lasts,
-	 * its trends (product of the multipliers, 1 = none) and their days, and the rival campaign felt most on it there.
+	 * its trends (product of the multipliers, 1 = none) and their days, the rival campaign felt most on it there, and
+	 * the market event felt most on it there (V-5).
 	 *
 	 * @param rivalDays days after today (0 = ends today, as the goods rows)
+	 * @param event     the market event: its multiplier of B there and its days after today (0 = ends today)
 	 */
 	public record Outlook(double shortage, int shortageDays, double trend, int trendDays, Optional<Identifier> rivalGuild, boolean rivalBuying,
-			int rivalDays) {
+			int rivalDays, Optional<MarketSnapshotS2C.EventView> event) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, Outlook> CODEC = StreamCodec.composite(
 				ByteBufCodecs.DOUBLE, Outlook::shortage,
 				ByteBufCodecs.VAR_INT, Outlook::shortageDays,
@@ -255,11 +257,12 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 				ByteBufCodecs.optional(Identifier.STREAM_CODEC), Outlook::rivalGuild,
 				ByteBufCodecs.BOOL, Outlook::rivalBuying,
 				ByteBufCodecs.VAR_INT, Outlook::rivalDays,
+				ByteBufCodecs.optional(MarketSnapshotS2C.EventView.CODEC), Outlook::event,
 				Outlook::new);
 
 		/** Nothing moves the price there (no line is shown). */
 		public boolean empty() {
-			return shortage == 1.0 && trend == 1.0 && rivalGuild.isEmpty();
+			return shortage == 1.0 && trend == 1.0 && rivalGuild.isEmpty() && event.isEmpty();
 		}
 	}
 
