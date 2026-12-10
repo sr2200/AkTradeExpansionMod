@@ -71,6 +71,10 @@
         {
           "goods": "ak_trade_expansion:blue_egg",
           "weight": 3
+        },
+        {
+          "goods": "ak_trade_expansion:ice_ball",
+          "weight": 4
         }
       ]
     },
@@ -417,6 +421,10 @@
     {
       "item": "minecraft:packed_ice",
       "multiplier": 0.7
+    },
+    {
+      "item": "minecraft:ice_ball",
+      "multiplier": 0.8
     }
   ]
 }
