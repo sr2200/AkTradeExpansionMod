@@ -30,6 +30,7 @@ Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジト�
   - `gradle.properties` の `version` は**最後に公開した版**。変えるのは `release.bat`（`tools/version/bump.ps1`）だけ。手で書きかえない
   - 開発中のビルドは `build.gradle` が自動で `<次の小の版>-dev.<タグ v<版> からのコミット数>+26.4` にする（例 `0.4.1-dev.3+26.4`）。公開用は `-Prelease` を付ける（`release.bat` が付ける）
   - 公開したら、コミットしてからタグ `v<版>`（例 `v0.5.0`。Minecraft の版は付けない）を付けて push する（ユーザーに確認してから）
+  - GitHub の Release には、配布 zip と一緒に API の jar `build/libs/ak_trade_expansion-<版>-api.jar` も付ける（`gh release upload v<版> build/libs/ak_trade_expansion-<版>-api.jar`）。AK Garden Breeding の GitHub Actions（release.yml）が、ここから API を落としてビルドする（2026-12-12。v0.5.0 には後から付けた）
   - `gradlew publishToMavenLocal` で出す API の版も同じ形になる。Garden Breeding などに使わせる時は `gradlew publishToMavenLocal -Prelease`（`0.4.1+26.4` のような形）にし、使う側の版の指定もそれに合わせる
 - OneDrive の同期フォルダで `Failed to clean up stale outputs` が出たら `build` フォルダを消して再実行する。
 - README の「商品一覧」は生成物。商品データを変えたら、リポジトリ直下で `node Source/TradeExpansion/tools/docs/goodslist.js .` を実行して作り直す。村の屋台の構造物 NBT は `tools/structures/genstall.js`、進捗の JSON と言語ファイルの訳は `tools/advancements/genadv.js`（表を直して `Source/TradeExpansion` で実行）、Mod のアイコンは `tools/icon/genicon.js`、荷箱のテクスチャは `tools/icon/gencrate.js`、商人の手帳のテクスチャは `tools/icon/gennotebook.js`、公開ページ用のサムネイルは `tools/thumbnail/genthumb.ps1` で生成する（pwsh で実行する。Windows PowerShell 5 では日本語が化ける。`release.bat` も最後に作り直す）。
