@@ -32,6 +32,8 @@
   "screen.ak_trade_expansion.sold_out": "売り切れ",
   "screen.ak_trade_expansion.not_buying": "買取停止",
   "screen.ak_trade_expansion.restock_in": "入荷まで約%s分",
+  "screen.ak_trade_expansion.origin_only": "%sでだけ買えます",
+  "screen.ak_trade_expansion.no_restock": "自然には入荷しません",
   "screen.ak_trade_expansion.buying_in": "買取再開まで約%s分",
   "screen.ak_trade_expansion.bulk_discount": "まとめ買い −%s%%",
   "screen.ak_trade_expansion.sell_all": "まとめて売る",

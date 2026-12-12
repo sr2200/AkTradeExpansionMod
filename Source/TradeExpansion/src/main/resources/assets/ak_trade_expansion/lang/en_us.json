@@ -32,6 +32,8 @@
   "screen.ak_trade_expansion.sold_out": "Sold out",
   "screen.ak_trade_expansion.not_buying": "Full",
   "screen.ak_trade_expansion.restock_in": "Restock in ~%s min",
+  "screen.ak_trade_expansion.origin_only": "Sold only at %s",
+  "screen.ak_trade_expansion.no_restock": "Never restocks by itself",
   "screen.ak_trade_expansion.buying_in": "Buying again in ~%s min",
   "screen.ak_trade_expansion.bulk_discount": "Bulk discount −%s%%",
   "screen.ak_trade_expansion.sell_all": "Sell all",

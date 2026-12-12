@@ -1624,8 +1624,18 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		lines.add(Component.translatable(buy ? "screen.ak_trade_expansion.sold_out.reason" : "screen.ak_trade_expansion.not_buying.reason"));
 		if (Double.isFinite(days)) {
 			lines.add(Component.translatable(buy ? "screen.ak_trade_expansion.restock_in" : "screen.ak_trade_expansion.buying_in", minutes(days)));
+		} else if (buy) {
+			lines.add(noRestockReason(view));
 		}
 		return lines;
+	}
+
+	/** Why a sold-out good never restocks by itself: a specialty away from its origin (W-3), or no restocking at all. */
+	private static Component noRestockReason(GoodView view) {
+		if (BuiltInRegistries.ITEM.getValue(view.item()) instanceof com.akf.tradeexpansion.item.SpecialtyItem specialty) {
+			return Component.translatable("screen.ak_trade_expansion.origin_only", Component.translatable(specialty.originKey()));
+		}
+		return Component.translatable("screen.ak_trade_expansion.no_restock");
 	}
 
 	private static Component reputationName(int level) {
@@ -1771,8 +1781,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		double restock = TradeExpansionConfig.get().recovery.restockMultiplier;
 		if (tab == Tab.BUY && !PriceModel.canBuy(state)) {
-			fitText(g, Component.translatable("screen.ak_trade_expansion.restock_in", minutes(PriceModel.daysUntilRestock(params, state, restock))).getString(),
-					px, line2, PANEL_W, COLOR_WARNING, false);
+			double days = PriceModel.daysUntilRestock(params, state, restock);
+			Component text = Double.isFinite(days) ? Component.translatable("screen.ak_trade_expansion.restock_in", minutes(days)) : noRestockReason(view);
+			fitText(g, text.getString(), px, line2, PANEL_W, COLOR_WARNING, false);
 		} else if (tab == Tab.SELL && PriceModel.sellCapacity(params, state) < 1) {
 			// A-4: the market is full; say so instead of "max: 0".
 			double days = PriceModel.daysUntilBuying(params, state, restock);
