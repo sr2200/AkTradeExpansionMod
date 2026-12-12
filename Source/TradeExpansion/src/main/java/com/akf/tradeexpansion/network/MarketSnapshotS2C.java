@@ -477,7 +477,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			Optional<EventView> event = marketEvent == null || market.eventMultiplierFor(goodsId) == 1.0 ? Optional.empty()
 					: Optional.of(new EventView(marketEvent.event(), market.eventMultiplierFor(goodsId),
 							marketEvent.daysLeft(com.akf.tradeexpansion.event.EventService.day(gameTime))));
-			views.add(new GoodView(goodsId, def.item(), def.unit(), params, state.pressure(), state.stock(), def.buy(), def.sell(),
+			views.add(new GoodView(goodsId, def.item(), def.unit(), params, state.pressure(), state.stock(), market.sells(goodsId, def), def.sell(),
 					market.shortages().containsKey(goodsId), market.isSpecial(goodsId), GoodsCatalog.patch(goodsId), def.acceptsDamaged() && def.unit() == 1,
 					List.copyOf(state.history()), market.shortages().getOrDefault(goodsId, 1.0), TrendView.of(market, goodsId), rival,
 					com.akf.tradeexpansion.quest.DemandService.left(market, goodsId), market.rainMultiplierFor(goodsId), event));

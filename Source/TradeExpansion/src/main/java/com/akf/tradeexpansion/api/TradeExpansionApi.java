@@ -87,7 +87,7 @@ public final class TradeExpansionApi {
 		GoodParams params = market.params(goods);
 		if (level == null || def == null || state == null || params == null) return Optional.empty();
 		market.refresh(MarketClock.now(level)); // lazy recovery (B-3), as when a player looks
-		return Optional.of(new Quote(marketId, goods, def.buy() ? PriceModel.buyPrice(params, state.pressure()) : 0,
+		return Optional.of(new Quote(marketId, goods, market.sells(goods, def) ? PriceModel.buyPrice(params, state.pressure()) : 0,
 				def.sell() ? PriceModel.sellPrice(params, state.pressure()) : 0, state.stock(), def.unit()));
 	}
 
@@ -126,7 +126,7 @@ public final class TradeExpansionApi {
 		GoodsDefinition def = GoodsCatalog.get(goods);
 		GoodState state = market.good(goods);
 		GoodParams params = market.params(goods);
-		if (level == null || def == null || state == null || params == null || (buy ? !def.buy() : !def.sell())) return 0;
+		if (level == null || def == null || state == null || params == null || (buy ? !market.sells(goods, def) : !def.sell())) return 0;
 		long now = MarketClock.now(level);
 		market.refresh(now);
 		int n = Math.min(units, buy ? (int) Math.max(0, Math.floor(state.stock())) : PriceModel.sellCapacity(params, state));

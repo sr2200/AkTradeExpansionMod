@@ -24,15 +24,10 @@ public class SpecialtyItem extends Item {
 		ALL.add(this);
 	}
 
-	/** The translation key of where it comes from (e.g. "desert villages"). */
-	public String originKey() {
-		return "tooltip.ak_trade_expansion.specialty.origin." + origin;
-	}
-
 	/** Tooltip lines (client side, see ItemTooltips). */
 	public void addTooltip(ItemStack stack, Consumer<Component> lines) {
 		lines.accept(Component.translatable("tooltip.ak_trade_expansion.specialty",
-				Component.translatable(originKey())).withStyle(ChatFormatting.GOLD));
+				Component.translatable("tooltip.ak_trade_expansion.specialty.origin." + origin)).withStyle(ChatFormatting.GOLD));
 		lines.accept(Component.translatable("tooltip.ak_trade_expansion.specialty.hint").withStyle(ChatFormatting.GRAY));
 	}
 }

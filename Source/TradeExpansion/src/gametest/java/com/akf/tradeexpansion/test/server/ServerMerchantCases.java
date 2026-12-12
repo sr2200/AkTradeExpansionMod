@@ -51,7 +51,7 @@ final class ServerMerchantCases {
 	private static void specialties(List<ServerCase> cases) {
 		cases.add(partial("specialty", List.of("52-2", "52-3", "52-4"),
 				"2つの市場（1,000ブロック）のAを砂漠の村にすると、どちらの市場にも香辛料が並び、Aでは在庫があって買え、Bは在庫を持たず（目標在庫と入荷が0）買えず、"
-						+ "Bの基準値段がAからの距離の分（1,000ブロックで約1.3倍）高く、Bで香辛料を売るとお金が増えて図鑑に記録され、"
+						+ "Bの基準値段がAからの距離の分（1,000ブロックで約1.3倍）高く、Bで香辛料を売るとお金が増えて図鑑に記録され、売った分をBで買い戻せず、"
 						+ "設定 merchant.specialtyBonusPer1000 を 0 にするとBの倍率が1になること（Aの種類は試験のために書き換えた）",
 				ctx -> ServerChapterCases.markets(ctx, new int[] {0, 1000}, (c, player, m) -> {
 					Market a = m.get(0), b = m.get(1);
@@ -98,6 +98,11 @@ final class ServerMerchantCases {
 								ServerChapterCases.walletBalance(player), total);
 						Ledger.Book book = Ledger.get(c.server()).find(player.getUUID());
 						that(book != null && book.seen().contains(SPICE), "the spices are not in the encyclopedia");
+						// 52-2: what was sold at B is not sold back (B only buys the spices; not in its buy list)
+						c.trade(player, b, SPICE, true, 1);
+						that(count(player) == 0 && b.good(SPICE).stock() >= 1, "bought back the spices sold at B: %d", count(player));
+						that(!b.sells(SPICE, com.akf.tradeexpansion.data.GoodsCatalog.get(SPICE)) && a.sells(SPICE, com.akf.tradeexpansion.data.GoodsCatalog.get(SPICE)),
+								"B sells the spices or A does not");
 
 						c.config(cfg -> cfg.merchant.specialtyBonusPer1000 = 0);
 						that(SpecialtyPrices.multiplier(b, SPICE) == 1.0, "with specialtyBonusPer1000 = 0 the multiplier is %s", SpecialtyPrices.multiplier(b, SPICE));

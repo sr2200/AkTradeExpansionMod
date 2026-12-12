@@ -745,6 +745,11 @@ public final class Market {
 		return params;
 	}
 
+	/** Whether players can buy {@code goodsId} here: the goods allows it and it is no specialty this market only buys (W-3). */
+	public boolean sells(Identifier goodsId, GoodsDefinition def) {
+		return def.buy() && !SpecialtyPrices.buysOnly(this, goodsId);
+	}
+
 	/** D-5: multiplier of B for today's specials; v0.79: the appraiser's own (no surcharge by default). */
 	public double specialPriceMultiplier() {
 		TradeExpansionConfig c = TradeExpansionConfig.get();

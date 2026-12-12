@@ -89,7 +89,7 @@ public final class TradeService {
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		GoodState state = market.good(goodsId);
 		Item item = def == null ? Items.AIR : BuiltInRegistries.ITEM.getValue(def.item());
-		if (def == null || state == null || item == Items.AIR || (buy ? !def.buy() : !def.sell())
+		if (def == null || state == null || item == Items.AIR || (buy ? !market.sells(goodsId, def) : !def.sell())
 				|| !Reputation.canSee(market, player.getUUID(), goodsId, now)) { // M: bonus specials need the reputation
 			return fail(TradeResult.NOT_AVAILABLE, request);
 		}

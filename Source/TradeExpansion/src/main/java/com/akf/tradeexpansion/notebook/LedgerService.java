@@ -207,7 +207,7 @@ public final class LedgerService {
 			if (state == null || def == null || (!def.buy() && !def.sell()) || !Reputation.canSee(market, uuid, goodsId, now)) continue;
 			GoodParams p = Reputation.params(market, uuid, goodsId, now);
 			if (p == null) continue;
-			long buy = def.buy() && PriceModel.canBuy(state) ? PriceModel.buyPrice(p, state.pressure()) : -1;
+			long buy = market.sells(goodsId, def) && PriceModel.canBuy(state) ? PriceModel.buyPrice(p, state.pressure()) : -1;
 			long sell = def.sell() && PriceModel.canSell(p, state) ? PriceModel.sellPrice(p, state.pressure()) : -1;
 			prices.add(new Ledger.NotePrice(goodsId, buy, sell));
 		}

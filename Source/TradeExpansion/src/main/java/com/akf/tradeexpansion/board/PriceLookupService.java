@@ -85,7 +85,7 @@ public final class PriceLookupService {
 		if (state == null || def == null || !Reputation.canSee(m, uuid, goodsId, now)) return null; // M: bonus specials
 		GoodParams p = Reputation.params(m, uuid, goodsId, now); // M: prices as this player would get them
 		if (p == null) return null;
-		long buy = def.buy() && PriceModel.canBuy(state) ? PriceModel.buyPrice(p, state.pressure()) : -1;
+		long buy = m.sells(goodsId, def) && PriceModel.canBuy(state) ? PriceModel.buyPrice(p, state.pressure()) : -1;
 		long sell = def.sell() && PriceModel.canSell(p, state) ? PriceModel.sellPrice(p, state.pressure()) : -1;
 		BlockPos center = m.center();
 		return new PriceLookupS2C.Entry(m.id(), MarketNames.title(m), (int) Math.round(m.horizontalDistanceTo(pos)),

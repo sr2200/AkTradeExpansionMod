@@ -1630,11 +1630,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		return lines;
 	}
 
-	/** Why a sold-out good never restocks by itself: a specialty away from its origin (W-3), or no restocking at all. */
+	/** A sold-out good that never restocks by itself (r = 0). */
 	private static Component noRestockReason(GoodView view) {
-		if (BuiltInRegistries.ITEM.getValue(view.item()) instanceof com.akf.tradeexpansion.item.SpecialtyItem specialty) {
-			return Component.translatable("screen.ak_trade_expansion.origin_only", Component.translatable(specialty.originKey()));
-		}
 		return Component.translatable("screen.ak_trade_expansion.no_restock");
 	}
 

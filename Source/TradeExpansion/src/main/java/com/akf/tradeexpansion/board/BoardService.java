@@ -106,7 +106,7 @@ public final class BoardService {
 
 	private static BoardS2C.Good good(Market here, java.util.UUID uuid, long now, net.minecraft.resources.Identifier goodsId, GoodsDefinition def, GoodParams p, GoodState state,
 			boolean shortage, double threshold) {
-		long buy = def.buy() && PriceModel.canBuy(state) ? PriceModel.buyPrice(p, state.pressure()) : -1;
+		long buy = here.sells(goodsId, def) && PriceModel.canBuy(state) ? PriceModel.buyPrice(p, state.pressure()) : -1;
 		long sell = def.sell() && PriceModel.canSell(p, state) ? PriceModel.sellPrice(p, state.pressure()) : -1;
 		// I (v0.24): compared with the current market, or with the standard price when the current market does not deal in it.
 		GoodParams refParams = Reputation.params(here, uuid, goodsId, now);
