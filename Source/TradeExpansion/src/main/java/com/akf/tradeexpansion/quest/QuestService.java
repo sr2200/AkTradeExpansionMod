@@ -424,6 +424,7 @@ public final class QuestService {
 				inventory.setItem(slot, ItemStack.EMPTY);
 				long reward = com.akf.tradeexpansion.core.WeatherMath.stormReward(cargo.reward(), storm); // U: delivered in a thunderstorm
 				stormBonus += reward - cargo.reward();
+				reward = com.akf.tradeexpansion.notebook.MerchantRanks.cargoReward(player.level().getServer(), player.getUUID(), reward); // W-1: peddler
 				long amount = reward + cargo.deposit();
 				if (request.useCard()) {
 					BankService.accounts(player).add(player.getUUID(), amount);
@@ -507,6 +508,7 @@ public final class QuestService {
 			} else {
 				InventoryUtil.remove(player, match, menu.sellSlot(), target.quantity());
 				reward = Reputation.reward(market, player.getUUID(), target, now); // M: reward bonus of the reputation level
+				reward = com.akf.tradeexpansion.notebook.MerchantRanks.requestReward(player.level().getServer(), player.getUUID(), reward); // W-1: wealthy merchant
 				if (request.useCard()) {
 					BankService.accounts(player).add(player.getUUID(), reward);
 				} else {

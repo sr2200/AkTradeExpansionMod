@@ -343,7 +343,9 @@ public final class MarketRegistry extends SavedData {
 	}
 
 	public static MarketRegistry get(MinecraftServer server) {
-		return server.getDataStorage().computeIfAbsent(TYPE);
+		MarketRegistry registry = server.getDataStorage().computeIfAbsent(TYPE);
+		SpecialtyPrices.bind(registry); // W-3: the server's own registry (not a decoded copy)
+		return registry;
 	}
 
 	public Market get(long id) {
@@ -489,6 +491,7 @@ public final class MarketRegistry extends SavedData {
 		markets.put(market.id(), market);
 		indexAdd(market);
 		routes.remove(market.dimension()); // C-5: a new market may sit at the end of a road
+		SpecialtyPrices.invalidate(); // W-3: it may be nearer the origin of a specialty
 		TradeExpansion.LOGGER.info("Created market #{} ({}, {}, level {}, {} goods) at {} in {}", market.id(), origin.getSerializedName(),
 				market.profileId(), market.level(), market.goods().size(), center.toShortString(), level.dimension().identifier());
 		return market;
@@ -503,6 +506,7 @@ public final class MarketRegistry extends SavedData {
 		Map<com.akf.tradeexpansion.core.RouteMath.Route, Long> rails = railways.get(market.dimension());
 		if (rails != null) rails.keySet().removeIf(r -> r.has(id)); // C-6
 		routes.remove(market.dimension());
+		SpecialtyPrices.invalidate(); // W-3
 		setDirty();
 		return true;
 	}

@@ -1,0 +1,12 @@
+{
+  "item": "ak_trade_expansion:dyed_cloth",
+  "base_price": 28,
+  "elasticity": 32,
+  "target_stock": 16,
+  "auto_add": [
+    {
+      "type": "ak_trade_expansion:dimension",
+      "dimension": "minecraft:overworld"
+    }
+  ]
+}

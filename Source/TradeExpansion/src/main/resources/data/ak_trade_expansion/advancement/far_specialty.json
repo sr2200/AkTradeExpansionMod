@@ -1,0 +1,32 @@
+{
+  "parent": "ak_trade_expansion:peddler",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "specialty_sold",
+        "min": 150
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_trade_expansion:spice"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.far_specialty.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.far_specialty.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

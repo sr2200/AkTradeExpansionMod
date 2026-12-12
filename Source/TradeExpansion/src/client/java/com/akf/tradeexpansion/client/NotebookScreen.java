@@ -35,10 +35,12 @@ import java.util.Optional;
  * where the market is, the cheapest place to buy and the best place to sell marked</li>
  * <li>Staff (v0.83): the player's employees as on the staff tab (what they do, their purse and the totals in the
  * tooltip); nothing can be changed here</li>
+ * <li>Rank (W-1): the merchant's rank, what it takes to rise to the next one, and the perk of every rank</li>
+ * <li>Encyclopedia (W-2): the goods traded, by category; the others as "?" with where they are stocked</li>
  * </ul>
  */
 public class NotebookScreen extends Screen {
-	private enum Tab { TODAY, YESTERDAY, DAYS, PRICES, STAFF }
+	private enum Tab { TODAY, YESTERDAY, DAYS, PRICES, STAFF, RANK, ENCYCLOPEDIA }
 
 	private static final int COLOR_PAGE = 0xFFEDE3C8;
 	private static final int COLOR_EDGE = 0xFF6B4423;
@@ -57,6 +59,10 @@ public class NotebookScreen extends Screen {
 	private static final int TOP = 26;
 	private static final int BOTTOM = 26;
 	private static final int GOODS_LIST_W = 112;
+	/** W-2: a cell of the encyclopedia's grid. */
+	private static final int CELL = 18;
+	private static final int COLOR_UNKNOWN = 0xFFB8AC8C;
+	private static final int COLOR_BAR = 0xFFD9CCA6;
 	private static final float MIN_TEXT_SCALE = 0.6f;
 
 	private NotebookS2C data;
@@ -69,6 +75,9 @@ public class NotebookScreen extends Screen {
 	private int goodsScroll;
 	private Identifier selectedGoods;
 	private Button reportButton;
+	/** W-2: the category shown on the encyclopedia page, and the scroll of the category list. */
+	private int category;
+	private int categoryScroll;
 
 	public NotebookScreen(NotebookS2C data) {
 		super(Component.translatable("item.ak_trade_expansion.merchant_notebook"));
@@ -88,7 +97,7 @@ public class NotebookScreen extends Screen {
 		left = (width - panelW) / 2;
 		top = (height - panelH) / 2;
 		Tab[] tabs = Tab.values();
-		int tabW = Math.min(80, (panelW - 16) / tabs.length);
+		int tabW = Math.min(80, (panelW - 12 - 2 * (tabs.length - 1)) / tabs.length);
 		for (int i = 0; i < tabs.length; i++) {
 			Tab t = tabs[i];
 			Button b = FittedButton.create(Component.translatable("screen.ak_trade_expansion.notebook.tab." + t.name().toLowerCase(java.util.Locale.ROOT)),
@@ -218,11 +227,20 @@ public class NotebookScreen extends Screen {
 			goodsScroll = Math.clamp(goodsScroll + step, 0, max);
 			return true;
 		}
+		if (tab == Tab.ENCYCLOPEDIA) {
+			if (mouseX < left + GOODS_LIST_W) {
+				categoryScroll = Math.clamp(categoryScroll + step, 0, Math.max(0, data.encyclopedia().size() - categoryRows()));
+			} else {
+				scroll = Math.clamp(scroll + step, 0, Math.max(0, gridRows(currentEntries().size()) - visibleGridRows()));
+			}
+			return true;
+		}
 		int total = switch (tab) {
 			case TODAY, YESTERDAY -> pageGoods().size();
 			case DAYS -> data.days().size();
 			case PRICES -> selectedGoods == null ? 0 : priceRows(selectedGoods).size();
 			case STAFF -> data.staff().size();
+			case RANK, ENCYCLOPEDIA -> 0;
 		};
 		int max = Math.max(0, total - visibleRows(tab == Tab.DAYS ? 1 : tab == Tab.STAFF ? 0 : 3));
 		scroll = Math.clamp(scroll + step, 0, max);
@@ -231,6 +249,14 @@ public class NotebookScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (tab == Tab.ENCYCLOPEDIA && event.x() >= left + 4 && event.x() < left + GOODS_LIST_W && event.y() >= categoryTop() && event.y() < listBottom()) {
+			int index = categoryScroll + (int) ((event.y() - categoryTop()) / ROW_H);
+			if (index < data.encyclopedia().size() && index - categoryScroll < categoryRows()) {
+				category = index;
+				scroll = 0;
+				return true;
+			}
+		}
 		if (tab == Tab.PRICES && event.x() >= left + 4 && event.x() < left + GOODS_LIST_W && event.y() >= listTop() && event.y() < listBottom()) {
 			int index = goodsScroll + (int) ((event.y() - listTop()) / ROW_H);
 			List<GoodsRow> rows = goodsRows();
@@ -263,6 +289,198 @@ public class NotebookScreen extends Screen {
 			case DAYS -> extractDays(g, mouseX, mouseY);
 			case PRICES -> extractPrices(g, mouseX, mouseY);
 			case STAFF -> extractStaff(g, mouseX, mouseY);
+			case RANK -> extractRank(g, mouseX, mouseY);
+			case ENCYCLOPEDIA -> extractEncyclopedia(g, mouseX, mouseY);
+		}
+	}
+
+	// ---- W-1: the merchant's rank ----
+
+	private void extractRank(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		int x = left + 8;
+		int w = panelW - 16;
+		int y = listTop();
+		NotebookS2C.RankView rank = data.rank();
+		if (!rank.enabled()) {
+			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.notebook.rank.disabled"), x, y + 4, w, COLOR_MUTED, false);
+			return;
+		}
+		int top = rank.requirements().size() - 1;
+		fitText(g, Component.translatable("screen.ak_trade_expansion.notebook.rank.title", rankName(rank.rank())).getString(), x, y, w, COLOR_TITLE);
+		y += 13;
+		if (rank.rank() >= top) {
+			fitText(g, Component.translatable("screen.ak_trade_expansion.notebook.rank.top").getString(), x, y, w, COLOR_PROFIT);
+			y += 13;
+		} else {
+			int next = rank.rank() + 1;
+			fitText(g, Component.translatable("screen.ak_trade_expansion.notebook.rank.next", rankName(next)).getString(), x, y, w, COLOR_MUTED);
+			y += 12;
+			NotebookS2C.Figures need = rank.requirements().get(next);
+			NotebookS2C.Figures done = rank.done();
+			String[] values = {
+					CoinItem.formatCopper(done.volume()) + " / " + CoinItem.formatCopper(need.volume()),
+					done.requests() + " / " + need.requests(), done.markets() + " / " + need.markets(), done.goods() + " / " + need.goods()};
+			int valueW = 0;
+			for (String v : values) valueW = Math.max(valueW, font.width(v));
+			y = requirement(g, x, y, w, valueW, "volume", values[0], done.volume() >= need.volume(), share(done.volume(), need.volume()));
+			y = requirement(g, x, y, w, valueW, "requests", values[1], done.requests() >= need.requests(), share(done.requests(), need.requests()));
+			y = requirement(g, x, y, w, valueW, "markets", values[2], done.markets() >= need.markets(), share(done.markets(), need.markets()));
+			y = requirement(g, x, y, w, valueW, "goods", values[3], done.goods() >= need.goods(), share(done.goods(), need.goods()));
+		}
+		y += 2;
+		g.fill(x, y, x + w, y + 1, COLOR_LINE);
+		y += 4;
+		fitText(g, Component.translatable("screen.ak_trade_expansion.notebook.rank.perks").getString(), x, y, w, COLOR_TITLE);
+		y += 12;
+		int nameW = Math.min(100, w / 3);
+		Component hovered = null;
+		for (int r = 0; r <= top && y + 10 <= listBottom(); r++) {
+			boolean reached = r <= rank.rank();
+			if (r == rank.rank()) g.fill(x, y - 1, x + w, y + 10, COLOR_SELECTED);
+			int color = reached ? COLOR_TEXT : COLOR_MUTED;
+			if (reached) g.text(font, "✔", x + 2, y, COLOR_PROFIT, false);
+			fitText(g, rankName(r).getString(), x + 12, y, nameW - 18, color);
+			Component perk = rank.perks().get(r);
+			fitText(g, perk.getString(), x + nameW, y, w - nameW - 2, color);
+			if (mouseX >= x && mouseX < x + w && mouseY >= y - 1 && mouseY < y + 10 && r > 0) {
+				NotebookS2C.Figures need = rank.requirements().get(r);
+				hovered = Component.translatable("screen.ak_trade_expansion.notebook.rank.tooltip", rankName(r),
+						CoinItem.formatCopper(need.volume()), need.requests(), need.markets(), need.goods());
+			}
+			y += 12;
+		}
+		if (hovered != null) {
+			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, List.of(hovered)), Optional.empty(), mouseX, mouseY);
+		}
+	}
+
+	private static Component rankName(int rank) {
+		return Component.translatable("merchant.ak_trade_expansion.rank." + rank);
+	}
+
+	private static double share(long done, long need) {
+		return need <= 0 ? 1 : Math.min(1.0, done / (double) need);
+	}
+
+	/** One requirement of the next rank: label, a bar and "done / need" (right-aligned in {@code valueW}); met ones in green. */
+	private int requirement(GuiGraphicsExtractor g, int x, int y, int w, int valueW, String key, String value, boolean met, double share) {
+		int labelW = Math.min(110, w / 3);
+		valueW = Math.min(valueW, w - labelW - 18);
+		fitText(g, (met ? "✔ " : "") + Component.translatable("screen.ak_trade_expansion.notebook.rank." + key).getString(), x, y, labelW - 4,
+				met ? COLOR_PROFIT : COLOR_TEXT);
+		rightText(g, value, x + w, y, valueW, met ? COLOR_PROFIT : COLOR_TEXT);
+		int barX = x + labelW;
+		int barW = Math.max(10, w - labelW - valueW - 8);
+		g.fill(barX, y + 2, barX + barW, y + 7, COLOR_BAR);
+		g.fill(barX, y + 2, barX + (int) Math.round(barW * share), y + 7, met ? COLOR_PROFIT : COLOR_BEST);
+		return y + 12;
+	}
+
+	// ---- W-2: the encyclopedia ----
+
+	private int categoryTop() {
+		return listTop() + 12;
+	}
+
+	private int categoryRows() {
+		return Math.max(1, (listBottom() - categoryTop()) / ROW_H);
+	}
+
+	private List<NotebookS2C.EntryView> currentEntries() {
+		List<NotebookS2C.CategoryView> categories = data.encyclopedia();
+		if (categories.isEmpty()) return List.of();
+		category = Math.clamp(category, 0, categories.size() - 1);
+		return categories.get(category).entries();
+	}
+
+	private int gridX() {
+		return left + GOODS_LIST_W + 6;
+	}
+
+	private int gridColumns() {
+		return Math.max(1, (left + panelW - 6 - gridX()) / CELL);
+	}
+
+	private int gridRows(int entries) {
+		return (entries + gridColumns() - 1) / gridColumns();
+	}
+
+	private int visibleGridRows() {
+		return Math.max(1, (listBottom() - listTop() - 12) / CELL);
+	}
+
+	private void extractEncyclopedia(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		List<NotebookS2C.CategoryView> categories = data.encyclopedia();
+		int x = left + 4;
+		int y = listTop();
+		if (categories.isEmpty()) {
+			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia.none"), left + 8, y + 4, panelW - 16, COLOR_MUTED, false);
+			return;
+		}
+		long known = categories.stream().flatMap(c -> c.entries().stream()).filter(NotebookS2C.EntryView::known).map(NotebookS2C.EntryView::goods).distinct().count();
+		long total = categories.stream().flatMap(c -> c.entries().stream()).map(NotebookS2C.EntryView::goods).distinct().count();
+		fitText(g, Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia.total", known, total).getString(), x + 2, y, GOODS_LIST_W - 8,
+				known >= total ? COLOR_PROFIT : COLOR_TITLE);
+		// Left: the categories.
+		int listW = GOODS_LIST_W - 6;
+		int rows = categoryRows();
+		categoryScroll = Math.clamp(categoryScroll, 0, Math.max(0, categories.size() - rows));
+		List<NotebookS2C.EntryView> entries = currentEntries();
+		for (int i = 0; i < rows && categoryScroll + i < categories.size(); i++) {
+			int index = categoryScroll + i;
+			NotebookS2C.CategoryView c = categories.get(index);
+			int ry = categoryTop() + i * ROW_H;
+			boolean hover = mouseX >= x && mouseX < x + listW && mouseY >= ry && mouseY < ry + ROW_H;
+			if (index == category) g.fill(x, ry, x + listW, ry + ROW_H, COLOR_SELECTED);
+			else if (hover) g.fill(x, ry, x + listW, ry + ROW_H, COLOR_HOVER);
+			boolean complete = c.known() >= c.entries().size();
+			String count = c.known() + "/" + c.entries().size();
+			int cw = font.width(count);
+			g.text(font, count, x + listW - cw - 2, ry + 5, complete ? COLOR_PROFIT : COLOR_MUTED, false);
+			fitText(g, (complete ? "✔ " : "") + c.name().getString(), x + 3, ry + 5, listW - cw - 8, complete ? COLOR_PROFIT : COLOR_TEXT);
+		}
+		g.fill(left + GOODS_LIST_W, y, left + GOODS_LIST_W + 1, listBottom(), COLOR_LINE);
+
+		// Right: the goods of the category; unknown ones as "?".
+		int gx = gridX();
+		NotebookS2C.CategoryView chosen = categories.get(category);
+		fitText(g, chosen.name().getString(), gx, y, left + panelW - 6 - gx, COLOR_TITLE);
+		int gy = y + 12;
+		int columns = gridColumns();
+		int visible = visibleGridRows();
+		scroll = Math.clamp(scroll, 0, Math.max(0, gridRows(entries.size()) - visible));
+		NotebookS2C.EntryView hovered = null;
+		for (int i = scroll * columns; i < entries.size() && i < (scroll + visible) * columns; i++) {
+			NotebookS2C.EntryView e = entries.get(i);
+			int cx = gx + (i % columns) * CELL;
+			int cy = gy + (i / columns - scroll) * CELL;
+			boolean hover = mouseX >= cx && mouseX < cx + CELL && mouseY >= cy && mouseY < cy + CELL;
+			if (hover) {
+				g.fill(cx, cy, cx + CELL, cy + CELL, COLOR_HOVER);
+				hovered = e;
+			}
+			if (e.known()) {
+				g.item(e.item().stack(), cx + 1, cy + 1);
+			} else {
+				g.fill(cx + 2, cy + 2, cx + CELL - 2, cy + CELL - 2, COLOR_UNKNOWN);
+				g.text(font, "?", cx + (CELL - font.width("?")) / 2, cy + 5, COLOR_MUTED, false);
+			}
+		}
+		if (hovered != null) {
+			List<Component> lines = new ArrayList<>();
+			if (hovered.known()) {
+				lines.add(hovered.item().stack().getHoverName());
+			} else {
+				lines.add(Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia.unknown"));
+			}
+			if (!hovered.where().isEmpty()) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia.where",
+						net.minecraft.network.chat.ComponentUtils.formatList(hovered.where(), Component.literal("、"))));
+			} else {
+				lines.add(Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia.nowhere"));
+			}
+			if (!hovered.known()) lines.add(Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia.hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, lines), Optional.empty(), mouseX, mouseY);
 		}
 	}
 

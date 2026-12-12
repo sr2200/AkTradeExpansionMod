@@ -77,6 +77,23 @@ public final class LedgerService {
 		});
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> useLectern(player, level, hit.getBlockPos()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> LECTERNS.remove(handler.getPlayer().getUUID()));
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.getPlayer())); // W
+	}
+
+	/** W: the markets the player traded at before v1.09 count for the rank; the rank and encyclopedia advancements. */
+	private static void onJoin(ServerPlayer player) {
+		MinecraftServer server = player.level().getServer();
+		Ledger ledger = Ledger.get(server);
+		Ledger.Book book = ledger.find(player.getUUID());
+		if (book == null) return;
+		if (mergeMarkets(player, book)) ledger.setDirty();
+		MerchantRanks.onJoin(player, ledger, book);
+		Encyclopedia.award(player, book);
+	}
+
+	/** W-1: the markets of the "trade at N markets" advancements go into the ledger too. */
+	private static boolean mergeMarkets(ServerPlayer player, Ledger.Book book) {
+		return book.markets.addAll(player.getAttachedOrElse(com.akf.tradeexpansion.advancement.TradeAdvancements.TRADED_MARKETS, List.of()));
 	}
 
 	/** Today's day number: days of the overworld clock (day 0 starts at the first sunrise), so a day starts in the morning. */
@@ -104,7 +121,24 @@ public final class LedgerService {
 			long cost = basis.take(trade.itemCount());
 			day.sold(trade.goods().toString(), trade.itemCount(), trade.total(), cost);
 		}
+		// W: the lifetime figures of the rank, and the encyclopedia
+		book.volume += trade.total();
+		book.markets.add(trade.marketId());
+		mergeMarkets(trade.player(), book);
+		Encyclopedia.record(trade.player(), book, trade.goods());
+		if (!trade.buy()) specialtySold(trade.player(), server, trade.marketId(), trade.goods());
 		ledger.setDirty();
+		MerchantRanks.check(server, trade.player().getUUID(), ledger, book);
+	}
+
+	/** R (W-3): a specialty sold away from its origin, with its price multiplier for the distance. */
+	private static void specialtySold(ServerPlayer player, MinecraftServer server, long marketId, Identifier goodsId) {
+		if (!com.akf.tradeexpansion.data.Specialties.isSpecialty(goodsId)) return;
+		Market market = MarketRegistry.get(server).get(marketId);
+		if (market == null || !com.akf.tradeexpansion.market.SpecialtyPrices.buysOnly(market, goodsId)) return;
+		double m = com.akf.tradeexpansion.market.SpecialtyPrices.multiplier(market, goodsId);
+		com.akf.tradeexpansion.advancement.TradeAdvancements.event(player, com.akf.tradeexpansion.advancement.TradeAdvancements.SPECIALTY_SOLD,
+				Math.round(m * 100));
 	}
 
 	/** J: a delivery request was fulfilled with {@code items} items of {@code goods} for {@code reward}. */
@@ -114,7 +148,9 @@ public final class LedgerService {
 		Ledger.Book book = ledger.book(player.getUUID());
 		long cost = goods == null ? 0 : book.basis(goods).take(items);
 		page(server, book).quest(reward, cost);
+		book.requests++; // W-1
 		ledger.setDirty();
+		MerchantRanks.check(server, player.getUUID(), ledger, book);
 	}
 
 	/** J-2: a transport request's cargo was delivered (the reward only; the deposit coming back is not income). */
@@ -131,14 +167,19 @@ public final class LedgerService {
 		Ledger.Book book = ledger.book(owner);
 		long cost = book.basis(goods).take(items);
 		page(server, book).sold(goods.toString(), items, total, cost);
+		book.volume += total; // W-1
 		ledger.setDirty();
+		MerchantRanks.check(server, owner, ledger, book);
 	}
 
 	/** C-7: a cart with {@code owner}'s waybill delivered a cargo crate (the reward only). */
 	public static void onFreightCargo(MinecraftServer server, UUID owner, long reward) {
 		Ledger ledger = Ledger.get(server);
-		page(server, ledger.book(owner)).quest(reward, 0);
+		Ledger.Book book = ledger.book(owner);
+		page(server, book).quest(reward, 0);
+		book.requests++; // W-1
 		ledger.setDirty();
+		MerchantRanks.check(server, owner, ledger, book);
 	}
 
 	/**
@@ -230,7 +271,7 @@ public final class LedgerService {
 				.withStyle(amount >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED);
 	}
 
-	private static Component goodsName(Identifier goodsId) {
+	static Component goodsName(Identifier goodsId) {
 		return item(goodsId).stack().getHoverName();
 	}
 
@@ -337,7 +378,37 @@ public final class LedgerService {
 		boolean reportOn = book == null || !book.reportOff;
 		List<com.akf.tradeexpansion.network.StaffS2C.View> staff = com.akf.tradeexpansion.staff.StaffService.views(MarketRegistry.get(server), null,
 				player.getUUID()); // v0.83: the staff page
-		ServerPlayNetworking.send(player, new NotebookS2C(open, reportOn, config().dailyReport, today, days, notes, staff, fromLectern));
+		if (book != null && mergeMarkets(player, book)) ledger.setDirty(); // W-1
+		ServerPlayNetworking.send(player, new NotebookS2C(open, reportOn, config().dailyReport, today, days, notes, staff, fromLectern,
+				rankView(book), encyclopedia(book)));
+	}
+
+	/** W-1: the rank page. */
+	private static NotebookS2C.RankView rankView(Ledger.Book book) {
+		com.akf.tradeexpansion.core.MerchantMath.Progress done = MerchantRanks.progress(book);
+		List<NotebookS2C.Figures> requirements = new ArrayList<>();
+		List<Component> perks = new ArrayList<>();
+		for (int r = 0; r < com.akf.tradeexpansion.core.MerchantMath.RANKS; r++) {
+			com.akf.tradeexpansion.core.MerchantMath.Progress need = MerchantRanks.requirement(r);
+			requirements.add(new NotebookS2C.Figures(need.volume(), need.requests(), need.markets(), need.goods()));
+			perks.add(MerchantRanks.perk(r));
+		}
+		return new NotebookS2C.RankView(MerchantRanks.enabled(), book == null || !MerchantRanks.enabled() ? 0 : book.rank,
+				new NotebookS2C.Figures(done.volume(), done.requests(), done.markets(), done.goods()), requirements, perks);
+	}
+
+	/** W-2: the encyclopedia page. */
+	private static List<NotebookS2C.CategoryView> encyclopedia(Ledger.Book book) {
+		Map<Identifier, List<Component>> hints = Encyclopedia.hints();
+		List<NotebookS2C.CategoryView> list = new ArrayList<>();
+		Encyclopedia.categories().forEach((category, members) -> {
+			List<NotebookS2C.EntryView> entries = new ArrayList<>();
+			for (Identifier goodsId : members) {
+				entries.add(new NotebookS2C.EntryView(goodsId, item(goodsId), book != null && book.seen.contains(goodsId), hints.getOrDefault(goodsId, List.of())));
+			}
+			list.add(new NotebookS2C.CategoryView(category, Encyclopedia.categoryName(category), entries));
+		});
+		return list;
 	}
 
 	/** The notebook screen's switch for the morning report, and (v0.85) taking it from the lectern. */

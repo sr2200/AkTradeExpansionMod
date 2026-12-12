@@ -40,8 +40,35 @@ public final class DataReloadListener {
 		loader.addListenerOrdering(TradeExpansion.id("goods_groups"), TradeExpansion.id("rival_guilds"));
 		loader.registerReloadListener(TradeExpansion.id("rain_goods"), new Rain()); // U (v0.82)
 		loader.addListenerOrdering(TradeExpansion.id("goods"), TradeExpansion.id("rain_goods"));
+		loader.registerReloadListener(TradeExpansion.id("specialties"), new SpecialtyFiles()); // W-3: the goods and profiles must be loaded
+		loader.addListenerOrdering(TradeExpansion.id("market_profile_additions"), TradeExpansion.id("specialties"));
 		loader.registerReloadListener(TradeExpansion.id("market_events"), new Events()); // V: the goods and groups must be loaded
 		loader.addListenerOrdering(TradeExpansion.id("goods_groups"), TradeExpansion.id("market_events"));
+	}
+
+	/** W-3: regional specialties (unknown goods are skipped, unknown profiles only warned about). */
+	private static final class SpecialtyFiles extends SimpleJsonResourceReloadListener<Specialties> {
+		SpecialtyFiles() {
+			super(Specialties.CODEC, FileToIdConverter.json("ak_trade_expansion/specialty"));
+		}
+
+		@Override
+		protected void apply(Map<Identifier, Specialties> loaded, ResourceManager manager, ProfilerFiller profiler) {
+			Map<Identifier, Specialties> valid = new LinkedHashMap<>();
+			loaded.keySet().stream().sorted().forEach(id -> {
+				Specialties s = loaded.get(id);
+				if (GoodsCatalog.get(s.goods()) == null) {
+					TradeExpansion.LOGGER.warn("Specialty {}: unknown goods {}, skipped", id, s.goods());
+					return;
+				}
+				s.origins().forEach(p -> {
+					if (MarketProfiles.get(p) == null) TradeExpansion.LOGGER.warn("Specialty {}: unknown market profile {}", id, p);
+				});
+				valid.put(s.goods(), s);
+			});
+			Specialties.replace(valid);
+			TradeExpansion.LOGGER.info("Loaded {} specialties", valid.size());
+		}
 	}
 
 	/** V: market events (a definition whose multipliers are not on one side of 1 is skipped). */

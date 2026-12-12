@@ -98,6 +98,23 @@ const ADVANCEMENTS = [
     ja: ['豪商', '現金と銀行の合計で 100,000c を持つ'], en: ['Merchant Prince', 'Have 100,000c in cash and the bank together'] },
   { id: 'fireproof', parent: 'wallet', icon: `${NS}:netherite_coin`, criterion: has([`${NS}:netherite_coin`]), frame: 'goal', xp: 30,
     ja: ['燃えない財産', 'ネザライト貨を手に入れる'], en: ['Fireproof Fortune', 'Get a netherite coin'] },
+  // v1.09 (W): the merchant's rank, the encyclopedia and the specialties
+  { id: 'rank_peddler', parent: 'first_trade', icon: `${NS}:merchant_notebook`, criterion: event('rank', 1), xp: 20,
+    ja: ['行商人になる', '商人の位を「行商人」に上げる'], en: ['Peddler by Trade', 'Rise to the rank of Peddler'] },
+  { id: 'rank_merchant', parent: 'rank_peddler', icon: 'minecraft:emerald', criterion: event('rank', 2), xp: 30,
+    ja: ['一人前の商人', '商人の位を「商人」に上げる'], en: ['A Merchant in Full', 'Rise to the rank of Merchant'] },
+  { id: 'rank_wealthy', parent: 'rank_merchant', icon: 'minecraft:gold_block', criterion: event('rank', 3), frame: 'goal', xp: 50,
+    ja: ['のれんの重み', '商人の位を「豪商」に上げる'], en: ['A Name to Trust', 'Rise to the rank of Wealthy Merchant'] },
+  { id: 'rank_great', parent: 'rank_wealthy', icon: 'minecraft:emerald_block', criterion: event('rank', 4), frame: 'challenge', xp: 100,
+    ja: ['天下の大商人', '商人の位を「大商人」に上げる'], en: ['Great Merchant of the Realm', 'Rise to the rank of Great Merchant'] },
+  { id: 'encyclopedia_start', parent: 'first_trade', icon: 'minecraft:book', criterion: event('encyclopedia', 10), xp: 20,
+    ja: ['品物を知る', '図鑑に10品を記録する'], en: ['Knowing the Goods', 'Record 10 goods in the encyclopedia'] },
+  { id: 'encyclopedia_category', parent: 'encyclopedia_start', icon: 'minecraft:bookshelf', criterion: event('encyclopedia_categories', 1), frame: 'goal', xp: 50,
+    ja: ['ひとそろい', '図鑑の分類を1つそろえる'], en: ['A Full Set', 'Complete one page of the encyclopedia'] },
+  { id: 'encyclopedia_complete', parent: 'encyclopedia_category', icon: 'minecraft:chiseled_bookshelf', criterion: event('encyclopedia_complete'), frame: 'challenge', xp: 100,
+    ja: ['万物の目利き', '図鑑のすべての品を記録する'], en: ['Connoisseur of Everything', 'Record every goods in the encyclopedia'] },
+  { id: 'far_specialty', parent: 'peddler', icon: `${NS}:spice`, criterion: event('specialty_sold', 150), frame: 'goal', xp: 50,
+    ja: ['遠くの名産', '名産品を、値段が1.5倍以上になる遠くの市場で売る'], en: ['Exotic Wares', 'Sell a specialty at a market so far away it pays 1.5 times as much'] },
 ];
 
 const key = (id, part) => `advancements.${NS}.${id}.${part}`;

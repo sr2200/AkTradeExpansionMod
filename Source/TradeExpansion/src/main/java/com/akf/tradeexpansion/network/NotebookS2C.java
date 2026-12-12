@@ -25,9 +25,11 @@ import java.util.List;
  * @param notes         price notes, newest first
  * @param staff         v0.83: the player's employees, as on the staff tab (nothing can be changed from the notebook)
  * @param lectern       v0.85: opened from a notebook on a lectern (the screen offers to take it)
+ * @param rank          W-1: the player's merchant's rank and what it takes to rise
+ * @param encyclopedia  W-2: the goods encyclopedia by category
  */
 public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled, long today, List<DayView> days, List<NoteView> notes,
-		List<StaffS2C.View> staff, boolean lectern)
+		List<StaffS2C.View> staff, boolean lectern, RankView rank, List<CategoryView> encyclopedia)
 		implements CustomPacketPayload {
 	public static final Type<NotebookS2C> TYPE = new Type<>(TradeExpansion.id("notebook"));
 
@@ -127,6 +129,85 @@ public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled,
 		}
 	}
 
+	/** W-1: figures of one rank's requirements, or of what the player has done. */
+	public record Figures(long volume, long requests, long markets, long goods) {
+		static final StreamCodec<RegistryFriendlyByteBuf, Figures> CODEC = StreamCodec.ofMember(Figures::write, Figures::read);
+
+		private void write(RegistryFriendlyByteBuf buf) {
+			buf.writeVarLong(volume);
+			buf.writeVarLong(requests);
+			buf.writeVarLong(markets);
+			buf.writeVarLong(goods);
+		}
+
+		private static Figures read(RegistryFriendlyByteBuf buf) {
+			return new Figures(buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong());
+		}
+	}
+
+	/**
+	 * W-1: the merchant's rank.
+	 *
+	 * @param enabled      ranks are on ({@code merchant.ranks})
+	 * @param rank         0 apprentice .. 4 great merchant
+	 * @param done         what the player has done
+	 * @param requirements the requirements of each rank (index = rank)
+	 * @param perks        what each rank adds (index = rank), with the values of the settings
+	 */
+	public record RankView(boolean enabled, int rank, Figures done, List<Figures> requirements, List<Component> perks) {
+		static final StreamCodec<RegistryFriendlyByteBuf, RankView> CODEC = StreamCodec.ofMember(RankView::write, RankView::read);
+
+		private void write(RegistryFriendlyByteBuf buf) {
+			buf.writeBoolean(enabled);
+			buf.writeVarInt(rank);
+			Figures.CODEC.encode(buf, done);
+			Figures.CODEC.apply(ByteBufCodecs.list()).encode(buf, requirements);
+			ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, perks);
+		}
+
+		private static RankView read(RegistryFriendlyByteBuf buf) {
+			return new RankView(buf.readBoolean(), buf.readVarInt(), Figures.CODEC.decode(buf), Figures.CODEC.apply(ByteBufCodecs.list()).decode(buf),
+					ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf));
+		}
+	}
+
+	/** W-2: a goods of the encyclopedia: recorded or not, and where it is stocked (the hint). */
+	public record EntryView(Identifier goods, GoodsItem item, boolean known, List<Component> where) {
+		static final StreamCodec<RegistryFriendlyByteBuf, EntryView> CODEC = StreamCodec.ofMember(EntryView::write, EntryView::read);
+
+		private void write(RegistryFriendlyByteBuf buf) {
+			Identifier.STREAM_CODEC.encode(buf, goods);
+			GoodsItem.CODEC.encode(buf, item);
+			buf.writeBoolean(known);
+			ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, where);
+		}
+
+		private static EntryView read(RegistryFriendlyByteBuf buf) {
+			return new EntryView(Identifier.STREAM_CODEC.decode(buf), GoodsItem.CODEC.decode(buf), buf.readBoolean(),
+					ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf));
+		}
+	}
+
+	/** W-2: a category of the encyclopedia (a goods group, or the goods in none). */
+	public record CategoryView(Identifier id, Component name, List<EntryView> entries) {
+		static final StreamCodec<RegistryFriendlyByteBuf, CategoryView> CODEC = StreamCodec.ofMember(CategoryView::write, CategoryView::read);
+
+		public long known() {
+			return entries.stream().filter(EntryView::known).count();
+		}
+
+		private void write(RegistryFriendlyByteBuf buf) {
+			Identifier.STREAM_CODEC.encode(buf, id);
+			ComponentSerialization.STREAM_CODEC.encode(buf, name);
+			EntryView.CODEC.apply(ByteBufCodecs.list()).encode(buf, entries);
+		}
+
+		private static CategoryView read(RegistryFriendlyByteBuf buf) {
+			return new CategoryView(Identifier.STREAM_CODEC.decode(buf), ComponentSerialization.STREAM_CODEC.decode(buf),
+					EntryView.CODEC.apply(ByteBufCodecs.list()).decode(buf));
+		}
+	}
+
 	public static final StreamCodec<RegistryFriendlyByteBuf, NotebookS2C> CODEC = StreamCodec.ofMember(NotebookS2C::write, NotebookS2C::read);
 
 	private void write(RegistryFriendlyByteBuf buf) {
@@ -139,6 +220,8 @@ public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled,
 		buf.writeVarInt(staff.size());
 		for (StaffS2C.View v : staff) v.write(buf);
 		buf.writeBoolean(lectern);
+		RankView.CODEC.encode(buf, rank);
+		CategoryView.CODEC.apply(ByteBufCodecs.list()).encode(buf, encyclopedia);
 	}
 
 	private static NotebookS2C read(RegistryFriendlyByteBuf buf) {
@@ -152,7 +235,9 @@ public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled,
 		List<StaffS2C.View> staff = new java.util.ArrayList<>(n);
 		for (int i = 0; i < n; i++) staff.add(StaffS2C.View.read(buf));
 		boolean lectern = buf.readBoolean();
-		return new NotebookS2C(open, reportOn, reportEnabled, today, days, notes, staff, lectern);
+		RankView rank = RankView.CODEC.decode(buf);
+		List<CategoryView> encyclopedia = CategoryView.CODEC.apply(ByteBufCodecs.list()).decode(buf);
+		return new NotebookS2C(open, reportOn, reportEnabled, today, days, notes, staff, lectern, rank, encyclopedia);
 	}
 
 	@Override

@@ -51,8 +51,19 @@ public interface AdvancementEvents {
 	String RAILWAY_RUN = "railway_run";
 	/** v1.06: value: routes of a market at either end of a route the player opened or ran. */
 	String ROUTES = "routes";
+	/** W-1: value: the merchant's rank the player rose to (0 apprentice .. 4 great merchant). */
+	String RANK = "rank";
+	/** W-2: value: goods recorded in the encyclopedia. */
+	String ENCYCLOPEDIA = "encyclopedia";
+	/** W-2: value: categories of the encyclopedia completed. */
+	String ENCYCLOPEDIA_CATEGORIES = "encyclopedia_categories";
+	/** W-2: every goods of the encyclopedia is recorded. */
+	String ENCYCLOPEDIA_COMPLETE = "encyclopedia_complete";
+	/** W-3: sold a specialty; value: its price multiplier for the distance from its origin, in percent. */
+	String SPECIALTY_SOLD = "specialty_sold";
 
 	Set<String> ALL = Set.of(TRADE, BULK_BUY, SELL_STOPPED, SHORTAGE_SOLD, RIVAL_SOLD, MARKETS, TRADE_NETHER, TRADE_END, WEALTH,
 			BANK_DEPOSIT, CARD_ISSUED, QUEST_DELIVERED, CARGO_DELIVERED, REPUTATION, DONATED, FACILITIES, FACILITY_KINDS,
-			FACILITY_LEVEL, FACILITY_TALL, FACILITIES_MAX_LEVEL, STAFF_HIRED, STAFF_PROFIT, ROUTE_OPENED, RAILWAY_RUN, ROUTES);
+			FACILITY_LEVEL, FACILITY_TALL, FACILITIES_MAX_LEVEL, STAFF_HIRED, STAFF_PROFIT, ROUTE_OPENED, RAILWAY_RUN, ROUTES,
+			RANK, ENCYCLOPEDIA, ENCYCLOPEDIA_CATEGORIES, ENCYCLOPEDIA_COMPLETE, SPECIALTY_SOLD);
 }

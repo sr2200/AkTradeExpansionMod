@@ -95,6 +95,7 @@ public final class MarketFactory {
 		market.setLevel(Math.max(minLevel, DevelopmentMath.effectiveLevel(measured, levelBonus(market)))); // N-3
 		market.setLastLevelCheckGameTime(now);
 		market.setProfileId(MarketProfiles.choose(context, random));
+		SpecialtyPrices.invalidate(); // W-3: the profile decides the specialties it stocks
 
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		int target = goodsTarget(market, market.level());

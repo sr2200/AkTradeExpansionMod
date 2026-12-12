@@ -55,6 +55,14 @@ public final class ConfigValidator {
 		fr.coachRailMultiplier = clamp("freight.coachRailMultiplier", fr.coachRailMultiplier, 0, 1);
 		fr.coachCargoRate = clamp("freight.coachCargoRate", fr.coachCargoRate, 0, 1);
 		fr.coachCooldownSeconds = clamp("freight.coachCooldownSeconds", fr.coachCooldownSeconds, 0, 3600);
+		TradeExpansionConfig.Merchant me = c.merchant; // W
+		me.rankRequirementMultiplier = clamp("merchant.rankRequirementMultiplier", me.rankRequirementMultiplier, 0.01, 100);
+		me.cargoRewardBonus = clamp("merchant.cargoRewardBonus", me.cargoRewardBonus, 0, 10);
+		me.extraStaff = clamp("merchant.extraStaff", me.extraStaff, 0, 50);
+		me.requestRewardBonus = clamp("merchant.requestRewardBonus", me.requestRewardBonus, 0, 10);
+		me.interestCapMultiplier = clamp("merchant.interestCapMultiplier", me.interestCapMultiplier, 1, 100);
+		me.specialtyBonusPer1000 = clamp("merchant.specialtyBonusPer1000", me.specialtyBonusPer1000, 0, 10);
+		me.specialtyMaxMultiplier = clamp("merchant.specialtyMaxMultiplier", me.specialtyMaxMultiplier, 1, 10);
 		TradeExpansionConfig.Notebook nb = c.notebook; // T
 		nb.keepDays = clamp("notebook.keepDays", nb.keepDays, 1, 30);
 		nb.priceNotes = clamp("notebook.priceNotes", nb.priceNotes, 0, 64);

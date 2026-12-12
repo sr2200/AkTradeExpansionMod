@@ -73,9 +73,12 @@ public final class BankService {
 
 	private static long interestCap(net.minecraft.server.MinecraftServer server, java.util.UUID player, BankAccounts bank) {
 		long cap = TradeExpansionConfig.get().bank.interestMaxBalance;
+		if (cap <= 0) return cap;
+		double raised = cap * com.akf.tradeexpansion.notebook.MerchantRanks.interestCapMultiplier(server, player); // W-1: great merchant
 		Market market = registeredBank(server, player, bank);
-		if (market == null || cap <= 0) return cap;
-		double raised = cap * com.akf.tradeexpansion.development.FacilityEffects.raise(market, FacilityKind.BANK, 0, TradeExpansionConfig.get().development.bankInterestMaxMultiplier); // N-11
+		if (market != null) {
+			raised *= com.akf.tradeexpansion.development.FacilityEffects.raise(market, FacilityKind.BANK, 0, TradeExpansionConfig.get().development.bankInterestMaxMultiplier); // N-11
+		}
 		return raised >= Long.MAX_VALUE ? Long.MAX_VALUE : (long) raised;
 	}
 

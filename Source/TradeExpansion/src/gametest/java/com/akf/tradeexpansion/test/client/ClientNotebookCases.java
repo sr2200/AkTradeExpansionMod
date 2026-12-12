@@ -116,7 +116,7 @@ final class ClientNotebookCases {
 			// today's figures are yesterday's.
 			NotebookS2C original = context.computeOnClient(c -> (NotebookS2C) get(c.gui.screen(), "data"));
 			NotebookS2C nextDay = new NotebookS2C(false, original.reportOn(), original.reportEnabled(),
-					original.today() + 1, original.days(), original.notes(), original.staff(), original.lectern());
+					original.today() + 1, original.days(), original.notes(), original.staff(), original.lectern(), original.rank(), original.encyclopedia());
 			context.runOnClient(c -> ((NotebookScreen) c.gui.screen()).update(nextDay));
 			context.waitTicks(2);
 			List<String> shifted = strings(TextRecorder.capture(context));
@@ -158,6 +158,108 @@ final class ClientNotebookCases {
 			context.waitTicks(2);
 		}
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	/**
+	 * 53-3 / 54-4 (W): the rank page (a peddler on the way to merchant) and the encyclopedia page (some goods recorded,
+	 * the longest names among them) show their figures, and no text overlaps another, covers a button or leaves the page
+	 * (Japanese and English, every size).
+	 */
+	static void rankAndEncyclopedia(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		long[] figures = new long[2]; // goods recorded, goods of the encyclopedia
+		s.world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			Ledger ledger = Ledger.get(server);
+			Ledger.Book book = ledger.book(player.getUUID());
+			List<Identifier> goods = new ArrayList<>(com.akf.tradeexpansion.notebook.Encyclopedia.goods());
+			goods.sort((a, b) -> Integer.compare(name(b).length(), name(a).length()));
+			java.util.Set<Identifier> seen = ledgerField(book, "seen");
+			seen.addAll(goods.subList(0, 12));
+			seen.addAll(com.akf.tradeexpansion.data.GoodsGroups.get(com.akf.tradeexpansion.TradeExpansion.id("building")).goods());
+			ledgerSet(book, "volume", 12_345L);
+			ledgerSet(book, "requests", 3L);
+			ledgerSet(book, "rank", 1);
+			java.util.Set<Long> markets = ledgerField(book, "markets");
+			markets.add(-1L);
+			markets.add(-2L);
+			ledger.setDirty();
+			figures[0] = com.akf.tradeexpansion.notebook.Encyclopedia.count(book);
+			figures[1] = com.akf.tradeexpansion.notebook.Encyclopedia.goods().size();
+			player.getInventory().setItem(8, new ItemStack(ModItems.MERCHANT_NOTEBOOK));
+		});
+		float[] rot = context.computeOnClient(c -> new float[] {c.player.getYRot(), c.player.getXRot()});
+		List<String> problems = new ArrayList<>();
+		try {
+			context.setScreen(() -> null);
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyHotbarSlots[8]);
+			context.getInput().lookAt(rot[0], -90);
+			context.waitTicks(2);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitForScreen(NotebookScreen.class);
+			context.waitTicks(3);
+			clickWidget(context, text(S + "tab.rank"));
+			context.waitTicks(2);
+			mouseAway(context);
+			String joined = String.join("", strings(TextRecorder.capture(context)));
+			String title = text(S + "rank.title", text("merchant.ak_trade_expansion.rank.1"));
+			check(joined.contains(title) && joined.contains(CoinItem.formatCopper(12_345)), "the rank page does not show %s and the volume: %s", title, joined);
+			screenshot(context, result, "54-4_notebook_rank");
+			clickWidget(context, text(S + "tab.encyclopedia"));
+			context.waitTicks(2);
+			mouseAway(context);
+			joined = String.join("", strings(TextRecorder.capture(context)));
+			String total = text(S + "encyclopedia.total", figures[0], figures[1]);
+			check(joined.contains(total), "the encyclopedia page does not show %s: %s", total, joined);
+			screenshot(context, result, "53-3_notebook_encyclopedia");
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				for (int[] size : SIZES) {
+					resize(context, size[0], size[1], size[2]);
+					for (String tab : new String[] {"rank", "encyclopedia"}) {
+						boolean current = context.computeOnClient(c -> String.valueOf(get(c.gui.screen(), "tab")).equalsIgnoreCase(tab));
+						if (!current) clickWidget(context, text(S + "tab." + tab));
+						context.waitTicks(2);
+						mouseAway(context);
+						String where = String.format("notebook %s %s %dx%d GUI %s", tab, language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
+						List<TextRecorder.Text> now = TextRecorder.capture(context);
+						List<String> found = context.computeOnClient(c -> ClientChecklistTests.layoutProblems(c, where, now, panel(c.gui.screen())));
+						if (!found.isEmpty() || size[0] == 854) screenshot(context, result, "layout_" + where);
+						problems.addAll(found);
+					}
+				}
+			}
+		} finally {
+			resize(context, 854, 480, 0);
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			context.setScreen(() -> null);
+			context.getInput().lookAt(rot[0], rot[1]);
+			s.world.getServer().runOnServer(server -> player(server).getInventory().setItem(8, ItemStack.EMPTY));
+			context.waitTicks(2);
+		}
+		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T> java.util.Set<T> ledgerField(Ledger.Book book, String name) {
+		try {
+			java.lang.reflect.Field f = Ledger.Book.class.getDeclaredField(name);
+			f.setAccessible(true);
+			return (java.util.Set<T>) f.get(book);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private static void ledgerSet(Ledger.Book book, String name, Object value) {
+		try {
+			java.lang.reflect.Field f = Ledger.Book.class.getDeclaredField(name);
+			f.setAccessible(true);
+			f.set(book, value);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	private static String name(Identifier goods) {

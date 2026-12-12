@@ -51,6 +51,16 @@ public final class Ledger extends SavedData {
 		boolean reportOff;
 		/** Newest first. */
 		final List<PriceNote> notes = new ArrayList<>();
+		/** W-2: the goods the player has bought or sold on a trade screen (the encyclopedia), in the order first traded. */
+		final java.util.LinkedHashSet<Identifier> seen = new java.util.LinkedHashSet<>();
+		/** W-1: copper bought and sold in total (trade screens, "sell all" and waybill carts). */
+		long volume;
+		/** W-1: requests delivered in total (cargo crates included). */
+		long requests;
+		/** W-1: the markets traded at. */
+		final java.util.LinkedHashSet<Long> markets = new java.util.LinkedHashSet<>();
+		/** W-1: the highest rank reached (never goes down). */
+		int rank;
 
 		public LedgerMath.Basis basis(Identifier goods) {
 			return basis.computeIfAbsent(goods, k -> new LedgerMath.Basis(0, 0));
@@ -73,6 +83,26 @@ public final class Ledger extends SavedData {
 
 		public boolean reportOff() {
 			return reportOff;
+		}
+
+		public java.util.Set<Identifier> seen() {
+			return java.util.Collections.unmodifiableSet(seen);
+		}
+
+		public long volume() {
+			return volume;
+		}
+
+		public long requests() {
+			return requests;
+		}
+
+		public int marketCount() {
+			return markets.size();
+		}
+
+		public int rank() {
+			return rank;
 		}
 	}
 
@@ -104,15 +134,25 @@ public final class Ledger extends SavedData {
 			GOODS_LINE_CODEC.listOf().optionalFieldOf("goods", List.of()).forGetter(LedgerMath.Day::goods)
 	).apply(i, LedgerMath.Day::new));
 
+	/**
+	 * One player's saved ledger. W (v1.09): {@code seen_goods} and {@code volume} are missing in older worlds; they are then
+	 * started from what the ledger still knows (the goods bought and not sold yet, the goods and takings of the days kept).
+	 */
 	private record Entry(UUID uuid, List<BasisEntry> basis, List<LedgerMath.Day> days, long reportedDay, boolean reportOff,
-			List<PriceNote> notes) {
+			List<PriceNote> notes, java.util.Optional<List<Identifier>> seen, java.util.Optional<Long> volume, long requests,
+			List<Long> markets, int rank) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
 				UUIDUtil.CODEC.fieldOf("uuid").forGetter(Entry::uuid),
 				BasisEntry.CODEC.listOf().optionalFieldOf("basis", List.of()).forGetter(Entry::basis),
 				DAY_CODEC.listOf().optionalFieldOf("days", List.of()).forGetter(Entry::days),
 				Codec.LONG.optionalFieldOf("reported_day", Long.MIN_VALUE).forGetter(Entry::reportedDay),
 				Codec.BOOL.optionalFieldOf("report_off", false).forGetter(Entry::reportOff),
-				PriceNote.CODEC.listOf().optionalFieldOf("price_notes", List.of()).forGetter(Entry::notes)
+				PriceNote.CODEC.listOf().optionalFieldOf("price_notes", List.of()).forGetter(Entry::notes),
+				Identifier.CODEC.listOf().optionalFieldOf("seen_goods").forGetter(Entry::seen),
+				Codec.LONG.optionalFieldOf("volume").forGetter(Entry::volume),
+				Codec.LONG.optionalFieldOf("requests", 0L).forGetter(Entry::requests),
+				Codec.LONG.listOf().optionalFieldOf("markets", List.of()).forGetter(Entry::markets),
+				Codec.INT.optionalFieldOf("rank", 0).forGetter(Entry::rank)
 		).apply(i, Entry::new));
 	}
 
@@ -134,6 +174,22 @@ public final class Ledger extends SavedData {
 			book.reportedDay = e.reportedDay();
 			book.reportOff = e.reportOff();
 			book.notes.addAll(e.notes());
+			// W: an older ledger starts the encyclopedia and the trade volume from what it still knows.
+			if (e.seen().isPresent()) {
+				book.seen.addAll(e.seen().get());
+			} else {
+				book.seen.addAll(book.basis.keySet());
+				for (LedgerMath.Day d : book.days.values()) {
+					for (LedgerMath.GoodsLine g : d.goods()) {
+						Identifier id = Identifier.tryParse(g.goods());
+						if (id != null) book.seen.add(id);
+					}
+				}
+			}
+			book.volume = e.volume().orElseGet(() -> book.days.values().stream().mapToLong(d -> d.sales() + d.purchases()).sum());
+			book.requests = e.requests();
+			book.markets.addAll(e.markets());
+			book.rank = e.rank();
 			books.put(e.uuid(), book);
 		}
 	}
@@ -145,7 +201,8 @@ public final class Ledger extends SavedData {
 			book.basis.forEach((goods, b) -> {
 				if (!b.isEmpty()) basis.add(new BasisEntry(goods, b.items(), b.cost()));
 			});
-			list.add(new Entry(uuid, basis, book.days(), book.reportedDay, book.reportOff, book.notes()));
+			list.add(new Entry(uuid, basis, book.days(), book.reportedDay, book.reportOff, book.notes(), java.util.Optional.of(List.copyOf(book.seen)),
+					java.util.Optional.of(book.volume), book.requests, List.copyOf(book.markets), book.rank));
 		});
 		return list;
 	}

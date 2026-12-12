@@ -121,6 +121,7 @@ public final class FreightService {
 			if (cargo == null || cargo.destination() != market.id() || cargo.expired(now)) continue;
 			chest.setItem(slot, ItemStack.EMPTY);
 			long reward = com.akf.tradeexpansion.core.WeatherMath.stormReward(cargo.reward(), storm);
+			reward = com.akf.tradeexpansion.notebook.MerchantRanks.cargoReward(server, owner, reward); // W-1: peddler
 			long amount = reward + cargo.deposit();
 			BankService.accounts(server, owner).add(owner, amount);
 			paid += amount;

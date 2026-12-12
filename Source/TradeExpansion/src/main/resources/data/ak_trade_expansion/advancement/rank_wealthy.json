@@ -1,0 +1,32 @@
+{
+  "parent": "ak_trade_expansion:rank_merchant",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "rank",
+        "min": 3
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_block"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.rank_wealthy.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.rank_wealthy.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "item": "ak_trade_expansion:coffee_beans",
+  "base_price": 26,
+  "elasticity": 32,
+  "target_stock": 16,
+  "auto_add": [
+    {
+      "type": "ak_trade_expansion:dimension",
+      "dimension": "minecraft:overworld"
+    }
+  ]
+}

@@ -40,7 +40,15 @@ for (const f of fs.readdirSync(D + 'ak_trade_expansion/market_profile')) {
   (p.always || []).forEach(g => put(g, 1));
   (p.pools || []).forEach(pool => pool.entries.forEach(e => put(e.goods, e.min_level || 1)));
 }
+// W-3 (v1.09): the specialties: stocked at their origin profiles only, bought (dearer far away) by every other market
+const specialties = {};
+for (const f of fs.readdirSync(D + 'ak_trade_expansion/specialty')) {
+  const sp = JSON.parse(fs.readFileSync(D + 'ak_trade_expansion/specialty/' + f, 'utf8'));
+  specialties[sp.goods.replace('ak_trade_expansion:', '')] = sp.origins.map(o => o.replace('ak_trade_expansion:', ''));
+}
+const profileName = { plains_village: '平原の村', desert_village: '砂漠の村', savanna_village: 'サバンナの村', snowy_village: '雪原の村', taiga_village: 'タイガの村', jungle: 'ジャングルの市場', swamp: '沼地の市場', coast: '海辺の市場' };
 function markets(id) {
+  if (specialties[id]) return specialties[id].map(o => profileName[o] ?? o).join('・') + 'で売る。オーバーワールドのほかの市場は買い取るだけ（商品数とは別枠）';
   if (goods[id].auto_add) return goods[id].auto_add.length ? '条件に合う市場（商品数とは別枠）' : 'すべての市場（商品数とは別枠）';
   const w = where[id] || {};
   const keys = Object.keys(w).filter(k => k !== 'default');
@@ -63,7 +71,7 @@ const price = (b, s, up) => up ? Math.max(1, Math.ceil(b * (1 + s / 2) - 1e-9)) 
 const fmt = n => n.toLocaleString('en-US');
 
 let out = '## 商品一覧\n\n';
-out += '同梱の商品は' + Object.keys(goods).filter(id => !goods[id].auto_add).length + '種と、補助コインのエメラルド貨です。1つの市場が扱うのはこのうち10〜20種（村に屋根つき市場があると +2）で、どれが並ぶかは市場の種類（地域・次元）と規模（レベル）で抽選されます。肉と魚は生のものだけを扱います（焼いた物は扱いません）。ほかに毎日1〜2品、その市場がふだん扱わない商品が「本日の掘り出し物」として並びます。\n\n';
+out += '同梱の商品は' + Object.keys(goods).filter(id => !goods[id].auto_add || specialties[id]).length + '種（名産品' + Object.keys(specialties).length + '種を含む）と、補助コインのエメラルド貨です。1つの市場が扱うのはこのうち10〜20種（村に屋根つき市場があると +2）で、どれが並ぶかは市場の種類（地域・次元）と規模（レベル）で抽選されます。肉と魚は生のものだけを扱います（焼いた物は扱いません）。ほかに毎日1〜2品、その市場がふだん扱わない商品が「本日の掘り出し物」として並びます。\n\n';
 out += '- **買値／売値** は平常時（相場のずれが0）の目安です。実際の価格は市場ごとのばらつき（±15%）、地域の価格倍率、品不足、村の流行、商会の動き、天気（雨続き）、売買による相場の動きで変わります。\n';
 out += '- 金のニンジン・パンプキンパイ・盾・本のように**いくつかの素材を組み合わせて作る品**は、素材の合計の約 1.25 倍の値段なので、素材のまま売るより作って売るほうが儲かります（パン・ガラス・防具のように1種類の素材から作る品は儲かりません）。\n';
 out += '- **在庫** は平常時の在庫（目標在庫）です。上限はその2倍（ダイヤの剣・エメラルド貨は個別に設定）。\n';

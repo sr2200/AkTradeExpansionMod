@@ -62,9 +62,12 @@ public final class TradeExpansionConfig {
 	public Map<String, GoodsOverride> goods = new TreeMap<>();
 	/** C-7 / C-8: freight by chest minecart (waybills) and the coach between markets on a route. */
 	public Freight freight = new Freight();
+	/** W: the merchant's rank, the goods encyclopedia and the regional specialties. */
+	public Merchant merchant = new Merchant();
 
 	public TradeExpansionConfig(Currency currency, Price price, Recovery recovery, Distance distance, Market market, Wallet wallet,
-			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client, Freight freight) {
+			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client, Freight freight,
+			Merchant merchant) {
 		this.currency = currency;
 		this.price = price;
 		this.recovery = recovery;
@@ -79,11 +82,13 @@ public final class TradeExpansionConfig {
 		this.vanilla = vanilla;
 		this.client = client;
 		this.freight = freight;
+		this.merchant = merchant;
 	}
 
 	public static TradeExpansionConfig defaults() {
 		return new TradeExpansionConfig(new Currency(), new Price(), new Recovery(), new Distance(), new Market(), new Wallet(),
-				new Bank(), new Trade(), new Worldgen(), new Log(), new Command(), new Vanilla(), new Client(), new Freight());
+				new Bank(), new Trade(), new Worldgen(), new Log(), new Command(), new Vanilla(), new Client(), new Freight(),
+				new Merchant());
 	}
 
 	private static <T> MapCodec<T> section(String name, Codec<T> codec, T defaults) {
@@ -106,7 +111,8 @@ public final class TradeExpansionConfig {
 			section("command", Command.CODEC, new Command()).forGetter(c -> c.command),
 			section("vanilla", Vanilla.CODEC, new Vanilla()).forGetter(c -> c.vanilla),
 			section("client", Client.CODEC, new Client()).forGetter(c -> c.client),
-			section("freight", Freight.CODEC, new Freight()).forGetter(c -> c.freight)
+			section("freight", Freight.CODEC, new Freight()).forGetter(c -> c.freight),
+			section("merchant", Merchant.CODEC, new Merchant()).forGetter(c -> c.merchant)
 	).apply(i, TradeExpansionConfig::new));
 
 	/** Sections of stages 10 / 13 / 14 (design A-5, I, J, K, H). */
@@ -840,6 +846,55 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("coachCargoRate").orElse(d.coachCargoRate).forGetter(c -> c.coachCargoRate),
 					Codec.INT.fieldOf("coachCooldownSeconds").orElse(d.coachCooldownSeconds).forGetter(c -> c.coachCooldownSeconds)
 			).apply(i, Freight::new);
+		});
+	}
+
+	/** W: the merchant's rank, the goods encyclopedia and the regional specialties. */
+	public static final class Merchant {
+		/** W-1: players rise in rank (and get its perks). */
+		public boolean ranks = true;
+		/** W-1: multiplier of every rank requirement (trade volume, requests, markets, encyclopedia). */
+		public double rankRequirementMultiplier = 1.0;
+		/** W-1 (peddler): share added to the reward of a cargo crate. */
+		public double cargoRewardBonus = 0.1;
+		/** W-1 (merchant): employees allowed above staff.maxPerPlayer. */
+		public int extraStaff = 1;
+		/** W-1 (wealthy merchant): share added to the reward of a delivery request. */
+		public double requestRewardBonus = 0.1;
+		/** W-1 (great merchant): multiplier of the balance up to which the bank pays interest. */
+		public double interestCapMultiplier = 1.5;
+		/** W-3: share added to a specialty's price for every 1,000 blocks from the nearest market of its origin. */
+		public double specialtyBonusPer1000 = 0.3;
+		/** W-3: highest multiplier of a specialty's price far from its origin. */
+		public double specialtyMaxMultiplier = 2.0;
+
+		public Merchant() {
+		}
+
+		Merchant(boolean ranks, double rankRequirementMultiplier, double cargoRewardBonus, int extraStaff, double requestRewardBonus,
+				double interestCapMultiplier, double specialtyBonusPer1000, double specialtyMaxMultiplier) {
+			this.ranks = ranks;
+			this.rankRequirementMultiplier = rankRequirementMultiplier;
+			this.cargoRewardBonus = cargoRewardBonus;
+			this.extraStaff = extraStaff;
+			this.requestRewardBonus = requestRewardBonus;
+			this.interestCapMultiplier = interestCapMultiplier;
+			this.specialtyBonusPer1000 = specialtyBonusPer1000;
+			this.specialtyMaxMultiplier = specialtyMaxMultiplier;
+		}
+
+		static final Codec<Merchant> CODEC = RecordCodecBuilder.create(i -> {
+			Merchant d = new Merchant();
+			return i.group(
+					Codec.BOOL.fieldOf("ranks").orElse(d.ranks).forGetter(c -> c.ranks),
+					Codec.DOUBLE.fieldOf("rankRequirementMultiplier").orElse(d.rankRequirementMultiplier).forGetter(c -> c.rankRequirementMultiplier),
+					Codec.DOUBLE.fieldOf("cargoRewardBonus").orElse(d.cargoRewardBonus).forGetter(c -> c.cargoRewardBonus),
+					Codec.INT.fieldOf("extraStaff").orElse(d.extraStaff).forGetter(c -> c.extraStaff),
+					Codec.DOUBLE.fieldOf("requestRewardBonus").orElse(d.requestRewardBonus).forGetter(c -> c.requestRewardBonus),
+					Codec.DOUBLE.fieldOf("interestCapMultiplier").orElse(d.interestCapMultiplier).forGetter(c -> c.interestCapMultiplier),
+					Codec.DOUBLE.fieldOf("specialtyBonusPer1000").orElse(d.specialtyBonusPer1000).forGetter(c -> c.specialtyBonusPer1000),
+					Codec.DOUBLE.fieldOf("specialtyMaxMultiplier").orElse(d.specialtyMaxMultiplier).forGetter(c -> c.specialtyMaxMultiplier)
+			).apply(i, Merchant::new);
 		});
 	}
 

@@ -7,6 +7,7 @@ import com.akf.tradeexpansion.item.BankCardItem;
 import com.akf.tradeexpansion.item.CargoCrateItem;
 import com.akf.tradeexpansion.item.EmeraldCoinItem;
 import com.akf.tradeexpansion.item.MerchantNotebookItem;
+import com.akf.tradeexpansion.item.SpecialtyItem;
 import com.akf.tradeexpansion.item.WalletItem;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -43,6 +44,16 @@ public final class ModItems {
 	/** C-7: waybill (put in a chest minecart: delivers cargo crates and sells goods at stations). */
 	public static final com.akf.tradeexpansion.item.WaybillItem WAYBILL = register("waybill", com.akf.tradeexpansion.item.WaybillItem::new, 16);
 
+	/** W-3: regional specialties (stocked only at markets of their origin, see the data pack's specialty files). */
+	public static final SpecialtyItem SPICE = specialty("spice", "desert");
+	public static final SpecialtyItem CHEESE = specialty("cheese", "plains");
+	public static final SpecialtyItem DYED_CLOTH = specialty("dyed_cloth", "savanna");
+	public static final SpecialtyItem FUR = specialty("fur", "snowy");
+	public static final SpecialtyItem BERRY_JAM = specialty("berry_jam", "taiga");
+	public static final SpecialtyItem COFFEE_BEANS = specialty("coffee_beans", "jungle");
+	public static final SpecialtyItem HERBS = specialty("herbs", "swamp");
+	public static final SpecialtyItem PEARL = specialty("pearl", "coast");
+
 	private ModItems() {
 	}
 
@@ -59,6 +70,10 @@ public final class ModItems {
 		CoinItem item = Registry.register(BuiltInRegistries.ITEM, key, new CoinItem(type, properties));
 		COINS.put(type, item);
 		return item;
+	}
+
+	private static SpecialtyItem specialty(String name, String origin) {
+		return register(name, p -> new SpecialtyItem(p, origin), 64);
 	}
 
 	private static <T extends Item> T register(String name, Function<Item.Properties, T> factory, int maxStack) {

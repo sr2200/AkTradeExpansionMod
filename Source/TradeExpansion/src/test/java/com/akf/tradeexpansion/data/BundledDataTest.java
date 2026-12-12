@@ -77,11 +77,36 @@ class BundledDataTest {
 	 * group, and every guild deals in existing groups; together the guilds cover every group.
 	 */
 	@Test
+	void specialtiesDecode() throws IOException {
+		// W-3: every specialty is a goods of the mod's own item, added to the overworld markets, stocked by known profiles.
+		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
+		Map<String, Specialties> specialties = decodeAll("specialty", Specialties.CODEC);
+		Map<String, MarketProfile> profiles = decodeAll("market_profile", MarketProfile.CODEC);
+		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
+		assertEquals(8, specialties.size());
+		java.util.Set<String> origins = new java.util.HashSet<>();
+		for (Map.Entry<String, Specialties> e : specialties.entrySet()) {
+			Specialties s = e.getValue();
+			assertEquals(e.getKey(), s.goods().getPath());
+			GoodsDefinition def = goods.get(s.goods().getPath());
+			assertTrue(def != null, "unknown goods " + s.goods());
+			assertEquals("ak_trade_expansion", def.item().getNamespace(), e.getKey());
+			assertTrue(def.autoAdd().isPresent() && def.buy() && def.sell(), e.getKey());
+			assertFalse(s.origins().isEmpty(), e.getKey());
+			for (net.minecraft.resources.Identifier p : s.origins()) {
+				assertTrue(profiles.containsKey(p.getPath()), e.getKey() + ": unknown profile " + p);
+				assertTrue(origins.add(p.getPath()), "two specialties of one profile: " + p);
+			}
+			assertTrue(groups.get("specialty").goods().contains(s.goods()), "not in the specialty group: " + e.getKey());
+		}
+	}
+
+	@Test
 	void goodsGroupsAndGuildsDecode() throws IOException {
 		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
 		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
 		Map<String, RivalGuilds.Guild> guilds = decodeAll("rival_guild", RivalGuilds.Guild.CODEC);
-		assertEquals(11, groups.size());
+		assertEquals(12, groups.size()); // W-3 (v1.09): the specialties
 		assertEquals(4, guilds.size());
 		java.util.Set<String> grouped = new java.util.HashSet<>();
 		for (Map.Entry<String, GoodsGroups.Group> e : groups.entrySet()) {
@@ -103,7 +128,10 @@ class BundledDataTest {
 				covered.add(id.getPath());
 			}
 		}
-		assertEquals(groups.keySet(), covered);
+		// W-3: the specialties are auto_add goods, which the guilds never buy up
+		java.util.Set<String> buyable = new java.util.HashSet<>(groups.keySet());
+		buyable.remove("specialty");
+		assertEquals(buyable, covered);
 	}
 
 	/**
@@ -322,7 +350,7 @@ class BundledDataTest {
 	@Test
 	void goodsDecode() throws IOException {
 		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
-		assertEquals(148, goods.size());
+		assertEquals(156, goods.size()); // W-3 (v1.09): 8 specialties
 		GoodsDefinition emerald = goods.get("emerald_coin");
 		assertEquals(10, emerald.unit());
 		assertFalse(emerald.buy());

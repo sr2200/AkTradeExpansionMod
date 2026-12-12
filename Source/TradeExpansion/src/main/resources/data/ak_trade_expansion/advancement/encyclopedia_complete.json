@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:encyclopedia_category",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "encyclopedia_complete"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:chiseled_bookshelf"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.encyclopedia_complete.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.encyclopedia_complete.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}

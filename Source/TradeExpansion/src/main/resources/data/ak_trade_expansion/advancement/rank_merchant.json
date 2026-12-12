@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:rank_peddler",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "rank",
+        "min": 2
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.rank_merchant.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.rank_merchant.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 30
+  }
+}

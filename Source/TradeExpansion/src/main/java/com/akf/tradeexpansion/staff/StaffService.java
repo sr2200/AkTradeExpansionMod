@@ -1300,10 +1300,15 @@ public final class StaffService {
 		}
 	}
 
+	/** Q: employees a player may have: {@code staff.maxPerPlayer}, more for a merchant (W-1). */
+	public static int maxPerPlayer(net.minecraft.server.MinecraftServer server, java.util.UUID player) {
+		return config().maxPerPlayer + com.akf.tradeexpansion.notebook.MerchantRanks.extraStaff(server, player);
+	}
+
 	private static StaffS2C.Info info(ServerPlayer player, Market market, long now) {
 		TradeExpansionConfig.Staff c = config();
 		boolean reputation = TradeExpansionConfig.get().reputation.enabled;
-		return new StaffS2C.Info(c.enabled, c.maxPerPlayer, c.minReputationLevel, Reputation.level(market, player.getUUID(), now), reputation,
+		return new StaffS2C.Info(c.enabled, maxPerPlayer(player.level().getServer(), player.getUUID()), c.minReputationLevel, Reputation.level(market, player.getUUID(), now), reputation,
 				c.carrierHireFee, c.clerkHireFee, c.carrierWagePerDay, clerkWage(market), c.carrierCapacity, c.clerkCapacity, c.carrierBlocksPerDay,
 				c.accidentBase, c.accidentPerThousandBlocks, c.accidentMax, c.quitChance, c.carrierMaxWaitDays, c.carrierMaxDistance,
 				c.carrierCommission, c.carrierBackhaul, clerkCommission(market), c.carrierRoamChoices);
@@ -1373,7 +1378,7 @@ public final class StaffService {
 			return new Outcome(TradeResult.REPUTATION_TOO_LOW);
 		}
 		long hired = registry.employees().stream().filter(e -> e.owner.equals(player.getUUID()) && !e.quit()).count();
-		if (hired >= c.maxPerPlayer) return new Outcome(TradeResult.STAFF_LIMIT);
+		if (hired >= maxPerPlayer(player.level().getServer(), player.getUUID())) return new Outcome(TradeResult.STAFF_LIMIT);
 		Identifier goodsId = request.goods();
 		boolean auto = carrier && Employee.AUTO.equals(goodsId); // v0.48.1: the carrier chooses its goods
 		GoodsDefinition def = GoodsCatalog.get(goodsId);

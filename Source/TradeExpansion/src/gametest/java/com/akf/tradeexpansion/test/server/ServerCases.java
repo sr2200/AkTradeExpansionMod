@@ -405,6 +405,7 @@ public final class ServerCases {
 		cases.addAll(ServerRequestCases.all());
 		cases.addAll(ServerRouteCases.all());
 		cases.addAll(ServerFreightCases.all()); // C-7 / C-8 (v1.08): waybills, the coach
+		cases.addAll(ServerMerchantCases.all()); // W (v1.09): specialties, the encyclopedia, the merchant's rank
 		cases.addAll(ServerNotebookCases.all());
 		cases.addAll(ServerWeatherCases.all()); // v0.82: rival centers near the players, the weather
 		cases.addAll(ServerEventCases.all()); // V: market events

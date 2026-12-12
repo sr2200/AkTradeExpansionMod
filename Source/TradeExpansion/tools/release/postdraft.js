@@ -1,6 +1,6 @@
 // Updates the mechanical parts of the download page draft (docs/release/post-draft.md) for a release:
 //   - the version in the zip and jar names (AKTradeExpansion-<version>+<minecraft>.zip, ak_trade_expansion-<version>+<minecraft>.jar)
-//   - the numbers of goods (data .../goods, without auto_add ones), village buildings (.../facility) and advancements
+//   - the numbers of goods (data .../goods, without auto_add ones but with the specialties of .../specialty), village buildings (.../facility) and advancements
 // The written parts (the change history line, "できること") are left to a person. release.bat runs this.
 // Usage (in Source/TradeExpansion): node tools/release/postdraft.js
 const fs = require('fs');
@@ -15,7 +15,9 @@ const properties = fs.readFileSync(path.join(root, 'gradle.properties'), 'utf8')
 const version = /^version\s*=\s*(\S+)/m.exec(properties)[1] + '+' + /^minecraft_version\s*=\s*(\S+)/m.exec(properties)[1];
 const jsonFiles = (dir) => fs.readdirSync(dir).filter(f => f.endsWith('.json'));
 const goodsDir = path.join(data, 'ak_trade_expansion', 'goods');
-const goods = jsonFiles(goodsDir).filter(f => !JSON.parse(fs.readFileSync(path.join(goodsDir, f), 'utf8')).auto_add).length;
+const specialtyDir = path.join(data, 'ak_trade_expansion', 'specialty');
+const specialties = new Set(fs.existsSync(specialtyDir) ? jsonFiles(specialtyDir).map(f => f.replace('.json', '')) : []);
+const goods = jsonFiles(goodsDir).filter(f => specialties.has(f.replace('.json', '')) || !JSON.parse(fs.readFileSync(path.join(goodsDir, f), 'utf8')).auto_add).length;
 const facilities = jsonFiles(path.join(data, 'ak_trade_expansion', 'facility')).length;
 const advancements = jsonFiles(path.join(data, 'advancement')).length;
 

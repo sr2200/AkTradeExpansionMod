@@ -174,7 +174,16 @@ public final class ConfigScreen {
 		ConfigCategory.Builder notebook = category("notebook")
 				.option(bool("notebook.dailyReport", d.notebook.dailyReport, () -> edit.notebook.dailyReport, v -> edit.notebook.dailyReport = v))
 				.option(intField("notebook.keepDays", d.notebook.keepDays, () -> edit.notebook.keepDays, v -> edit.notebook.keepDays = v, 1, 30))
-				.option(intField("notebook.priceNotes", d.notebook.priceNotes, () -> edit.notebook.priceNotes, v -> edit.notebook.priceNotes = v, 0, 64));
+				.option(intField("notebook.priceNotes", d.notebook.priceNotes, () -> edit.notebook.priceNotes, v -> edit.notebook.priceNotes = v, 0, 64))
+				// W: the merchant's rank and the regional specialties
+				.option(bool("merchant.ranks", d.merchant.ranks, () -> edit.merchant.ranks, v -> edit.merchant.ranks = v))
+				.option(doubleField("merchant.rankRequirementMultiplier", d.merchant.rankRequirementMultiplier, () -> edit.merchant.rankRequirementMultiplier, v -> edit.merchant.rankRequirementMultiplier = v, 0.01, 100))
+				.option(doubleField("merchant.cargoRewardBonus", d.merchant.cargoRewardBonus, () -> edit.merchant.cargoRewardBonus, v -> edit.merchant.cargoRewardBonus = v, 0, 10))
+				.option(intField("merchant.extraStaff", d.merchant.extraStaff, () -> edit.merchant.extraStaff, v -> edit.merchant.extraStaff = v, 0, 50))
+				.option(doubleField("merchant.requestRewardBonus", d.merchant.requestRewardBonus, () -> edit.merchant.requestRewardBonus, v -> edit.merchant.requestRewardBonus = v, 0, 10))
+				.option(doubleField("merchant.interestCapMultiplier", d.merchant.interestCapMultiplier, () -> edit.merchant.interestCapMultiplier, v -> edit.merchant.interestCapMultiplier = v, 1, 100))
+				.option(doubleField("merchant.specialtyBonusPer1000", d.merchant.specialtyBonusPer1000, () -> edit.merchant.specialtyBonusPer1000, v -> edit.merchant.specialtyBonusPer1000 = v, 0, 10))
+				.option(doubleField("merchant.specialtyMaxMultiplier", d.merchant.specialtyMaxMultiplier, () -> edit.merchant.specialtyMaxMultiplier, v -> edit.merchant.specialtyMaxMultiplier = v, 1, 10));
 
 		ConfigCategory.Builder bank = category("bank")
 				.option(intField("bank.minMarketLevel", d.bank.minMarketLevel, () -> edit.bank.minMarketLevel, v -> edit.bank.minMarketLevel = v, 1, 5))

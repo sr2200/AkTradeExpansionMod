@@ -737,8 +737,9 @@ public final class Market {
 		events *= eventMultiplierFor(goodsId); // V: market events
 		if (specials.contains(goodsId)) events *= specialPriceMultiplier(); // D-5
 		// V-4: what happens at the market moves B by ×0.4..×2.5 at most, on top of the profile's multiplier
-		double multiplier = profileMultiplier(goodsId, def) * com.akf.tradeexpansion.core.EventMath.clampCombined(events);
-		GoodParams params = def.params(state.priceFactor(), multiplier, TradeExpansionConfig.get());
+		double multiplier = profileMultiplier(goodsId, def) * com.akf.tradeexpansion.core.EventMath.clampCombined(events)
+				* SpecialtyPrices.multiplier(this, goodsId); // W-3: a specialty far from its origin
+		GoodParams params = SpecialtyPrices.apply(this, goodsId, def.params(state.priceFactor(), multiplier, TradeExpansionConfig.get()));
 		if (hasFacility(FacilityKind.WAREHOUSE)) params = warehouse(params);
 		if (hasFacility(FacilityKind.CLOCK_TOWER)) params = clockTower(params);
 		return params;
@@ -785,7 +786,7 @@ public final class Market {
 		if (p != null) return p.basePrice();
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		if (def == null) return 0;
-		return def.basePrice() * profileMultiplier(goodsId, def) * TradeExpansionConfig.get().price.globalMultiplier;
+		return def.basePrice() * profileMultiplier(goodsId, def) * SpecialtyPrices.multiplier(this, goodsId) * TradeExpansionConfig.get().price.globalMultiplier;
 	}
 
 	/** Lazy recovery of every good up to {@code gameTime} (B-3). */
