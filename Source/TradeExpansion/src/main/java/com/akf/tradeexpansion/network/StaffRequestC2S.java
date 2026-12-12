@@ -11,7 +11,8 @@ import net.minecraft.resources.Identifier;
  *
  * @param employee  the employee acted on (CONFIGURE … DISMISS)
  * @param goods     HIRE_*: the good; DESTINATIONS: the good to find destinations for
- * @param quantity  carrier: units per trip; HIRE_CLERK: units left with the clerk
+ * @param quantity  carrier: units per trip; HIRE_CLERK: units left with the clerk; ORDER: items to buy (0 = cancel)
+ * @param buyLimit  carrier: highest buy price; ORDER: highest unit price
  * @param amount    DEPOSIT_MONEY / WITHDRAW_MONEY: coins (WITHDRAW: 0 or less = everything)
  * @param useCard   payments from / to the bank account (E-8)
  */
@@ -26,7 +27,14 @@ public record StaffRequestC2S(long marketId, Action action, int employee, Identi
 		GOODS,
 		HIRE_CARRIER, HIRE_CLERK, CONFIGURE, PAUSE, DEPOSIT_MONEY, WITHDRAW_MONEY, DEPOSIT_ITEMS, WITHDRAW_ITEMS, DISMISS,
 		/** v0.48.3: another good (and destination) for the employee; its goods come back to the player. */
-		CHANGE
+		CHANGE,
+		/**
+		 * v1.11: a clerk's order of today's special {@code goods}: {@code quantity} items at most {@code buyLimit} each
+		 * (replaces its order of the same good; quantity 0 cancels it).
+		 */
+		ORDER,
+		/** v1.11: the goods a clerk here could be given orders for (goods that may be today's specials here). */
+		ORDER_GOODS
 	}
 
 	public static final Type<StaffRequestC2S> TYPE = new Type<>(TradeExpansion.id("staff_request"));

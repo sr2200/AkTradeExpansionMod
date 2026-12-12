@@ -153,7 +153,12 @@ public final class StaffService {
 	private static boolean active(Employee e) {
 		if (e.phase == Employee.Phase.QUIT) return false;
 		if (e.role == Employee.Role.CARRIER) return !(e.paused && e.phase == Employee.Phase.HOME);
-		return !e.paused && e.stock > 0;
+		return !e.paused && (e.stock > 0 || takesOrders(e)); // v1.11: also while an order is open
+	}
+
+	/** v1.11: a clerk with an open order, and orders allowed ({@code staff.clerkOrders}). */
+	private static boolean takesOrders(Employee e) {
+		return e.role == Employee.Role.CLERK && config().clerkOrders > 0 && e.ordering();
 	}
 
 	private static void update(MinecraftServer server, MarketRegistry registry, Employee e, long now, Changes changes) {
@@ -217,6 +222,12 @@ public final class StaffService {
 	}
 
 	private static void clerkStep(MinecraftServer server, MarketRegistry registry, Employee e, Market home, long now, Changes changes) {
+		Employee.Status ordered = takesOrders(e) ? buyOrders(server, registry, home, e, now, changes) : null; // v1.11
+		if (e.stock <= 0) { // only orders to look after (it told its owner when its goods sold out)
+			setStatus(server, e, ordered == null ? Employee.Status.SOLD_OUT : ordered, now, changes);
+			e.nextTime = now + CLERK_CHECK_TICKS;
+			return;
+		}
 		Deal deal = sell(server, registry, home, e, e.stock, now, changes);
 		if (deal.units() > 0) {
 			// v0.83: the clerk's pay is a share of what it sold (StaffMath.commission rounds down)
@@ -232,11 +243,82 @@ public final class StaffService {
 		if (e.stock <= 0) {
 			log(e, now, "clerk_sold_out", e.goods, -1);
 			notify(server, e, describe(registry, e, e.log.getLast()));
-			setStatus(server, e, Employee.Status.SOLD_OUT, now, changes);
+			setStatus(server, e, takesOrders(e) ? Employee.Status.WAIT_SPECIAL : Employee.Status.SOLD_OUT, now, changes);
 		} else {
-			setStatus(server, e, deal.units() > 0 ? Employee.Status.WORKING : deal.reason(), now, changes);
+			setStatus(server, e, deal.units() > 0 || ordered == Employee.Status.WORKING ? Employee.Status.WORKING : deal.reason(), now, changes);
 		}
 		e.nextTime = now + CLERK_CHECK_TICKS;
+	}
+
+	/**
+	 * v1.11: a clerk buys the goods of its orders that are today's specials at its home market (and that its owner may
+	 * see, M): one unit after another while the price is at most the order's limit, paying the price and its share
+	 * ({@link #clerkCommission}) from its purse. The goods wait with it for its owner. Finished orders are removed.
+	 *
+	 * @return WORKING when it bought something, otherwise what it waits for (WAIT_SPECIAL, WAIT_PRICE, WAIT_FUNDS, MARKET_BUSY)
+	 */
+	private static Employee.Status buyOrders(MinecraftServer server, MarketRegistry registry, Market home, Employee e, long now, Changes changes) {
+		ServerLevel level = server.getLevel(home.dimension());
+		if (level == null) return Employee.Status.NOT_DEALT;
+		MarketUpkeep.touch(level, home); // today's specials are chosen when the day changes
+		Employee.Status result = Employee.Status.WAIT_SPECIAL;
+		double rate = clerkCommission(home);
+		for (Employee.Order o : e.orders) {
+			if (o.remaining <= 0) continue;
+			GoodsDefinition def = GoodsCatalog.get(o.goods);
+			if (def == null || !home.isSpecial(o.goods) || home.good(o.goods) == null || !home.sells(o.goods, def)
+					|| !Reputation.canSee(home, e.owner, o.goods, now)) {
+				continue;
+			}
+			int room = dailyRoom(home, now);
+			if (room <= 0) {
+				if (result != Employee.Status.WORKING) result = Employee.Status.MARKET_BUSY;
+				break;
+			}
+			GoodState state = home.good(o.goods);
+			GoodParams p = home.params(o.goods);
+			int unit = Math.max(1, def.unit());
+			int max = Math.min(Math.min(PriceModel.units(o.remaining, unit), room), (int) Math.floor(state.stock()));
+			if (max <= 0) continue; // sold out today
+			StaffMath.SellPlan plan = StaffMath.planOrder(p, state.pressure(), max, o.maxPrice, e.purse, rate);
+			if (plan.units() <= 0) {
+				if (result == Employee.Status.WAIT_SPECIAL) {
+					result = PriceModel.buyPrice(p, state.pressure()) > o.maxPrice ? Employee.Status.WAIT_PRICE : Employee.Status.WAIT_FUNDS;
+				}
+				continue;
+			}
+			int n = plan.units();
+			long commission = StaffMath.commission(plan.total(), rate);
+			PriceModel.applyBuy(p, state, n);
+			state.setLastTradeGameTime(now);
+			traded(registry, home, o.goods, -n, now, changes);
+			countDaily(home, n, now);
+			e.purse -= plan.total() + commission;
+			e.spent += plan.total();
+			e.wages += commission;
+			com.akf.tradeexpansion.notebook.LedgerService.onStaff(server, e.owner, -commission); // T: the goods are its owner's
+			addLine(e.bought, o.goods, n, plan.total());
+			o.remaining = Math.max(0, o.remaining - n * unit);
+			logTrade(server, e, o.goods, true, def, n, home, plan.total());
+			if (o.remaining > 0) log(e, now, "clerk_bought", o.goods, -1, (long) n * unit, plan.total() + commission, o.remaining);
+			else log(e, now, "clerk_order_done", o.goods, -1, (long) n * unit, plan.total() + commission);
+			notify(server, e, describe(registry, e, e.log.getLast()));
+			result = Employee.Status.WORKING;
+		}
+		e.orders.removeIf(o -> o.remaining <= 0);
+		return result;
+	}
+
+	/** Adds {@code units} of {@code goodsId} that cost {@code cost} to {@code lines} (one line per good). */
+	private static void addLine(List<Employee.CargoLine> lines, Identifier goodsId, int units, long cost) {
+		for (Employee.CargoLine line : lines) {
+			if (line.goods.equals(goodsId)) {
+				line.units += units;
+				line.cost += cost;
+				return;
+			}
+		}
+		lines.add(new Employee.CargoLine(goodsId, units, cost));
 	}
 
 	/** A clerk sells a little at a time: sales of one day are kept on one log line. */
@@ -1003,6 +1085,8 @@ public final class StaffService {
 			case "bought" -> Component.translatable(key, item, v.get(0), coins(v.get(1)), market);
 			case "sold" -> Component.translatable(key, market, item, v.get(0), coins(v.get(1)), coins(v.get(1) - v.get(2)));
 			case "clerk_sold" -> Component.translatable(key, item, v.get(0), coins(v.get(1)));
+			case "clerk_bought" -> Component.translatable(key, item, v.get(0), coins(v.get(1)), v.get(2));
+			case "clerk_order_done" -> Component.translatable(key, item, v.get(0), coins(v.get(1)));
 			case "accident" -> Component.translatable(key, item, v.get(0), coins(v.get(1)));
 			case "leftover" -> Component.translatable(key, market, item, v.get(0));
 			case "returned" -> Component.translatable(key, v.get(0), coins(v.get(1)), coins(v.get(2)));
@@ -1033,7 +1117,8 @@ public final class StaffService {
 		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()) return;
 		long now = MarketUpkeep.touch(player.level(), market);
 		StaffRequestC2S.Action action = request.action();
-		boolean plain = action == StaffRequestC2S.Action.LIST || action == StaffRequestC2S.Action.DESTINATIONS || action == StaffRequestC2S.Action.GOODS;
+		boolean plain = action == StaffRequestC2S.Action.LIST || action == StaffRequestC2S.Action.DESTINATIONS || action == StaffRequestC2S.Action.GOODS
+				|| action == StaffRequestC2S.Action.ORDER_GOODS;
 		Outcome outcome = new Outcome(null, 0, -1);
 		if (!plain) {
 			outcome = act(player, registry, market, menu, request, now);
@@ -1068,9 +1153,11 @@ public final class StaffService {
 			carrierHints = list;
 			clerkHints = clerkGoods.stream().map(g -> clerkHint(market, g)).toList();
 		}
+		boolean orders = action == StaffRequestC2S.Action.ORDER_GOODS;
+		List<StaffS2C.OrderGood> orderGoods = orders ? orderGoods(market, player.getUUID(), now) : List.of();
 		ServerPlayNetworking.send(player, new StaffS2C(market.id(), plain ? -1 : action.ordinal(), Optional.ofNullable(outcome.result()),
 				outcome.amount(), outcome.subject(), info(player, market, now), views(registry, market, player.getUUID()), carrierGoods, clerkGoods,
-				destinationGoods, destinations, hints, carrierHints, clerkHints));
+				destinationGoods, destinations, hints, carrierHints, clerkHints, orders, orderGoods));
 		if (!plain) BankService.sendAccount(player);
 	}
 
@@ -1283,6 +1370,37 @@ public final class StaffService {
 		return new StaffS2C.ClerkHint(goodsId, limit, units * Math.max(1, def.unit()), revenue);
 	}
 
+	/**
+	 * v1.11: goods a clerk at {@code market} may be given orders for: those that may be today's specials here (D-5: plain
+	 * goods players can buy, not on the market's own list, of a grade the market's level allows), by name of their id.
+	 */
+	private static List<StaffS2C.OrderGood> orderGoods(Market market, UUID player, long now) {
+		TradeExpansionConfig config = TradeExpansionConfig.get();
+		Set<Identifier> shelved = new HashSet<>(market.shelvedGoods());
+		List<StaffS2C.OrderGood> list = new ArrayList<>();
+		for (Map.Entry<Identifier, GoodsDefinition> entry : GoodsCatalog.all().entrySet()) {
+			Identifier id = entry.getKey();
+			GoodsDefinition def = entry.getValue();
+			if (!orderable(market, id, def) || shelved.contains(id)) continue;
+			if (config.market.specialUseGrade && def.grade() > market.level()) continue;
+			long estimate = PriceModel.buyPrice(def.params(1.0, market.specialPriceMultiplier(), config), 0);
+			long price = -1;
+			if (market.isSpecial(id) && Reputation.canSee(market, player, id, now) && market.params(id) != null) {
+				price = PriceModel.buyPrice(market.params(id), market.good(id).pressure());
+			}
+			list.add(new StaffS2C.OrderGood(id, def.item(), estimate, price));
+		}
+		list.sort(Comparator.comparing(o -> o.goods().toString()));
+		return list;
+	}
+
+	/** v1.11: a good a clerk may be given an order for at {@code market}: plain, buyable, and not one the market deals in openly. */
+	private static boolean orderable(Market market, Identifier goodsId, GoodsDefinition def) {
+		if (def == null || !def.buy() || def.unit() != 1 || def.autoAdd().isPresent()) return false;
+		if (market.good(goodsId) != null && !market.isSpecial(goodsId)) return false;
+		return !com.akf.tradeexpansion.market.SpecialtyPrices.buysOnly(market, goodsId); // W-3: never sold here
+	}
+
 	/** Goods a carrier (it buys them here) or a clerk (it sells them here) may be hired for at this market, in display order. */
 	private static List<Identifier> hireable(ServerPlayer player, Market market, boolean carrier, long now) {
 		List<Identifier> list = new ArrayList<>();
@@ -1311,7 +1429,7 @@ public final class StaffService {
 		return new StaffS2C.Info(c.enabled, maxPerPlayer(player.level().getServer(), player.getUUID()), c.minReputationLevel, Reputation.level(market, player.getUUID(), now), reputation,
 				c.carrierHireFee, c.clerkHireFee, c.carrierWagePerDay, clerkWage(market), c.carrierCapacity, c.clerkCapacity, c.carrierBlocksPerDay,
 				c.accidentBase, c.accidentPerThousandBlocks, c.accidentMax, c.quitChance, c.carrierMaxWaitDays, c.carrierMaxDistance,
-				c.carrierCommission, c.carrierBackhaul, clerkCommission(market), c.carrierRoamChoices);
+				c.carrierCommission, c.carrierBackhaul, clerkCommission(market), c.carrierRoamChoices, c.clerkOrders);
 	}
 
 	/**
@@ -1335,9 +1453,29 @@ public final class StaffService {
 					destination == null ? (e.destination < 0 ? Component.empty() : marketName(registry, e.destination)) : MarketNames.name(destination),
 					distance, e.quantity, e.buyLimit, e.sellLimit, e.purse, e.auto() ? (int) cargoItems(e) : e.stock, e.phase.ordinal(), e.paused,
 					e.status.ordinal(), e.phaseStart, e.nextTime, wage(e, home), e.earned, e.spent, e.wages, e.lost, e.trips, e.sold, log, e.auto(), e.cargo.size(),
-					(int) lineItems(e.returnCargo), harbor(home, destination), watchtower(home, destination), e.roam, commissionRate(e, home)));
+					(int) lineItems(e.returnCargo), harbor(home, destination), watchtower(home, destination), e.roam, commissionRate(e, home),
+					orderViews(home, e), (int) lineItems(e.bought)));
 		}
 		return views;
+	}
+
+	/** v1.11: a clerk's orders, with today's price where the good is today's special at its home market. */
+	private static List<StaffS2C.OrderView> orderViews(Market home, Employee e) {
+		List<StaffS2C.OrderView> list = new ArrayList<>();
+		long now = home == null ? 0 : home.lastUpdateGameTime(); // brought up to date when the list is made
+		for (Employee.Order o : e.orders) {
+			GoodsDefinition def = GoodsCatalog.get(o.goods);
+			Identifier item = def == null ? BuiltInRegistries.ITEM.getKey(Items.BARRIER) : def.item();
+			long price = -1;
+			int stock = 0;
+			if (home != null && home.isSpecial(o.goods) && home.params(o.goods) != null && Reputation.canSee(home, e.owner, o.goods, now)) {
+				GoodState state = home.good(o.goods);
+				price = PriceModel.buyPrice(home.params(o.goods), state.pressure());
+				stock = (int) Math.floor(state.stock());
+			}
+			list.add(new StaffS2C.OrderView(o.goods, item, o.maxPrice, o.remaining, price, stock));
+		}
+		return list;
 	}
 
 	/** Money, goods and settings are handled at the home market; anywhere once the home market is gone. */
@@ -1403,7 +1541,7 @@ public final class StaffService {
 			}
 			destinationId = destination.id();
 		} else {
-			units = Math.clamp(request.quantity(), 1, c.clerkCapacity);
+			units = Math.clamp(request.quantity(), 0, c.clerkCapacity); // v1.11: 0 = only orders for now
 			if (InventoryUtil.count(player, match, menu.sellSlot()) < units * def.unit()) return new Outcome(TradeResult.INSUFFICIENT_ITEMS);
 		}
 		long fee = carrier ? c.carrierHireFee : c.clerkHireFee;
@@ -1413,7 +1551,7 @@ public final class StaffService {
 				carrier ? Employee.Role.CARRIER : Employee.Role.CLERK, market.id(), goodsId, destinationId, quantity,
 				Math.max(1, request.buyLimit()), sellLimit, now, PriceModel.TICKS_PER_DAY);
 		e.roam = roam;
-		if (!carrier) {
+		if (!carrier && units > 0) {
 			InventoryUtil.remove(player, match, menu.sellSlot(), units * def.unit());
 			e.stock = units;
 		}
@@ -1447,6 +1585,9 @@ public final class StaffService {
 		switch (action) {
 			case CHANGE -> {
 				return change(player, registry, market, menu, e, request, match, unit, now);
+			}
+			case ORDER -> {
+				return order(market, e, request, now);
 			}
 			case CONFIGURE -> {
 				if (e.quit()) return new Outcome(TradeResult.NOT_AVAILABLE);
@@ -1487,7 +1628,7 @@ public final class StaffService {
 			}
 			case WITHDRAW_ITEMS -> {
 				if (e.role == Employee.Role.CARRIER && e.phase != Employee.Phase.HOME && !e.quit() && config().enabled) return new Outcome(TradeResult.STAFF_AWAY);
-				if (e.returnCargo.isEmpty() && (e.stock <= 0 || def == null && !e.auto())) return new Outcome(TradeResult.INSUFFICIENT_ITEMS);
+				if (e.returnCargo.isEmpty() && e.bought.isEmpty() && (e.stock <= 0 || def == null && !e.auto())) return new Outcome(TradeResult.INSUFFICIENT_ITEMS);
 				long items = giveCargo(player, e, match, unit); // what does not fit is dropped
 				return new Outcome(TradeResult.SUCCESS, items, e.id);
 			}
@@ -1581,6 +1722,35 @@ public final class StaffService {
 	}
 
 	/**
+	 * v1.11: gives a clerk an order of today's special {@code request.goods()} at its home market ({@code quantity} items
+	 * at most {@code buyLimit} each), replacing its order of the same good; quantity 0 cancels that order. At most
+	 * {@code staff.clerkOrders} orders. It looks at the market at once (the good may be a special today).
+	 */
+	private static Outcome order(Market market, Employee e, StaffRequestC2S request, long now) {
+		if (e.role != Employee.Role.CLERK || e.quit()) return new Outcome(TradeResult.NOT_AVAILABLE);
+		Identifier goodsId = request.goods();
+		Employee.Order existing = null;
+		for (Employee.Order o : e.orders) if (o.goods.equals(goodsId)) existing = o;
+		if (request.quantity() <= 0) {
+			if (existing == null) return new Outcome(TradeResult.INVALID_REQUEST);
+			e.orders.remove(existing);
+			return new Outcome(TradeResult.SUCCESS, 0, e.id);
+		}
+		if (!orderable(market, goodsId, GoodsCatalog.get(goodsId))) return new Outcome(TradeResult.NOT_AVAILABLE);
+		if (existing == null && e.orders.size() >= config().clerkOrders) return new Outcome(TradeResult.STAFF_LIMIT);
+		int count = Math.clamp(request.quantity(), 1, config().clerkCapacity);
+		long maxPrice = Math.max(1, request.buyLimit());
+		if (existing != null) {
+			existing.maxPrice = maxPrice;
+			existing.remaining = count;
+		} else {
+			e.orders.add(new Employee.Order(goodsId, maxPrice, count));
+		}
+		if (!e.paused) e.nextTime = Math.min(e.nextTime, now);
+		return new Outcome(TradeResult.SUCCESS, count, e.id);
+	}
+
+	/**
 	 * Gives the employee's goods to the player (an automatic carrier's goods by kind, then the return cargo, v0.54) and
 	 * empties them. Goods of a good no longer defined stay with the employee. @return items given
 	 */
@@ -1597,6 +1767,7 @@ public final class StaffService {
 			e.cargoCost = 0;
 		}
 		items += giveLines(player, e.returnCargo);
+		items += giveLines(player, e.bought); // v1.11: a clerk's bought goods
 		return items;
 	}
 

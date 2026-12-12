@@ -152,6 +152,28 @@ public final class StaffMath {
 		return profit <= 0 ? 0 : (long) Math.floor(profit * Math.clamp(rate, 0.0, 1.0));
 	}
 
+	/**
+	 * v1.11: a clerk's order of today's special (Q-2): buys one unit after another (X falls by 1 per unit, as a player's
+	 * purchase) while fewer than {@code max} units, the unit price is at most {@code maxPrice}, and the total with the
+	 * clerk's share on top ({@link #commission} of the total at {@code rate}) stays within {@code funds}.
+	 *
+	 * @return the units and what they cost (without the share)
+	 */
+	public static SellPlan planOrder(GoodParams p, double x, int max, long maxPrice, long funds, double rate) {
+		int n = 0;
+		long total = 0;
+		while (n < max) {
+			long price = PriceModel.buyPrice(p, x);
+			if (price > maxPrice) break;
+			long next = total + price;
+			if (next + commission(next, rate) > funds) break;
+			total = next;
+			n++;
+			x = p.clampPressure(x - 1);
+		}
+		return new SellPlan(n, total);
+	}
+
 	/** Part of {@code cost} that belongs to {@code units} of {@code total} units (rounded down, 0 when nothing is held). */
 	public static long shareOf(long cost, int units, int total) {
 		if (total <= 0 || units <= 0) return 0;

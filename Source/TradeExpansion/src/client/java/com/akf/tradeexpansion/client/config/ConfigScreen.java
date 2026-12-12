@@ -428,7 +428,9 @@ public final class ConfigScreen {
 				.option(intField("staff.carrierRoamChoices", sd.carrierRoamChoices, () -> st.carrierRoamChoices, v -> st.carrierRoamChoices = v, 1, 30))
 				.option(intField("staff.marketDailyUnits", sd.marketDailyUnits, () -> st.marketDailyUnits, v -> st.marketDailyUnits = v, 0, 1_000_000))
 				.option(doubleField("staff.noMarginNoticeDays", sd.noMarginNoticeDays, () -> st.noMarginNoticeDays, v -> st.noMarginNoticeDays = v, 0, 30))
-				.option(bool("staff.showEmployees", sd.showEmployees, () -> st.showEmployees, v -> st.showEmployees = v));
+				.option(bool("staff.showEmployees", sd.showEmployees, () -> st.showEmployees, v -> st.showEmployees = v))
+				// v1.11
+				.option(intField("staff.clerkOrders", sd.clerkOrders, () -> st.clerkOrders, v -> st.clerkOrders = v, 0, 10));
 
 		// Client settings are always editable.
 		ConfigCategory.Builder client = category("client")

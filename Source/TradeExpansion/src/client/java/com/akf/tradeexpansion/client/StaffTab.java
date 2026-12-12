@@ -58,14 +58,15 @@ final class StaffTab {
 	/** Roles and phases / statuses by ordinal (as {@code Employee}). */
 	private static final int CARRIER = 0;
 	private static final String[] STATUSES = {"working", "wait_price", "wait_stock", "wait_funds", "wait_sell", "not_dealt", "unpaid", "paused",
-			"sold_out", "resting", "quit", "home_gone", "no_margin", "market_busy"};
+			"sold_out", "resting", "quit", "home_gone", "no_margin", "market_busy", "wait_special"};
 	private static final int PHASE_HOME = 0;
 	private static final int PHASE_OUTBOUND = 1;
 	private static final int PHASE_AWAY = 2;
 	private static final int PHASE_RETURNING = 3;
 	private static final int PHASE_QUIT = 4;
 
-	private enum Mode { LIST, PICK_GOODS, PICK_DESTINATION, SETUP }
+	/** v1.11: ORDERS (a clerk's orders), PICK_ORDER (a good to order), ORDER_SETUP (its count and highest price). */
+	private enum Mode { LIST, PICK_GOODS, PICK_DESTINATION, SETUP, ORDERS, PICK_ORDER, ORDER_SETUP }
 
 	private final MarketScreen screen;
 	private StaffS2C data;
@@ -91,6 +92,11 @@ final class StaffTab {
 	private long sellLimit;
 	private int refresh;
 	private boolean pending;
+	/** v1.11: the clerk whose orders are shown, and the goods it could be given orders for ({@code null} while asked for). */
+	private int orderClerk = -1;
+	private List<StaffS2C.OrderGood> orderGoods;
+	/** v1.11: the order being set up is one the clerk has (changed or cancelled), not a new one. */
+	private boolean orderExists;
 
 	private final List<Button> listButtons = new ArrayList<>();
 	private Button hireCarrierButton;
@@ -106,6 +112,8 @@ final class StaffTab {
 	/** v0.83: a carrier of one good becomes おまかせ (same destination and load). */
 	private Button autoButton;
 	private Button dismissButton;
+	/** v1.11: a clerk's orders of today's specials. */
+	private Button ordersButton;
 	private Button backButton;
 	private Button confirmButton;
 	/** Setup spinners: [row][0 = minus, 1 = plus]. */
@@ -134,6 +142,7 @@ final class StaffTab {
 		changeButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.change"), b -> startChange(), px + 40, y + 125, 38, 14));
 		autoButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.to_auto"), b -> switchToAuto(), px, y + 110, 38, 14));
 		dismissButton = add.apply(Button.builder(Component.empty(), b -> send(StaffRequestC2S.Action.DISMISS, 0)).bounds(px, y + 140, PANEL_W, 14).build());
+		ordersButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.orders"), b -> openOrders(), px + 40, y + 140, 38, 14));
 		backButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.back"), b -> back())
 				.bounds(px, y + 137, PANEL_W, 14).build());
 		confirmButton = add.apply(Button.builder(Component.empty(), b -> confirm()).bounds(px, y + 121, PANEL_W, 14).build());
@@ -143,7 +152,7 @@ final class StaffTab {
 			spinners[row][1] = add.apply(Button.builder(Component.literal("+"), b -> spin(r, 1)).bounds(px + 64, y + 45 + row * 26, 14, 14).build());
 		}
 		listButtons.addAll(List.of(depositSmallButton, depositLargeButton, withdrawButton, configureButton, depositItemsButton, withdrawItemsButton,
-				pauseButton, changeButton, autoButton, dismissButton));
+				pauseButton, changeButton, autoButton, dismissButton, ordersButton));
 	}
 
 	void updateButtons(boolean shown) {
@@ -184,8 +193,16 @@ final class StaffTab {
 			changeButton.setTooltip(Tooltip.create(Component.translatable(carrierHome ? "screen.ak_trade_expansion.staff.change.tooltip"
 					: "trade.ak_trade_expansion.result.staff_away")));
 			dismissButton.setVisible(home);
+			// v1.11: a clerk's orders share the row with "dismiss"
+			boolean orders = home && !quit && !carrier && (data.info().clerkOrders() > 0 || !view.orders().isEmpty());
+			ordersButton.setVisible(orders);
+			ordersButton.active = !pending;
+			ordersButton.setMessage(view.orders().isEmpty() ? Component.translatable("screen.ak_trade_expansion.staff.orders")
+					: Component.translatable("screen.ak_trade_expansion.staff.orders.count", view.orders().size()));
+			ordersButton.setTooltip(Tooltip.create(Component.translatable("screen.ak_trade_expansion.staff.orders.tooltip")));
+			dismissButton.setWidth(orders ? 38 : PANEL_W);
 			withdrawButton.active = !pending && view.purse() > 0;
-			withdrawItemsButton.active = !pending && (view.stock() > 0 || view.returnItems() > 0) && carrierHome;
+			withdrawItemsButton.active = !pending && (view.stock() > 0 || view.returnItems() > 0 || view.boughtItems() > 0) && carrierHome;
 			depositItemsButton.active = !pending && heldUnits(view.goods()) > 0;
 			depositSmallButton.active = depositLargeButton.active = configureButton.active = pauseButton.active = !pending;
 			dismissButton.active = !pending && carrierHome;
@@ -209,19 +226,24 @@ final class StaffTab {
 		}
 		backButton.setVisible(shown && mode != Mode.LIST);
 		backButton.active = true;
-		boolean setup = shown && mode == Mode.SETUP;
+		boolean setup = shown && (mode == Mode.SETUP || mode == Mode.ORDER_SETUP);
 		confirmButton.setVisible(setup);
 		for (int row = 0; row < spinners.length; row++) {
 			boolean visible = setup && spinnerShown(row);
 			spinners[row][0].setVisible(visible);
 			spinners[row][1].setVisible(visible);
 		}
-		if (setup && data != null) {
+		if (setup && data != null && mode == Mode.ORDER_SETUP) { // v1.11
+			confirmButton.setMessage(Component.translatable(quantity <= 0 ? "screen.ak_trade_expansion.staff.order.cancel"
+					: orderExists ? "screen.ak_trade_expansion.staff.apply" : "screen.ak_trade_expansion.staff.order.confirm"));
+			confirmButton.active = !pending && goods != null && (quantity > 0 || orderExists);
+		} else if (setup && data != null) {
 			confirmButton.setMessage(editing >= 0 || changing >= 0 ? Component.translatable("screen.ak_trade_expansion.staff.apply")
 					: Component.translatable("screen.ak_trade_expansion.staff.confirm",
 					CoinItem.formatCopper(hiringCarrier ? data.info().carrierFee() : data.info().clerkFee())));
+			// v1.11: a clerk may be hired with nothing left with it yet (for orders only)
 			confirmButton.active = !pending && (hiringCarrier || editing >= 0
-					|| (changing >= 0 ? quantity <= availableUnits(goods) : quantity <= heldUnits(goods) && quantity > 0));
+					|| (changing >= 0 ? quantity <= availableUnits(goods) : quantity <= heldUnits(goods)));
 		}
 	}
 
@@ -277,6 +299,7 @@ final class StaffTab {
 			carrierHints = newData.carrierHints();
 			clerkHints = newData.clerkHints();
 		}
+		if (newData.orders()) orderGoods = newData.orderGoods();
 		if (newData.action() >= 0) {
 			pending = false;
 			StaffRequestC2S.Action action = StaffRequestC2S.Action.values()[newData.action()];
@@ -292,6 +315,8 @@ final class StaffTab {
 					case DISMISS -> Component.translatable("screen.ak_trade_expansion.staff.done.dismiss", amount);
 					case CONFIGURE -> Component.translatable("screen.ak_trade_expansion.staff.done.configure");
 					case CHANGE -> Component.translatable("screen.ak_trade_expansion.staff.done.change", newData.amount());
+					case ORDER -> Component.translatable(newData.amount() > 0 ? "screen.ak_trade_expansion.staff.done.order"
+							: "screen.ak_trade_expansion.staff.done.order_cancel");
 					default -> Component.translatable("screen.ak_trade_expansion.staff.done.other");
 				}, true);
 				if (action == StaffRequestC2S.Action.HIRE_CARRIER || action == StaffRequestC2S.Action.HIRE_CLERK || action == StaffRequestC2S.Action.CONFIGURE
@@ -302,11 +327,20 @@ final class StaffTab {
 					selected = newData.subject();
 				}
 				if (action == StaffRequestC2S.Action.DISMISS) selected = -1;
+				if (action == StaffRequestC2S.Action.ORDER) { // v1.11: back to the clerk's orders
+					mode = Mode.ORDERS;
+					selected = newData.subject();
+					screen.resetScroll();
+				}
 			} else {
 				screen.status(Component.translatable(result.translationKey()), false);
 			}
 		}
 		if (selectedView() == null) selected = -1;
+		if (orderMode() && orderView() == null) { // the clerk was let go
+			mode = Mode.LIST;
+			orderClerk = -1;
+		}
 		screen.refreshButtons();
 	}
 
@@ -456,6 +490,8 @@ final class StaffTab {
 		mode = switch (mode) {
 			case SETUP -> editing >= 0 ? Mode.LIST : hiringCarrier ? Mode.PICK_DESTINATION : Mode.PICK_GOODS;
 			case PICK_DESTINATION -> Mode.PICK_GOODS;
+			case ORDER_SETUP -> orderExists ? Mode.ORDERS : Mode.PICK_ORDER; // v1.11
+			case PICK_ORDER -> Mode.ORDERS;
 			default -> Mode.LIST;
 		};
 		if (mode == Mode.LIST) {
@@ -469,7 +505,11 @@ final class StaffTab {
 	private void confirm() {
 		if (pending || data == null) return;
 		StaffRequestC2S request;
-		if (changing >= 0) {
+		if (mode == Mode.ORDER_SETUP) { // v1.11
+			if (goods == null || orderView() == null) return;
+			request = new StaffRequestC2S(screen.marketId(), StaffRequestC2S.Action.ORDER, orderClerk, goods, -1, quantity, buyLimit, 0, 0,
+					screen.payingByCard());
+		} else if (changing >= 0) {
 			if (goods == null || hiringCarrier && destination == null) return;
 			request = new StaffRequestC2S(screen.marketId(), StaffRequestC2S.Action.CHANGE, changing, goods, hiringCarrier ? destination.id() : -1, quantity,
 					buyLimit, sellLimit, 0, screen.payingByCard());
@@ -494,6 +534,7 @@ final class StaffTab {
 
 	/** Setup rows: 0 = units (carrier per trip / clerk to leave, not when editing a clerk), 1 = buy limit (carrier), 2 = sell limit. */
 	private boolean spinnerShown(int row) {
+		if (mode == Mode.ORDER_SETUP) return row < 2; // v1.11: items to buy, highest price
 		return switch (row) {
 			case 0 -> hiringCarrier || editing < 0;
 			case 1 -> hiringCarrier && !auto();
@@ -510,9 +551,15 @@ final class StaffTab {
 
 	private void spin(int row, int direction) {
 		boolean large = shift();
+		if (mode == Mode.ORDER_SETUP) { // v1.11
+			if (row == 0) quantity = Math.clamp(quantity + direction * (large ? 10 : 1), orderExists ? 0 : 1, Math.max(1, data.info().clerkCapacity()));
+			else buyLimit = Math.max(1, buyLimit + direction * StaffMath.priceStep(buyLimit, large));
+			screen.refreshButtons();
+			return;
+		}
 		switch (row) {
 			case 0 -> {
-				int min = !hiringCarrier && changing >= 0 ? 0 : 1;
+				int min = !hiringCarrier ? 0 : 1; // v1.11: a new clerk may start with nothing (orders only)
 				int held = changing >= 0 ? availableUnits(goods) : heldUnits(goods);
 				int max = hiringCarrier ? data.info().carrierCapacity() : Math.min(data.info().clerkCapacity(), Math.max(min, held));
 				int step = large ? 10 : 1;
@@ -531,13 +578,15 @@ final class StaffTab {
 			case LIST -> data == null ? 0 : data.staff().size();
 			case PICK_GOODS -> pickableGoods().size() + autoRows();
 			case PICK_DESTINATION -> sortedDestinations().size();
-			case SETUP -> 0;
+			case SETUP, ORDER_SETUP -> 0;
+			case ORDERS -> orderRows();
+			case PICK_ORDER -> pickableOrders().size();
 		};
 	}
 
 	/** The list scrolls (and its rows are clicked) on every mode but the setup (a page of text, see {@link #summaryOverflows}). */
 	boolean scrollable() {
-		return mode != Mode.SETUP;
+		return mode != Mode.SETUP && mode != Mode.ORDER_SETUP;
 	}
 
 	/** v0.77: wrapped lines of the setup page and how many fit in the list, as last drawn (the page scrolls by line). */
@@ -546,7 +595,7 @@ final class StaffTab {
 
 	/** v0.77: the setup page is longer than the list, so it scrolls by line (mouse wheel and scrollbar). */
 	boolean summaryOverflows() {
-		return mode == Mode.SETUP && data != null && summaryTotal > summaryVisible;
+		return (mode == Mode.SETUP || mode == Mode.ORDER_SETUP) && data != null && summaryTotal > summaryVisible;
 	}
 
 	int summaryTotal() {
@@ -588,7 +637,7 @@ final class StaffTab {
 					requestDestinations(goods);
 				} else {
 					int available = changing >= 0 ? availableUnits(goods) : heldUnits(goods);
-					quantity = Math.max(changing >= 0 ? 0 : 1, Math.min(data.info().clerkCapacity(), available));
+					quantity = Math.max(0, Math.min(data.info().clerkCapacity(), available)); // v1.11: 0 = orders only
 					// v0.48.1: the recommended lowest price (85% of the sell price now)
 					StaffS2C.ClerkHint hint = clerkHint(goods);
 					sellLimit = hint != null ? hint.limit() : Math.max(1, (long) Math.floor(sellPriceHere(view) * 0.85));
@@ -614,10 +663,222 @@ final class StaffTab {
 				mode = Mode.SETUP;
 				screen.resetScroll();
 			}
+			case ORDERS -> clickOrder(index);
+			case PICK_ORDER -> {
+				List<StaffS2C.OrderGood> list = pickableOrders();
+				if (index >= list.size()) return;
+				StaffS2C.OrderGood o = list.get(index);
+				goods = o.goods();
+				orderExists = false;
+				quantity = DEFAULT_ORDER;
+				buyLimit = Math.max(1, Math.max(o.estimate(), o.price()));
+				mode = Mode.ORDER_SETUP;
+				screen.resetScroll();
+			}
 			default -> {
 			}
 		}
 		screen.refreshButtons();
+	}
+
+	// ---- v1.11: a clerk's orders of today's specials ----
+
+	/** Items a new order asks for at first. */
+	private static final int DEFAULT_ORDER = 16;
+
+	private boolean orderMode() {
+		return mode == Mode.ORDERS || mode == Mode.PICK_ORDER || mode == Mode.ORDER_SETUP;
+	}
+
+	private void openOrders() {
+		StaffS2C.View view = selectedView();
+		if (view == null) return;
+		orderClerk = view.id();
+		mode = Mode.ORDERS;
+		screen.resetScroll();
+		screen.refreshButtons();
+	}
+
+	private StaffS2C.View orderView() {
+		if (orderClerk < 0 || data == null) return null;
+		for (StaffS2C.View v : data.staff()) if (v.id() == orderClerk) return v;
+		return null;
+	}
+
+	/** The clerk may take one more order. */
+	private boolean canAddOrder(StaffS2C.View v) {
+		return v != null && data != null && v.orders().size() < data.info().clerkOrders();
+	}
+
+	/** Rows of the orders list: the orders, then "add an order" while there is room. */
+	private int orderRows() {
+		StaffS2C.View v = orderView();
+		if (v == null) return 0;
+		return v.orders().size() + (canAddOrder(v) ? 1 : 0);
+	}
+
+	private void clickOrder(int index) {
+		StaffS2C.View v = orderView();
+		if (v == null) return;
+		if (index < v.orders().size()) {
+			StaffS2C.OrderView o = v.orders().get(index);
+			goods = o.goods();
+			orderExists = true;
+			quantity = o.remaining();
+			buyLimit = o.maxPrice();
+			mode = Mode.ORDER_SETUP;
+			requestOrderGoods(); // the guide price
+		} else if (canAddOrder(v)) {
+			mode = Mode.PICK_ORDER;
+			requestOrderGoods();
+		}
+		screen.resetScroll();
+	}
+
+	private void requestOrderGoods() {
+		orderGoods = null;
+		ClientPlayNetworking.send(StaffRequestC2S.simple(screen.marketId(), StaffRequestC2S.Action.ORDER_GOODS, -1));
+	}
+
+	/** Goods that may be ordered and are not yet: today's specials here first, then by name. */
+	private List<StaffS2C.OrderGood> pickableOrders() {
+		StaffS2C.View v = orderView();
+		if (orderGoods == null || v == null) return List.of();
+		List<StaffS2C.OrderGood> list = new ArrayList<>();
+		for (StaffS2C.OrderGood o : orderGoods) {
+			if (v.orders().stream().noneMatch(x -> x.goods().equals(o.goods()))) list.add(o);
+		}
+		list.sort(java.util.Comparator.comparing((StaffS2C.OrderGood o) -> o.price() < 0).thenComparing(o -> stack(o.item()).getHoverName().getString()));
+		return list;
+	}
+
+	private StaffS2C.OrderGood orderGood(Identifier goodsId) {
+		if (orderGoods == null || goodsId == null) return null;
+		for (StaffS2C.OrderGood o : orderGoods) if (o.goods().equals(goodsId)) return o;
+		return null;
+	}
+
+	private void extractOrders(GuiGraphicsExtractor g, Font font, int lx, int ly, int listW, int rows, int scroll, int mouseX, int mouseY) {
+		StaffS2C.View v = orderView();
+		if (v == null) return;
+		int total = orderRows();
+		if (total == 0) {
+			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.staff.orders.none"), lx + 4, ly + 4, listW - 12, COLOR_WHITE, false);
+			return;
+		}
+		for (int row = 0; row < rows && scroll + row < total; row++) {
+			int index = scroll + row;
+			int ry = ly + row * ROW_H;
+			boolean over = mouseX >= lx && mouseX < lx + listW - 6 && mouseY >= ry && mouseY < ry + ROW_H;
+			if (index >= v.orders().size()) { // "add an order"
+				g.fill(lx, ry, lx + listW, ry + ROW_H, over ? COLOR_HOVER : 0xFF7A8A6A);
+				screen.fit(g, Component.translatable("screen.ak_trade_expansion.staff.orders.add").getString(), lx + 20, ry + 5, listW - 34, COLOR_GOLD, true);
+				continue;
+			}
+			StaffS2C.OrderView o = v.orders().get(index);
+			if (over) g.fill(lx, ry, lx + listW, ry + ROW_H, COLOR_HOVER);
+			ItemStack stack = stack(o.item());
+			g.item(stack, lx + 2, ry + 1);
+			String right = Component.translatable("screen.ak_trade_expansion.staff.orders.row", o.remaining(), CoinItem.formatCopper(o.maxPrice())).getString();
+			int color = COLOR_GOLD;
+			if (o.price() >= 0) { // today's special here
+				color = o.price() <= o.maxPrice() ? COLOR_GREEN : COLOR_ORANGE;
+				right = Component.translatable("screen.ak_trade_expansion.staff.orders.today", CoinItem.formatCopper(o.price())).getString() + "  " + right;
+			}
+			int rw = font.width(right);
+			g.text(font, right, lx + listW - 9 - rw, ry + 5, color);
+			screen.fit(g, stack.getHoverName().getString(), lx + 20, ry + 5, listW - 34 - rw, COLOR_WHITE, true);
+			if (over) {
+				List<Component> tip = new ArrayList<>();
+				tip.add(stack.getHoverName());
+				tip.add(Component.translatable("screen.ak_trade_expansion.staff.orders.row.tooltip", o.remaining(), CoinItem.formatCopper(o.maxPrice()))
+						.withStyle(ChatFormatting.GRAY));
+				if (o.price() >= 0) {
+					tip.add(Component.translatable(o.price() <= o.maxPrice() ? "screen.ak_trade_expansion.staff.orders.today.tooltip"
+							: "screen.ak_trade_expansion.staff.orders.today.dear", CoinItem.formatCopper(o.price()), o.stock()).withColor(color));
+				}
+				tip.add(Component.translatable("screen.ak_trade_expansion.staff.orders.edit").withStyle(ChatFormatting.GRAY));
+				g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, screen.width, tip), Optional.empty(), mouseX, mouseY);
+			}
+		}
+	}
+
+	private void extractOrderGoods(GuiGraphicsExtractor g, Font font, int lx, int ly, int listW, int rows, int scroll, int mouseX, int mouseY) {
+		if (orderGoods == null) {
+			g.text(font, Component.translatable("screen.ak_trade_expansion.loading"), lx + 4, ly + 4, COLOR_WHITE);
+			return;
+		}
+		List<StaffS2C.OrderGood> list = pickableOrders();
+		if (list.isEmpty()) {
+			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.staff.orders.no_goods"), lx + 4, ly + 4, listW - 12, COLOR_WHITE, false);
+			return;
+		}
+		for (int row = 0; row < rows && scroll + row < list.size(); row++) {
+			StaffS2C.OrderGood o = list.get(scroll + row);
+			int ry = ly + row * ROW_H;
+			boolean over = mouseX >= lx && mouseX < lx + listW - 6 && mouseY >= ry && mouseY < ry + ROW_H;
+			if (over) g.fill(lx, ry, lx + listW, ry + ROW_H, COLOR_HOVER);
+			ItemStack stack = stack(o.item());
+			g.item(stack, lx + 2, ry + 1);
+			boolean today = o.price() >= 0;
+			String right = today ? Component.translatable("screen.ak_trade_expansion.staff.orders.today", CoinItem.formatCopper(o.price())).getString()
+					: Component.translatable("screen.ak_trade_expansion.staff.orders.estimate", CoinItem.formatCopper(o.estimate())).getString();
+			int rw = font.width(right);
+			g.text(font, right, lx + listW - 9 - rw, ry + 5, today ? COLOR_GREEN : COLOR_GRAY);
+			screen.fit(g, stack.getHoverName().getString(), lx + 20, ry + 5, listW - 34 - rw, today ? 0xFF55FFFF : COLOR_WHITE, true);
+			if (over && mouseX < lx + 18) g.setTooltipForNextFrame(font, stack, mouseX, mouseY);
+			else if (over) {
+				List<Component> tip = new ArrayList<>();
+				tip.add(stack.getHoverName());
+				tip.add(Component.translatable("screen.ak_trade_expansion.staff.orders.estimate.tooltip", CoinItem.formatCopper(o.estimate()))
+						.withStyle(ChatFormatting.GRAY));
+				if (today) tip.add(Component.translatable("screen.ak_trade_expansion.staff.orders.today.now", CoinItem.formatCopper(o.price())).withColor(COLOR_GREEN));
+				g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, screen.width, tip), Optional.empty(), mouseX, mouseY);
+			}
+		}
+	}
+
+	/** The right panel of the orders pages: its orders out of how many, its purse, and what orders do. */
+	private void extractOrderPanel(GuiGraphicsExtractor g, Font font, int px, int y) {
+		StaffS2C.View v = orderView();
+		if (v == null) return;
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.staff.orders.title", v.orders().size(), data.info().clerkOrders()).getString(),
+				px, y + 36, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.staff.purse", CoinItem.formatCopper(v.purse())).getString(), px, y + 46, PANEL_W,
+				COLOR_TEXT, false);
+		Component text = Component.translatable(mode == Mode.PICK_ORDER ? "screen.ak_trade_expansion.staff.orders.pick"
+				: "screen.ak_trade_expansion.staff.orders.hint", percent(data.info().clerkCommission()));
+		// Up to the back button (y + 137).
+		wrapped(g, font, text, px, y + 58, PANEL_W, 77, COLOR_DARK);
+	}
+
+	/** The order setup page: what the clerk will do, today's price and the guide price. */
+	private List<Component> orderSummary() {
+		List<Component> lines = new ArrayList<>();
+		StaffS2C.OrderGood good = orderGood(goods);
+		ItemStack stack = good != null ? stack(good.item()) : orderItem();
+		Component item = stack.getHoverName();
+		if (quantity <= 0) {
+			lines.add(Component.translatable("screen.ak_trade_expansion.staff.order.summary.cancel", item).withColor(COLOR_GOLD));
+			return lines;
+		}
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.order.summary", item, CoinItem.formatCopper(buyLimit), quantity).withColor(COLOR_GOLD));
+		if (good != null && good.price() >= 0) {
+			boolean cheap = good.price() <= buyLimit;
+			lines.add(Component.translatable(cheap ? "screen.ak_trade_expansion.staff.order.summary.today" : "screen.ak_trade_expansion.staff.order.summary.today_dear",
+					CoinItem.formatCopper(good.price())).withColor(cheap ? COLOR_GREEN : COLOR_ORANGE));
+		}
+		if (good != null) lines.add(Component.translatable("screen.ak_trade_expansion.staff.order.summary.estimate", CoinItem.formatCopper(good.estimate())));
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.order.summary.pay", percent(data.info().clerkCommission())));
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.order.summary.take").withStyle(ChatFormatting.GRAY));
+		return lines;
+	}
+
+	/** The icon of the good of the order being changed (from the clerk's orders, before the goods list arrives). */
+	private ItemStack orderItem() {
+		StaffS2C.View v = orderView();
+		if (v != null) for (StaffS2C.OrderView o : v.orders()) if (o.goods().equals(goods)) return stack(o.item());
+		return ItemStack.EMPTY;
 	}
 
 	private List<GoodView> pickableGoods() {
@@ -720,6 +981,18 @@ final class StaffTab {
 				extractSummary(g, font, lx, ly, listW, rows, scroll);
 				extractSetupPanel(g, font, px, y);
 			}
+			case ORDERS -> {
+				extractOrders(g, font, lx, ly, listW, rows, scroll, mouseX, mouseY);
+				extractOrderPanel(g, font, px, y);
+			}
+			case PICK_ORDER -> {
+				extractOrderGoods(g, font, lx, ly, listW, rows, scroll, mouseX, mouseY);
+				extractOrderPanel(g, font, px, y);
+			}
+			case ORDER_SETUP -> {
+				extractPage(g, font, orderSummary(), lx, ly, listW, rows, scroll);
+				extractSetupPanel(g, font, px, y);
+			}
 		}
 	}
 
@@ -796,13 +1069,21 @@ final class StaffTab {
 		} else {
 			lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.clerk", CoinItem.formatCopper(v.sellLimit()), v.sold() * v.unit(),
 					CoinItem.formatCopper(v.earned())));
+			for (StaffS2C.OrderView o : v.orders()) { // v1.11
+				lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.order", stack(o.item()).getHoverName(), o.remaining(),
+						CoinItem.formatCopper(o.maxPrice())));
+			}
+			if (v.boughtItems() > 0 || v.spent() > 0) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.bought", v.boughtItems(), CoinItem.formatCopper(v.spent())));
+			}
 		}
 		// v0.83: a clerk is paid a share of its sales too (a daily wage only when set)
 		lines.add(v.wage() <= 0
 				? Component.translatable(v.role() == CARRIER ? "screen.ak_trade_expansion.staff.tooltip.commission" : "screen.ak_trade_expansion.staff.tooltip.commission.clerk",
 				percent(v.commission()), CoinItem.formatCopper(v.wages()))
 				: Component.translatable("screen.ak_trade_expansion.staff.tooltip.wages", CoinItem.formatCopper(v.wage()), CoinItem.formatCopper(v.wages())));
-		long profit = v.earned() - v.spent() - v.wages();
+		// v1.11: what a clerk paid for its orders is not a loss (the goods are its owner's); it is shown on its own line
+		long profit = v.earned() - (v.role() == CARRIER ? v.spent() : 0) - v.wages();
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.profit", (profit < 0 ? "-" : "") + CoinItem.formatCopper(Math.abs(profit)))
 				.withStyle(profit >= 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
 		if (!v.log().isEmpty()) {
@@ -865,6 +1146,8 @@ final class StaffTab {
 				: status.color() == COLOR_GRAY ? COLOR_DARK : 0xFF906010, false);
 		String stock = v.role() == CARRIER && v.returnItems() > 0 // v0.54: with return cargo
 				? Component.translatable("screen.ak_trade_expansion.staff.cargo.return", v.stock() * v.unit(), v.returnItems()).getString()
+				: v.role() != CARRIER && v.boughtItems() > 0 // v1.11: with goods bought for its orders
+				? Component.translatable("screen.ak_trade_expansion.staff.stock.bought", v.stock() * v.unit(), v.boughtItems()).getString()
 				: Component.translatable(v.role() == CARRIER ? "screen.ak_trade_expansion.staff.cargo" : "screen.ak_trade_expansion.staff.stock",
 				v.stock() * v.unit()).getString();
 		// The purse and the goods on lines of their own (one line was too narrow for both).
@@ -1127,6 +1410,11 @@ final class StaffTab {
 			lines.add(Component.translatable(hiringCarrier ? "screen.ak_trade_expansion.staff.summary.purse.carrier"
 					: "screen.ak_trade_expansion.staff.summary.purse.clerk").withStyle(ChatFormatting.GRAY));
 		}
+		extractPage(g, font, lines, lx, ly, listW, rows, scroll);
+	}
+
+	/** A page of text in the list area, scrolled by line when it is longer (v0.77). */
+	private void extractPage(GuiGraphicsExtractor g, Font font, List<Component> lines, int lx, int ly, int listW, int rows, int scroll) {
 		int top = ly + 3;
 		int bottom = ly + rows * ROW_H - 2;
 		int visible = Math.max(1, (bottom - top) / LINE_H);
@@ -1205,12 +1493,14 @@ final class StaffTab {
 			spinners[row][0].setY(by);
 			spinners[row][1].setY(by);
 			String label = switch (row) {
-				case 0 -> Component.translatable(hiringCarrier ? "screen.ak_trade_expansion.staff.setup.quantity" : "screen.ak_trade_expansion.staff.setup.deposit").getString();
-				case 1 -> Component.translatable("screen.ak_trade_expansion.staff.setup.buy_limit").getString();
+				case 0 -> Component.translatable(mode == Mode.ORDER_SETUP ? "screen.ak_trade_expansion.staff.setup.order_count"
+						: hiringCarrier ? "screen.ak_trade_expansion.staff.setup.quantity" : "screen.ak_trade_expansion.staff.setup.deposit").getString();
+				case 1 -> Component.translatable(mode == Mode.ORDER_SETUP ? "screen.ak_trade_expansion.staff.setup.order_limit"
+						: "screen.ak_trade_expansion.staff.setup.buy_limit").getString();
 				default -> Component.translatable("screen.ak_trade_expansion.staff.setup.sell_limit").getString();
 			};
 			screen.fit(g, label, px, by - 9, PANEL_W, COLOR_TEXT, false);
-			GoodView view = goodView(goods);
+			GoodView view = mode == Mode.ORDER_SETUP ? null : goodView(goods); // v1.11: specials are traded one at a time
 			String value = switch (row) {
 				case 0 -> "×" + quantity * unit(view);
 				case 1 -> CoinItem.formatCopper(buyLimit);
