@@ -155,4 +155,17 @@ class EmployeeCodecTest {
 		assertEquals(150, back.bought.getFirst().cost);
 		assertTrue(json.getAsJsonObject().getAsJsonArray("orders").get(0).getAsJsonObject().has("max_price")); // snake_case (F-1)
 	}
+	@Test
+	void villagerHiddenAndItsPlaceAreKept() {
+		Employee e = Employee.hire(5, OWNER, "Alex", Employee.Role.CLERK, 1, Identifier.parse("ak_trade_expansion:bread"), -1, 0, 0, 20, 0, 24_000);
+		Employee fresh = Employee.CODEC.parse(JsonOps.INSTANCE, Employee.CODEC.encodeStart(JsonOps.INSTANCE, e).getOrThrow()).getOrThrow();
+		assertTrue(!fresh.hidden && fresh.stand == null); // shown at the automatic place by default
+		e.hidden = true;
+		e.stand = new net.minecraft.core.BlockPos(10, 64, -3);
+		JsonElement json = Employee.CODEC.encodeStart(JsonOps.INSTANCE, e).getOrThrow();
+		Employee back = Employee.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+		assertTrue(back.hidden);
+		assertEquals(new net.minecraft.core.BlockPos(10, 64, -3), back.stand);
+		assertTrue(json.getAsJsonObject().getAsJsonObject("settings").has("stand_pos")); // snake_case (F-1)
+	}
 }

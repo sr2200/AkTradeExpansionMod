@@ -70,7 +70,9 @@ public enum TradeResult {
 	/** C-8: no place to stand at the destination's station. */
 	NO_ARRIVAL,
 	/** C-8: the player is riding something (a horse, a minecart...). */
-	RIDING;
+	RIDING,
+	/** Q-6 (v1.12): an employee cannot stand where the player is (outside the market, or no floor / no room). */
+	STAFF_NO_PLACE;
 
 	public static final StreamCodec<ByteBuf, TradeResult> STREAM_CODEC =
 			ByteBufCodecs.VAR_INT.map(i -> values()[i], TradeResult::ordinal);

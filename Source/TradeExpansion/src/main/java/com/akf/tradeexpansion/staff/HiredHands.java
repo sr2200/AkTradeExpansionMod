@@ -28,6 +28,8 @@ import java.util.Map;
 public final class HiredHands {
 	/** Employee id → its villager (only while it exists). */
 	private static final Map<Integer, HiredHandEntity> SHOWN = new HashMap<>();
+	/** v1.12: employee id → the place its owner chose when its villager was placed ({@code null} = the automatic place). */
+	private static final Map<Integer, BlockPos> PLACED_FOR = new HashMap<>();
 	/** Distance from the market's center of the ring the villagers stand on, and the height searched for a floor. */
 	private static final int RING = 4;
 	private static final int SEARCH_UP = 3;
@@ -39,7 +41,7 @@ public final class HiredHands {
 	/** Should employee {@code e} stand at its home market now? */
 	static boolean shouldShow(Employee e) {
 		TradeExpansionConfig.Staff c = TradeExpansionConfig.get().staff;
-		if (!c.enabled || !c.showEmployees || e.quit()) return false;
+		if (!c.enabled || !c.showEmployees || e.quit() || e.hidden) return false; // v1.12: hidden by its owner
 		return e.role == Employee.Role.CLERK || e.phase == Employee.Phase.HOME;
 	}
 
@@ -59,12 +61,16 @@ public final class HiredHands {
 			Employee e = byId.get(entry.getKey());
 			if (hand.isRemoved()) {
 				it.remove();
+				PLACED_FOR.remove(entry.getKey());
 			} else if (e == null || !shouldShow(e) || registry.get(e.home) == null) {
 				if (e != null && inUse(server, hand)) continue; // its owner is looking at the staff tab it opened: a little later
 				it.remove();
+				PLACED_FOR.remove(entry.getKey());
 				hand.discard();
 			} else {
 				hand.setCustomName(name(e)); // the goods may have changed
+				// v1.12: its owner chose another place, or its place was blocked / is free again
+				if (!java.util.Objects.equals(PLACED_FOR.get(e.id), e.stand) || e.stand != null && placeChanged(registry, e, hand)) move(server, registry, e, hand);
 			}
 		}
 		for (Employee e : registry.employees()) {
@@ -73,7 +79,7 @@ public final class HiredHands {
 			if (home == null) continue;
 			ServerLevel level = server.getLevel(home.dimension());
 			if (level == null || !level.isPositionEntityTicking(home.center())) continue;
-			BlockPos pos = standingPlace(level, home.center(), e.id);
+			BlockPos pos = place(level, home, e);
 			if (pos == null) continue;
 			HiredHandEntity hand = ModEntities.HIRED_HAND.create(level, EntitySpawnReason.TRIGGERED);
 			if (hand == null) continue;
@@ -84,8 +90,53 @@ public final class HiredHands {
 			hand.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0.0f);
 			hand.setYHeadRot(yaw);
 			SHOWN.put(e.id, hand); // before adding: its first tick asks wanted()
-			if (!level.addFreshEntity(hand)) SHOWN.remove(e.id);
+			PLACED_FOR.put(e.id, e.stand);
+			if (!level.addFreshEntity(hand)) {
+				SHOWN.remove(e.id);
+				PLACED_FOR.remove(e.id);
+			}
 		}
+	}
+
+	/**
+	 * v1.12: where employee {@code e} stands at {@code home}: the place its owner chose while one can still stand there,
+	 * otherwise the automatic place on the ring.
+	 */
+	private static BlockPos place(ServerLevel level, Market home, Employee e) {
+		if (e.stand != null && level.isLoaded(e.stand) && standable(level, e.stand)) return e.stand;
+		return standingPlace(level, home.center(), e.id);
+	}
+
+	/** v1.12: an employee with a chosen place should now stand elsewhere (the place was blocked, or is free again). */
+	private static boolean placeChanged(MarketRegistry registry, Employee e, HiredHandEntity hand) {
+		if (!(hand.level() instanceof ServerLevel level) || !level.isLoaded(e.stand)) return false;
+		boolean there = hand.blockPosition().equals(e.stand);
+		return there != standable(level, e.stand);
+	}
+
+	/** v1.12: moves an employee's villager to its (new) place, facing the market's center. */
+	private static void move(MinecraftServer server, MarketRegistry registry, Employee e, HiredHandEntity hand) {
+		Market home = registry.get(e.home);
+		if (home == null || !(hand.level() instanceof ServerLevel level)) return;
+		BlockPos pos = place(level, home, e);
+		PLACED_FOR.put(e.id, e.stand);
+		if (pos == null) return;
+		float yaw = (float) Math.toDegrees(Math.atan2(home.center().getX() - (pos.getX() + 0.5), (pos.getZ() + 0.5) - home.center().getZ()));
+		hand.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0.0f);
+		hand.setYHeadRot(yaw);
+	}
+
+	/**
+	 * v1.12: an employee hired at {@code market} may be told to stand at {@code pos}: in the market's dimension, within
+	 * {@code market.levelRadius} of its center (horizontally), on a sturdy floor with two free blocks, not in water.
+	 */
+	public static boolean canStand(net.minecraft.world.level.Level level, Market market, BlockPos pos) {
+		if (!(level instanceof ServerLevel server) || !level.dimension().equals(market.dimension())) return false;
+		double dx = pos.getX() + 0.5 - (market.center().getX() + 0.5);
+		double dz = pos.getZ() + 0.5 - (market.center().getZ() + 0.5);
+		int radius = TradeExpansionConfig.get().market.levelRadius;
+		if (dx * dx + dz * dz > (double) radius * radius) return false;
+		return standable(server, pos);
 	}
 
 	/** Some player has the trade screen open that was opened by talking to {@code hand}. */
@@ -137,5 +188,6 @@ public final class HiredHands {
 	/** Removes every villager (the server stops). */
 	public static void clear() {
 		SHOWN.clear();
+		PLACED_FOR.clear();
 	}
 }

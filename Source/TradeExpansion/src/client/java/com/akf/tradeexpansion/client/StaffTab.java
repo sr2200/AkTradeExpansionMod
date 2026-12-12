@@ -66,7 +66,7 @@ final class StaffTab {
 	private static final int PHASE_QUIT = 4;
 
 	/** v1.11: ORDERS (a clerk's orders), PICK_ORDER (a good to order), ORDER_SETUP (its count and highest price). */
-	private enum Mode { LIST, PICK_GOODS, PICK_DESTINATION, SETUP, ORDERS, PICK_ORDER, ORDER_SETUP }
+	private enum Mode { LIST, PICK_GOODS, PICK_DESTINATION, SETUP, ORDERS, PICK_ORDER, ORDER_SETUP, FIGURE }
 
 	private final MarketScreen screen;
 	private StaffS2C data;
@@ -118,6 +118,13 @@ final class StaffTab {
 	private Button confirmButton;
 	/** Setup spinners: [row][0 = minus, 1 = plus]. */
 	private final Button[][] spinners = new Button[3][2];
+	/** v1.12 (Q-6): the small button by the employee's name that opens the page of its villager, and that page's buttons. */
+	private Button figureButton;
+	private Button hideButton;
+	private Button standButton;
+	private Button standAutoButton;
+	/** v1.12: the employee whose villager is shown on the FIGURE page, or -1. */
+	private int figureId = -1;
 
 	StaffTab(MarketScreen screen) {
 		this.screen = screen;
@@ -143,6 +150,13 @@ final class StaffTab {
 		autoButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.to_auto"), b -> switchToAuto(), px, y + 110, 38, 14));
 		dismissButton = add.apply(Button.builder(Component.empty(), b -> send(StaffRequestC2S.Action.DISMISS, 0)).bounds(px, y + 140, PANEL_W, 14).build());
 		ordersButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.orders"), b -> openOrders(), px + 40, y + 140, 38, 14));
+		figureButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.figure"), b -> openFigure(), px + PANEL_W - 16, y + 33, 16, 14));
+		hideButton = add.apply(Button.builder(Component.empty(), b -> sendFigure(StaffRequestC2S.Action.HIDE, figureView() != null && !figureView().hidden() ? 1 : 0))
+				.bounds(px, y + 60, PANEL_W, 14).build());
+		standButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.figure.stand"), b -> sendFigure(StaffRequestC2S.Action.STAND, 1))
+				.bounds(px, y + 78, PANEL_W, 14).build());
+		standAutoButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.figure.auto"), b -> sendFigure(StaffRequestC2S.Action.STAND, 0))
+				.bounds(px, y + 96, PANEL_W, 14).build());
 		backButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.back"), b -> back())
 				.bounds(px, y + 137, PANEL_W, 14).build());
 		confirmButton = add.apply(Button.builder(Component.empty(), b -> confirm()).bounds(px, y + 121, PANEL_W, 14).build());
@@ -152,7 +166,7 @@ final class StaffTab {
 			spinners[row][1] = add.apply(Button.builder(Component.literal("+"), b -> spin(r, 1)).bounds(px + 64, y + 45 + row * 26, 14, 14).build());
 		}
 		listButtons.addAll(List.of(depositSmallButton, depositLargeButton, withdrawButton, configureButton, depositItemsButton, withdrawItemsButton,
-				pauseButton, changeButton, autoButton, dismissButton, ordersButton));
+				pauseButton, changeButton, autoButton, dismissButton, ordersButton, figureButton));
 	}
 
 	void updateButtons(boolean shown) {
@@ -193,6 +207,9 @@ final class StaffTab {
 			changeButton.setTooltip(Tooltip.create(Component.translatable(carrierHome ? "screen.ak_trade_expansion.staff.change.tooltip"
 					: "trade.ak_trade_expansion.result.staff_away")));
 			dismissButton.setVisible(home);
+			figureButton.setVisible(home && !quit); // v1.12
+			figureButton.active = !pending;
+			figureButton.setTooltip(Tooltip.create(Component.translatable("screen.ak_trade_expansion.staff.figure.tooltip")));
 			// v1.11: a clerk's orders share the row with "dismiss"
 			boolean orders = home && !quit && !carrier && (data.info().clerkOrders() > 0 || !view.orders().isEmpty());
 			ordersButton.setVisible(orders);
@@ -226,6 +243,18 @@ final class StaffTab {
 		}
 		backButton.setVisible(shown && mode != Mode.LIST);
 		backButton.active = true;
+		// v1.12 (Q-6): the villager's page
+		StaffS2C.View figure = shown && mode == Mode.FIGURE ? figureView() : null;
+		hideButton.setVisible(figure != null);
+		standButton.setVisible(figure != null);
+		standAutoButton.setVisible(figure != null);
+		if (figure != null) {
+			hideButton.setMessage(Component.translatable(figure.hidden() ? "screen.ak_trade_expansion.staff.figure.show" : "screen.ak_trade_expansion.staff.figure.hide"));
+			hideButton.active = standButton.active = !pending;
+			standAutoButton.active = !pending && figure.stand().isPresent();
+			standButton.setTooltip(Tooltip.create(Component.translatable("screen.ak_trade_expansion.staff.figure.stand.tooltip")));
+			standAutoButton.setTooltip(Tooltip.create(Component.translatable("screen.ak_trade_expansion.staff.figure.auto.tooltip")));
+		}
 		boolean setup = shown && (mode == Mode.SETUP || mode == Mode.ORDER_SETUP);
 		confirmButton.setVisible(setup);
 		for (int row = 0; row < spinners.length; row++) {
@@ -315,6 +344,8 @@ final class StaffTab {
 					case DISMISS -> Component.translatable("screen.ak_trade_expansion.staff.done.dismiss", amount);
 					case CONFIGURE -> Component.translatable("screen.ak_trade_expansion.staff.done.configure");
 					case CHANGE -> Component.translatable("screen.ak_trade_expansion.staff.done.change", newData.amount());
+					case HIDE -> Component.translatable(newData.amount() > 0 ? "screen.ak_trade_expansion.staff.done.hide" : "screen.ak_trade_expansion.staff.done.show");
+					case STAND -> Component.translatable(newData.amount() > 0 ? "screen.ak_trade_expansion.staff.done.stand" : "screen.ak_trade_expansion.staff.done.stand_auto");
 					case ORDER -> Component.translatable(newData.amount() > 0 ? "screen.ak_trade_expansion.staff.done.order"
 							: "screen.ak_trade_expansion.staff.done.order_cancel");
 					default -> Component.translatable("screen.ak_trade_expansion.staff.done.other");
@@ -337,6 +368,10 @@ final class StaffTab {
 			}
 		}
 		if (selectedView() == null) selected = -1;
+		if (mode == Mode.FIGURE && figureView() == null) { // v1.12: the employee was let go
+			mode = Mode.LIST;
+			figureId = -1;
+		}
 		if (orderMode() && orderView() == null) { // the clerk was let go
 			mode = Mode.LIST;
 			orderClerk = -1;
@@ -492,6 +527,10 @@ final class StaffTab {
 			case PICK_DESTINATION -> Mode.PICK_GOODS;
 			case ORDER_SETUP -> orderExists ? Mode.ORDERS : Mode.PICK_ORDER; // v1.11
 			case PICK_ORDER -> Mode.ORDERS;
+			case FIGURE -> { // v1.12: back to the employee
+				selected = figureId;
+				yield Mode.LIST;
+			}
 			default -> Mode.LIST;
 		};
 		if (mode == Mode.LIST) {
@@ -578,7 +617,7 @@ final class StaffTab {
 			case LIST -> data == null ? 0 : data.staff().size();
 			case PICK_GOODS -> pickableGoods().size() + autoRows();
 			case PICK_DESTINATION -> sortedDestinations().size();
-			case SETUP, ORDER_SETUP -> 0;
+			case SETUP, ORDER_SETUP, FIGURE -> 0;
 			case ORDERS -> orderRows();
 			case PICK_ORDER -> pickableOrders().size();
 		};
@@ -586,7 +625,7 @@ final class StaffTab {
 
 	/** The list scrolls (and its rows are clicked) on every mode but the setup (a page of text, see {@link #summaryOverflows}). */
 	boolean scrollable() {
-		return mode != Mode.SETUP && mode != Mode.ORDER_SETUP;
+		return mode != Mode.SETUP && mode != Mode.ORDER_SETUP && mode != Mode.FIGURE;
 	}
 
 	/** v0.77: wrapped lines of the setup page and how many fit in the list, as last drawn (the page scrolls by line). */
@@ -595,7 +634,7 @@ final class StaffTab {
 
 	/** v0.77: the setup page is longer than the list, so it scrolls by line (mouse wheel and scrollbar). */
 	boolean summaryOverflows() {
-		return (mode == Mode.SETUP || mode == Mode.ORDER_SETUP) && data != null && summaryTotal > summaryVisible;
+		return (mode == Mode.SETUP || mode == Mode.ORDER_SETUP || mode == Mode.FIGURE) && data != null && summaryTotal > summaryVisible;
 	}
 
 	int summaryTotal() {
@@ -679,6 +718,52 @@ final class StaffTab {
 			}
 		}
 		screen.refreshButtons();
+	}
+
+	// ---- v1.12 (Q-6): the employee's villager at its home market ----
+
+	private void openFigure() {
+		StaffS2C.View view = selectedView();
+		if (view == null) return;
+		figureId = view.id();
+		mode = Mode.FIGURE;
+		screen.resetScroll();
+		screen.refreshButtons();
+	}
+
+	private StaffS2C.View figureView() {
+		if (figureId < 0 || data == null) return null;
+		for (StaffS2C.View v : data.staff()) if (v.id() == figureId) return v;
+		return null;
+	}
+
+	private void sendFigure(StaffRequestC2S.Action action, long amount) {
+		StaffS2C.View view = figureView();
+		if (view == null || pending) return;
+		pending = true;
+		ClientPlayNetworking.send(new StaffRequestC2S(screen.marketId(), action, view.id(), view.goods(), view.destination(), view.quantity(),
+				view.buyLimit(), view.sellLimit(), amount, false));
+		screen.refreshButtons();
+	}
+
+	/** The villager's page: shown or hidden, where it stands, and how to choose the place. */
+	private List<Component> figureLines() {
+		List<Component> lines = new ArrayList<>();
+		StaffS2C.View v = figureView();
+		if (v == null) return lines;
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.figure.title").withColor(COLOR_GOLD));
+		lines.add(Component.translatable(v.hidden() ? "screen.ak_trade_expansion.staff.figure.state.hidden" : "screen.ak_trade_expansion.staff.figure.state.shown"));
+		if (v.stand().isPresent()) {
+			net.minecraft.core.BlockPos p = v.stand().get();
+			Player player = Minecraft.getInstance().player;
+			int far = player == null ? 0 : (int) Math.round(Math.sqrt(player.distanceToSqr(p.getX() + 0.5, p.getY(), p.getZ() + 0.5)));
+			lines.add(Component.translatable("screen.ak_trade_expansion.staff.figure.place", p.getX(), p.getY(), p.getZ(), far));
+		} else {
+			lines.add(Component.translatable("screen.ak_trade_expansion.staff.figure.place.auto"));
+		}
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.figure.how").withStyle(ChatFormatting.GRAY));
+		if (v.role() == CARRIER) lines.add(Component.translatable("screen.ak_trade_expansion.staff.figure.carrier").withStyle(ChatFormatting.GRAY));
+		return lines;
 	}
 
 	// ---- v1.11: a clerk's orders of today's specials ----
@@ -993,6 +1078,16 @@ final class StaffTab {
 				extractPage(g, font, orderSummary(), lx, ly, listW, rows, scroll);
 				extractSetupPanel(g, font, px, y);
 			}
+			case FIGURE -> {
+				extractPage(g, font, figureLines(), lx, ly, listW, rows, scroll);
+				StaffS2C.View v = figureView();
+				if (v != null) {
+					ItemStack stack = stack(v.item());
+					g.item(stack, px, y + 34);
+					screen.fit(g, role(v.role()).getString(), px + 18, y + 34, PANEL_W - 18, COLOR_TEXT, false);
+					screen.fit(g, goodsName(v, stack).getString(), px + 18, y + 43, PANEL_W - 18, COLOR_DARK, false);
+				}
+			}
 		}
 	}
 
@@ -1139,8 +1234,9 @@ final class StaffTab {
 	private void extractEmployeePanel(GuiGraphicsExtractor g, Font font, StaffS2C.View v, int px, int y) {
 		ItemStack stack = stack(v.item());
 		g.item(stack, px, y + 34);
-		screen.fit(g, role(v.role()).getString(), px + 18, y + 34, PANEL_W - 18, COLOR_TEXT, false);
-		screen.fit(g, goodsName(v, stack).getString(), px + 18, y + 43, PANEL_W - 18, COLOR_DARK, false);
+		int nameW = PANEL_W - 18 - (figureButton != null && figureButton.isVisible() ? 18 : 0); // v1.12: room for the villager's button
+		screen.fit(g, role(v.role()).getString(), px + 18, y + 34, nameW, COLOR_TEXT, false);
+		screen.fit(g, goodsName(v, stack).getString(), px + 18, y + 43, nameW, COLOR_DARK, false);
 		StatusText status = statusText(v);
 		screen.fit(g, status.text(), px, y + 53, PANEL_W, status.color() == COLOR_RED ? COLOR_WARNING : status.color() == COLOR_GREEN ? COLOR_OK
 				: status.color() == COLOR_GRAY ? COLOR_DARK : 0xFF906010, false);
