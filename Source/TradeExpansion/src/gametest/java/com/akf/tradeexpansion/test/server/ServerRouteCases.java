@@ -8,6 +8,7 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.RailService;
+import com.akf.tradeexpansion.market.SignpostHint;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.TradeRoutes;
 import com.akf.tradeexpansion.network.BoardRequestC2S;
@@ -21,6 +22,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
@@ -55,6 +58,7 @@ final class ServerRouteCases {
 		List<ServerCase> cases = new ArrayList<>();
 		mint(cases);
 		routes(cases);
+		signpostDistance(cases);
 		railways(cases);
 		return cases;
 	}
@@ -206,6 +210,41 @@ final class ServerRouteCases {
 						for (int x = 100; x <= 580; x += 60) TradeRoutes.onRemoved(c.level(), a.center().east(x));
 					});
 				}));
+	}
+
+	private static void signpostDistance(List<ServerCase> cases) {
+		cases.add(partial("signpost_distance", List.of("38-9"),
+				"道標を持った時の案内の文：いちばん近い道標が 64 ブロック以内なら「つながります」（緑）、64 より遠く 128 以内なら「つながりません」（黄）で距離が入り、"
+						+ "128 より遠い・道標が無い・範囲を 0 にした・route.enabled が OFF の時は出ないこと（ホットバーの上に出るところ・消えるところは見ていない）",
+				c -> {
+					var dim = c.level().dimension();
+					MarketRegistry registry = c.registry();
+					BlockPos post = c.center().offset(30000, 0, 30000); // far from the signposts of other cases
+					that(SignpostHint.hint(registry, dim, post.east(10)) == null, "a hint with no signpost around");
+					registry.addSignpost(dim, post);
+					try {
+						Component near = SignpostHint.hint(registry, dim, post.east(30).south(40)); // 50 blocks
+						that(near != null && key(near).equals("message.ak_trade_expansion.route.distance.near"), "50 blocks: %s", near);
+						is(50, ((TranslatableContents) near.getContents()).getArgs()[0], "distance shown at 50 blocks");
+						Component far = SignpostHint.hint(registry, dim, post.west(100));
+						that(far != null && key(far).equals("message.ak_trade_expansion.route.distance.far"), "100 blocks: %s", far);
+						is(100, ((TranslatableContents) far.getContents()).getArgs()[0], "distance shown at 100 blocks");
+						that(SignpostHint.hint(registry, dim, post.north(129)) == null, "a hint 129 blocks away");
+						c.config(cfg -> cfg.route.signpostHintRange = 0);
+						that(SignpostHint.hint(registry, dim, post.east(5)) == null, "a hint with the range 0");
+						c.config(cfg -> {
+							cfg.route.signpostHintRange = 128;
+							cfg.route.enabled = false;
+						});
+						that(SignpostHint.hint(registry, dim, post.east(5)) == null, "a hint with routes turned off");
+					} finally {
+						registry.removeSignpost(dim, post);
+					}
+				}));
+	}
+
+	private static String key(Component component) {
+		return component.getContents() instanceof TranslatableContents t ? t.getKey() : "";
 	}
 
 	// ---- 48. railways

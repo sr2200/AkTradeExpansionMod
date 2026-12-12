@@ -57,6 +57,7 @@ public class TradeExpansion implements ModInitializer {
 		VillagerTradeToggle.init();
 		VillageStalls.init();
 		com.akf.tradeexpansion.market.PlacementGuide.init();
+		com.akf.tradeexpansion.market.SignpostHint.init(); // C-5 (v1.10)
 		DataReloadListener.init();
 		ServerConfig.init();
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> TradeExpansionCommand.register(dispatcher));
