@@ -71,16 +71,18 @@ public final class Market {
 	/**
 	 * Fields after the two full records: K-2 (v0.78) the village's vigor and how many shortages were fulfilled; v0.82 the
 	 * last player visit (O-3) and the rain multiplier of the crops (U); v0.90 when the vigor last recovered (K-2); V the
-	 * multipliers of B of the market events felt here.
+	 * multipliers of B of the market events felt here; C-8 the station blocks (where the coach arrives).
 	 */
-	private record Growth(double vigor, int fulfilled, long lastVisit, double rainMultiplier, long vigorTime, List<EventEffect> events) {
+	private record Growth(double vigor, int fulfilled, long lastVisit, double rainMultiplier, long vigorTime, List<EventEffect> events,
+			List<BlockPos> stations) {
 		static final MapCodec<Growth> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.DOUBLE.optionalFieldOf("vigor", com.akf.tradeexpansion.core.DemandMath.VIGOR_MAX).forGetter(Growth::vigor),
 				Codec.INT.optionalFieldOf("shortages_fulfilled", 0).forGetter(Growth::fulfilled),
 				Codec.LONG.optionalFieldOf("last_visit", Long.MIN_VALUE).forGetter(Growth::lastVisit),
 				Codec.DOUBLE.optionalFieldOf("rain_multiplier", 1.0).forGetter(Growth::rainMultiplier),
 				Codec.LONG.optionalFieldOf("vigor_time", Long.MIN_VALUE).forGetter(Growth::vigorTime),
-				EventEffect.CODEC.listOf().optionalFieldOf("event_multipliers", List.of()).forGetter(Growth::events)
+				EventEffect.CODEC.listOf().optionalFieldOf("event_multipliers", List.of()).forGetter(Growth::events),
+				BlockPos.CODEC.listOf().optionalFieldOf("station_blocks", List.of()).forGetter(Growth::stations)
 		).apply(i, Growth::new));
 	}
 
@@ -197,6 +199,7 @@ public final class Market {
 		growth.events().forEach(e -> {
 			if (e.multiplier() > 0) m.eventMultipliers.put(e.goods(), e.multiplier());
 		});
+		growth.stations().forEach(p -> m.stationBlocks.add(p.immutable()));
 		a.shelved().forEach(sh -> m.shelved.put(sh.goods(), sh));
 		m.specials.addAll(a.specials());
 		m.specialDay = a.specialDay();
@@ -217,7 +220,7 @@ public final class Market {
 	}, m -> Pair.of(m, Pair.of(new Assortment(List.copyOf(m.shelved.values()), List.copyOf(m.specials), m.specialDay,
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
-			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries())))).codec();
+			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -249,6 +252,8 @@ public final class Market {
 	private double rainMultiplier = 1.0;
 	/** V: multipliers of B from the market events (goods id → multiplier), copied from the registry when touched. */
 	private final Map<Identifier, Double> eventMultipliers = new LinkedHashMap<>();
+	/** C-8: station blocks of this market (where the coach arrives), in the order they were placed. */
+	private final java.util.LinkedHashSet<BlockPos> stationBlocks = new java.util.LinkedHashSet<>();
 	/** C-4: custom name ({@code null} = automatic) and the player allowed to change it. */
 	private String name;
 	private UUID namer;
@@ -419,6 +424,11 @@ public final class Market {
 	}
 
 	/** V: multipliers of B from the market events (goods id → multiplier; missing = 1). */
+	/** C-8: station blocks of this market, oldest first (change through the registry's station methods). */
+	public java.util.Set<BlockPos> stationBlocks() {
+		return stationBlocks;
+	}
+
 	public Map<Identifier, Double> eventMultipliers() {
 		return eventMultipliers;
 	}

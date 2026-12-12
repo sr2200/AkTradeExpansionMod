@@ -214,9 +214,9 @@ final class ServerRouteCases {
 		cases.add(partial("railway", List.of("48-2", "48-3", "48-4", "48-5", "48-6", "48-8", "48-9", "48-10", "49-2", "49-3"),
 				"2つの市場（600ブロック、遠い方の端を 400 にした設定で連動 0%）で、Aの市場の中に駅を置くと「駅：市場名」と作り方が出て、市場の外では「市場の範囲の外」と出て、"
 						+ "プレイヤーが乗ったトロッコが駅の横に来ると「出ました」とAが記録され、Bの駅に着いたことにすると「鉄道の交易路ができました」と出て進捗「鉄路」が付き、"
-						+ "Aで売った相場の変化の 85% がBに伝わり、Aの掲示板に（半径 512 より遠い）Bが鉄道（85%・あと 14 日）つきで出て、駅の右クリックと market info に鉄道が出て、保存データを書き出して読み直しても残り、"
+						+ "Aで売った相場の変化の 85% がBに伝わり、Aの掲示板に（半径 512 より遠い）Bが鉄道（85%・あと 14 日）つきで出て、駅のしゃがんで右クリックと market info に鉄道が出て、保存データを書き出して読み直しても残り、"
 						+ "人が乗らない普通のトロッコは数えず、チェスト付きトロッコは数え、時間がかかりすぎた走行は「時間がかかりすぎた」で数えず、"
-						+ "市場の時計を 10.5 日進めると連動が 67.5% に弱まり（右クリックで黄色の行）、もう一度走ると 85% に戻り、14 日進めると鉄道がなくなり、"
+						+ "市場の時計を 10.5 日進めると連動が 67.5% に弱まり（しゃがんで右クリックで黄色の行）、もう一度走ると 85% に戻り、14 日進めると鉄道がなくなり、"
 						+ "交易路の上限を 1 本にしても鉄道は残り、0 本にすると「上限を超える」となり、route.enabled を OFF にすると駅が働かないこと"
 						+ "（Bの駅は置かず、着いたことは RailService.pass で起こした。実際の線路を走らせてはいない）",
 				ctx -> {
@@ -286,7 +286,9 @@ final class ServerRouteCases {
 						// Right-click and market info.
 						c.forget(player);
 						c.emptyHand(player);
+						player.setShiftKeyDown(true); // v1.08: a plain right-click opens the coach (C-8)
 						c.click(player, station, Direction.SOUTH);
+						player.setShiftKeyDown(false);
 						that(c.gotMessage(player, "message.ak_trade_expansion.station.railway"), "right-click: no railway");
 						c.forget(player);
 						c.commandShown(player, "aktradeex market info");
@@ -311,7 +313,9 @@ final class ServerRouteCases {
 						double faded = TradeRoutes.routeWeight(registry, a, b, now);
 						that(Math.abs(faded - 0.675) < 1e-6, "railway weight after 10.5 days %.3f", faded);
 						c.forget(player);
+						player.setShiftKeyDown(true);
 						c.click(player, station, Direction.SOUTH);
+						player.setShiftKeyDown(false);
 						that(c.gotMessage(player, "message.ak_trade_expansion.station.railway_fading"), "right-click: the railway is not shown fading");
 						chest.setAttached(RailService.DEPARTURE, new RailService.Departure(b.id(), c.level().getGameTime()));
 						is(RailService.Outcome.RENEWED, RailService.pass(c.level(), chest, a), "running again");

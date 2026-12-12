@@ -129,6 +129,7 @@ public final class RailService {
 		if (!TradeExpansionConfig.get().route.enabled || !counted(cart)) return Outcome.IGNORED;
 		long gameTime = level.getGameTime();
 		Departure before = cart.getAttached(DEPARTURE);
+		if (cart instanceof MinecartChest) com.akf.tradeexpansion.freight.FreightService.atStation(level, cart, market, before); // C-7: waybills
 		cart.setAttached(DEPARTURE, new Departure(market.id(), gameTime));
 		if (before == null || before.market() == market.id()) {
 			if (before == null) tell(cart, Component.translatable("message.ak_trade_expansion.station.departed", MarketNames.name(market)), true);

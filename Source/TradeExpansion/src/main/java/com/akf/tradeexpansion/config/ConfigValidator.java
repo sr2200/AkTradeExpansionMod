@@ -48,6 +48,13 @@ public final class ConfigValidator {
 		rt.railFadeDays = clamp("route.railFadeDays", rt.railFadeDays, 0, 365);
 		rt.railExpireDays = clamp("route.railExpireDays", rt.railExpireDays, 1, 365);
 		rt.railMinSpeed = clamp("route.railMinSpeed", rt.railMinSpeed, 0, 8);
+		TradeExpansionConfig.Freight fr = c.freight; // C-7 / C-8
+		fr.sellFee = clamp("freight.sellFee", fr.sellFee, 0, 0.5);
+		fr.coachBaseFare = clamp("freight.coachBaseFare", fr.coachBaseFare, 0, 1_000_000L);
+		fr.coachFarePer100Blocks = clamp("freight.coachFarePer100Blocks", fr.coachFarePer100Blocks, 0, 10_000);
+		fr.coachRailMultiplier = clamp("freight.coachRailMultiplier", fr.coachRailMultiplier, 0, 1);
+		fr.coachCargoRate = clamp("freight.coachCargoRate", fr.coachCargoRate, 0, 1);
+		fr.coachCooldownSeconds = clamp("freight.coachCooldownSeconds", fr.coachCooldownSeconds, 0, 3600);
 		TradeExpansionConfig.Notebook nb = c.notebook; // T
 		nb.keepDays = clamp("notebook.keepDays", nb.keepDays, 1, 30);
 		nb.priceNotes = clamp("notebook.priceNotes", nb.priceNotes, 0, 64);

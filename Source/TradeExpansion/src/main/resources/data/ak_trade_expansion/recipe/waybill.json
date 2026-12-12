@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:paper",
+    "ak_trade_expansion:copper_coin"
+  ],
+  "result": {
+    "id": "ak_trade_expansion:waybill"
+  }
+}

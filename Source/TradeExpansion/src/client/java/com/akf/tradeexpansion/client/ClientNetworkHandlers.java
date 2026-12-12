@@ -77,6 +77,15 @@ public final class ClientNetworkHandlers {
 			if (context.client().gui.screen() instanceof NotebookScreen screen) screen.update(payload);
 			else if (payload.open()) context.client().gui.setScreen(new NotebookScreen(payload));
 		});
+		// C-8 (v1.08): the coach (opened at a station block; refreshed when a ride was refused; closed on arrival)
+		ClientPlayNetworking.registerGlobalReceiver(com.akf.tradeexpansion.network.CoachS2C.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof CoachScreen screen) {
+				if (payload.close()) screen.onClose();
+				else screen.update(payload);
+			} else if (payload.open()) {
+				context.client().gui.setScreen(new CoachScreen(payload));
+			}
+		});
 		// I (v0.47): recipe viewer pages
 		ClientPlayNetworking.registerGlobalReceiver(com.akf.tradeexpansion.network.TradableItemsS2C.TYPE,
 				(payload, context) -> PriceLookupCache.setTradable(payload));

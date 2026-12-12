@@ -60,9 +60,11 @@ public final class TradeExpansionConfig {
 	public Events events = new Events();
 	/** D-2: per-goods values replacing the goods definition (goods id → values). */
 	public Map<String, GoodsOverride> goods = new TreeMap<>();
+	/** C-7 / C-8: freight by chest minecart (waybills) and the coach between markets on a route. */
+	public Freight freight = new Freight();
 
 	public TradeExpansionConfig(Currency currency, Price price, Recovery recovery, Distance distance, Market market, Wallet wallet,
-			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client) {
+			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client, Freight freight) {
 		this.currency = currency;
 		this.price = price;
 		this.recovery = recovery;
@@ -76,11 +78,12 @@ public final class TradeExpansionConfig {
 		this.command = command;
 		this.vanilla = vanilla;
 		this.client = client;
+		this.freight = freight;
 	}
 
 	public static TradeExpansionConfig defaults() {
 		return new TradeExpansionConfig(new Currency(), new Price(), new Recovery(), new Distance(), new Market(), new Wallet(),
-				new Bank(), new Trade(), new Worldgen(), new Log(), new Command(), new Vanilla(), new Client());
+				new Bank(), new Trade(), new Worldgen(), new Log(), new Command(), new Vanilla(), new Client(), new Freight());
 	}
 
 	private static <T> MapCodec<T> section(String name, Codec<T> codec, T defaults) {
@@ -102,7 +105,8 @@ public final class TradeExpansionConfig {
 			section("log", Log.CODEC, new Log()).forGetter(c -> c.log),
 			section("command", Command.CODEC, new Command()).forGetter(c -> c.command),
 			section("vanilla", Vanilla.CODEC, new Vanilla()).forGetter(c -> c.vanilla),
-			section("client", Client.CODEC, new Client()).forGetter(c -> c.client)
+			section("client", Client.CODEC, new Client()).forGetter(c -> c.client),
+			section("freight", Freight.CODEC, new Freight()).forGetter(c -> c.freight)
 	).apply(i, TradeExpansionConfig::new));
 
 	/** Sections of stages 10 / 13 / 14 (design A-5, I, J, K, H). */
@@ -787,6 +791,55 @@ public final class TradeExpansionConfig {
 					Codec.INT.fieldOf("keepDays").orElse(d.keepDays).forGetter(c -> c.keepDays),
 					Codec.INT.fieldOf("priceNotes").orElse(d.priceNotes).forGetter(c -> c.priceNotes)
 			).apply(i, Notebook::new);
+		});
+	}
+
+	/** C-7 / C-8: freight by chest minecart (waybills) and the coach between markets on a route. */
+	public static final class Freight {
+		/** C-7: a chest minecart with a waybill delivers cargo crates and sells goods at stations. */
+		public boolean waybill = true;
+		/** C-7: share of the proceeds taken when a cart sells goods at a station. */
+		public double sellFee = 0.05;
+		/** C-8: the coach between markets on a trade route. */
+		public boolean coach = true;
+		/** C-8: fare of every ride (copper). */
+		public long coachBaseFare = 20;
+		/** C-8: fare added for every 100 blocks between the market centers (copper). */
+		public double coachFarePer100Blocks = 10;
+		/** C-8: fare multiplier on a railway. */
+		public double coachRailMultiplier = 0.5;
+		/** C-8: share of the value of the goods carried added to the fare. */
+		public double coachCargoRate = 0.1;
+		/** C-8: seconds before the same player can ride again. */
+		public int coachCooldownSeconds = 10;
+
+		public Freight() {
+		}
+
+		Freight(boolean waybill, double sellFee, boolean coach, long coachBaseFare, double coachFarePer100Blocks, double coachRailMultiplier,
+				double coachCargoRate, int coachCooldownSeconds) {
+			this.waybill = waybill;
+			this.sellFee = sellFee;
+			this.coach = coach;
+			this.coachBaseFare = coachBaseFare;
+			this.coachFarePer100Blocks = coachFarePer100Blocks;
+			this.coachRailMultiplier = coachRailMultiplier;
+			this.coachCargoRate = coachCargoRate;
+			this.coachCooldownSeconds = coachCooldownSeconds;
+		}
+
+		static final Codec<Freight> CODEC = RecordCodecBuilder.create(i -> {
+			Freight d = new Freight();
+			return i.group(
+					Codec.BOOL.fieldOf("waybill").orElse(d.waybill).forGetter(c -> c.waybill),
+					Codec.DOUBLE.fieldOf("sellFee").orElse(d.sellFee).forGetter(c -> c.sellFee),
+					Codec.BOOL.fieldOf("coach").orElse(d.coach).forGetter(c -> c.coach),
+					Codec.LONG.fieldOf("coachBaseFare").orElse(d.coachBaseFare).forGetter(c -> c.coachBaseFare),
+					Codec.DOUBLE.fieldOf("coachFarePer100Blocks").orElse(d.coachFarePer100Blocks).forGetter(c -> c.coachFarePer100Blocks),
+					Codec.DOUBLE.fieldOf("coachRailMultiplier").orElse(d.coachRailMultiplier).forGetter(c -> c.coachRailMultiplier),
+					Codec.DOUBLE.fieldOf("coachCargoRate").orElse(d.coachCargoRate).forGetter(c -> c.coachCargoRate),
+					Codec.INT.fieldOf("coachCooldownSeconds").orElse(d.coachCooldownSeconds).forGetter(c -> c.coachCooldownSeconds)
+			).apply(i, Freight::new);
 		});
 	}
 

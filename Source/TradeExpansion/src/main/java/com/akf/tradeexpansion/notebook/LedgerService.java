@@ -123,6 +123,25 @@ public final class LedgerService {
 	}
 
 	/**
+	 * C-7: a cart with {@code owner}'s waybill sold {@code items} items of {@code goods} for {@code total} (after the fee)
+	 * at a station. Recorded like a sale on the trade screen; the owner may be offline.
+	 */
+	public static void onFreightSale(MinecraftServer server, UUID owner, Identifier goods, int items, long total) {
+		Ledger ledger = Ledger.get(server);
+		Ledger.Book book = ledger.book(owner);
+		long cost = book.basis(goods).take(items);
+		page(server, book).sold(goods.toString(), items, total, cost);
+		ledger.setDirty();
+	}
+
+	/** C-7: a cart with {@code owner}'s waybill delivered a cargo crate (the reward only). */
+	public static void onFreightCargo(MinecraftServer server, UUID owner, long reward) {
+		Ledger ledger = Ledger.get(server);
+		page(server, ledger.book(owner)).quest(reward, 0);
+		ledger.setDirty();
+	}
+
+	/**
 	 * Q: the owner's staff made {@code amount}: a sale minus what the sold goods cost (positive), or a wage / commission
 	 * paid (negative). Recorded while the owner is offline too.
 	 */

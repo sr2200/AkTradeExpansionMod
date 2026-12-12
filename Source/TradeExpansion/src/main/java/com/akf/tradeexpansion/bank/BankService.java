@@ -52,9 +52,14 @@ public final class BankService {
 
 	/** The bank with {@code player}'s interest paid up to now (E-7): use this before reading or changing the balance. */
 	public static BankAccounts accounts(ServerPlayer player) {
-		BankAccounts bank = BankAccounts.get(player.level().getServer());
+		return accounts(player.level().getServer(), player.getUUID());
+	}
+
+	/** C-7: the bank with the interest of {@code player} (who may be offline) paid up to now. */
+	public static BankAccounts accounts(net.minecraft.server.MinecraftServer server, java.util.UUID player) {
+		BankAccounts bank = BankAccounts.get(server);
 		TradeExpansionConfig.Bank config = TradeExpansionConfig.get().bank;
-		bank.accrue(player.getUUID(), MarketClock.now(player.level()), config.interestRatePerDay, interestCap(player, bank));
+		bank.accrue(player, MarketClock.now(server.overworld()), config.interestRatePerDay, interestCap(server, player, bank));
 		return bank;
 	}
 
@@ -63,20 +68,24 @@ public final class BankService {
 	 * {@code development.bankInterestMaxMultiplier} times the cap; a registration whose building is gone is dropped.
 	 */
 	public static long interestCap(ServerPlayer player, BankAccounts bank) {
+		return interestCap(player.level().getServer(), player.getUUID(), bank);
+	}
+
+	private static long interestCap(net.minecraft.server.MinecraftServer server, java.util.UUID player, BankAccounts bank) {
 		long cap = TradeExpansionConfig.get().bank.interestMaxBalance;
-		Market market = registeredBank(player, bank);
+		Market market = registeredBank(server, player, bank);
 		if (market == null || cap <= 0) return cap;
 		double raised = cap * com.akf.tradeexpansion.development.FacilityEffects.raise(market, FacilityKind.BANK, 0, TradeExpansionConfig.get().development.bankInterestMaxMultiplier); // N-11
 		return raised >= Long.MAX_VALUE ? Long.MAX_VALUE : (long) raised;
 	}
 
 	/** The market whose standing bank building the account is registered with, or {@code null} (stale entries are cleared). */
-	private static Market registeredBank(ServerPlayer player, BankAccounts bank) {
-		long id = bank.bankFacility(player.getUUID());
+	private static Market registeredBank(net.minecraft.server.MinecraftServer server, java.util.UUID player, BankAccounts bank) {
+		long id = bank.bankFacility(player);
 		if (id < 0) return null;
-		Market market = MarketRegistry.get(player.level().getServer()).get(id);
+		Market market = MarketRegistry.get(server).get(id);
 		if (market != null && market.hasFacility(FacilityKind.BANK)) return market;
-		bank.setBankFacility(player.getUUID(), -1);
+		bank.setBankFacility(player, -1);
 		return null;
 	}
 
@@ -103,7 +112,7 @@ public final class BankService {
 	public static void sendAccount(ServerPlayer player, Result result) {
 		BankAccounts bank = accounts(player);
 		long balance = bank.balance(player.getUUID());
-		Market registered = registeredBank(player, bank);
+		Market registered = registeredBank(player.level().getServer(), player.getUUID(), bank);
 		ServerPlayNetworking.send(player, new AccountS2C(balance, hasValidCard(player), result == null ? -1 : result.ordinal(),
 				interestCap(player, bank), registered == null ? "" : MarketNames.name(registered).getString()));
 	}

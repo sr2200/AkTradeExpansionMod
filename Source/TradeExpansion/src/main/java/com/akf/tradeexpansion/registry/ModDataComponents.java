@@ -14,7 +14,7 @@ import net.minecraft.network.codec.StreamCodec;
 
 import java.util.UUID;
 
-/** Item data of the wallet, the bank card (design E-6 / E-8) and the cargo crate (J-2). */
+/** Item data of the wallet, the bank card (design E-6 / E-8), the cargo crate (J-2) and the waybill (C-7). */
 public final class ModDataComponents {
 	/** Copper held by a wallet. */
 	public static final DataComponentType<Long> WALLET_BALANCE = register("wallet_balance",
@@ -40,6 +40,11 @@ public final class ModDataComponents {
 	/** J-2 (v0.35): what a cargo crate carries, and where to. */
 	public static final DataComponentType<Cargo> CARGO = register("cargo",
 			DataComponentType.<Cargo>builder().persistent(Cargo.CODEC).networkSynchronized(Cargo.STREAM_CODEC).build());
+
+	/** C-7: whose a waybill is and where its cart sells. */
+	public static final DataComponentType<com.akf.tradeexpansion.freight.Waybill> WAYBILL = register("waybill",
+			DataComponentType.<com.akf.tradeexpansion.freight.Waybill>builder().persistent(com.akf.tradeexpansion.freight.Waybill.CODEC)
+					.networkSynchronized(com.akf.tradeexpansion.freight.Waybill.STREAM_CODEC).build());
 
 	private ModDataComponents() {
 	}

@@ -111,6 +111,20 @@ public final class Development {
 		raiseVigor(market, points);
 	}
 
+	/** C-7: a trade of {@code total} copper made for {@code uuid} (who may be offline), e.g. by a cart at a station. */
+	public static void onTrade(Market market, UUID uuid, String name, long total, long now) {
+		double points = total * config().tradePointsPerCoin;
+		add(market, uuid, name, points, now);
+		raiseVigor(market, points);
+	}
+
+	/** C-7: like {@link #onRequest(Market, ServerPlayer, long, long)} for {@code uuid} (who may be offline). */
+	public static void onRequest(Market market, UUID uuid, String name, long reward, long now) {
+		double points = reward * config().questRewardRatio;
+		add(market, uuid, name, points, now);
+		raiseVigor(market, points);
+	}
+
 	/** N-2: a delivered request paid {@code reward}; for a transport request the caller adds it to both markets. */
 	public static void onRequest(Market market, ServerPlayer player, long reward, long now) {
 		double points = reward * config().questRewardRatio;

@@ -62,7 +62,15 @@ public enum TradeResult {
 	/** N-11 (v0.86): only a completed building can be raised to the next level. */
 	NOT_BUILT,
 	/** N-11: the building is at its top level already. */
-	MAX_LEVEL;
+	MAX_LEVEL,
+	/** C-8 (v1.08): the coach does not take a player carrying a cargo crate. */
+	CARRYING_CARGO,
+	/** C-8: the player rode the coach a moment ago (freight.coachCooldownSeconds). */
+	COOLDOWN,
+	/** C-8: no place to stand at the destination's station. */
+	NO_ARRIVAL,
+	/** C-8: the player is riding something (a horse, a minecart...). */
+	RIDING;
 
 	public static final StreamCodec<ByteBuf, TradeResult> STREAM_CODEC =
 			ByteBufCodecs.VAR_INT.map(i -> values()[i], TradeResult::ordinal);

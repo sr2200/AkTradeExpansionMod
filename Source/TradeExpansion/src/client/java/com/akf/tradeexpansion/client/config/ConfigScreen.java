@@ -121,7 +121,16 @@ public final class ConfigScreen {
 				.option(doubleField("route.railWeight", d.route.railWeight, () -> edit.route.railWeight, v -> edit.route.railWeight = v, 0, 1))
 				.option(intField("route.railFadeDays", d.route.railFadeDays, () -> edit.route.railFadeDays, v -> edit.route.railFadeDays = v, 0, 365))
 				.option(intField("route.railExpireDays", d.route.railExpireDays, () -> edit.route.railExpireDays, v -> edit.route.railExpireDays = v, 1, 365))
-				.option(doubleField("route.railMinSpeed", d.route.railMinSpeed, () -> edit.route.railMinSpeed, v -> edit.route.railMinSpeed = v, 0, 8));
+				.option(doubleField("route.railMinSpeed", d.route.railMinSpeed, () -> edit.route.railMinSpeed, v -> edit.route.railMinSpeed = v, 0, 8))
+				// C-7: waybills, C-8: the coach
+				.option(bool("freight.waybill", d.freight.waybill, () -> edit.freight.waybill, v -> edit.freight.waybill = v))
+				.option(doubleField("freight.sellFee", d.freight.sellFee, () -> edit.freight.sellFee, v -> edit.freight.sellFee = v, 0, 0.5))
+				.option(bool("freight.coach", d.freight.coach, () -> edit.freight.coach, v -> edit.freight.coach = v))
+				.option(longField("freight.coachBaseFare", d.freight.coachBaseFare, () -> edit.freight.coachBaseFare, v -> edit.freight.coachBaseFare = v, 0, 1_000_000L))
+				.option(doubleField("freight.coachFarePer100Blocks", d.freight.coachFarePer100Blocks, () -> edit.freight.coachFarePer100Blocks, v -> edit.freight.coachFarePer100Blocks = v, 0, 10_000))
+				.option(doubleField("freight.coachRailMultiplier", d.freight.coachRailMultiplier, () -> edit.freight.coachRailMultiplier, v -> edit.freight.coachRailMultiplier = v, 0, 1))
+				.option(doubleField("freight.coachCargoRate", d.freight.coachCargoRate, () -> edit.freight.coachCargoRate, v -> edit.freight.coachCargoRate = v, 0, 1))
+				.option(intField("freight.coachCooldownSeconds", d.freight.coachCooldownSeconds, () -> edit.freight.coachCooldownSeconds, v -> edit.freight.coachCooldownSeconds = v, 0, 3600));
 
 		ConfigCategory.Builder marketCat = category("market")
 				.option(intField("market.minGoods", d.market.minGoods, () -> market.minGoods, v -> market.minGoods = v, 1, 100))

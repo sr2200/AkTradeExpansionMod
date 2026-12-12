@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_station": {
+      "conditions": {
+        "items": [
+          {
+            "items": "ak_trade_expansion:station"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_chest_minecart": {
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:chest_minecart"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "ak_trade_expansion:waybill"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_station",
+      "has_chest_minecart"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "ak_trade_expansion:waybill"
+    ]
+  }
+}

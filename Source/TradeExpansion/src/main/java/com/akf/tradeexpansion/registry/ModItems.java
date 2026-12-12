@@ -40,6 +40,9 @@ public final class ModItems {
 	/** T (v0.81): the merchant's notebook (the player's ledger and price notes). */
 	public static final MerchantNotebookItem MERCHANT_NOTEBOOK = register("merchant_notebook", MerchantNotebookItem::new, 1);
 
+	/** C-7: waybill (put in a chest minecart: delivers cargo crates and sells goods at stations). */
+	public static final com.akf.tradeexpansion.item.WaybillItem WAYBILL = register("waybill", com.akf.tradeexpansion.item.WaybillItem::new, 16);
+
 	private ModItems() {
 	}
 

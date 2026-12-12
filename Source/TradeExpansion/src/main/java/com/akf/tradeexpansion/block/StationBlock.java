@@ -34,8 +34,12 @@ import java.util.Map;
 /**
  * Station (design C-6, v1.04): placed beside the rails within a market, it makes that market's station. A minecart
  * (ridden by a player, or a chest minecart) that runs from one market's station to another's makes a railway between
- * them ({@link com.akf.tradeexpansion.market.RailService}). A completed station building is a station too. Right-click
- * shows the market's railways.
+ * them ({@link com.akf.tradeexpansion.market.RailService}). A completed station building is a station too.
+ * <p>
+ * v1.08: right-click opens the coach (C-8, {@link com.akf.tradeexpansion.freight.CoachService}); Sneak + right-click (or
+ * right-click with the coach off) shows the market's railways. Using a waybill on it writes the market as the waybill's
+ * destination (C-7). The block is recorded with its market ({@link com.akf.tradeexpansion.freight.Stations}): the
+ * coach arrives beside it.
  */
 public class StationBlock extends HorizontalDirectionalBlock implements EntityBlock {
 	/** Two posts and a name board across them (defined facing north: the board faces north and south). */
@@ -79,14 +83,59 @@ public class StationBlock extends HorizontalDirectionalBlock implements EntityBl
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) describe(serverPlayer, serverLevel, pos);
+		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+			if (!player.isShiftKeyDown() && com.akf.tradeexpansion.freight.CoachService.enabled()) {
+				com.akf.tradeexpansion.freight.Stations.register(serverLevel, pos);
+				com.akf.tradeexpansion.freight.CoachService.open(serverPlayer, serverLevel, pos);
+			} else {
+				describe(serverPlayer, serverLevel, pos);
+			}
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/** C-7: a waybill used on the station gets this market as its destination (and the player's name when blank). */
+	@Override
+	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+			net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+		if (!stack.is(com.akf.tradeexpansion.registry.ModItems.WAYBILL)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+			com.akf.tradeexpansion.market.Market market = com.akf.tradeexpansion.freight.Stations.register(serverLevel, pos);
+			com.akf.tradeexpansion.freight.Waybill waybill = com.akf.tradeexpansion.freight.Waybill.of(stack);
+			if (market == null) {
+				serverPlayer.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.station.no_market",
+						(int) com.akf.tradeexpansion.config.TradeExpansionConfig.get().distance.mergeRadius)
+						.withStyle(net.minecraft.ChatFormatting.RED));
+				return InteractionResult.FAIL;
+			}
+			if (waybill != null && !waybill.owner().equals(player.getUUID())) {
+				serverPlayer.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.waybill.not_yours", waybill.ownerName())
+						.withStyle(net.minecraft.ChatFormatting.RED));
+				return InteractionResult.FAIL;
+			}
+			if (waybill == null) waybill = com.akf.tradeexpansion.freight.Waybill.signed(player.getUUID(), player.getPlainTextName());
+			Component name = com.akf.tradeexpansion.market.MarketNames.name(market);
+			stack.set(com.akf.tradeexpansion.registry.ModDataComponents.WAYBILL, waybill.withDestination(market.id(), name));
+			serverPlayer.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.waybill.destination_set", name)
+					.withStyle(net.minecraft.ChatFormatting.GREEN));
+		}
 		return InteractionResult.SUCCESS;
 	}
 
 	@Override
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
 		super.setPlacedBy(level, pos, state, placer, stack);
-		if (level instanceof ServerLevel serverLevel && placer instanceof ServerPlayer player) describe(player, serverLevel, pos);
+		if (level instanceof ServerLevel serverLevel) {
+			com.akf.tradeexpansion.freight.Stations.register(serverLevel, pos); // C-8
+			if (placer instanceof ServerPlayer player) describe(player, serverLevel, pos);
+		}
+	}
+
+	/** C-8: the station block is gone (broken, blown up, replaced). */
+	@Override
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+		com.akf.tradeexpansion.freight.Stations.unregister(level, pos);
 	}
 
 	private static void describe(ServerPlayer player, ServerLevel level, BlockPos pos) {

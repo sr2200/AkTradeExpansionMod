@@ -322,6 +322,9 @@ public final class TradeRoutes {
 		if (!any) {
 			lines.add(Component.translatable("message.ak_trade_expansion.station.hint").withStyle(ChatFormatting.GRAY));
 		}
+		if (com.akf.tradeexpansion.freight.CoachService.enabled() || config.freight.waybill) { // C-7 / C-8 (v1.08)
+			lines.add(Component.translatable("message.ak_trade_expansion.station.usage").withStyle(ChatFormatting.DARK_GRAY));
+		}
 		return lines;
 	}
 
