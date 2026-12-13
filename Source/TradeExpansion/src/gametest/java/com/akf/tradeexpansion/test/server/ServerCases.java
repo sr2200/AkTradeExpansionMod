@@ -421,6 +421,37 @@ public final class ServerCases {
 	}
 
 	/** A village with a crafted stall and its market at the center, then {@code body} with a player next to it. */
+	/** A structure of {@code blocks} (positions inside w × h × d; the rest is left as it is), as a structure file would load. */
+	static net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template(net.minecraft.server.MinecraftServer server, int w, int h,
+			int d, java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> blocks) {
+		net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+		net.minecraft.nbt.ListTag size = new net.minecraft.nbt.ListTag();
+		for (int v : new int[] {w, h, d}) size.add(net.minecraft.nbt.IntTag.valueOf(v));
+		tag.put("size", size);
+		java.util.List<net.minecraft.world.level.block.state.BlockState> palette = new java.util.ArrayList<>();
+		net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+		blocks.forEach((pos, state) -> {
+			int i = palette.indexOf(state);
+			if (i < 0) {
+				i = palette.size();
+				palette.add(state);
+			}
+			net.minecraft.nbt.CompoundTag block = new net.minecraft.nbt.CompoundTag();
+			net.minecraft.nbt.ListTag p = new net.minecraft.nbt.ListTag();
+			for (int v : new int[] {pos.getX(), pos.getY(), pos.getZ()}) p.add(net.minecraft.nbt.IntTag.valueOf(v));
+			block.put("pos", p);
+			block.putInt("state", i);
+			list.add(block);
+		});
+		net.minecraft.nbt.ListTag paletteTag = new net.minecraft.nbt.ListTag();
+		for (var state : palette) paletteTag.add(net.minecraft.nbt.NbtUtils.writeBlockState(state));
+		tag.put("palette", paletteTag);
+		tag.put("blocks", list);
+		tag.put("entities", new net.minecraft.nbt.ListTag());
+		return net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.load(
+				server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BLOCK), tag);
+	}
+
 	static void withMarket(ServerCtx ctx, MarketBody body) {
 		BlockPos stall = ctx.center();
 		ctx.village(stall, 3, 3);

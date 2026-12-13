@@ -574,6 +574,17 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		updateButtons();
 	}
 
+	/** N-13 (v1.13): the build button tells which look the held item gives, or how to give one (when a mod has looks). */
+	private net.minecraft.client.gui.components.Tooltip lookTooltip() {
+		if (minecraft == null || minecraft.player == null || !com.akf.tradeexpansion.development.FacilityLooks.any()) return null;
+		net.minecraft.world.item.ItemStack held = minecraft.player.getMainHandItem();
+		if (com.akf.tradeexpansion.development.FacilityLooks.accepts(held)) {
+			return net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.town.build.look", held.getHoverName()));
+		}
+		return net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.town.build.look_hint")
+				.withStyle(net.minecraft.ChatFormatting.GRAY));
+	}
+
 	/** N-11: the selected building can be raised now (the levels are on and it is completed, below the top, not being raised). */
 	private boolean raisable(MarketSnapshotS2C.FacilityView f) {
 		return f != null && snapshot != null && snapshot.development().levels().enabled() && f.upgradeable() && f.facilityKind() != null;
@@ -985,6 +996,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			Component reason = buildReason(d, facility);
 			buildButton.active = !pending && reason == null;
 			buildButton.setTooltip(reason == null ? null : net.minecraft.client.gui.components.Tooltip.create(reason));
+			if (open && reason == null) buildButton.setTooltip(lookTooltip()); // N-13 (v1.13): a blueprint in hand
 			if (raise && !choose) {
 				List<Component> lines = new ArrayList<>(strengthLines(facility, facility.level() + 1, facility.branch()));
 				if (facility.level() + 1 == com.akf.tradeexpansion.core.FacilityLevelMath.MAX_LEVEL && facility.tallLook()) {
