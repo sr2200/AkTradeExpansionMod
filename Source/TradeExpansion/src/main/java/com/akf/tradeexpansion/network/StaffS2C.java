@@ -26,10 +26,12 @@ import java.util.Optional;
  * @param hints        v0.48.1 (GOODS): the recommendations below were worked out
  * @param carrierHints for each carrier good, the best destination and the expected profit of a round trip now
  * @param clerkHints   for each clerk good, the recommended lowest price and what a clerk would sell in a day
+ * @param orders       v1.11 (ORDER_GOODS): {@code orderGoods} below were worked out
+ * @param orderGoods   goods a clerk here could be given orders for
  */
 public record StaffS2C(long marketId, int action, Optional<TradeResult> result, long amount, int subject, Info info, List<View> staff,
 		List<Identifier> carrierGoods, List<Identifier> clerkGoods, Optional<Identifier> destinationGoods, List<Destination> destinations,
-		boolean hints, List<CarrierHint> carrierHints, List<ClerkHint> clerkHints) implements CustomPacketPayload {
+		boolean hints, List<CarrierHint> carrierHints, List<ClerkHint> clerkHints, boolean orders, List<OrderGood> orderGoods) implements CustomPacketPayload {
 	public static final Type<StaffS2C> TYPE = new Type<>(TradeExpansion.id("staff"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, StaffS2C> CODEC = StreamCodec.ofMember(StaffS2C::write, StaffS2C::read);
 
@@ -39,7 +41,7 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	public record Info(boolean enabled, int maxPerPlayer, int minLevel, int level, boolean reputation, long carrierFee, long clerkFee,
 			long carrierWage, long clerkWage, int carrierCapacity, int clerkCapacity, double blocksPerDay, double accidentBase,
 			double accidentPerThousand, double accidentMax, double quitChance, double maxWaitDays, double maxDistance, double commission,
-			boolean backhaul, double clerkCommission, int roamChoices) {
+			boolean backhaul, double clerkCommission, int roamChoices, int clerkOrders) {
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeBoolean(enabled);
 			buf.writeVarInt(maxPerPlayer);
@@ -63,13 +65,14 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			buf.writeBoolean(backhaul);
 			buf.writeDouble(clerkCommission);
 			buf.writeVarInt(roamChoices);
+			buf.writeVarInt(clerkOrders);
 		}
 
 		static Info read(RegistryFriendlyByteBuf buf) {
 			return new Info(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarLong(),
 					buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(),
 					buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readBoolean(),
-					buf.readDouble(), buf.readVarInt());
+					buf.readDouble(), buf.readVarInt(), buf.readVarInt());
 		}
 	}
 
@@ -89,12 +92,14 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	 * @param accidentMultiplier multiplier of the accident chance on that trip (a watchtower at either end, 1 = none)
 	 * @param roam       v0.83: a carrier choosing its destination every trip ({@code destination} is the present one)
 	 * @param commission v0.83: the pay share (carrier: of a round trip's profit; clerk: of its sales)
+	 * @param orders     v1.11: a clerk's orders of today's specials
+	 * @param boughtItems v1.11: items a clerk bought for its orders, waiting to be taken
 	 */
 	public record View(int id, int role, long home, Component homeName, boolean atHome, Identifier goods, Identifier item, int unit,
 			long destination, Component destinationName, int distance, int quantity, long buyLimit, long sellLimit, long purse, int stock,
 			int phase, boolean paused, int status, long phaseStart, long nextTime, long wage, long earned, long spent, long wages, long lost,
 			int trips, int sold, List<Component> log, boolean auto, int kinds, int returnItems, double travelMultiplier,
-			double accidentMultiplier, boolean roam, double commission) {
+			double accidentMultiplier, boolean roam, double commission, List<OrderView> orders, int boughtItems) {
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeVarInt(id);
 			buf.writeVarInt(role);
@@ -133,6 +138,9 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			buf.writeDouble(accidentMultiplier);
 			buf.writeBoolean(roam);
 			buf.writeDouble(commission);
+			buf.writeVarInt(orders.size());
+			for (OrderView o : orders) OrderView.CODEC.encode(buf, o);
+			buf.writeVarInt(boughtItems);
 		}
 
 		static View read(RegistryFriendlyByteBuf buf) {
@@ -169,8 +177,49 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			for (int i = 0; i < n; i++) log.add(ComponentSerialization.STREAM_CODEC.decode(buf));
 			return new View(id, role, home, homeName, atHome, goods, item, unit, destination, destinationName, distance, quantity, buyLimit,
 					sellLimit, purse, stock, phase, paused, status, phaseStart, nextTime, wage, earned, spent, wages, lost, trips, sold, log, buf.readBoolean(),
-					buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readBoolean(), buf.readDouble());
+					buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readBoolean(), buf.readDouble(), readOrders(buf),
+					buf.readVarInt());
 		}
+
+		private static List<OrderView> readOrders(RegistryFriendlyByteBuf buf) {
+			int n = buf.readVarInt();
+			List<OrderView> orders = new ArrayList<>(n);
+			for (int i = 0; i < n; i++) orders.add(OrderView.CODEC.decode(buf));
+			return orders;
+		}
+	}
+
+	/**
+	 * v1.11: one order of a clerk.
+	 *
+	 * @param remaining items still to buy
+	 * @param price     today's unit price of the good here when it is today's special (and its owner sees it), or -1
+	 * @param stock     items of it on sale here today (when {@code price} is not -1)
+	 */
+	public record OrderView(Identifier goods, Identifier item, long maxPrice, int remaining, long price, int stock) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, OrderView> CODEC = StreamCodec.composite(
+				Identifier.STREAM_CODEC, OrderView::goods,
+				Identifier.STREAM_CODEC, OrderView::item,
+				ByteBufCodecs.VAR_LONG, OrderView::maxPrice,
+				ByteBufCodecs.VAR_INT, OrderView::remaining,
+				ByteBufCodecs.LONG, OrderView::price,
+				ByteBufCodecs.VAR_INT, OrderView::stock,
+				OrderView::new);
+	}
+
+	/**
+	 * v1.11: a good a clerk could be given an order for here: it may become today's special here.
+	 *
+	 * @param estimate the unit price as a special here at an even market (a guide for the highest price)
+	 * @param price    today's unit price when it is today's special here now (and the player sees it), or -1
+	 */
+	public record OrderGood(Identifier goods, Identifier item, long estimate, long price) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, OrderGood> CODEC = StreamCodec.composite(
+				Identifier.STREAM_CODEC, OrderGood::goods,
+				Identifier.STREAM_CODEC, OrderGood::item,
+				ByteBufCodecs.VAR_LONG, OrderGood::estimate,
+				ByteBufCodecs.LONG, OrderGood::price,
+				OrderGood::new);
 	}
 
 	/**
@@ -321,6 +370,9 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 		for (CarrierHint h : carrierHints) h.write(buf);
 		buf.writeVarInt(clerkHints.size());
 		for (ClerkHint h : clerkHints) h.write(buf);
+		buf.writeBoolean(orders);
+		buf.writeVarInt(orderGoods.size());
+		for (OrderGood o : orderGoods) OrderGood.CODEC.encode(buf, o);
 	}
 
 	private static StaffS2C read(RegistryFriendlyByteBuf buf) {
@@ -346,9 +398,14 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 		int hk = buf.readVarInt();
 		List<ClerkHint> clerkHints = new ArrayList<>(hk);
 		for (int i = 0; i < hk; i++) clerkHints.add(ClerkHint.read(buf));
+		boolean orders = buf.readBoolean();
+		int no = buf.readVarInt();
+		List<OrderGood> orderGoods = new ArrayList<>(no);
+		for (int i = 0; i < no; i++) orderGoods.add(OrderGood.CODEC.decode(buf));
 		TradeResult[] results = TradeResult.values();
 		Optional<TradeResult> r = result <= 0 || result > results.length ? Optional.empty() : Optional.of(results[result - 1]);
-		return new StaffS2C(marketId, action, r, amount, subject, info, staff, carrierGoods, clerkGoods, goods, destinations, hints, carrierHints, clerkHints);
+		return new StaffS2C(marketId, action, r, amount, subject, info, staff, carrierGoods, clerkGoods, goods, destinations, hints, carrierHints, clerkHints,
+				orders, orderGoods);
 	}
 
 	private static void writeIds(RegistryFriendlyByteBuf buf, List<Identifier> ids) {

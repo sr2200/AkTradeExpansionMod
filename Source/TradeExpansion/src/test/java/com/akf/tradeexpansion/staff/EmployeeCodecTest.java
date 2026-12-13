@@ -137,4 +137,22 @@ class EmployeeCodecTest {
 		assertEquals(Employee.LOG_SIZE, e.log.size());
 		assertEquals(5, e.log.getFirst().time());
 	}
+	@Test
+	void clerkKeepsItsOrdersAndBoughtGoods() {
+		Employee e = Employee.hire(4, OWNER, "Alex", Employee.Role.CLERK, 1, Identifier.parse("ak_trade_expansion:bread"), -1, 0, 0, 20, 0, 24_000);
+		assertTrue(!e.ordering());
+		e.orders.add(new Employee.Order(Identifier.parse("ak_trade_expansion:diamond"), 900, 3));
+		e.bought.add(new Employee.CargoLine(Identifier.parse("ak_trade_expansion:ender_pearl"), 2, 150));
+		assertTrue(e.ordering());
+		assertTrue(e.loaded());
+		JsonElement json = Employee.CODEC.encodeStart(JsonOps.INSTANCE, e).getOrThrow();
+		Employee back = Employee.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+		assertEquals(1, back.orders.size());
+		assertEquals(Identifier.parse("ak_trade_expansion:diamond"), back.orders.getFirst().goods());
+		assertEquals(900, back.orders.getFirst().maxPrice());
+		assertEquals(3, back.orders.getFirst().remaining());
+		assertEquals(2, back.boughtUnits());
+		assertEquals(150, back.bought.getFirst().cost);
+		assertTrue(json.getAsJsonObject().getAsJsonArray("orders").get(0).getAsJsonObject().has("max_price")); // snake_case (F-1)
+	}
 }

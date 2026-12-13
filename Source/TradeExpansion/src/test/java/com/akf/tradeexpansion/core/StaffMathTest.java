@@ -164,4 +164,21 @@ class StaffMathTest {
 		assertEquals(90, StaffMath.priceStep(900, true));
 		assertEquals(1, StaffMath.priceStep(0, true));
 	}
+	@Test
+	void clerkOrderBuysWithinThePriceLimitAndThePurse() {
+		long first = PriceModel.buyPrice(P, 0);
+		assertEquals(120, first);
+		assertEquals(0, StaffMath.planOrder(P, 0, 10, first - 1, 1_000_000, 0.1).units()); // too dear
+		StaffMath.SellPlan all = StaffMath.planOrder(P, 0, 5, 10_000, 1_000_000, 0.1);
+		assertEquals(5, all.units());
+		assertEquals(PriceModel.sumBuy(P, 0, 5), all.total());
+		// The price rises with every unit: stops at the limit.
+		int n = StaffMath.planOrder(P, 0, 64, 130, 1_000_000, 0.0).units();
+		assertTrue(n > 0 && n < 64);
+		assertTrue(PriceModel.buyPrice(P, -(n - 1)) <= 130);
+		assertTrue(PriceModel.buyPrice(P, -n) > 130);
+		// The clerk's share is paid on top: 120c + 12c fits in 132c, not in 131c.
+		assertEquals(1, StaffMath.planOrder(P, 0, 5, 10_000, 132, 0.1).units());
+		assertEquals(0, StaffMath.planOrder(P, 0, 5, 10_000, 131, 0.1).units());
+	}
 }

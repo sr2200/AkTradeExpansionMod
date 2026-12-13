@@ -262,7 +262,79 @@ final class ServerStaffCases {
 						equal(0, hands(c, a).size(), "employees standing after the dismissal");
 					});
 				}));
+		cases.add(partial("clerk_buys_ordered_specials", List.of("55-2", "55-3", "55-4"),
+				"預ける数0で雇った番頭に注文すると、品が掘り出し物でない間は「掘り出し物待ち」で、掘り出し物に出ると所持金で注文の数だけ買い（給金は買った額の1割、ログに出る）、注文が消え、上限より高いと「値下がり待ち」で買わず、数0で注文が取り消され、「引取」で買った品を受け取れ、市場の品揃えにある品は注文できないこと（チャット・所持金不足・画面は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+			// v1.11 (Q-2): a clerk buys the goods of its orders when they are today's specials at its home market
+			c.openStall(player, stall);
+			c.command(player, "aktradeex reputation set 150");
+			c.giveMoney(player, 20_000);
+			StaffService.resetDaily();
+			Identifier special = cheapestOrderable(market);
+			that(special != null, "no good may be ordered here");
+			var hired = staff(c, player, market, StaffRequestC2S.Action.HIRE_CLERK, 0, c.tradableGood(market, 0, 20), 0, 0, 0, 1, 0, false);
+			that(hired == TradeResult.SUCCESS, "hiring a clerk with nothing to sell gave %s", hired);
+			int id = only(c, player, market).id();
+			that(staff(c, player, market, StaffRequestC2S.Action.DEPOSIT_MONEY, id, special, 0, 0, 0, 0, 10_000, false) == TradeResult.SUCCESS, "depositing failed");
+			var ordered = staff(c, player, market, StaffRequestC2S.Action.ORDER, id, special, -1, 3, 1_000_000, 0, 0, false);
+			that(ordered == TradeResult.SUCCESS, "ordering gave %s", ordered);
+			c.command(player, "aktradeex staff hurry");
+			StaffS2C.View e = only(c, player, market);
+			equal(1, e.orders().size(), "orders before the good is a special");
+			equal(0, e.boughtItems(), "goods bought before the good is a special");
+			equal(Employee.Status.WAIT_SPECIAL.ordinal(), e.status(), "status while waiting (" + describe(e) + ")");
+			// It turns up as today's special (the market's specials of today were chosen when the stall was opened).
+			long now = com.akf.tradeexpansion.market.MarketClock.now(c.levelOf(market));
+			market.addGood(special, new com.akf.tradeexpansion.core.GoodState(1.0, 0, 5, now));
+			market.specials().add(special);
+			market.good(special).setStock(5);
+			long price = com.akf.tradeexpansion.core.PriceModel.sumBuy(market.params(special), 0, 3);
+			c.command(player, "aktradeex staff hurry");
+			e = only(c, player, market);
+			equal(3, e.boughtItems(), "goods bought for the order (" + describe(e) + ")");
+			equal(0, e.orders().size(), "orders after buying the count");
+			equal(2, (int) Math.floor(market.good(special).stock()), "the special's stock left");
+			long pay = (long) Math.floor(price * StaffService.clerkCommission(market));
+			equal(pay, e.wages(), "the clerk's pay (a share of the price)");
+			equal(10_000 - price - pay, e.purse(), "the purse after buying");
+			that(e.log().stream().anyMatch(l -> l.getString().contains("×3")), "no log line of the purchase: %s", e.log());
+			// Above the highest price it waits.
+			that(staff(c, player, market, StaffRequestC2S.Action.ORDER, id, special, -1, 1, 1, 0, 0, false) == TradeResult.SUCCESS, "ordering again failed");
+			c.command(player, "aktradeex staff hurry");
+			e = only(c, player, market);
+			equal(3, e.boughtItems(), "goods bought above the highest price");
+			equal(Employee.Status.WAIT_PRICE.ordinal(), e.status(), "status above the highest price");
+			// The order is cancelled with 0, and the goods are taken.
+			that(staff(c, player, market, StaffRequestC2S.Action.ORDER, id, special, -1, 0, 1, 0, 0, false) == TradeResult.SUCCESS, "cancelling failed");
+			equal(0, only(c, player, market).orders().size(), "orders after cancelling");
+			Item item = c.item(special);
+			int before = c.count(player, item);
+			that(staff(c, player, market, StaffRequestC2S.Action.WITHDRAW_ITEMS, id, special, 0, 0, 0, 0, 0, false) == TradeResult.SUCCESS, "taking the goods failed");
+			equal(before + 3, c.count(player, item), "items the player took");
+			equal(0, only(c, player, market).boughtItems(), "goods left after taking them");
+			// A good the market deals in openly cannot be ordered.
+			Identifier regular = c.tradableGood(market, 0, 20);
+			var own = staff(c, player, market, StaffRequestC2S.Action.ORDER, id, regular, -1, 1, 100, 0, 0, false);
+			that(own == TradeResult.NOT_AVAILABLE, "ordering one of the market's own goods gave %s", own);
+			staff(c, player, market, StaffRequestC2S.Action.DISMISS, id, special, 0, 0, 0, 0, 0, false);
+		})));
 		return cases;
+	}
+
+	/** v1.11: the cheapest good a clerk at {@code market} may be given an order for (not on its list, plain, buyable). */
+	private static Identifier cheapestOrderable(Market market) {
+		Identifier best = null;
+		double price = Double.MAX_VALUE;
+		for (var entry : com.akf.tradeexpansion.data.GoodsCatalog.all().entrySet()) {
+			var def = entry.getValue();
+			if (!def.buy() || def.unit() != 1 || def.autoAdd().isPresent() || market.good(entry.getKey()) != null) continue;
+			if (com.akf.tradeexpansion.market.SpecialtyPrices.buysOnly(market, entry.getKey())) continue;
+			if (def.basePrice() < price) {
+				price = def.basePrice();
+				best = entry.getKey();
+			}
+		}
+		return best;
 	}
 
 	/** The status and the log of an employee, for the failure messages. */

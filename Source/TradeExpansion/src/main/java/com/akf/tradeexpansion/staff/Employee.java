@@ -33,7 +33,9 @@ public final class Employee {
 		/** v0.48.1: a carrier sees no profit in buying now (the destination would not pay more). */
 		NO_MARGIN,
 		/** v0.83: the employees of all players have traded as much as {@code staff.marketDailyUnits} at the market today. */
-		MARKET_BUSY
+		MARKET_BUSY,
+		/** v1.11: a clerk with nothing to sell waits for the goods of its orders to be today's specials. */
+		WAIT_SPECIAL
 	}
 
 	/** v0.83: the destination of a carrier choosing it again before every trip (in requests and on the screen). */
@@ -76,6 +78,40 @@ public final class Employee {
 			this.goods = goods;
 			this.units = units;
 			this.cost = cost;
+		}
+	}
+
+	/**
+	 * v1.11: a clerk's order (Q-2): when {@code goods} is today's special at its home market, it buys up to
+	 * {@code remaining} items while the unit price is at most {@code maxPrice}. Mutable.
+	 */
+	public static final class Order {
+		static final Codec<Order> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Identifier.CODEC.fieldOf("goods").forGetter(o -> o.goods),
+				Codec.LONG.optionalFieldOf("max_price", 1L).forGetter(o -> o.maxPrice),
+				Codec.INT.optionalFieldOf("remaining", 0).forGetter(o -> o.remaining)
+		).apply(i, Order::new));
+
+		final Identifier goods;
+		long maxPrice;
+		int remaining;
+
+		Order(Identifier goods, long maxPrice, int remaining) {
+			this.goods = goods;
+			this.maxPrice = maxPrice;
+			this.remaining = remaining;
+		}
+
+		public Identifier goods() {
+			return goods;
+		}
+
+		public long maxPrice() {
+			return maxPrice;
+		}
+
+		public int remaining() {
+			return remaining;
 		}
 	}
 
@@ -147,7 +183,9 @@ public final class Employee {
 					e.trips, e.sold, e.hired)),
 			LogEntry.CODEC.listOf().optionalFieldOf("log", List.of()).forGetter(e -> List.copyOf(e.log)),
 			CargoLine.CODEC.listOf().optionalFieldOf("cargo", List.of()).forGetter(e -> List.copyOf(e.cargo)),
-			CargoLine.CODEC.listOf().optionalFieldOf("return_cargo", List.of()).forGetter(e -> List.copyOf(e.returnCargo))
+			CargoLine.CODEC.listOf().optionalFieldOf("return_cargo", List.of()).forGetter(e -> List.copyOf(e.returnCargo)),
+			Order.CODEC.listOf().optionalFieldOf("orders", List.of()).forGetter(e -> List.copyOf(e.orders)),
+			CargoLine.CODEC.listOf().optionalFieldOf("bought", List.of()).forGetter(e -> List.copyOf(e.bought))
 	).apply(i, Employee::new));
 
 	final int id;
@@ -201,11 +239,17 @@ public final class Employee {
 	 * chosen like an automatic carrier's goods. Not counted in {@link #stock} / {@link #cargoCost}.
 	 */
 	final List<CargoLine> returnCargo = new ArrayList<>();
+	/** v1.11: a clerk's orders of today's specials, in the order they were given. */
+	final List<Order> orders = new ArrayList<>();
+	/** v1.11: what a clerk bought for its orders, waiting for its owner (not counted in {@link #stock}). */
+	final List<CargoLine> bought = new ArrayList<>();
 
 	private Employee(int id, UUID owner, String ownerName, Settings settings, State state, Stats stats, List<LogEntry> log, List<CargoLine> cargo,
-			List<CargoLine> returnCargo) {
+			List<CargoLine> returnCargo, List<Order> orders, List<CargoLine> bought) {
 		this.cargo.addAll(cargo);
 		this.returnCargo.addAll(returnCargo);
+		orders.forEach(o -> this.orders.add(new Order(o.goods, o.maxPrice, o.remaining)));
+		bought.forEach(l -> this.bought.add(new CargoLine(l.goods, l.units, l.cost)));
 		this.id = id;
 		this.owner = owner;
 		this.ownerName = ownerName;
@@ -243,7 +287,7 @@ public final class Employee {
 	static Employee hire(int id, UUID owner, String ownerName, Role role, long home, Identifier goods, long destination, int quantity,
 			long buyLimit, long sellLimit, long now, long day) {
 		Employee e = new Employee(id, owner, ownerName, new Settings(role, home, goods, destination, quantity, buyLimit, sellLimit, false),
-				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of());
+				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of());
 		return e;
 	}
 
@@ -308,9 +352,27 @@ public final class Employee {
 		return units;
 	}
 
-	/** v0.54: carrying anything (goods for the destination or return cargo). */
+	/** v0.54: carrying anything (goods for the destination or return cargo; v1.11: a clerk's bought goods). */
 	boolean loaded() {
-		return stock > 0 || returnUnits() > 0;
+		return stock > 0 || returnUnits() > 0 || boughtUnits() > 0;
+	}
+
+	/** v1.11: trading units a clerk bought for its orders. */
+	int boughtUnits() {
+		int units = 0;
+		for (CargoLine line : bought) units += line.units;
+		return units;
+	}
+
+	/** v1.11: a clerk with an order still open. */
+	boolean ordering() {
+		for (Order o : orders) if (o.remaining > 0) return true;
+		return false;
+	}
+
+	/** v1.11: the clerk's orders (read only). */
+	public List<Order> orders() {
+		return java.util.Collections.unmodifiableList(orders);
 	}
 
 	public boolean quit() {

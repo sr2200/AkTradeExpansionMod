@@ -187,6 +187,7 @@ public final class ConfigValidator {
 		st.carrierRoamChoices = clamp("staff.carrierRoamChoices", st.carrierRoamChoices, 1, 30);
 		st.marketDailyUnits = clamp("staff.marketDailyUnits", st.marketDailyUnits, 0, 1_000_000);
 		st.noMarginNoticeDays = clamp("staff.noMarginNoticeDays", st.noMarginNoticeDays, 0, 30);
+		st.clerkOrders = clamp("staff.clerkOrders", st.clerkOrders, 0, 10);
 		TradeExpansionConfig.Trend tr = c.trend;
 		tr.durationDays = clamp("trend.durationDays", tr.durationDays, 0.5, 60);
 		tr.popularCount = clamp("trend.popularCount", tr.popularCount, 0, 5);

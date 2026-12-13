@@ -1241,6 +1241,8 @@ public final class TradeExpansionConfig {
 		public boolean showEmployees = true;
 		/** v0.83: a carrier of one good tells its owner once when it has seen no profit for this many days (0 = never). */
 		public double noMarginNoticeDays = 1.0;
+		/** v1.11: orders of today's specials one clerk takes (Q-2; 0 = clerks take none). */
+		public int clerkOrders = 3;
 
 		public Staff() {
 		}
@@ -1278,6 +1280,7 @@ public final class TradeExpansionConfig {
 			this.marketDailyUnits = accident.marketDailyUnits();
 			this.showEmployees = accident.showEmployees();
 			this.noMarginNoticeDays = accident.noMarginNoticeDays();
+			this.clerkOrders = accident.clerkOrders();
 		}
 
 		/**
@@ -1286,7 +1289,7 @@ public final class TradeExpansionConfig {
 		 */
 		private record Accident(double base, double perThousandBlocks, double max, double lossMin, double lossMax, double restDays,
 				double quitChance, boolean notifyChat, boolean backhaul, double clerkCommission, double clerkPriceImpact, int roamChoices,
-				int marketDailyUnits, boolean showEmployees, double noMarginNoticeDays) {
+				int marketDailyUnits, boolean showEmployees, double noMarginNoticeDays, int clerkOrders) {
 			static MapCodec<Accident> codec(Staff d) {
 				return RecordCodecBuilder.mapCodec(i -> i.group(
 						Codec.DOUBLE.fieldOf("accidentBase").orElse(d.accidentBase).forGetter(Accident::base),
@@ -1303,7 +1306,8 @@ public final class TradeExpansionConfig {
 						Codec.INT.fieldOf("carrierRoamChoices").orElse(d.carrierRoamChoices).forGetter(Accident::roamChoices),
 						Codec.INT.fieldOf("marketDailyUnits").orElse(d.marketDailyUnits).forGetter(Accident::marketDailyUnits),
 						Codec.BOOL.fieldOf("showEmployees").orElse(d.showEmployees).forGetter(Accident::showEmployees),
-						Codec.DOUBLE.fieldOf("noMarginNoticeDays").orElse(d.noMarginNoticeDays).forGetter(Accident::noMarginNoticeDays)
+						Codec.DOUBLE.fieldOf("noMarginNoticeDays").orElse(d.noMarginNoticeDays).forGetter(Accident::noMarginNoticeDays),
+						Codec.INT.fieldOf("clerkOrders").orElse(d.clerkOrders).forGetter(Accident::clerkOrders)
 				).apply(i, Accident::new));
 			}
 		}
@@ -1328,7 +1332,7 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("carrierPriceImpact").orElse(d.carrierPriceImpact).forGetter(c -> c.carrierPriceImpact),
 					Accident.codec(d).forGetter(c -> new Accident(c.accidentBase, c.accidentPerThousandBlocks, c.accidentMax, c.accidentLossMin,
 							c.accidentLossMax, c.accidentRestDays, c.quitChance, c.notifyChat, c.carrierBackhaul, c.clerkCommission, c.clerkPriceImpact,
-							c.carrierRoamChoices, c.marketDailyUnits, c.showEmployees, c.noMarginNoticeDays))
+							c.carrierRoamChoices, c.marketDailyUnits, c.showEmployees, c.noMarginNoticeDays, c.clerkOrders))
 			).apply(i, Staff::new);
 		});
 	}
