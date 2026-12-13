@@ -88,7 +88,58 @@ public final class StaffService {
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			HiredHands.clear();
 			resetDaily();
+			PICKS.clear();
 		});
+		net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> pickPlace(player, level, hit));
+	}
+
+	// ---- v1.12 (Q-6): choosing where an employee's villager stands ----
+
+	/** A player choosing the place of employee {@code employee}: the next block they right-click before {@code until} (game time). */
+	private record Pick(int employee, long until) {
+	}
+
+	/** Seconds a player has to right-click the floor after "choose the place". */
+	static final int PICK_SECONDS = 30;
+	private static final Map<UUID, Pick> PICKS = new HashMap<>();
+
+	/**
+	 * v1.12: right-clicking a block while choosing a place: the employee stands on it (on top of the block clicked) when
+	 * one can stand there inside its home market; sneaking stops choosing. Other clicks are left alone.
+	 */
+	public static net.minecraft.world.InteractionResult pickPlace(net.minecraft.world.entity.player.Player player, Level level,
+			net.minecraft.world.phys.BlockHitResult hit) {
+		if (level.isClientSide() || !(player instanceof ServerPlayer sp)) return net.minecraft.world.InteractionResult.PASS;
+		Pick pick = PICKS.get(sp.getUUID());
+		if (pick == null) return net.minecraft.world.InteractionResult.PASS;
+		if (level.getGameTime() > pick.until()) {
+			PICKS.remove(sp.getUUID());
+			return net.minecraft.world.InteractionResult.PASS;
+		}
+		if (sp.isShiftKeyDown()) {
+			PICKS.remove(sp.getUUID());
+			sp.sendSystemMessage(Component.translatable("staff.ak_trade_expansion.pick.cancelled").withStyle(ChatFormatting.GRAY));
+			return net.minecraft.world.InteractionResult.SUCCESS;
+		}
+		MarketRegistry registry = MarketRegistry.get(sp.level().getServer());
+		Employee e = find(registry, sp.getUUID(), pick.employee());
+		Market home = e == null ? null : registry.get(e.home);
+		if (e == null || home == null || e.quit()) {
+			PICKS.remove(sp.getUUID());
+			return net.minecraft.world.InteractionResult.PASS;
+		}
+		net.minecraft.core.BlockPos pos = hit.getBlockPos().above();
+		if (!HiredHands.canStand(level, home, pos)) {
+			sp.sendSystemMessage(Component.translatable("trade.ak_trade_expansion.result.staff_no_place").withStyle(ChatFormatting.RED));
+			return net.minecraft.world.InteractionResult.SUCCESS; // still choosing
+		}
+		PICKS.remove(sp.getUUID());
+		e.stand = pos.immutable();
+		registry.setDirty();
+		HiredHands.update(sp.level().getServer(), registry);
+		sp.sendSystemMessage(Component.translatable("staff.ak_trade_expansion.pick.done", roleName(e.role), pos.getX(), pos.getY(), pos.getZ())
+				.withStyle(ChatFormatting.GOLD));
+		return net.minecraft.world.InteractionResult.SUCCESS;
 	}
 
 	/** What one update changed: markets traded with (for the snapshots) and whether anything is to be saved. */
@@ -1454,7 +1505,7 @@ public final class StaffService {
 					distance, e.quantity, e.buyLimit, e.sellLimit, e.purse, e.auto() ? (int) cargoItems(e) : e.stock, e.phase.ordinal(), e.paused,
 					e.status.ordinal(), e.phaseStart, e.nextTime, wage(e, home), e.earned, e.spent, e.wages, e.lost, e.trips, e.sold, log, e.auto(), e.cargo.size(),
 					(int) lineItems(e.returnCargo), harbor(home, destination), watchtower(home, destination), e.roam, commissionRate(e, home),
-					orderViews(home, e), (int) lineItems(e.bought)));
+					orderViews(home, e), (int) lineItems(e.bought), e.hidden, Optional.ofNullable(e.stand)));
 		}
 		return views;
 	}
@@ -1588,6 +1639,26 @@ public final class StaffService {
 			}
 			case ORDER -> {
 				return order(market, e, request, now);
+			}
+			case HIDE -> { // v1.12 (Q-6)
+				if (e.quit()) return new Outcome(TradeResult.NOT_AVAILABLE);
+				e.hidden = request.amount() > 0;
+				HiredHands.update(player.level().getServer(), registry);
+				return new Outcome(TradeResult.SUCCESS, request.amount() > 0 ? 1 : 0, e.id);
+			}
+			case STAND -> { // v1.12 (Q-6)
+				if (e.quit()) return new Outcome(TradeResult.NOT_AVAILABLE);
+				if (request.amount() > 0) {
+					// The player right-clicks the floor next (the screen closes): pickPlace
+					PICKS.put(player.getUUID(), new Pick(e.id, player.level().getGameTime() + PICK_SECONDS * 20L));
+					player.sendSystemMessage(Component.translatable("staff.ak_trade_expansion.pick.start", roleName(e.role), PICK_SECONDS)
+							.withStyle(ChatFormatting.GOLD));
+					player.closeContainer();
+					return new Outcome(TradeResult.SUCCESS, 1, e.id);
+				}
+				e.stand = null;
+				HiredHands.update(player.level().getServer(), registry);
+				return new Outcome(TradeResult.SUCCESS, 0, e.id);
 			}
 			case CONFIGURE -> {
 				if (e.quit()) return new Outcome(TradeResult.NOT_AVAILABLE);

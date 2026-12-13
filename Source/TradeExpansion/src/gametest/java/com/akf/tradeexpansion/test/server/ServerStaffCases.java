@@ -318,7 +318,97 @@ final class ServerStaffCases {
 			that(own == TradeResult.NOT_AVAILABLE, "ordering one of the market's own goods gave %s", own);
 			staff(c, player, market, StaffRequestC2S.Action.DISMISS, id, special, 0, 0, 0, 0, 0, false);
 		})));
+		cases.add(partial("employee_villager_hidden_and_placed", List.of("56-1", "56-2", "56-3"),
+				"番頭の村人の姿を隠すと消え、出すとまた立ち、「場所を選ぶ」で画面が閉じ、床のブロックの右クリックでその上に移り（頭の上がふさがった所・市場の外では断られて選び続け）、選んだ後の右クリックはふつうに戻り、場所をふさぐと自動の場所に、空くと戻り、「自動の場所に戻す」で元の場所に戻ること（画面のボタン・チャットの文・しゃがんでやめる・30秒の期限・入り直しは見ていない）",
+				ctx -> {
+					ctx.config(cfg -> cfg.staff.showEmployees = true);
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						var server = c.level().getServer();
+						var registry = com.akf.tradeexpansion.market.MarketRegistry.get(server);
+						c.openStall(player, stall);
+						c.command(player, "aktradeex reputation set 150");
+						c.giveMoney(player, 5_000);
+						var hired = staff(c, player, market, StaffRequestC2S.Action.HIRE_CLERK, 0, c.tradableGood(market, 0, 20), 0, 0, 0, 1, 0, false);
+						that(hired == TradeResult.SUCCESS, "hiring a clerk gave %s", hired);
+						int id = only(c, player, market).id();
+						Identifier none = Employee.AUTO;
+						HiredHands.update(server, registry);
+						equal(1, hands(c, market).size(), "villagers before hiding");
+						net.minecraft.core.BlockPos auto = hands(c, market).getFirst().blockPosition();
+						// hidden: it goes away, and stays away
+						that(staff(c, player, market, StaffRequestC2S.Action.HIDE, id, none, 0, 0, 0, 0, 1, false) == TradeResult.SUCCESS, "hiding failed");
+						HiredHands.update(server, registry);
+						equal(0, hands(c, market).size(), "villagers after hiding");
+						that(only(c, player, market).hidden(), "the list does not say it is hidden");
+						that(staff(c, player, market, StaffRequestC2S.Action.HIDE, id, none, 0, 0, 0, 0, 0, false) == TradeResult.SUCCESS, "showing failed");
+						HiredHands.update(server, registry);
+						equal(1, hands(c, market).size(), "villagers after showing");
+						// "choose the place": the screen closes, and the next right-click on a floor block inside the market decides
+						net.minecraft.world.phys.Vec3 start = player.position();
+						net.minecraft.core.BlockPos here = market.center().offset(10, 0, 10);
+						floor(c, here);
+						var picking = staff(c, player, market, StaffRequestC2S.Action.STAND, id, none, 0, 0, 0, 0, 1, false);
+						that(picking == TradeResult.SUCCESS, "choosing the place gave %s", picking);
+						that(!(player.containerMenu instanceof MarketMenu), "the trade screen stays open while choosing the place");
+						// a block above the floor: refused, still choosing
+						c.level().setBlockAndUpdate(here, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+						click(c, player, here.below());
+						that(standOf(registry, id).isEmpty(), "a place with no room was taken");
+						c.level().setBlockAndUpdate(here, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+						// outside the market: refused
+						net.minecraft.core.BlockPos outside = market.center().offset(TradeExpansionConfig.get().market.levelRadius + 8, 0, 0);
+						floor(c, outside);
+						click(c, player, outside.below());
+						that(standOf(registry, id).isEmpty(), "a place outside the market was taken");
+						// the floor inside the market
+						click(c, player, here.below());
+						HiredHands.update(server, registry);
+						that(here.equals(hands(c, market).getFirst().blockPosition()), "where the villager stands: %s", hands(c, market).getFirst().blockPosition());
+						that(java.util.Optional.of(here).equals(standOf(registry, id)), "the place in the list: %s", standOf(registry, id));
+						// choosing is over: another right-click is a plain one
+						that(StaffService.pickPlace(player, c.level(), hit(here.below())) == net.minecraft.world.InteractionResult.PASS, "still choosing after the place was taken");
+						// a block put on the place: the automatic place until it is free again
+						c.level().setBlockAndUpdate(here, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+						HiredHands.update(server, registry);
+						that(auto.equals(hands(c, market).getFirst().blockPosition()), "where it stands with its place blocked: %s", hands(c, market).getFirst().blockPosition());
+						c.level().setBlockAndUpdate(here, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+						HiredHands.update(server, registry);
+						that(here.equals(hands(c, market).getFirst().blockPosition()), "where it stands with its place free again: %s", hands(c, market).getFirst().blockPosition());
+						player.closeContainer();
+						player.teleportTo(start.x, start.y, start.z);
+						c.openStall(player, stall);
+						// back to the automatic place
+						that(staff(c, player, market, StaffRequestC2S.Action.STAND, id, none, 0, 0, 0, 0, 0, false) == TradeResult.SUCCESS, "the automatic place failed");
+						HiredHands.update(server, registry);
+						that(auto.equals(hands(c, market).getFirst().blockPosition()), "the automatic place: %s", hands(c, market).getFirst().blockPosition());
+						that(only(c, player, market).stand().isEmpty(), "the list still has a place");
+						staff(c, player, market, StaffRequestC2S.Action.DISMISS, id, none, 0, 0, 0, 0, 0, false);
+					});
+				}));
 		return cases;
+	}
+
+	/** v1.12: the saved place of employee {@code id} (the staff list is sent only while the trade screen is open). */
+	private static java.util.Optional<net.minecraft.core.BlockPos> standOf(com.akf.tradeexpansion.market.MarketRegistry registry, int id) {
+		for (Employee e : registry.employees()) if (e.id() == id) return e.stand();
+		return java.util.Optional.empty();
+	}
+
+	/** v1.12: a floor block below {@code pos} and two free blocks from it. */
+	private static void floor(ServerCtx c, net.minecraft.core.BlockPos pos) {
+		c.level().setBlockAndUpdate(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+		c.level().setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+		c.level().setBlockAndUpdate(pos.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+	}
+
+	private static net.minecraft.world.phys.BlockHitResult hit(net.minecraft.core.BlockPos pos) {
+		return new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.5, 0), net.minecraft.core.Direction.UP, pos, false);
+	}
+
+	/** v1.12: the player right-clicks the top of {@code pos} while choosing a place (it must be taken by the choice). */
+	private static void click(ServerCtx c, ServerPlayer player, net.minecraft.core.BlockPos pos) {
+		var result = StaffService.pickPlace(player, c.level(), hit(pos));
+		that(result == net.minecraft.world.InteractionResult.SUCCESS, "right-clicking while choosing gave %s", result);
 	}
 
 	/** v1.11: the cheapest good a clerk at {@code market} may be given an order for (not on its list, plain, buyable). */

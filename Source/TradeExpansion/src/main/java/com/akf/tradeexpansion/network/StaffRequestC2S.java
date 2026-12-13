@@ -34,7 +34,11 @@ public record StaffRequestC2S(long marketId, Action action, int employee, Identi
 		 */
 		ORDER,
 		/** v1.11: the goods a clerk here could be given orders for (goods that may be today's specials here). */
-		ORDER_GOODS
+		ORDER_GOODS,
+		/** v1.12 (Q-6): hides ({@code amount} 1) or shows (0) the employee's villager at its home market. */
+		HIDE,
+		/** v1.12 (Q-6): its villager stands where the player stands ({@code amount} 1), or at the automatic place again (0). */
+		STAND
 	}
 
 	public static final Type<StaffRequestC2S> TYPE = new Type<>(TradeExpansion.id("staff_request"));

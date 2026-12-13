@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.staff;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 
@@ -129,7 +130,8 @@ public final class Employee {
 		return Codec.STRING.xmap(parse, e -> e.name().toLowerCase(Locale.ROOT));
 	}
 
-	private record Settings(Role role, long home, Identifier goods, long destination, int quantity, long buyLimit, long sellLimit, boolean roam) {
+	private record Settings(Role role, long home, Identifier goods, long destination, int quantity, long buyLimit, long sellLimit, boolean roam,
+			boolean hidden, Optional<BlockPos> stand) {
 		static final Codec<Settings> CODEC = RecordCodecBuilder.create(i -> i.group(
 				enumCodec(Role.class, Role.CLERK).fieldOf("role").forGetter(Settings::role),
 				Codec.LONG.fieldOf("home").forGetter(Settings::home),
@@ -138,7 +140,9 @@ public final class Employee {
 				Codec.INT.optionalFieldOf("quantity", 0).forGetter(Settings::quantity),
 				Codec.LONG.optionalFieldOf("buy_limit", 0L).forGetter(Settings::buyLimit),
 				Codec.LONG.optionalFieldOf("sell_limit", 1L).forGetter(Settings::sellLimit),
-				Codec.BOOL.optionalFieldOf("roam", false).forGetter(Settings::roam)
+				Codec.BOOL.optionalFieldOf("roam", false).forGetter(Settings::roam),
+				Codec.BOOL.optionalFieldOf("hidden", false).forGetter(Settings::hidden),
+				BlockPos.CODEC.optionalFieldOf("stand_pos").forGetter(Settings::stand)
 		).apply(i, Settings::new));
 	}
 
@@ -176,7 +180,8 @@ public final class Employee {
 			Codec.INT.fieldOf("id").forGetter(e -> e.id),
 			UUIDUtil.CODEC.fieldOf("owner").forGetter(e -> e.owner),
 			Codec.STRING.optionalFieldOf("owner_name", "").forGetter(e -> e.ownerName),
-			Settings.CODEC.fieldOf("settings").forGetter(e -> new Settings(e.role, e.home, e.goods, e.destination, e.quantity, e.buyLimit, e.sellLimit, e.roam)),
+			Settings.CODEC.fieldOf("settings").forGetter(e -> new Settings(e.role, e.home, e.goods, e.destination, e.quantity, e.buyLimit, e.sellLimit, e.roam,
+					e.hidden, Optional.ofNullable(e.stand))),
 			State.CODEC.fieldOf("state").forGetter(e -> new State(e.purse, e.stock, e.cargoCost, e.tripCost, e.tripRevenue, e.phase, e.paused,
 					e.status, e.nextTime, e.phaseStart, e.wageDue, e.marginWarned)),
 			Stats.CODEC.optionalFieldOf("stats", new Stats(0, 0, 0, 0, 0, 0, 0)).forGetter(e -> new Stats(e.earned, e.spent, e.wages, e.lost,
@@ -198,6 +203,10 @@ public final class Employee {
 	long destination;
 	/** v0.83: a carrier choosing its destination again before every trip ({@link #destination} is the present one). */
 	boolean roam;
+	/** v1.12: its owner hid its villager at the home market (Q-6). */
+	boolean hidden;
+	/** v1.12: where its villager stands at the home market (chosen by its owner), or {@code null} for the automatic place (Q-6). */
+	BlockPos stand;
 	/** v0.83: a carrier of one good has told its owner that it has seen no profit for a while (until it buys again). */
 	boolean marginWarned;
 	/** Carrier: trading units taken on one trip. */
@@ -261,6 +270,8 @@ public final class Employee {
 		this.buyLimit = settings.buyLimit();
 		this.sellLimit = settings.sellLimit();
 		this.roam = settings.roam();
+		this.hidden = settings.hidden();
+		this.stand = settings.stand().orElse(null);
 		this.purse = state.purse();
 		this.stock = state.stock();
 		this.cargoCost = state.cargoCost();
@@ -286,7 +297,7 @@ public final class Employee {
 	/** A new employee at {@code now}; the first day's wage is part of the hire fee. */
 	static Employee hire(int id, UUID owner, String ownerName, Role role, long home, Identifier goods, long destination, int quantity,
 			long buyLimit, long sellLimit, long now, long day) {
-		Employee e = new Employee(id, owner, ownerName, new Settings(role, home, goods, destination, quantity, buyLimit, sellLimit, false),
+		Employee e = new Employee(id, owner, ownerName, new Settings(role, home, goods, destination, quantity, buyLimit, sellLimit, false, false, Optional.empty()),
 				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of());
 		return e;
 	}
@@ -368,6 +379,16 @@ public final class Employee {
 	boolean ordering() {
 		for (Order o : orders) if (o.remaining > 0) return true;
 		return false;
+	}
+
+	/** v1.12: where its villager stands (chosen by its owner), or empty for the automatic place. */
+	public Optional<BlockPos> stand() {
+		return Optional.ofNullable(stand);
+	}
+
+	/** v1.12: its owner hid its villager. */
+	public boolean hidden() {
+		return hidden;
 	}
 
 	/** v1.11: the clerk's orders (read only). */

@@ -94,12 +94,15 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	 * @param commission v0.83: the pay share (carrier: of a round trip's profit; clerk: of its sales)
 	 * @param orders     v1.11: a clerk's orders of today's specials
 	 * @param boughtItems v1.11: items a clerk bought for its orders, waiting to be taken
+	 * @param hidden     v1.12: its owner hid its villager at the home market (Q-6)
+	 * @param stand      v1.12: where its villager stands (chosen by its owner), or empty for the automatic place
 	 */
 	public record View(int id, int role, long home, Component homeName, boolean atHome, Identifier goods, Identifier item, int unit,
 			long destination, Component destinationName, int distance, int quantity, long buyLimit, long sellLimit, long purse, int stock,
 			int phase, boolean paused, int status, long phaseStart, long nextTime, long wage, long earned, long spent, long wages, long lost,
 			int trips, int sold, List<Component> log, boolean auto, int kinds, int returnItems, double travelMultiplier,
-			double accidentMultiplier, boolean roam, double commission, List<OrderView> orders, int boughtItems) {
+			double accidentMultiplier, boolean roam, double commission, List<OrderView> orders, int boughtItems, boolean hidden,
+			Optional<net.minecraft.core.BlockPos> stand) {
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeVarInt(id);
 			buf.writeVarInt(role);
@@ -141,6 +144,8 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			buf.writeVarInt(orders.size());
 			for (OrderView o : orders) OrderView.CODEC.encode(buf, o);
 			buf.writeVarInt(boughtItems);
+			buf.writeBoolean(hidden);
+			ByteBufCodecs.optional(net.minecraft.core.BlockPos.STREAM_CODEC).encode(buf, stand);
 		}
 
 		static View read(RegistryFriendlyByteBuf buf) {
@@ -178,7 +183,7 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			return new View(id, role, home, homeName, atHome, goods, item, unit, destination, destinationName, distance, quantity, buyLimit,
 					sellLimit, purse, stock, phase, paused, status, phaseStart, nextTime, wage, earned, spent, wages, lost, trips, sold, log, buf.readBoolean(),
 					buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readBoolean(), buf.readDouble(), readOrders(buf),
-					buf.readVarInt());
+					buf.readVarInt(), buf.readBoolean(), ByteBufCodecs.optional(net.minecraft.core.BlockPos.STREAM_CODEC).decode(buf));
 		}
 
 		private static List<OrderView> readOrders(RegistryFriendlyByteBuf buf) {
