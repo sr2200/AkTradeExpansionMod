@@ -392,7 +392,9 @@ public final class ConfigScreen {
 						v -> dev.upgradeCostMultipliers = splitDoubles(v)))
 				.option(stringField("development.upgradeEffectSteps", joinDoubles(dd.upgradeEffectSteps), () -> joinDoubles(dev.upgradeEffectSteps),
 						v -> dev.upgradeEffectSteps = splitDoubles(v)))
-				.option(doubleField("development.upgradePerkBonus", dd.upgradePerkBonus, () -> dev.upgradePerkBonus, v -> dev.upgradePerkBonus = v, 0, 1));
+				.option(doubleField("development.upgradePerkBonus", dd.upgradePerkBonus, () -> dev.upgradePerkBonus, v -> dev.upgradePerkBonus = v, 0, 1))
+				// N-13 (v1.13): buildings with another mod's look (a blueprint)
+				.option(intField("development.lookMaxSize", dd.lookMaxSize, () -> dev.lookMaxSize, v -> dev.lookMaxSize = v, 5, 96));
 
 		// Q (v0.48): hired staff.
 		TradeExpansionConfig.Staff st = edit.staff;

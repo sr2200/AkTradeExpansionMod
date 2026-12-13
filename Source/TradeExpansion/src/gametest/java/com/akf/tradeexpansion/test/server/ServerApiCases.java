@@ -247,6 +247,94 @@ final class ServerApiCases {
 					that(Math.abs(market.basePriceFor(good) - plain) < 1e-6, "B after taking the building away: %s, before: %s", market.basePriceFor(good), plain);
 					equal(0, TradeExpansionApi.facilityLevel(server, market.id(), kind.id()), "facilityLevel without the building");
 				})));
+		cases.add(partial("api_facility_look", List.of("46-8"),
+				"ほかの Mod の見た目（FacilityLook、設計書 N-13）：見た目の品を手に持って建てると、その見た目の構造物で建ち、看板が中に立ち、保存に見た目が残ること。"
+						+ "断られた時・大きすぎる時は LOOK_REFUSED で建たないこと。Lv2 に上げても見た目が変わらないこと（AK Evolving Blueprints の設計図・画面のボタンの説明は見ていない）",
+				ctx -> ServerDevelopmentCases.town(ctx, (c, player, market, stall) -> {
+					Identifier lookId = Identifier.parse("ak_trade_expansion_test:box_look");
+					Identifier warehouse = com.akf.tradeexpansion.TradeExpansion.id("warehouse");
+					// A box of cobblestone with a doorway in the middle of its front (z = 0); a paper named "look..." gives it.
+					com.akf.tradeexpansion.api.FacilityLook.register(lookId, new com.akf.tradeexpansion.api.FacilityLook() {
+						@Override
+						public boolean accepts(ItemStack stack) {
+							return stack.is(net.minecraft.world.item.Items.PAPER) && stack.getHoverName().getString().startsWith("look");
+						}
+
+						@Override
+						public java.util.Optional<Component> refuse(MinecraftServer server, TradeExpansionApi.MarketInfo info, Identifier kind, ItemStack stack) {
+							return stack.getHoverName().getString().equals("look:refuse") ? java.util.Optional.of(Component.literal("refused by the test"))
+									: java.util.Optional.empty();
+						}
+
+						@Override
+						public java.util.Optional<net.minecraft.nbt.CompoundTag> save(ItemStack stack) {
+							net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+							tag.putInt("w", stack.getHoverName().getString().equals("look:big") ? 40 : 7);
+							return java.util.Optional.of(tag);
+						}
+
+						@Override
+						public java.util.Optional<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate> template(MinecraftServer server,
+								net.minecraft.nbt.CompoundTag data) {
+							int w = data.getIntOr("w", 7), h = 4, d = 5;
+							java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> blocks = new java.util.HashMap<>();
+							var stone = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
+							for (int x = 0; x < w; x++) {
+								for (int z = 0; z < d; z++) {
+									blocks.put(new net.minecraft.core.BlockPos(x, 0, z), stone);
+									boolean wall = x == 0 || z == 0 || x == w - 1 || z == d - 1;
+									for (int y = 1; y < h; y++) {
+										boolean door = z == 0 && x == w / 2 && y <= 2;
+										if (y == h - 1 || wall && !door) blocks.put(new net.minecraft.core.BlockPos(x, y, z), stone);
+									}
+								}
+							}
+							return java.util.Optional.of(ServerCases.template(server, w, h, d, blocks));
+						}
+					});
+					c.atCleanUp(() -> com.akf.tradeexpansion.development.FacilityLooks.unregister(lookId));
+					ServerDevelopmentCases.builder(c, player, market);
+					java.util.function.Function<String, ItemStack> paper = name -> {
+						ItemStack stack = new ItemStack(net.minecraft.world.item.Items.PAPER);
+						stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+						return stack;
+					};
+					ServerDevelopmentCases.ensureOpen(c, player, market); // opening the screen empties the hand
+					player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, paper.apply("look:refuse"));
+					var refused = ServerDevelopmentCases.build(c, player, market, warehouse);
+					that(refused == TradeResult.LOOK_REFUSED, "a refused look gave %s", refused);
+					that(market.facilities().get(warehouse) == null, "a refused look started the building");
+					ServerDevelopmentCases.ensureOpen(c, player, market); // opening the screen empties the hand
+					player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, paper.apply("look:big"));
+					var large = ServerDevelopmentCases.build(c, player, market, warehouse);
+					that(large == TradeResult.LOOK_REFUSED, "a look 40 wide (lookMaxSize 32) gave %s", large);
+					that(market.facilities().get(warehouse) == null, "a look too large started the building");
+					ServerDevelopmentCases.ensureOpen(c, player, market); // opening the screen empties the hand
+					player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, paper.apply("look"));
+					ServerDevelopmentCases.buildAndComplete(c, player, market, warehouse);
+					var f = market.facilities().get(warehouse);
+					that(f.look() != null && f.look().provider().equals(lookId), "the building has no look: %s", f.look());
+					that(Math.max(f.box().getXSpan(), f.box().getZSpan()) == 7 && Math.min(f.box().getXSpan(), f.box().getZSpan()) == 5, "the box of the look is not 7 × 5: %s", f.box());
+					that(f.core() != null && c.level().getBlockState(f.core()).is(com.akf.tradeexpansion.registry.ModBlocks.FACILITY_SIGN),
+							"no sign in the building in the look (core %s)", f.core());
+					that(f.box().isInside(f.core()), "the sign %s is outside the building %s", f.core(), f.box());
+					long stones = net.minecraft.core.BlockPos.betweenClosedStream(f.box())
+							.filter(p -> c.level().getBlockState(p).is(net.minecraft.world.level.block.Blocks.COBBLESTONE)).count();
+					that(stones > 50, "the building is not in the look (%d cobblestone)", stones);
+					var saved = com.akf.tradeexpansion.development.Facility.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, f).getOrThrow();
+					var read = com.akf.tradeexpansion.development.Facility.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
+					that(f.look().equals(read.look()), "the saved look does not read back: %s", saved);
+					// Lv2 keeps the look.
+					player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+					var up = ServerDevelopmentCases.dev(c, player, market, com.akf.tradeexpansion.network.DevelopmentRequestC2S.Action.UPGRADE, 0, warehouse.toString());
+					that(up.result() == TradeResult.SUCCESS, "raising the building in the look gave %s", up.result());
+					c.command(player, "aktradeex development complete");
+					equal(2, f.level(), "level after the raise");
+					that(f.look() != null, "the raise lost the look");
+					long after = net.minecraft.core.BlockPos.betweenClosedStream(f.box())
+							.filter(p -> c.level().getBlockState(p).is(net.minecraft.world.level.block.Blocks.COBBLESTONE)).count();
+					equal(stones, after, "cobblestone after the raise");
+				})));
 		cases.add(partial("api_item_valuation", List.of("46-5"),
 				"値付け（ItemValuation）を登録した商品で、ぴったりの品は1倍、値付けの品は倍率どおりの値段で、倍率の高い品から売れること。"
 						+ "市場のほかの商品にぴったりの品は値付けの商品で数えないこと（まとめて売る・売却スロット・クライアントのプレビューは見ていない）",
