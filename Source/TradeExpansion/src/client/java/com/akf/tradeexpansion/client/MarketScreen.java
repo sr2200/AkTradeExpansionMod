@@ -594,7 +594,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private Component buildReason(MarketSnapshotS2C.DevelopmentView d, MarketSnapshotS2C.FacilityView facility) {
 		return !d.canChoose() ? Component.translatable("screen.ak_trade_expansion.town.reason.reputation", reputationName(d.buildLevel()))
 				: d.freeBuilds() <= 0 ? Component.translatable("screen.ak_trade_expansion.town.reason.limit")
-				: !facility.materialsReady() ? Component.translatable("screen.ak_trade_expansion.town.reason.materials", missing(facility))
+				: !facility.materialsReady() ? missingReason(facility)
 				: d.points() + 1e-9 < facility.cost() ? Component.translatable("screen.ak_trade_expansion.town.reason.points", points(facility.cost() - d.points()))
 				: null;
 	}
@@ -674,6 +674,20 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int total = 0;
 		for (MarketSnapshotS2C.WantedView w : f.wanted()) total += Math.max(0, w.required() - w.donated());
 		return total;
+	}
+
+	/** "N more materials needed", then one line per material still wanted ("Glass Pane: 64 more"). */
+	private static Component missingReason(MarketSnapshotS2C.FacilityView f) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.reason.materials", missing(f)));
+		for (MarketSnapshotS2C.WantedView w : f.wanted()) {
+			int left = Math.max(0, w.required() - w.donated());
+			if (left == 0) continue;
+			Component name = new ItemStack(BuiltInRegistries.ITEM.getValue(w.item())).getHoverName();
+			if (!w.tag().isEmpty()) name = Component.translatable("screen.ak_trade_expansion.town.wanted.tag", name);
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.reason.materials.item", name, left));
+		}
+		return joinLines(lines);
 	}
 
 	private static int wantedCount(MarketSnapshotS2C.WantedView w, ItemStack stack) {
@@ -2010,16 +2024,21 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		} else {
 			fitText(g, Component.translatable("screen.ak_trade_expansion.town.cost", points(f.cost())).getString(), px, y + 83, PANEL_W, COLOR_TEXT, false);
 		}
-		// Wanted materials: icon and the number still wanted (green when done).
-		for (int i = 0; i < Math.min(3, f.wanted().size()); i++) {
+		// Wanted materials: icon and the number still wanted (green when done). All of them: up to three 26 apart, more
+		// (e.g. a building another mod adds) squeezed into the panel's width with the number under the icon.
+		int count = f.wanted().size();
+		int step = count <= 3 ? 26 : (PANEL_W - 16) / (count - 1);
+		for (int i = 0; i < count; i++) {
 			MarketSnapshotS2C.WantedView w = f.wanted().get(i);
-			int ix = px + i * 26;
+			int ix = px + i * step;
 			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(w.item()));
 			g.item(stack, ix, y + 94);
 			int left = Math.max(0, w.required() - w.donated());
 			String text = left == 0 ? "✔" : String.valueOf(left);
-			g.text(font, text, ix + 17 - font.width(text) / 2, y + 112, left == 0 ? 0xFF207020 : COLOR_TEXT, false);
-			if (mouseX >= ix && mouseX < ix + 16 && mouseY >= y + 94 && mouseY < y + 110) {
+			int center = count <= 3 ? ix + 17 : ix + 8;
+			g.text(font, text, center - font.width(text) / 2, y + 112, left == 0 ? 0xFF207020 : COLOR_TEXT, false);
+			int hoverW = Math.min(16, step);
+			if (mouseX >= ix && mouseX < ix + hoverW && mouseY >= y + 94 && mouseY < y + 110) {
 				List<Component> lines = new ArrayList<>();
 				lines.add(w.tag().isEmpty() ? stack.getHoverName() : Component.translatable("screen.ak_trade_expansion.town.wanted.tag", stack.getHoverName()));
 				lines.add(Component.translatable("screen.ak_trade_expansion.town.wanted.count", w.donated(), w.required()));

@@ -940,6 +940,7 @@
   "message.ak_trade_expansion.facility.preview.not_first": "先に置いた杭（%s, %s, %s）がある間は、そちらに建ちます",
   "trade.ak_trade_expansion.result.materials_missing": "資材がまだ足りません（「資材を寄付」で集めてください）",
   "screen.ak_trade_expansion.town.reason.materials": "資材があと %s 個必要です",
+  "screen.ak_trade_expansion.town.reason.materials.item": "%s：あと %s 個",
   "config.ak_trade_expansion.development.requireMaterials": "資材を建てる条件にする",
   "config.ak_trade_expansion.development.requireMaterials.desc": "ON にすると、ほしい資材を全部寄付するまで建物を建てられない。OFF なら資材は発展度を稼ぐ手段だけ",
   "config.ak_trade_expansion.development.materialCountMultiplier": "資材の数の倍率",

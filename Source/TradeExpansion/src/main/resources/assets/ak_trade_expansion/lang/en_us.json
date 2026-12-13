@@ -940,6 +940,7 @@
   "message.ak_trade_expansion.facility.preview.not_first": "While the stake placed earlier (%s, %s, %s) stands, buildings go there",
   "trade.ak_trade_expansion.result.materials_missing": "Materials are still missing (donate them with \"Donate items\")",
   "screen.ak_trade_expansion.town.reason.materials": "%s more materials needed",
+  "screen.ak_trade_expansion.town.reason.materials.item": "%s: %s more",
   "config.ak_trade_expansion.development.requireMaterials": "Materials required",
   "config.ak_trade_expansion.development.requireMaterials.desc": "On: a facility can be built only once all its wanted materials are donated. Off: materials only earn development points",
   "config.ak_trade_expansion.development.materialCountMultiplier": "Material count multiplier",
