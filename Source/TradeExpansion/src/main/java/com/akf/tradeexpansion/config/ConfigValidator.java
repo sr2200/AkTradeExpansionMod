@@ -48,6 +48,7 @@ public final class ConfigValidator {
 		rt.railFadeDays = clamp("route.railFadeDays", rt.railFadeDays, 0, 365);
 		rt.railExpireDays = clamp("route.railExpireDays", rt.railExpireDays, 1, 365);
 		rt.railMinSpeed = clamp("route.railMinSpeed", rt.railMinSpeed, 0, 8);
+		rt.signpostHintRange = clamp("route.signpostHintRange", rt.signpostHintRange, 0, 1024); // C-5 (v1.10)
 		TradeExpansionConfig.Freight fr = c.freight; // C-7 / C-8
 		fr.sellFee = clamp("freight.sellFee", fr.sellFee, 0, 0.5);
 		fr.coachBaseFare = clamp("freight.coachBaseFare", fr.coachBaseFare, 0, 1_000_000L);
@@ -271,6 +272,7 @@ public final class ConfigValidator {
 		dv.upgradeCostMultipliers = doubleList("development.upgradeCostMultipliers", dv.upgradeCostMultipliers, 2, 0.1, 20, List.of(1.0, 1.5));
 		dv.upgradeEffectSteps = doubleList("development.upgradeEffectSteps", dv.upgradeEffectSteps, 2, 1, 5, List.of(1.5, 2.0));
 		dv.upgradePerkBonus = clamp("development.upgradePerkBonus", dv.upgradePerkBonus, 0, 1);
+		dv.lookMaxSize = clamp("development.lookMaxSize", dv.lookMaxSize, 5, 96);
 		dv.reputationPerPoint = clamp("development.reputationPerPoint", dv.reputationPerPoint, 0, 10);
 		dv.materialCountMultiplier = clamp("development.materialCountMultiplier", dv.materialCountMultiplier, 0.1, 100);
 

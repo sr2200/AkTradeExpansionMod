@@ -41,6 +41,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
@@ -73,6 +74,9 @@ public final class FacilityBuilder {
 			if (server.getTickCount() % TICK_INTERVAL == 0) tick(server);
 		});
 		MarkerPreview.register(); // N-5 (v0.41): outlines at building site stakes
+		// N-13 (v1.13): looks of other mods are made again from their (reloaded) data
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, manager, ok) -> FacilityLooks.clearCache());
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> FacilityLooks.clearCache());
 		ConstructionEffects.register(); // N-5 (v0.44): sites under construction show it
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
 			if (player.isCreative() || !(level instanceof ServerLevel serverLevel) || !isProtected(serverLevel, pos)) return true;
@@ -162,6 +166,15 @@ public final class FacilityBuilder {
 
 	/** N-5: checks, finds a site, spends the points and puts up the construction site. */
 	public static Outcome build(ServerPlayer player, ServerLevel level, Market market, Identifier id, long now) {
+		return build(player, level, market, id, now, net.minecraft.world.item.ItemStack.EMPTY);
+	}
+
+	/**
+	 * N-5 / N-13 (v1.13): as {@link #build(ServerPlayer, ServerLevel, Market, Identifier, long)}; when {@code held} is an
+	 * item of another mod's look (FacilityLook, e.g. a blueprint), the building gets that look. A destroyed building
+	 * keeps the look it had unless another one is held.
+	 */
+	public static Outcome build(ServerPlayer player, ServerLevel level, Market market, Identifier id, long now, net.minecraft.world.item.ItemStack held) {
 		TradeExpansionConfig.Development c = Development.config();
 		FacilityDefinition def = FacilityCatalog.get(id);
 		if (def == null) return Outcome.fail(TradeResult.NOT_AVAILABLE);
@@ -178,7 +191,45 @@ public final class FacilityBuilder {
 		int buildLevel = existing == null ? 1 : existing.level();
 		boolean tall = existing != null && existing.tall();
 		String branchLook = existing == null ? "" : existing.branch();
-		StructureTemplate template = template(level.getServer(), def, style, buildLevel, tall, branchLook).orElse(null);
+		// N-13 (v1.13): another mod's look
+		Facility.Look look = existing == null ? null : existing.look();
+		var chosen = FacilityLooks.find(held);
+		if (chosen.isPresent()) {
+			Optional<Component> refused;
+			Optional<net.minecraft.nbt.CompoundTag> data;
+			try {
+				refused = chosen.get().getValue().refuse(level.getServer(), com.akf.tradeexpansion.api.TradeExpansionApi.info(market), def.kind().id(), held);
+				data = refused.isPresent() ? Optional.empty() : chosen.get().getValue().save(held);
+			} catch (RuntimeException e) {
+				TradeExpansion.LOGGER.warn("Facility look {} failed on {}", chosen.get().getKey(), held, e);
+				refused = Optional.of(Component.translatable("message.ak_trade_expansion.facility.look.unusable", held.getHoverName()));
+				data = Optional.empty();
+			}
+			if (refused.isPresent()) return new Outcome(TradeResult.LOOK_REFUSED, 0, refused.get());
+			if (data.isEmpty()) {
+				return new Outcome(TradeResult.LOOK_REFUSED, 0, Component.translatable("message.ak_trade_expansion.facility.look.unusable", held.getHoverName()));
+			}
+			look = new Facility.Look(chosen.get().getKey(), data.get().copy(), held.getHoverName().getString());
+		}
+		StructureTemplate template = null;
+		if (look != null) {
+			template = FacilityLooks.template(level.getServer(), look).orElse(null);
+			if (template == null && chosen.isPresent()) {
+				return new Outcome(TradeResult.LOOK_REFUSED, 0, Component.translatable("message.ak_trade_expansion.facility.look.unusable", held.getHoverName()));
+			}
+			if (template == null) {
+				look = null; // its mod is gone: the bundled look
+			} else {
+				int max = c.lookMaxSize;
+				var size = template.getSize();
+				if (size.getX() > max || size.getZ() > max) {
+					return new Outcome(TradeResult.LOOK_REFUSED, 0, Component.translatable("message.ak_trade_expansion.facility.look.too_large",
+							size.getX(), size.getZ(), max));
+				}
+				tall = false;
+			}
+		}
+		if (template == null) template = template(level.getServer(), def, style, buildLevel, tall, branchLook).orElse(null);
 		if (template == null) return Outcome.fail(TradeResult.NO_TEMPLATE);
 
 		SiteFinder.Result found = SiteFinder.find(level, market, template, def.landRows());
@@ -198,15 +249,52 @@ public final class FacilityBuilder {
 		Facility facility = existing != null ? existing : new Facility(id, def.kind());
 		long due = now + Math.round(c.buildDays * PriceModel.TICKS_PER_DAY);
 		facility.start(site.origin(), site.rotation(), site.front(), site.box(), style, now, due);
+		facility.setLook(look); // N-13
+		if (look != null) facility.setTall(false);
 		market.facilities().put(id, facility);
 		if (site.marker() != null) {
 			market.markers().remove(site.marker());
 			level.removeBlock(site.marker(), false); // the stake is used up
 		}
 		putUpSite(level, facility);
-		TradeExpansion.LOGGER.info("{} started {} at market #{} ({} at {}, style {})", player.getPlainTextName(), id, market.id(),
-				site.rotation(), site.origin().toShortString(), style);
+		TradeExpansion.LOGGER.info("{} started {} at market #{} ({} at {}, style {}{})", player.getPlainTextName(), id, market.id(),
+				site.rotation(), site.origin().toShortString(), style, look == null ? "" : ", look " + look.provider() + " \"" + look.name() + "\"");
 		return new Outcome(TradeResult.SUCCESS, cost, null);
+	}
+
+	/**
+	 * N-13 (v1.13): the sign of a building in another mod's look that has none: on the floor inside, nearest to the front
+	 * center (a free block with a solid one below and room above), else in front of the building. {@code null} when there
+	 * is no place at all (the building then has no sign, as an old one whose sign was lost: its effect still works).
+	 */
+	private static BlockPos putUpSign(ServerLevel level, Facility facility) {
+		BoundingBox box = facility.box();
+		Rotation rotation = facility.rotation();
+		net.minecraft.core.Direction facing = SiteFinder.facing(rotation);
+		int w = rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90 ? box.getZSpan() : box.getXSpan();
+		int d = rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90 ? box.getXSpan() : box.getZSpan();
+		BlockState sign = ModBlocks.FACILITY_SIGN.defaultBlockState()
+				.setValue(FacilitySignBlock.KIND, facility.kind().signLook())
+				.setValue(FacilitySignBlock.BUILT, true)
+				.setValue(FacilitySignBlock.FACING, facing);
+		List<int[]> cells = new java.util.ArrayList<>();
+		for (int lz = 0; lz < d; lz++) {
+			for (int lx = 0; lx < w; lx++) cells.add(new int[] {lx, lz});
+		}
+		cells.sort(java.util.Comparator.<int[]>comparingInt(c -> c[1] + Math.abs(c[0] - w / 2)).thenComparingInt(c -> c[1]));
+		cells.add(new int[] {w / 2, -1}); // in front of the door
+		for (int[] cell : cells) {
+			BlockPos local = StructureTemplate.transform(new BlockPos(cell[0], 0, cell[1]), net.minecraft.world.level.block.Mirror.NONE, rotation, BlockPos.ZERO);
+			for (int y = box.minY(); y <= Math.min(box.maxY(), box.minY() + 3); y++) {
+				BlockPos p = facility.origin().offset(local.getX(), y - facility.origin().getY(), local.getZ());
+				if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir()
+						&& level.getBlockState(p.below()).isFaceSturdy(level, p.below(), net.minecraft.core.Direction.UP)) {
+					level.setBlockAndUpdate(p, sign);
+					return p.immutable();
+				}
+			}
+		}
+		return null;
 	}
 
 	/** Scaffolding at the four corners and the construction sign at the front (only where nothing stands). */
@@ -276,8 +364,12 @@ public final class FacilityBuilder {
 		return found.isPresent() ? found : template(server, def, style);
 	}
 
-	/** The look a building has now (its level, direction and second storey). */
+	/** The look a building has now (another mod's look, N-13; or its level, direction and second storey). */
 	public static Optional<StructureTemplate> template(MinecraftServer server, FacilityDefinition def, Facility facility) {
+		if (facility.look() != null) {
+			Optional<StructureTemplate> own = FacilityLooks.template(server, facility.look());
+			if (own.isPresent()) return own;
+		}
 		Optional<StructureTemplate> found = template(server, def, facility.style(), facility.level(), facility.tall(), facility.branch());
 		return found.isPresent() ? found : template(server, def, facility.style(), facility.level(), false, facility.branch());
 	}
@@ -356,6 +448,7 @@ public final class FacilityBuilder {
 		foundation(level, box, def.landRows() >= 0);
 		BlockPos core = template.filterBlocks(facility.origin(), settings, ModBlocks.FACILITY_SIGN).stream()
 				.map(StructureTemplate.StructureBlockInfo::pos).findFirst().orElse(null);
+		if (core == null && facility.look() != null) core = putUpSign(level, facility); // N-13: a look without a sign
 		facility.complete(core);
 		market.clearDonations(facility.id());
 		if (facility.kind() == FacilityKind.INN && !facility.villagersCalled()) {
@@ -394,12 +487,13 @@ public final class FacilityBuilder {
 		int next = facility.level() + 1;
 		MinecraftServer server = level.getServer();
 		String nextBranch = facility.level() == 1 ? (branch == 1 ? "b" : "a") : facility.branch();
-		if (template(server, def, facility).isEmpty() || template(server, def, facility.style(), next, false, nextBranch).isEmpty()) {
+		boolean ownLook = facility.look() != null && FacilityLooks.template(server, facility.look()).isPresent(); // N-13: the look stays
+		if (template(server, def, facility).isEmpty() || !ownLook && template(server, def, facility.style(), next, false, nextBranch).isEmpty()) {
 			return Outcome.fail(TradeResult.NO_TEMPLATE);
 		}
 		Component reason = null;
 		boolean tall = false;
-		if (next == FacilityLevelMath.MAX_LEVEL) {
+		if (next == FacilityLevelMath.MAX_LEVEL && !ownLook) {
 			StructureTemplate high = template(server, def, facility.style(), next, true, nextBranch).orElse(null);
 			if (high != null) {
 				tall = roomAbove(level, facility, high);
@@ -454,6 +548,10 @@ public final class FacilityBuilder {
 		int next = facility.level() + 1;
 		boolean tall = facility.upgradeTall();
 		StructureTemplate to = def == null ? null : template(server, def, facility.style(), next, tall, facility.branch()).orElse(null);
+		if (from != null && facility.look() != null && FacilityLooks.template(server, facility.look()).isPresent()) {
+			to = from; // N-13: another mod's look stays as it is; only the level rises
+			tall = false;
+		}
 		if (to == null && tall && def != null) {
 			tall = false;
 			to = template(server, def, facility.style(), next, false, facility.branch()).orElse(null);

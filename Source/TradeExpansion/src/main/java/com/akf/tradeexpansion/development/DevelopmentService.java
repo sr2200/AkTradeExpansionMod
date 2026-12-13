@@ -156,7 +156,7 @@ public final class DevelopmentService {
 	private static DevelopmentResultS2C build(ServerPlayer player, Market market, DevelopmentRequestC2S request, long now) {
 		Identifier id = Identifier.tryParse(request.facility());
 		if (id == null) return fail(TradeResult.INVALID_REQUEST, request);
-		FacilityBuilder.Outcome outcome = FacilityBuilder.build(player, player.level(), market, id, now);
+		FacilityBuilder.Outcome outcome = FacilityBuilder.build(player, player.level(), market, id, now, player.getMainHandItem()); // N-13: a blueprint in hand
 		if (outcome.reason() != null) player.sendSystemMessage(outcome.reason().copy().withStyle(net.minecraft.ChatFormatting.YELLOW));
 		return new DevelopmentResultS2C(outcome.result(), request.action(), 0, outcome.cost());
 	}
