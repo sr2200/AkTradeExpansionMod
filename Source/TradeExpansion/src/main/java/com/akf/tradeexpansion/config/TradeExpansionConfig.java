@@ -335,12 +335,14 @@ public final class TradeExpansionConfig {
 		public int railExpireDays = 14;
 		/** C-6: a run counts only when the cart averaged at least this many blocks a second (0: any speed). */
 		public double railMinSpeed = 2.0;
+		/** C-5 (v1.10): holding a signpost shows the distance to the nearest signpost within this many blocks (0: never). */
+		public int signpostHintRange = 128;
 
 		public Route() {
 		}
 
 		Route(boolean enabled, int signpostSpacing, double roadWeight, int maxRoutesPerMarket, double railWeight,
-				int railFadeDays, int railExpireDays, double railMinSpeed) {
+				int railFadeDays, int railExpireDays, double railMinSpeed, int signpostHintRange) {
 			this.enabled = enabled;
 			this.signpostSpacing = signpostSpacing;
 			this.roadWeight = roadWeight;
@@ -349,6 +351,7 @@ public final class TradeExpansionConfig {
 			this.railFadeDays = railFadeDays;
 			this.railExpireDays = railExpireDays;
 			this.railMinSpeed = railMinSpeed;
+			this.signpostHintRange = signpostHintRange;
 		}
 
 		static final Codec<Route> CODEC = RecordCodecBuilder.create(i -> {
@@ -361,7 +364,8 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("railWeight").orElse(d.railWeight).forGetter(c -> c.railWeight),
 					Codec.INT.fieldOf("railFadeDays").orElse(d.railFadeDays).forGetter(c -> c.railFadeDays),
 					Codec.INT.fieldOf("railExpireDays").orElse(d.railExpireDays).forGetter(c -> c.railExpireDays),
-					Codec.DOUBLE.fieldOf("railMinSpeed").orElse(d.railMinSpeed).forGetter(c -> c.railMinSpeed)
+					Codec.DOUBLE.fieldOf("railMinSpeed").orElse(d.railMinSpeed).forGetter(c -> c.railMinSpeed),
+					Codec.INT.fieldOf("signpostHintRange").orElse(d.signpostHintRange).forGetter(c -> c.signpostHintRange)
 			).apply(i, Route::new);
 		});
 	}
