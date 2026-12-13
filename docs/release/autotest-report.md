@@ -3,14 +3,14 @@
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
 - サーバー：バージョン 0.6.1-dev.2+26.4、2026-12-13 12:19、251 件中 0 件失敗
-- クライアント：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:41、163 件中 2 件失敗
+- クライアント：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:41、164 件中 2 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
 - クライアント（JEI）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:27、8 件中 0 件失敗
 - クライアント（Xaero's Minimap）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 0.3.17、2026-11-23 16:05、2 件中 0 件失敗
-- チェックリスト 491 項目のうち、今回 自動で完了 219・一部を確認 230・失敗 3
+- チェックリスト 492 項目のうち、今回 自動で完了 220・一部を確認 230・失敗 3
 
 ## 失敗した項目
 
@@ -434,6 +434,7 @@
 | 11-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認） |
 | 6-1・6-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの世界で、スポーンの近くの村（最大7つ）のどれかに生成された屋台の建物があり、交易所のまわりに樽・干し草・ランタン・柵があり、建物の床（7×7）の上に草や花が無いこと。交易所の正面が建物の入口に向き、交易所と入口の間に通れないブロックが無く、入口の外に村の道（土の道）があること（村の種類ごとには見ていない。建物が道や家と自然につながって見えるかは画像で確認） |
 | 53-3・54-4 | `notebook_rank_encyclopedia` | クライアント | ✔ | 行商人で図鑑にいくつか（長い名前の品と建材のすべて）記録した手帳の「位」に「商人の位：行商人」と取引高が、「図鑑」に「図鑑 N／M」が出て、2つのタブとも文字が重ならず、ボタンに重ならず、手帳の紙からはみ出さないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。ツールチップは見ていない |
+| 22-21b | `town_effect_text` | クライアント | ✔ | 全部 |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -777,6 +778,8 @@
 - 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_encyclopedia_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_encyclopedia_ja_jp_854x480_GUI_auto.png)
 - 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_rank_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_rank_en_us_854x480_GUI_auto.png)
 - 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_encyclopedia_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_encyclopedia_en_us_854x480_GUI_auto.png)
+- 22-21b `town_effect_text`：[22-21b_effect_cut.png](../../Source/TradeExpansion/build/autotest/screenshots/22-21b_effect_cut.png)
+- 22-21b `town_effect_text`：[22-21b_effect_constructing.png](../../Source/TradeExpansion/build/autotest/screenshots/22-21b_effect_constructing.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

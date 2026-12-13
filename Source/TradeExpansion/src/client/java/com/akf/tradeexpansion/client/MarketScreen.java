@@ -2004,10 +2004,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			if (f.size().getX() > 0) lines.add(sizeLine(f));
 			g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
 		}
-		// The effect: three lines above the cost (y + 83); while building there is no cost or materials, so up to the
-		// button (y + 122). A longer one ends its last line with "…" and is shown whole on hover.
+		// The effect: three lines above the cost (y + 83); while building there is no cost, materials or button, so down
+		// to where the lower button ends (y + 153). A longer one ends its last line with "…" and is shown whole on hover.
 		Component effectText = Component.translatable(f.translationKey() + ".effect");
-		int maxLines = f.state() == MarketSnapshotS2C.FacilityView.CONSTRUCTING ? 7 : 3;
+		int maxLines = f.state() == MarketSnapshotS2C.FacilityView.CONSTRUCTING ? 11 : 3;
 		List<FormattedCharSequence> effect = font.split(effectText, PANEL_W);
 		boolean cut = effect.size() > maxLines;
 		int shownLines = Math.min(maxLines, effect.size());

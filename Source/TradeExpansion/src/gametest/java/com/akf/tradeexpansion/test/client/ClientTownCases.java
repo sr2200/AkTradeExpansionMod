@@ -834,6 +834,98 @@ final class ClientTownCases {
 		}
 	}
 
+	// ---- 22-21b the effect in the panel
+
+	/** Top of the effect in the panel, below the name (from the screen's top). */
+	private static final int EFFECT_Y = 54;
+
+	/**
+	 * 22-21b: every building's effect in the panel right of the list. One that fits in three lines is shown whole; a
+	 * longer one shows three lines, the last ending with "…", and the whole on hover. Under construction (no cost or
+	 * materials below) the longest one is shown whole in up to eleven lines.
+	 */
+	static void effectText(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		Saved saved = save(s);
+		BlockPos stall = s.stall;
+		String[] longest = {null};
+		try {
+			MarketScreen screen = openTown(s);
+			int px = context.computeOnClient(c -> leftPos(screen) + (Integer) get(screen, "panelX"));
+			int top = context.computeOnClient(c -> topPos(screen));
+			int panelW = constant(MarketScreen.class, "PANEL_W");
+			List<String> problems = new ArrayList<>();
+			int cutCount = 0;
+			int longestLines = 0;
+			for (FacilityView f : development(context, screen).facilities()) {
+				if (f.state() != FacilityView.NONE) continue;
+				String full = text(f.translationKey() + ".effect");
+				int lines = context.computeOnClient(c -> c.font.split(Component.literal(full), panelW).size());
+				if (lines > longestLines) {
+					longestLines = lines;
+					longest[0] = f.kind();
+				}
+				selectFacility(context, screen, f.kind());
+				List<String> shown = effectLines(context, px, top, 3);
+				String joined = String.join("", shown);
+				if (lines <= 3) {
+					if (shown.size() != lines || !squeeze(joined).equals(squeeze(full)) || joined.contains("…")) {
+						problems.add(f.kind() + ": shows " + shown + ", not the whole \"" + full + "\"");
+					}
+					continue;
+				}
+				cutCount++;
+				if (shown.size() != 3 || !shown.get(2).endsWith("…") || !squeeze(full).startsWith(squeeze(joined))) {
+					problems.add(f.kind() + ": shows " + shown + ", not three lines of \"" + full + "\" ending with \"…\"");
+				}
+				if (shown.stream().anyMatch(line -> context.computeOnClient(c -> c.font.width(line)) > panelW)) {
+					problems.add(f.kind() + ": a line wider than the panel: " + shown);
+				}
+				moveTo(context, px + 20, top + EFFECT_Y + 13);
+				context.waitTicks(3);
+				String tip = squeeze(String.join("", strings(tooltip(TextRecorder.capture(context)))));
+				mouseAway(context);
+				if (!tip.contains(squeeze(full))) problems.add(f.kind() + ": the hover does not show \"" + full + "\": " + tip);
+			}
+			check(problems.isEmpty(), "%s", problems);
+			check(cutCount > 0, "no building's effect is longer than three lines (the longest, %s, takes %d)", longest[0], longestLines);
+			selectFacility(context, screen, longest[0]);
+			ClientChecklistTests.checkLayout(context, result, "long effect 22-21b", false, problems, null);
+			check(problems.isEmpty(), "layout with a long effect: %s", problems);
+			screenshot(context, result, "22-21b_effect_cut");
+
+			// Under construction: the longest effect whole, in more than three lines.
+			String kind = longest[0];
+			s.world.getServer().runOnServer(server -> facility(server, stall, kind, FacilityKind.byName(kind), State.CONSTRUCTING, stall.above(7)));
+			MarketScreen building = openTown(s);
+			selectFacility(context, building, kind);
+			FacilityView f = view(context, building, kind);
+			check(f.state() == FacilityView.CONSTRUCTING, "the %s is not under construction (%s)", kind, f.state());
+			String full = text(f.translationKey() + ".effect");
+			List<String> shown = effectLines(context, px, top, 11);
+			String joined = String.join("", shown);
+			check(longestLines <= 11, "the %s's effect takes %d lines, more than the 11 under construction", kind, longestLines);
+			boolean ok = shown.size() == longestLines && squeeze(joined).equals(squeeze(full)) && !joined.contains("…");
+			check(ok, "under construction the %s shows %s, not the whole \"%s\" (%d lines)", kind, shown, full, longestLines);
+			ClientChecklistTests.checkLayout(context, result, "long effect under construction 22-21b", false, problems, null);
+			check(problems.isEmpty(), "layout with a long effect under construction: %s", problems);
+			screenshot(context, result, "22-21b_effect_constructing");
+		} finally {
+			context.setScreen(() -> null);
+			restore(s, saved, longest[0] != null ? List.of(longest[0]) : List.of(), List.of());
+		}
+	}
+
+	/** The effect's lines in the panel (at most {@code max}), the mouse away. */
+	private static List<String> effectLines(ClientGameTestContext context, int px, int top, int max) {
+		mouseAway(context);
+		int from = top + EFFECT_Y;
+		return strings(TextRecorder.capture(context).stream()
+				.filter(t -> t.x0() >= px - 2 && t.y0() >= from && t.y0() < from + max * 9)
+				.sorted(java.util.Comparator.comparingInt(TextRecorder.Text::y0)).toList());
+	}
+
 	private static void expectRow(ClientGameTestContext context, MarketScreen screen, String name, String status, List<String> problems) {
 		List<String> row = row(context, screen, name);
 		if (!row.contains(status)) problems.add("the row of " + name + " does not say \"" + status + "\": " + row);
