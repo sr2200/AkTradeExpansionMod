@@ -2035,8 +2035,18 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			g.item(stack, ix, y + 94);
 			int left = Math.max(0, w.required() - w.donated());
 			String text = left == 0 ? "✔" : String.valueOf(left);
-			int center = count <= 3 ? ix + 17 : ix + 8;
-			g.text(font, text, center - font.width(text) / 2, y + 112, left == 0 ? 0xFF207020 : COLOR_TEXT, false);
+			int color = left == 0 ? 0xFF207020 : COLOR_TEXT;
+			if (count <= 3) {
+				g.text(font, text, ix + 17 - font.width(text) / 2, y + 112, color, false);
+			} else {
+				// Squeezed: the number centred under its icon, made smaller so neighbours keep a gap.
+				float scale = Math.min(1f, (step - 6f) / Math.max(1, font.width(text)));
+				g.pose().pushMatrix();
+				g.pose().translate(ix + 8 - font.width(text) * scale / 2, y + 112 + font.lineHeight * (1 - scale) / 2);
+				g.pose().scale(scale, scale);
+				g.text(font, text, 0, 0, color, false);
+				g.pose().popMatrix();
+			}
 			int hoverW = Math.min(16, step);
 			if (mouseX >= ix && mouseX < ix + hoverW && mouseY >= y + 94 && mouseY < y + 110) {
 				List<Component> lines = new ArrayList<>();

@@ -424,6 +424,57 @@ final class ClientTownCases {
 	// ---- 22-22 / 22-23b / 22-25 why "建てる" cannot be pressed
 
 	/**
+	 * 22-23b: a building that wants four materials (like another mod's): the panel shows all four with the number
+	 * still wanted, the texts do not overlap, and the tooltip of "建てる" names each missing material. The warehouse's
+	 * definition gets a fourth material (16 glass panes) for the while.
+	 */
+	private static void fourMaterials(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		Identifier id = Identifier.parse(NS + ":warehouse");
+		var before = new java.util.LinkedHashMap<>(com.akf.tradeexpansion.data.FacilityCatalog.all());
+		var def = before.get(id);
+		check(def != null, "no warehouse definition");
+		check(def.wanted().size() == 3, "the warehouse wants %s materials, not 3", def.wanted().size());
+		List<com.akf.tradeexpansion.data.FacilityDefinition.Wanted> wanted = new ArrayList<>(def.wanted());
+		wanted.add(new com.akf.tradeexpansion.data.FacilityDefinition.Wanted(java.util.Optional.of(Identifier.parse("minecraft:glass_pane")),
+				java.util.Optional.empty(), 16, 1));
+		var with = new java.util.LinkedHashMap<>(before);
+		with.put(id, new com.akf.tradeexpansion.data.FacilityDefinition(def.kind(), def.order(), def.icon(), def.cost(), def.structure(), wanted,
+				def.waterside(), def.effects(), def.perk(), def.tab(), def.bonus()));
+		s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.data.FacilityCatalog.replace(with));
+		try {
+			MarketScreen screen = openTown(s);
+			selectFacility(context, screen, "warehouse");
+			FacilityView w = view(context, screen, "warehouse");
+			check(w.wanted().size() == 4, "the warehouse view has %s materials, not 4", w.wanted().size());
+			MarketSnapshotS2C.WantedView glass = w.wanted().get(3);
+			int glassLeft = glass.required() - glass.donated();
+			check(glassLeft > 0, "no glass panes wanted");
+			// The numbers still wanted, under the icons in the panel (right of the list).
+			int px = context.computeOnClient(c -> leftPos(screen) + (Integer) get(screen, "panelX"));
+			int top = context.computeOnClient(c -> topPos(screen));
+			mouseAway(context);
+			List<String> counts = strings(TextRecorder.capture(context).stream().filter(t -> t.x0() >= px - 2 && t.y0() >= top + 108 && t.y0() < top + 120).toList());
+			for (MarketSnapshotS2C.WantedView v : w.wanted()) {
+				String shown = String.valueOf(v.required() - v.donated());
+				check(counts.contains(shown), "the panel does not show %s for %s: %s", shown, v.item(), counts);
+			}
+			check(counts.size() == 4, "the panel shows %s numbers, not 4: %s", counts.size(), counts);
+			List<String> problems = new ArrayList<>();
+			ClientChecklistTests.checkLayout(context, result, "four materials 22-23b", false, problems, null);
+			check(problems.isEmpty(), "layout with four materials: %s", problems);
+			String tip = buttonTooltip(context, button(context, screen, "buildButton"));
+			String total = squeeze(text(T + "reason.materials", w.wanted().stream().mapToInt(x -> Math.max(0, x.required() - x.donated())).sum()));
+			String glassLine = squeeze(text(T + "reason.materials.item",
+					new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.getValue(glass.item())).getHoverName(), glassLeft));
+			check(tip.contains(total) && tip.contains(glassLine), "the tooltip of \"建てる\" does not say \"%s\" and \"%s\": %s", total, glassLine, tip);
+			screenshot(context, result, "22-23b_four_materials");
+		} finally {
+			s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.data.FacilityCatalog.replace(before));
+		}
+	}
+
+	/**
 	 * 22-22: below the reputation to choose a building "建てる" cannot be pressed; its tooltip says from which reputation.
 	 * 22-23b: with the reputation but without the materials it says how many are missing; with
 	 * {@code development.requireMaterials} off it can be pressed. 22-25: while another building is under construction
@@ -460,6 +511,7 @@ final class ClientTownCases {
 			tip = buttonTooltip(context, build);
 			check(tip.contains(materials), "the tooltip of \"建てる\" does not say \"%s\": %s", materials, tip);
 			screenshot(context, result, "22-23b_materials");
+			fourMaterials(s, result);
 
 			config(s, c -> c.development.requireMaterials = false);
 			screen = openTown(s);
