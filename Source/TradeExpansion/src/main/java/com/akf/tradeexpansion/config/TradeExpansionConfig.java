@@ -1636,6 +1636,8 @@ public final class TradeExpansionConfig {
 		public List<Double> upgradeEffectSteps = new ArrayList<>(List.of(1.5, 2.0));
 		/** N-11: the side bonus of a direction (more reputation / development points) per level above 1. */
 		public double upgradePerkBonus = 0.15;
+		/** N-13 (v1.13): the largest width / depth of a building built with another mod's look (a blueprint, FacilityLook). */
+		public int lookMaxSize = 32;
 
 		public Development() {
 		}
@@ -1757,7 +1759,7 @@ public final class TradeExpansionConfig {
 				double appraiserSpecialPriceMultiplier, int wholesalerExtraShortages, double wholesalerFulfillMultiplier,
 				double guildHallClerkSpeedMultiplier, double guildHallClerkWageMultiplier, double chapelReputationDecayMultiplier,
 				double townHallMaterialMultiplier, double workshopVillagerPriceMultiplier, boolean upgradeEnabled, List<Double> upgradeCostMultipliers,
-				List<Double> upgradeEffectSteps, double upgradePerkBonus) {
+				List<Double> upgradeEffectSteps, double upgradePerkBonus, int lookMaxSize) {
 			static final MapCodec<MoreBuildings> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Development d = new Development();
 				return i.group(
@@ -1775,7 +1777,8 @@ public final class TradeExpansionConfig {
 						Codec.BOOL.fieldOf("upgradeEnabled").orElse(d.upgradeEnabled).forGetter(MoreBuildings::upgradeEnabled),
 						Codec.DOUBLE.listOf().fieldOf("upgradeCostMultipliers").orElse(d.upgradeCostMultipliers).forGetter(MoreBuildings::upgradeCostMultipliers),
 						Codec.DOUBLE.listOf().fieldOf("upgradeEffectSteps").orElse(d.upgradeEffectSteps).forGetter(MoreBuildings::upgradeEffectSteps),
-						Codec.DOUBLE.fieldOf("upgradePerkBonus").orElse(d.upgradePerkBonus).forGetter(MoreBuildings::upgradePerkBonus)
+						Codec.DOUBLE.fieldOf("upgradePerkBonus").orElse(d.upgradePerkBonus).forGetter(MoreBuildings::upgradePerkBonus),
+						Codec.INT.fieldOf("lookMaxSize").orElse(d.lookMaxSize).forGetter(MoreBuildings::lookMaxSize)
 				).apply(i, MoreBuildings::new);
 			});
 		}
@@ -1818,11 +1821,12 @@ public final class TradeExpansionConfig {
 			c.upgradeCostMultipliers = new ArrayList<>(b.upgradeCostMultipliers());
 			c.upgradeEffectSteps = new ArrayList<>(b.upgradeEffectSteps());
 			c.upgradePerkBonus = b.upgradePerkBonus();
+			c.lookMaxSize = b.lookMaxSize();
 			return c;
 		}, c -> Pair.of(c, new MoreBuildings(c.stationExtraRoutes, c.stationRoadWeight, c.appraiserExtraSpecials,
 				c.appraiserSpecialPriceMultiplier, c.wholesalerExtraShortages, c.wholesalerFulfillMultiplier, c.guildHallClerkSpeedMultiplier,
 				c.guildHallClerkWageMultiplier, c.chapelReputationDecayMultiplier, c.townHallMaterialMultiplier,
-				c.workshopVillagerPriceMultiplier, c.upgradeEnabled, c.upgradeCostMultipliers, c.upgradeEffectSteps, c.upgradePerkBonus))).codec();
+				c.workshopVillagerPriceMultiplier, c.upgradeEnabled, c.upgradeCostMultipliers, c.upgradeEffectSteps, c.upgradePerkBonus, c.lookMaxSize))).codec();
 
 		public int[] levelBonusThresholdArray() {
 			return levelBonusThresholds.stream().mapToInt(Integer::intValue).toArray();

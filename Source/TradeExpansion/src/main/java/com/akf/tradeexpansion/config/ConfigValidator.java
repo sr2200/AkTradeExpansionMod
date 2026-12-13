@@ -271,6 +271,7 @@ public final class ConfigValidator {
 		dv.upgradeCostMultipliers = doubleList("development.upgradeCostMultipliers", dv.upgradeCostMultipliers, 2, 0.1, 20, List.of(1.0, 1.5));
 		dv.upgradeEffectSteps = doubleList("development.upgradeEffectSteps", dv.upgradeEffectSteps, 2, 1, 5, List.of(1.5, 2.0));
 		dv.upgradePerkBonus = clamp("development.upgradePerkBonus", dv.upgradePerkBonus, 0, 1);
+		dv.lookMaxSize = clamp("development.lookMaxSize", dv.lookMaxSize, 5, 96);
 		dv.reputationPerPoint = clamp("development.reputationPerPoint", dv.reputationPerPoint, 0, 10);
 		dv.materialCountMultiplier = clamp("development.materialCountMultiplier", dv.materialCountMultiplier, 0.1, 100);
 

@@ -70,7 +70,9 @@ public enum TradeResult {
 	/** C-8: no place to stand at the destination's station. */
 	NO_ARRIVAL,
 	/** C-8: the player is riding something (a horse, a minecart...). */
-	RIDING;
+	RIDING,
+	/** N-13 (v1.13): the look of the held item (a blueprint) cannot be used for this building; the chat says why. */
+	LOOK_REFUSED;
 
 	public static final StreamCodec<ByteBuf, TradeResult> STREAM_CODEC =
 			ByteBufCodecs.VAR_INT.map(i -> values()[i], TradeResult::ordinal);
