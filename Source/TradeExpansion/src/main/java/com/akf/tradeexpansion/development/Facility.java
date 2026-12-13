@@ -46,8 +46,9 @@ public final class Facility {
 			Codec.LONG.fieldOf("started").forGetter(f -> f.started),
 			Codec.LONG.fieldOf("due").forGetter(f -> f.due),
 			Codec.BOOL.optionalFieldOf("villagers_called", false).forGetter(f -> f.villagersCalled),
-			Levels.MAP_CODEC.forGetter(f -> new Levels(f.level, f.branch, f.tall, f.upgradeDue, f.upgradeTall))
-	).apply(i, (id, kind, state, origin, rotation, front, min, max, core, style, started, due, called, levels) -> {
+			Levels.MAP_CODEC.forGetter(f -> new Levels(f.level, f.branch, f.tall, f.upgradeDue, f.upgradeTall)),
+			Look.CODEC.optionalFieldOf("look").forGetter(f -> Optional.ofNullable(f.look))
+	).apply(i, (id, kind, state, origin, rotation, front, min, max, core, style, started, due, called, levels, look) -> {
 		Facility f = new Facility(id, kind);
 		f.state = state;
 		f.origin = origin;
@@ -65,6 +66,7 @@ public final class Facility {
 		f.tall = levels.tall();
 		f.upgradeDue = levels.upgradeDue();
 		f.upgradeTall = levels.upgradeTall();
+		f.look = look.orElse(null);
 		return f;
 	}));
 
@@ -84,6 +86,18 @@ public final class Facility {
 				Codec.LONG.optionalFieldOf("upgrade_due", Long.MIN_VALUE).forGetter(Levels::upgradeDue),
 				Codec.BOOL.optionalFieldOf("upgrade_tall", false).forGetter(Levels::upgradeTall)
 		).apply(i, Levels::new));
+	}
+
+	/**
+	 * N-13 (v1.13): another mod's look of the building (FacilityLook): the look's id, its saved data and the name of the
+	 * item it came from (for the screen and the log).
+	 */
+	public record Look(Identifier provider, net.minecraft.nbt.CompoundTag data, String name) {
+		static final Codec<Look> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Identifier.CODEC.fieldOf("provider").forGetter(Look::provider),
+				net.minecraft.nbt.CompoundTag.CODEC.fieldOf("data").forGetter(Look::data),
+				Codec.STRING.optionalFieldOf("name", "").forGetter(Look::name)
+		).apply(i, Look::new));
 	}
 
 	private final Identifier id;
@@ -109,6 +123,8 @@ public final class Facility {
 	private boolean tall;
 	private long upgradeDue = Long.MIN_VALUE;
 	private boolean upgradeTall;
+	/** N-13 (v1.13): another mod's look, or {@code null} for the bundled structure. */
+	private Look look;
 
 	public Facility(Identifier id, FacilityKind kind) {
 		this.id = id;
@@ -237,6 +253,15 @@ public final class Facility {
 
 	public long due() {
 		return due;
+	}
+
+	/** N-13: another mod's look, or {@code null}. */
+	public Look look() {
+		return look;
+	}
+
+	public void setLook(Look look) {
+		this.look = look;
 	}
 
 	public boolean villagersCalled() {
