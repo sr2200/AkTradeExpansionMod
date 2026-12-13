@@ -2004,8 +2004,30 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			if (f.size().getX() > 0) lines.add(sizeLine(f));
 			g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
 		}
-		List<FormattedCharSequence> effect = font.split(Component.translatable(f.translationKey() + ".effect"), PANEL_W);
-		for (int i = 0; i < Math.min(3, effect.size()); i++) g.text(font, effect.get(i), px, y + 54 + i * 9, COLOR_DARK, false);
+		// The effect: three lines above the cost (y + 83); while building there is no cost or materials, so up to the
+		// button (y + 122). A longer one ends its last line with "…" and is shown whole on hover.
+		Component effectText = Component.translatable(f.translationKey() + ".effect");
+		int maxLines = f.state() == MarketSnapshotS2C.FacilityView.CONSTRUCTING ? 7 : 3;
+		List<FormattedCharSequence> effect = font.split(effectText, PANEL_W);
+		boolean cut = effect.size() > maxLines;
+		int shownLines = Math.min(maxLines, effect.size());
+		for (int i = 0; i < shownLines; i++) {
+			if (cut && i == shownLines - 1) {
+				List<FormattedText> parts = font.getSplitter().splitLines(effectText, PANEL_W, Style.EMPTY);
+				StringBuilder rest = new StringBuilder();
+				for (int j = i; j < parts.size(); j++) parts.get(j).visitUnbounded((style, s) -> {
+					rest.append(s);
+					return Optional.empty();
+				}, Style.EMPTY);
+				String last = font.plainSubstrByWidth(rest.toString(), PANEL_W - font.width("…")) + "…";
+				g.text(font, last, px, y + 54 + i * 9, COLOR_DARK, false);
+			} else {
+				g.text(font, effect.get(i), px, y + 54 + i * 9, COLOR_DARK, false);
+			}
+		}
+		if (cut && mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 54 && mouseY < y + 54 + shownLines * 9) {
+			g.setTooltipForNextFrame(font, wrap(List.of(effectText)), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
 		if (f.state() == MarketSnapshotS2C.FacilityView.CONSTRUCTING) return;
 		if (f.state() == MarketSnapshotS2C.FacilityView.COMPLETE) {
 			// N-11 (v0.86): a raise under way, the top level, or what the next level costs (its materials below, as for building)
