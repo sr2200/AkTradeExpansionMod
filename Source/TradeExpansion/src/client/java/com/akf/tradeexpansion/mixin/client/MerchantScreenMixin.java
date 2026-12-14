@@ -18,7 +18,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Stage 14a (design H): shows the price of the chosen coin trade and the player's cash under the payment slots. The
+ * Stage 14a (design H): shows the price of the chosen coin trade and the player's cash under the payment slots
+ * (or, when the card pays, the card charge and the account balance). The
  * coin price of each trade in the list is drawn by {@link MerchantTradeButtonMixin} (26.4: the list is a scrolling
  * layout of buttons).
  */
@@ -39,7 +40,16 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
 		long price = VillagerCoins.price(player, selectedOfferIndex);
 		if (price < 0) return;
 		long cash = WalletService.balance(player);
-		Component line = Component.translatable("screen.ak_trade_expansion.villager_price", CoinItem.formatCopper(price), CoinItem.formatCopper(cash));
-		g.text(font, line, leftPos + 136, topPos + 58, cash >= price ? 0xFF404040 : 0xFFA02020, false);
+		Component line;
+		int color = 0xFF404040;
+		if (VillagerCoins.payment(player, price) == VillagerCoins.Payment.CARD) {
+			// Cash is short but the card pays: the charge with the card fee, and the account balance.
+			line = Component.translatable("screen.ak_trade_expansion.villager_price_card", CoinItem.formatCopper(VillagerCoins.cardCharge(player, price)),
+					CoinItem.formatCopper(VillagerCoins.cardBalance(player)));
+		} else {
+			line = Component.translatable("screen.ak_trade_expansion.villager_price", CoinItem.formatCopper(price), CoinItem.formatCopper(cash));
+			if (cash < price) color = 0xFFA02020;
+		}
+		g.text(font, line, leftPos + 136, topPos + 58, color, false);
 	}
 }

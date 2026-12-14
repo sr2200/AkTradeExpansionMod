@@ -749,7 +749,68 @@ final class ServerWorldCases {
 			that(menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().isEmpty(), "the book was not used up");
 			equal(1, c.count(player, Items.EMERALD), "emeralds (not used for the coin trade)");
 		})));
-		cases.add(partial("villager_bread_above_market", List.of("12-8"), "パン6個の代金が、市場の売値と基準価格×1.4 より安くないこと（農民の本物の取引表は見ていない）",
+		cases.add(partial("villager_card_payment", List.of("12-14"),
+				"現金が無くカードがある時に村人から買え、口座から代金と手数料が減り、現金が足りる時は現金から払い、Shift でまとめて買うと口座が足りなくなるまで買え、カードが無いと品が出ないこと（「代金（カード・口座）」の表示は見ていない）",
+				ctx -> {
+			ctx.config(cfg -> {
+				cfg.bank.minMarketLevel = 1;
+				cfg.bank.cardTransactionFee = 0.1;
+			});
+			ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+				c.emptyInventory(player);
+				c.openStall(player, stall);
+				c.giveMoney(player, 20_000);
+				BankService.handle(player, new BankRequestC2S(market.id(), BankRequestC2S.Action.DEPOSIT, 10_000));
+				BankService.handle(player, new BankRequestC2S(market.id(), BankRequestC2S.Action.ISSUE_CARD, 0));
+				that(BankService.hasValidCard(player), "no valid card");
+				player.closeContainer();
+				com.akf.tradeexpansion.currency.WalletService.pay(player, c.balance(player));
+				equal(0, c.balance(player), "cash before the villager");
+				Villager v = farmer(c, stall.east(4));
+				MerchantMenu menu = openMerchant(c, player, v);
+				long price = VillagerCoins.price(player, BREAD);
+				long charge = price + (long) Math.ceil(price * 0.1);
+				equal(charge, VillagerCoins.cardCharge(player, price), "card charge with the 10% fee");
+				// No cash: the card pays the price and the fee from the account.
+				that(VillagerCoins.payment(player, price) == VillagerCoins.Payment.CARD, "payment without cash: %s", VillagerCoins.payment(player, price));
+				long bank = bank(player);
+				ItemStack shown = select(menu, BREAD);
+				that(shown.is(Items.BREAD), "with a card and no cash the result slot shows %s", shown);
+				menu.clicked(2, 0, ContainerInput.PICKUP, player);
+				that(menu.getCarried().is(Items.BREAD), "taken by card: %s", menu.getCarried());
+				equal(bank - charge, bank(player), "bank after buying by card");
+				equal(0, c.balance(player), "cash after buying by card");
+				player.getInventory().add(menu.getCarried().copy());
+				menu.setCarried(ItemStack.EMPTY);
+				// Cash comes first when it is enough.
+				c.giveMoney(player, price);
+				bank = bank(player);
+				that(VillagerCoins.payment(player, price) == VillagerCoins.Payment.CASH, "payment with cash: %s", VillagerCoins.payment(player, price));
+				select(menu, BREAD);
+				menu.clicked(2, 0, ContainerInput.PICKUP, player);
+				equal(bank, bank(player), "bank after buying with cash");
+				equal(0, c.balance(player), "cash after buying with cash");
+				player.getInventory().add(menu.getCarried().copy());
+				menu.setCarried(ItemStack.EMPTY);
+				// Shift-click by card: buys until the account runs short.
+				BankService.accounts(player).add(player.getUUID(), charge * 2 + 1 - bank(player));
+				menu = openMerchant(c, player, v);
+				int bread = c.count(player, Items.BREAD);
+				select(menu, BREAD);
+				menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
+				equal(bread + 12, c.count(player, Items.BREAD), "bread after shift-clicking by card");
+				equal(1, bank(player), "bank after shift-clicking by card");
+				// No card: nothing to pay with.
+				BankService.accounts(player).add(player.getUUID(), 10_000);
+				for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+					if (player.getInventory().getItem(slot).is(ModItems.BANK_CARD)) player.getInventory().setItem(slot, ItemStack.EMPTY);
+				}
+				menu = openMerchant(c, player, v);
+				that(VillagerCoins.payment(player, price) == VillagerCoins.Payment.NONE, "payment without a card: %s", VillagerCoins.payment(player, price));
+				that(select(menu, BREAD).isEmpty(), "the result shows without cash or card");
+			});
+		}));
+		cases.add(partial("villager_bread_above_market",List.of("12-8"), "パン6個の代金が、市場の売値と基準価格×1.4 より安くないこと（農民の本物の取引表は見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 					Identifier bread = Identifier.parse("ak_trade_expansion:bread");
 					long now = MarketUpkeep.touch(c.level(), market);

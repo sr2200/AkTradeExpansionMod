@@ -648,6 +648,7 @@
   "config.ak_trade_expansion.trade.showPlacementHint": "交易所を持つと置き場所を案内",
   "config.ak_trade_expansion.trade.showPlacementHint.desc": "交易所を手に持っている間、画面下に「置くと市場に加わる／新しい市場ができる／置けない理由」を出す",
   "screen.ak_trade_expansion.villager_price": "代金 %s（所持 %s）",
+  "screen.ak_trade_expansion.villager_price_card": "代金 %s（カード・口座 %s）",
   "config.ak_trade_expansion.villager.wanderingTraderCoins": "行商人もコインで取引",
   "config.ak_trade_expansion.villager.wanderingTraderCoins.desc": "村人のコイン化（上の項目）が ON の時、行商人から買う代金もコインにする",
   "command.ak_trade_expansion.audit_villagers": "周りの村人・行商人 %s人、コインで買える取引 %s件のうち、買って市場で売ると儲かる取引 %s件（利益の大きい順、最大15件）",
