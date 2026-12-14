@@ -648,6 +648,7 @@
   "config.ak_trade_expansion.trade.showPlacementHint": "Placement hint while holding a stall",
   "config.ak_trade_expansion.trade.showPlacementHint.desc": "While holding a stall, the action bar shows whether placing it joins a market, founds a new one, or why it cannot",
   "screen.ak_trade_expansion.villager_price": "Price %s (cash %s)",
+  "screen.ak_trade_expansion.villager_price_card": "Card %s (bank %s)",
   "config.ak_trade_expansion.villager.wanderingTraderCoins": "Wandering trader takes coins",
   "config.ak_trade_expansion.villager.wanderingTraderCoins.desc": "While villager coin trades are on, buying from the wandering trader is paid in coins too",
   "command.ak_trade_expansion.audit_villagers": "%s villagers / wandering traders nearby, %s coin trades, %s of them profit when resold at a market (largest first, up to 15)",

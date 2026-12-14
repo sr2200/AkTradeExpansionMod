@@ -42,8 +42,44 @@ import java.util.concurrent.ConcurrentHashMap;
  * (no emerald in the cost, e.g. selling crops to the villager).
  */
 public final class VillagerCoins {
-	/** Prices of the trade screen a player has open: container id + price per offer index. */
-	public record Prices(int containerId, long[] prices) {
+	/**
+	 * Prices of the trade screen a player has open: container id + price per offer index. {@code cardBalance} is the bank
+	 * balance a valid card can draw on ({@code -1} = no valid card); it goes down as trades are paid by card, so both
+	 * sides keep predicting the same. {@code cardFeeFree}: a market with a bank building is near (N-4).
+	 */
+	public static final class Prices {
+		private final int containerId;
+		private final long[] prices;
+		private final boolean cardFeeFree;
+		private long cardBalance;
+
+		public Prices(int containerId, long[] prices, long cardBalance, boolean cardFeeFree) {
+			this.containerId = containerId;
+			this.prices = prices;
+			this.cardBalance = cardBalance;
+			this.cardFeeFree = cardFeeFree;
+		}
+
+		public int containerId() {
+			return containerId;
+		}
+
+		public long[] prices() {
+			return prices;
+		}
+
+		public long cardBalance() {
+			return cardBalance;
+		}
+
+		public boolean cardFeeFree() {
+			return cardFeeFree;
+		}
+	}
+
+	/** How a coin trade is paid: from wallet and coins, by card from the bank, or not at all. */
+	public enum Payment {
+		CASH, CARD, NONE
 	}
 
 	private static final Map<UUID, Prices> PRICES = new ConcurrentHashMap<>();
@@ -69,6 +105,37 @@ public final class VillagerCoins {
 	public static boolean active(Player player) {
 		Prices p = PRICES.get(player.getUUID());
 		return p != null && player.containerMenu != null && player.containerMenu.containerId == p.containerId();
+	}
+
+	/**
+	 * How the player pays {@code price} in the open trade screen: wallet and coins first; when they are short, a valid
+	 * card pays the whole price (plus {@code bank.cardTransactionFee}) from the bank account.
+	 */
+	public static Payment payment(Player player, long price) {
+		if (com.akf.tradeexpansion.currency.WalletService.canPay(player, price)) return Payment.CASH;
+		Prices p = PRICES.get(player.getUUID());
+		return p != null && p.cardBalance >= 0 && p.cardBalance >= cardCharge(p, price) ? Payment.CARD : Payment.NONE;
+	}
+
+	public static boolean canPay(Player player, long price) {
+		return payment(player, price) != Payment.NONE;
+	}
+
+	/** What a card payment of {@code price} takes from the account (no fee near a bank building, N-4). */
+	public static long cardCharge(Prices prices, long price) {
+		return prices.cardFeeFree ? price : com.akf.tradeexpansion.bank.BankService.cardCharge(price);
+	}
+
+	/** The card charge of {@code price} in the player's open trade screen, or {@code -1} if there is none. */
+	public static long cardCharge(Player player, long price) {
+		Prices p = PRICES.get(player.getUUID());
+		return p == null ? -1 : cardCharge(p, price);
+	}
+
+	/** The bank balance the player's card can draw on in the open trade screen, or {@code -1} (no valid card). */
+	public static long cardBalance(Player player) {
+		Prices p = PRICES.get(player.getUUID());
+		return p == null ? -1 : p.cardBalance;
 	}
 
 	public static boolean isEmerald(ItemCost cost) {
@@ -106,13 +173,16 @@ public final class VillagerCoins {
 				|| (merchant instanceof net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader && config.villager.wanderingTraderCoins));
 		if (!coins) {
 			clear(player.getUUID());
-			ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, new long[0]));
+			ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, new long[0], -1, false));
 			return;
 		}
 		long[] prices = new long[offers.size()];
 		for (int i = 0; i < offers.size(); i++) prices[i] = price(player, offers.get(i), config);
-		put(player.getUUID(), new Prices(containerId, prices));
-		ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, prices));
+		long cardBalance = com.akf.tradeexpansion.bank.BankService.hasValidCard(player)
+				? com.akf.tradeexpansion.bank.BankService.accounts(player).balance(player.getUUID()) : -1;
+		boolean feeFree = nearBankBuilding(player.level(), player.blockPosition());
+		put(player.getUUID(), new Prices(containerId, prices, cardBalance, feeFree));
+		ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, prices, cardBalance, feeFree));
 	}
 
 	/**
@@ -144,6 +214,15 @@ public final class VillagerCoins {
 			}
 		}
 		return 1.0;
+	}
+
+	/** N-4: whether a market within distance.mergeRadius of {@code pos} has a bank building (no card fee there). */
+	public static boolean nearBankBuilding(ServerLevel level, BlockPos pos) {
+		double radius = TradeExpansionConfig.get().distance.mergeRadius;
+		for (Market market : MarketRegistry.get(level.getServer()).within(level.dimension(), pos, radius)) {
+			if (market.horizontalDistanceTo(pos) <= radius && market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.BANK)) return true;
+		}
+		return false;
 	}
 
 	private static long discounted(long price, double multiplier) {
@@ -191,13 +270,32 @@ public final class VillagerCoins {
 		return best;
 	}
 
-	/** Server: charges a coin trade. */
+	/**
+	 * Charges a coin trade: from wallet and coins, else by card (see {@link #payment}). The server takes the money; the
+	 * client only lowers its copy of the card balance, so the next prediction matches.
+	 */
 	public static boolean charge(Player player, long price, MerchantOffer offer) {
-		if (!com.akf.tradeexpansion.currency.WalletService.pay(player, price)) return false;
-		if (TradeExpansionConfig.get().log.trades) {
-			TradeExpansion.LOGGER.info("{} VILLAGER {} x{} total={}", player.getGameProfile().name(),
-					BuiltInRegistries.ITEM.getKey(offer.getResult().getItem()), offer.getResult().getCount(), CoinItem.formatCopper(price));
+		Payment payment = payment(player, price);
+		if (payment == Payment.NONE) return false;
+		Prices p = PRICES.get(player.getUUID());
+		long cardCharge = payment == Payment.CARD ? cardCharge(p, price) : 0;
+		if (!player.level().isClientSide()) {
+			if (payment == Payment.CASH) {
+				if (!com.akf.tradeexpansion.currency.WalletService.pay(player, price)) return false;
+			} else {
+				// Checked again against the account itself: the card may have been dropped or the balance spent elsewhere.
+				if (!(player instanceof ServerPlayer sp) || !com.akf.tradeexpansion.bank.BankService.hasValidCard(sp)) return false;
+				com.akf.tradeexpansion.bank.BankAccounts bank = com.akf.tradeexpansion.bank.BankService.accounts(sp);
+				if (bank.balance(sp.getUUID()) < cardCharge) return false;
+				bank.add(sp.getUUID(), -cardCharge);
+			}
+			if (TradeExpansionConfig.get().log.trades) {
+				TradeExpansion.LOGGER.info("{} VILLAGER {} x{} total={}{}", player.getGameProfile().name(),
+						BuiltInRegistries.ITEM.getKey(offer.getResult().getItem()), offer.getResult().getCount(), CoinItem.formatCopper(price),
+						payment == Payment.CARD ? " card=" + CoinItem.formatCopper(cardCharge) : "");
+			}
 		}
+		if (payment == Payment.CARD) p.cardBalance -= cardCharge;
 		return true;
 	}
 }

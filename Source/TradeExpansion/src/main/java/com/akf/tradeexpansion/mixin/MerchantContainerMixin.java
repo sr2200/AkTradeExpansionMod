@@ -1,6 +1,5 @@
 package com.akf.tradeexpansion.mixin;
 
-import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.villager.VillagerCoins;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
@@ -18,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Stage 14a (design H): the result slot of a coin trade is filled when the player can pay the coin price from wallet
- * and coins and has the non-emerald part of the cost in the payment slots. Runs on both sides (the client predicts
+ * and coins (or by card from the bank) and has the non-emerald part of the cost in the payment slots. Runs on both sides (the client predicts
  * with the prices the server sent). Emeralds never pay for a coin trade.
  */
 @Mixin(value = MerchantContainer.class, remap = false)
@@ -44,7 +43,7 @@ public abstract class MerchantContainerMixin {
 		activeOffer = null;
 		futureXp = 0;
 		boolean otherOk = VillagerCoins.otherCostPaid(offer, itemStacks.get(0), itemStacks.get(1));
-		if (offer.isOutOfStock() || !otherOk || !WalletService.canPay(player, price)) {
+		if (offer.isOutOfStock() || !otherOk || !VillagerCoins.canPay(player, price)) {
 			setItem(2, ItemStack.EMPTY);
 			return;
 		}

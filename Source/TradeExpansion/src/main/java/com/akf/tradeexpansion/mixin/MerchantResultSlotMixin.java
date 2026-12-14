@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Stage 14a (design H): taking the result of a coin trade charges the coin price (wallet → coins, server side) and
+ * Stage 14a (design H): taking the result of a coin trade charges the coin price (wallet → coins, else card → bank; server side) and
  * uses up only the non-emerald part of the cost; the rest of the vanilla bookkeeping (uses, stats, experience)
  * stays the same.
  */
@@ -40,7 +40,7 @@ public abstract class MerchantResultSlotMixin {
 		if (offer == null || !VillagerCoins.active(player)) return;
 		long price = VillagerCoins.price(player, merchant.getOffers().indexOf(offer));
 		if (price < 0) return;
-		cir.setReturnValue(com.akf.tradeexpansion.currency.WalletService.canPay(player, price)
+		cir.setReturnValue(VillagerCoins.canPay(player, price)
 				&& VillagerCoins.otherCostPaid(offer, slots.getItem(0), slots.getItem(1)));
 	}
 
@@ -52,7 +52,8 @@ public abstract class MerchantResultSlotMixin {
 		if (price < 0) return;
 		ci.cancel();
 		checkTakeAchievements(stack);
-		if (!player.level().isClientSide() && !VillagerCoins.charge(player, price, offer)) {
+		// Both sides: the server takes the money, the client lowers its copy of the card balance (prediction).
+		if (!VillagerCoins.charge(player, price, offer)) {
 			return; // money spent elsewhere in the meantime: the item was already handed out by the slot, nothing more to do
 		}
 		ItemCost other = VillagerCoins.otherItemCost(offer);
