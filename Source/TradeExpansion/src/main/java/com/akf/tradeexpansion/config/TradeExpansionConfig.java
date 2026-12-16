@@ -1401,22 +1401,26 @@ public final class TradeExpansionConfig {
 		public boolean wanderingTraderCoins = true;
 		/** H-2 14c: villagers never sell goods below base_price × this (0 = off). */
 		public double minGoodsPriceMultiplier = 1.4;
+		/** H-3 (v1.15): a coin trade can also be paid with its emeralds, unless the result is a market good. */
+		public boolean acceptEmeralds = true;
 
 		public Villager() {
 		}
 
-		Villager(boolean coinTrades, int emeraldPrice, boolean wanderingTraderCoins, double minGoodsPriceMultiplier) {
+		Villager(boolean coinTrades, int emeraldPrice, boolean wanderingTraderCoins, double minGoodsPriceMultiplier, boolean acceptEmeralds) {
 			this.coinTrades = coinTrades;
 			this.emeraldPrice = emeraldPrice;
 			this.wanderingTraderCoins = wanderingTraderCoins;
 			this.minGoodsPriceMultiplier = minGoodsPriceMultiplier;
+			this.acceptEmeralds = acceptEmeralds;
 		}
 
 		static final Codec<Villager> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.BOOL.fieldOf("coinTrades").orElse(true).forGetter(c -> c.coinTrades),
 				Codec.INT.fieldOf("emeraldPrice").orElse(30).forGetter(c -> c.emeraldPrice),
 				Codec.BOOL.fieldOf("wanderingTraderCoins").orElse(true).forGetter(c -> c.wanderingTraderCoins),
-				Codec.DOUBLE.fieldOf("minGoodsPriceMultiplier").orElse(1.4).forGetter(c -> c.minGoodsPriceMultiplier)
+				Codec.DOUBLE.fieldOf("minGoodsPriceMultiplier").orElse(1.4).forGetter(c -> c.minGoodsPriceMultiplier),
+				Codec.BOOL.fieldOf("acceptEmeralds").orElse(true).forGetter(c -> c.acceptEmeralds)
 		).apply(i, Villager::new));
 	}
 

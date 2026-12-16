@@ -202,6 +202,12 @@ class BundledDataTest {
 					e.getKey() + ": plains structure");
 		}
 		assertEquals(2500, facilities.get("warehouse").cost());
+		// v1.15: the trading buildings want emeralds (a use for the emeralds villagers pay), as their fourth material.
+		for (String kind : List.of("bank", "guild_hall", "market_hall", "mint", "appraiser", "wholesaler")) {
+			List<FacilityDefinition.Wanted> wanted = facilities.get(kind).wanted();
+			assertEquals(4, wanted.size(), kind);
+			assertEquals(java.util.Optional.of(net.minecraft.resources.Identifier.parse("minecraft:emerald")), wanted.get(3).item(), kind);
+		}
 	}
 
 	/**

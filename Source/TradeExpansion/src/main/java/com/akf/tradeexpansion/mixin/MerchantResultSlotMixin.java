@@ -18,7 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Stage 14a (design H): taking the result of a coin trade charges the coin price (wallet → coins, else card → bank; server side) and
+ * Stage 14a (design H): taking the result of a coin trade charges the coin price (wallet → coins, else card → bank; server side),
+ * or (v1.15) takes the offer's emeralds from the payment slots when they are there, and
  * uses up only the non-emerald part of the cost; the rest of the vanilla bookkeeping (uses, stats, experience)
  * stays the same.
  */
@@ -38,9 +39,10 @@ public abstract class MerchantResultSlotMixin {
 	private void tradeExpansion$canPay(Player taker, CallbackInfoReturnable<Boolean> cir) {
 		MerchantOffer offer = slots.getActiveOffer();
 		if (offer == null || !VillagerCoins.active(player)) return;
-		long price = VillagerCoins.price(player, merchant.getOffers().indexOf(offer));
+		int index = merchant.getOffers().indexOf(offer);
+		long price = VillagerCoins.price(player, index);
 		if (price < 0) return;
-		cir.setReturnValue(VillagerCoins.canPay(player, price)
+		cir.setReturnValue(VillagerCoins.canPay(player, index, price, slots.getItem(0), slots.getItem(1))
 				&& VillagerCoins.otherCostPaid(offer, slots.getItem(0), slots.getItem(1)));
 	}
 
@@ -48,12 +50,19 @@ public abstract class MerchantResultSlotMixin {
 	private void tradeExpansion$payWithCoins(Player taker, ItemStack stack, CallbackInfo ci) {
 		MerchantOffer offer = slots.getActiveOffer();
 		if (offer == null || !VillagerCoins.active(player)) return;
-		long price = VillagerCoins.price(player, merchant.getOffers().indexOf(offer));
+		int index = merchant.getOffers().indexOf(offer);
+		long price = VillagerCoins.price(player, index);
 		if (price < 0) return;
 		ci.cancel();
 		checkTakeAchievements(stack);
-		// Both sides: the server takes the money, the client lowers its copy of the card balance (prediction).
-		if (!VillagerCoins.charge(player, price, offer)) {
+		if (VillagerCoins.usesEmeralds(player, index, slots.getItem(0), slots.getItem(1))) {
+			if (!VillagerCoins.paidWithEmeralds(player, index, slots.getItem(0), slots.getItem(1))) return; // mayPickup refused it already
+			// v1.15: the emeralds in the payment slots pay (both sides take them, as vanilla does)
+			int emeralds = VillagerCoins.emeraldPrice(player, index);
+			VillagerCoins.takeEmeralds(slots, emeralds);
+			VillagerCoins.logEmeraldTrade(player, emeralds, offer);
+		} else if (!VillagerCoins.charge(player, price, offer)) {
+			// Both sides: the server takes the money, the client lowers its copy of the card balance (prediction).
 			return; // money spent elsewhere in the meantime: the item was already handed out by the slot, nothing more to do
 		}
 		ItemCost other = VillagerCoins.otherItemCost(offer);
