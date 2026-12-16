@@ -845,41 +845,66 @@ final class ServerWorldCases {
 			ItemStack shown = select(menu, BREAD);
 			that(shown.is(Items.BREAD), "with coinTrades off an emerald does not buy bread: %s", shown);
 		})));
-		cases.add(partial("villager_emerald_payment", List.of("57-1", "57-2", "57-3", "57-4"),
-				"市場の商品でない品（ベル）は、取引を選ぶとエメラルドが支払い欄に入り、取るとエメラルドが減って所持金は減らず、エメラルドが足りないと入らずにコインで払い、パンはエメラルドが入らず置いても使われず、acceptEmeralds を OFF にするとエメラルドが入らないこと（「エメラルド◯個で払う」の表示は見ていない）",
+		cases.add(partial("villager_emerald_payment", List.of("57-1", "57-2", "57-3", "57-4", "57-6"),
+				"市場の商品でない品（ベル）は、エメラルドの数がバニラの emeraldMultiplier 倍で、取引を選ぶとエメラルド（1スタックを超える時はエメラルドブロック）が支払い欄に入り、取るとエメラルドが減って所持金は減らず、ブロックのお釣りがエメラルドで戻り、エメラルドが足りないと入らずにコインで払い、パンはエメラルドが入らず置いても使われず、acceptEmeralds を OFF にするとエメラルドが入らないこと（「エメラルド◯個で払う」の表示は見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 					that(VillagerCoins.goodsOf(new ItemStack(Items.BELL)) == null, "the bell became a market good");
 					Villager v = farmer(c, stall.east(4));
+					equal(10, v.getOffers().get(BELL).getCostA().getCount(), "vanilla emeralds for the bell");
+					// x10 (the default): 100 emeralds, more than a stack, so blocks of emerald pay (57-6).
+					equal(10, TradeExpansionConfig.get().villager.emeraldMultiplier, "default villager.emeraldMultiplier");
 					c.emptyInventory(player);
-					player.getInventory().add(new ItemStack(Items.EMERALD, 25));
+					player.getInventory().add(new ItemStack(Items.EMERALD_BLOCK, 25));
 					c.giveMoney(player, 10_000);
 					long money = c.balance(player);
 					MerchantMenu menu = openMerchant(c, player, v);
-					equal(10, VillagerCoins.emeraldPrice(player, BELL), "emeralds for the bell");
+					equal(100, VillagerCoins.emeraldPrice(player, BELL), "emeralds for the bell");
 					equal(0, VillagerCoins.emeraldPrice(player, BREAD), "emeralds for bread (a market good)");
-					// Emeralds are moved in and pay instead of coins, even with money (57-1).
 					ItemStack shown = select(menu, BELL);
+					that(shown.is(Items.BELL), "with blocks the result slot shows %s", shown);
+					that(menu.getSlot(0).getItem().is(Items.EMERALD_BLOCK) && menu.getSlot(0).getItem().getCount() == 25,
+							"the blocks were not moved into the payment slot: %s", menu.getSlot(0).getItem());
+					menu.clicked(2, 0, ContainerInput.PICKUP, player);
+					that(menu.getCarried().is(Items.BELL), "taken with blocks: %s", menu.getCarried());
+					player.getInventory().add(menu.getCarried().copy());
+					menu.setCarried(ItemStack.EMPTY);
+					equal(13, menu.getSlot(0).getItem().getCount(), "blocks left in the payment slot (12 paid 108)");
+					equal(8, c.count(player, Items.EMERALD), "change in emeralds");
+					equal(money, c.balance(player), "money after paying with blocks");
+					// Shift-click: buys while the blocks last (13 blocks: one more bell, 1 block left).
+					player.getInventory().add(menu.getSlot(0).getItem().copy());
+					menu.getSlot(0).set(ItemStack.EMPTY);
+					select(menu, BELL);
+					menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
+					equal(2, c.count(player, Items.BELL), "bells after shift-clicking with blocks");
+					player.getInventory().add(menu.getSlot(0).getItem().copy());
+					menu.getSlot(0).set(ItemStack.EMPTY);
+					equal(1, c.count(player, Items.EMERALD_BLOCK), "blocks left");
+					equal(16, c.count(player, Items.EMERALD), "emeralds after two lots of change");
+					equal(money, c.balance(player), "money after shift-clicking with blocks");
+					// x2: 20 emeralds fit in a stack, so loose emeralds are moved in and pay instead of coins (57-1).
+					c.config(cfg -> cfg.villager.emeraldMultiplier = 2);
+					c.emptyInventory(player);
+					player.getInventory().add(new ItemStack(Items.EMERALD, 25));
+					c.giveMoney(player, 10_000);
+					money = c.balance(player);
+					menu = openMerchant(c, player, v);
+					equal(20, VillagerCoins.emeraldPrice(player, BELL), "emeralds for the bell at x2");
+					shown = select(menu, BELL);
 					that(shown.is(Items.BELL), "the result slot shows %s", shown);
 					that(menu.getSlot(0).getItem().is(Items.EMERALD), "the emeralds were not moved into the payment slot: %s", menu.getSlot(0).getItem());
 					menu.clicked(2, 0, ContainerInput.PICKUP, player);
 					that(menu.getCarried().is(Items.BELL), "taken with emeralds: %s", menu.getCarried());
 					player.getInventory().add(menu.getCarried().copy());
 					menu.setCarried(ItemStack.EMPTY);
-					equal(money, c.balance(player), "money after paying with emeralds");
-					// Shift-click: buys while the emeralds in the payment slot last (25 → 2 bells, 5 left).
-					player.getInventory().add(menu.getSlot(0).getItem().copy());
-					menu.getSlot(0).set(ItemStack.EMPTY);
-					select(menu, BELL);
-					menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
-					equal(2, c.count(player, Items.BELL), "bells after shift-clicking with emeralds");
 					player.getInventory().add(menu.getSlot(0).getItem().copy());
 					menu.getSlot(0).set(ItemStack.EMPTY);
 					equal(5, c.count(player, Items.EMERALD), "emeralds left");
-					equal(money, c.balance(player), "money after shift-clicking with emeralds");
+					equal(money, c.balance(player), "money after paying with emeralds");
 					// Too few emeralds: they stay in the inventory and coins pay (57-2).
 					shown = select(menu, BELL);
 					that(shown.is(Items.BELL), "with 5 emeralds the result slot shows %s", shown);
-					that(menu.getSlot(0).getItem().isEmpty(), "5 emeralds were moved for a 10 emerald trade");
+					that(menu.getSlot(0).getItem().isEmpty(), "5 emeralds were moved for a 20 emerald trade");
 					menu.clicked(2, 0, ContainerInput.PICKUP, player);
 					player.getInventory().add(menu.getCarried().copy());
 					menu.setCarried(ItemStack.EMPTY);
