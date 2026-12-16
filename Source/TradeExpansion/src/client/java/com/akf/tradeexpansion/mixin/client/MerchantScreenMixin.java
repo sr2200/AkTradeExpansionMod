@@ -19,7 +19,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Stage 14a (design H): shows the price of the chosen coin trade and the player's cash under the payment slots
- * (or, when the card pays, the card charge and the account balance). The
+ * (or, when the card pays, the card charge and the account balance; v1.15: when the emeralds in the payment slots pay,
+ * how many). The
  * coin price of each trade in the list is drawn by {@link MerchantTradeButtonMixin} (26.4: the list is a scrolling
  * layout of buttons).
  */
@@ -42,7 +43,11 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
 		long cash = WalletService.balance(player);
 		Component line;
 		int color = 0xFF404040;
-		if (VillagerCoins.payment(player, price) == VillagerCoins.Payment.CARD) {
+		if (VillagerCoins.usesEmeralds(player, selectedOfferIndex, menu.getSlot(0).getItem(), menu.getSlot(1).getItem())) {
+			// v1.15: the emeralds in the payment slots pay instead of coins (red while too few)
+			line = Component.translatable("screen.ak_trade_expansion.villager_price_emeralds", VillagerCoins.emeraldPrice(player, selectedOfferIndex));
+			if (!VillagerCoins.paidWithEmeralds(player, selectedOfferIndex, menu.getSlot(0).getItem(), menu.getSlot(1).getItem())) color = 0xFFA02020;
+		} else if (VillagerCoins.payment(player, price) == VillagerCoins.Payment.CARD) {
 			// Cash is short but the card pays: the charge with the card fee, and the account balance.
 			line = Component.translatable("screen.ak_trade_expansion.villager_price_card", CoinItem.formatCopper(VillagerCoins.cardCharge(player, price)),
 					CoinItem.formatCopper(VillagerCoins.cardBalance(player)));

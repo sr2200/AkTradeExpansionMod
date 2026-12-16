@@ -35,7 +35,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Villager trades paid in coins (design H, stage 14a): the emeralds an offer asks for are paid from the player's
  * wallet and coins instead ({@code villager.coinTrades}). Vanilla offers stay as they are, so discounts, demand,
- * restocking and experience keep working; only the payment changes. Emeralds are not accepted for such offers.
+ * restocking and experience keep working; only the payment changes. Since v1.15 ({@code villager.acceptEmeralds}) the
+ * emeralds of the offer in the payment slots also pay for it, unless the result is a market good (bought with
+ * emeralds and sold to a market, it would turn emeralds into coins).
  * <p>
  * The coin price of every offer is worked out on the server when the offers are sent (open / refresh) and sent to
  * the client ({@link VillagerPricesS2C}); both sides look prices up here by offer index. {@code -1} = not a coin offer
@@ -50,14 +52,21 @@ public final class VillagerCoins {
 	public static final class Prices {
 		private final int containerId;
 		private final long[] prices;
+		private final long[] emeralds;
 		private final boolean cardFeeFree;
 		private long cardBalance;
 
-		public Prices(int containerId, long[] prices, long cardBalance, boolean cardFeeFree) {
+		/** {@code emeralds}: emeralds that pay for each offer instead of coins (0 = coins only), by offer index. */
+		public Prices(int containerId, long[] prices, long[] emeralds, long cardBalance, boolean cardFeeFree) {
 			this.containerId = containerId;
 			this.prices = prices;
+			this.emeralds = emeralds;
 			this.cardBalance = cardBalance;
 			this.cardFeeFree = cardFeeFree;
+		}
+
+		public long[] emeralds() {
+			return emeralds;
 		}
 
 		public int containerId() {
@@ -100,6 +109,49 @@ public final class VillagerCoins {
 		Prices p = PRICES.get(player.getUUID());
 		if (p == null || player.containerMenu == null || player.containerMenu.containerId != p.containerId()) return -1;
 		return index >= 0 && index < p.prices().length ? p.prices()[index] : -1;
+	}
+
+	/** v1.15: emeralds that pay for offer {@code index} instead of coins, or 0 (coins only). */
+	public static int emeraldPrice(Player player, int index) {
+		Prices p = PRICES.get(player.getUUID());
+		if (p == null || player.containerMenu == null || player.containerMenu.containerId != p.containerId()) return 0;
+		return index >= 0 && index < p.emeralds().length ? (int) p.emeralds()[index] : 0;
+	}
+
+	/** v1.15: whether the payment slots hold the emeralds that pay for offer {@code index} (then they pay, not coins). */
+	public static boolean paidWithEmeralds(Player player, int index, ItemStack slotA, ItemStack slotB) {
+		int need = emeraldPrice(player, index);
+		return need > 0 && emeraldsIn(slotA) + emeraldsIn(slotB) >= need;
+	}
+
+	/**
+	 * v1.15: whether offer {@code index} is paid with emeralds: it takes emeralds and the payment slots hold some. Then
+	 * only the emeralds pay (too few: the trade cannot be taken), so shift-clicking stops when they run out instead of
+	 * going on in coins.
+	 */
+	public static boolean usesEmeralds(Player player, int index, ItemStack slotA, ItemStack slotB) {
+		return emeraldPrice(player, index) > 0 && emeraldsIn(slotA) + emeraldsIn(slotB) > 0;
+	}
+
+	/** Whether offer {@code index} (coin price {@code price}) can be paid now: with the emeralds in the slots, else in coins or by card. */
+	public static boolean canPay(Player player, int index, long price, ItemStack slotA, ItemStack slotB) {
+		return usesEmeralds(player, index, slotA, slotB) ? paidWithEmeralds(player, index, slotA, slotB) : canPay(player, price);
+	}
+
+	private static int emeraldsIn(ItemStack stack) {
+		return stack.is(Items.EMERALD) ? stack.getCount() : 0;
+	}
+
+	/** v1.15: takes {@code count} emeralds out of the payment slots. */
+	public static void takeEmeralds(net.minecraft.world.Container slots, int count) {
+		for (int slot = 0; slot < 2 && count > 0; slot++) {
+			ItemStack paid = slots.getItem(slot);
+			if (!paid.is(Items.EMERALD)) continue;
+			int n = Math.min(count, paid.getCount());
+			paid.shrink(n);
+			count -= n;
+			slots.setItem(slot, paid);
+		}
 	}
 
 	public static boolean active(Player player) {
@@ -173,16 +225,37 @@ public final class VillagerCoins {
 				|| (merchant instanceof net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader && config.villager.wanderingTraderCoins));
 		if (!coins) {
 			clear(player.getUUID());
-			ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, new long[0], -1, false));
+			ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, new long[0], new long[0], -1, false));
 			return;
 		}
 		long[] prices = new long[offers.size()];
-		for (int i = 0; i < offers.size(); i++) prices[i] = price(player, offers.get(i), config);
+		long[] emeralds = new long[offers.size()];
+		for (int i = 0; i < offers.size(); i++) {
+			prices[i] = price(player, offers.get(i), config);
+			emeralds[i] = prices[i] >= 0 ? emeraldPrice(offers.get(i), config) : 0;
+		}
 		long cardBalance = com.akf.tradeexpansion.bank.BankService.hasValidCard(player)
 				? com.akf.tradeexpansion.bank.BankService.accounts(player).balance(player.getUUID()) : -1;
 		boolean feeFree = nearBankBuilding(player.level(), player.blockPosition());
-		put(player.getUUID(), new Prices(containerId, prices, cardBalance, feeFree));
-		ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, prices, cardBalance, feeFree));
+		put(player.getUUID(), new Prices(containerId, prices, emeralds, cardBalance, feeFree));
+		ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, prices, emeralds, cardBalance, feeFree));
+	}
+
+	/** Emeralds in the cost of an offer (after vanilla's discounts and demand). */
+	public static int emeraldCount(MerchantOffer offer) {
+		int emeralds = 0;
+		if (isEmerald(offer.getItemCostA())) emeralds += offer.getCostA().getCount();
+		if (offer.getItemCostB().filter(VillagerCoins::isEmerald).isPresent()) emeralds += offer.getCostB().getCount();
+		return emeralds;
+	}
+
+	/**
+	 * H-3 (v1.15): the emeralds that may pay for a coin trade instead of coins: vanilla's count, while
+	 * {@code villager.acceptEmeralds} is on and the result is not a market good; else 0 (coins only).
+	 */
+	public static int emeraldPrice(MerchantOffer offer, TradeExpansionConfig config) {
+		if (!config.villager.acceptEmeralds || goodsOf(offer.getResult()) != null) return 0;
+		return emeraldCount(offer);
 	}
 
 	/**
@@ -191,9 +264,7 @@ public final class VillagerCoins {
 	 * below what markets pay for them. {@code -1} = not paid in emeralds.
 	 */
 	public static long price(ServerPlayer player, MerchantOffer offer, TradeExpansionConfig config) {
-		int emeralds = 0;
-		if (isEmerald(offer.getItemCostA())) emeralds += offer.getCostA().getCount();
-		if (offer.getItemCostB().filter(VillagerCoins::isEmerald).isPresent()) emeralds += offer.getCostB().getCount();
+		int emeralds = emeraldCount(offer);
 		if (emeralds == 0) return -1;
 		long price = (long) emeralds * config.villager.emeraldPrice;
 		ItemStack result = offer.getResult();
@@ -268,6 +339,13 @@ public final class VillagerCoins {
 			if (params != null && PriceModel.canSell(params, state)) best = Math.max(best, PriceModel.sumSell(params, state.pressure(), count));
 		}
 		return best;
+	}
+
+	/** v1.15: logs a coin trade paid with emeralds ({@code log.trades}, server). */
+	public static void logEmeraldTrade(Player player, int emeralds, MerchantOffer offer) {
+		if (player.level().isClientSide() || !TradeExpansionConfig.get().log.trades) return;
+		TradeExpansion.LOGGER.info("{} VILLAGER {} x{} emeralds={}", player.getGameProfile().name(),
+				BuiltInRegistries.ITEM.getKey(offer.getResult().getItem()), offer.getResult().getCount(), emeralds);
 	}
 
 	/**

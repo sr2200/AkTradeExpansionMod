@@ -68,7 +68,7 @@ public final class ClientNetworkHandlers {
 		ClientPlayNetworking.registerGlobalReceiver(com.akf.tradeexpansion.network.VillagerPricesS2C.TYPE, (payload, context) -> {
 			java.util.UUID id = context.player().getUUID();
 			if (payload.prices().length == 0) com.akf.tradeexpansion.villager.VillagerCoins.clear(id);
-			else com.akf.tradeexpansion.villager.VillagerCoins.put(id, new com.akf.tradeexpansion.villager.VillagerCoins.Prices(payload.containerId(), payload.prices(),
+			else com.akf.tradeexpansion.villager.VillagerCoins.put(id, new com.akf.tradeexpansion.villager.VillagerCoins.Prices(payload.containerId(), payload.prices(), payload.emeralds(),
 					payload.cardBalance(), payload.cardFeeFree()));
 			if (context.player().containerMenu instanceof net.minecraft.world.inventory.MerchantMenu menu) menu.updateSellItem();
 		});

@@ -17,8 +17,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Stage 14a (design H): the result slot of a coin trade is filled when the player can pay the coin price from wallet
- * and coins (or by card from the bank) and has the non-emerald part of the cost in the payment slots. Runs on both sides (the client predicts
- * with the prices the server sent). Emeralds never pay for a coin trade.
+ * and coins (or by card from the bank), or (v1.15) the payment slots hold the offer's emeralds, and the payment slots hold the
+ * non-emerald part of the cost. Runs on both sides (the client predicts with the prices the server sent). Emeralds pay for
+ * a coin trade only when the server allows it for that offer ({@link VillagerCoins#emeraldPrice}).
  */
 @Mixin(value = MerchantContainer.class, remap = false)
 public abstract class MerchantContainerMixin {
@@ -43,7 +44,7 @@ public abstract class MerchantContainerMixin {
 		activeOffer = null;
 		futureXp = 0;
 		boolean otherOk = VillagerCoins.otherCostPaid(offer, itemStacks.get(0), itemStacks.get(1));
-		if (offer.isOutOfStock() || !otherOk || !VillagerCoins.canPay(player, price)) {
+		if (offer.isOutOfStock() || !otherOk || !VillagerCoins.canPay(player, selectionHint, price, itemStacks.get(0), itemStacks.get(1))) {
 			setItem(2, ItemStack.EMPTY);
 			return;
 		}

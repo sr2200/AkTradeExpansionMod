@@ -19,6 +19,11 @@
       "item": "minecraft:hay_block",
       "count": 16,
       "value": 9
+    },
+    {
+      "item": "minecraft:emerald",
+      "count": 16,
+      "value": 10
     }
   ]
 }

@@ -845,6 +845,67 @@ final class ServerWorldCases {
 			ItemStack shown = select(menu, BREAD);
 			that(shown.is(Items.BREAD), "with coinTrades off an emerald does not buy bread: %s", shown);
 		})));
+		cases.add(partial("villager_emerald_payment", List.of("57-1", "57-2", "57-3", "57-4"),
+				"市場の商品でない品（ベル）は、取引を選ぶとエメラルドが支払い欄に入り、取るとエメラルドが減って所持金は減らず、エメラルドが足りないと入らずにコインで払い、パンはエメラルドが入らず置いても使われず、acceptEmeralds を OFF にするとエメラルドが入らないこと（「エメラルド◯個で払う」の表示は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					that(VillagerCoins.goodsOf(new ItemStack(Items.BELL)) == null, "the bell became a market good");
+					Villager v = farmer(c, stall.east(4));
+					c.emptyInventory(player);
+					player.getInventory().add(new ItemStack(Items.EMERALD, 25));
+					c.giveMoney(player, 10_000);
+					long money = c.balance(player);
+					MerchantMenu menu = openMerchant(c, player, v);
+					equal(10, VillagerCoins.emeraldPrice(player, BELL), "emeralds for the bell");
+					equal(0, VillagerCoins.emeraldPrice(player, BREAD), "emeralds for bread (a market good)");
+					// Emeralds are moved in and pay instead of coins, even with money (57-1).
+					ItemStack shown = select(menu, BELL);
+					that(shown.is(Items.BELL), "the result slot shows %s", shown);
+					that(menu.getSlot(0).getItem().is(Items.EMERALD), "the emeralds were not moved into the payment slot: %s", menu.getSlot(0).getItem());
+					menu.clicked(2, 0, ContainerInput.PICKUP, player);
+					that(menu.getCarried().is(Items.BELL), "taken with emeralds: %s", menu.getCarried());
+					player.getInventory().add(menu.getCarried().copy());
+					menu.setCarried(ItemStack.EMPTY);
+					equal(money, c.balance(player), "money after paying with emeralds");
+					// Shift-click: buys while the emeralds in the payment slot last (25 → 2 bells, 5 left).
+					player.getInventory().add(menu.getSlot(0).getItem().copy());
+					menu.getSlot(0).set(ItemStack.EMPTY);
+					select(menu, BELL);
+					menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
+					equal(2, c.count(player, Items.BELL), "bells after shift-clicking with emeralds");
+					player.getInventory().add(menu.getSlot(0).getItem().copy());
+					menu.getSlot(0).set(ItemStack.EMPTY);
+					equal(5, c.count(player, Items.EMERALD), "emeralds left");
+					equal(money, c.balance(player), "money after shift-clicking with emeralds");
+					// Too few emeralds: they stay in the inventory and coins pay (57-2).
+					shown = select(menu, BELL);
+					that(shown.is(Items.BELL), "with 5 emeralds the result slot shows %s", shown);
+					that(menu.getSlot(0).getItem().isEmpty(), "5 emeralds were moved for a 10 emerald trade");
+					menu.clicked(2, 0, ContainerInput.PICKUP, player);
+					player.getInventory().add(menu.getCarried().copy());
+					menu.setCarried(ItemStack.EMPTY);
+					equal(money - VillagerCoins.price(player, BELL), c.balance(player), "money after paying in coins");
+					equal(5, c.count(player, Items.EMERALD), "emeralds after paying in coins");
+					// A market good: emeralds are neither moved in nor used (57-3).
+					c.emptyInventory(player);
+					c.giveMoney(player, 10_000);
+					player.getInventory().add(new ItemStack(Items.EMERALD, 10));
+					select(menu, BREAD);
+					that(menu.getSlot(0).getItem().isEmpty() && menu.getSlot(1).getItem().isEmpty(), "emeralds were moved in for bread");
+					menu.getSlot(0).set(new ItemStack(Items.EMERALD, 10));
+					money = c.balance(player);
+					menu.clicked(2, 0, ContainerInput.PICKUP, player);
+					that(menu.getCarried().is(Items.BREAD), "bread was not bought with coins: %s", menu.getCarried());
+					menu.setCarried(ItemStack.EMPTY);
+					equal(10, menu.getSlot(0).getItem().getCount(), "emeralds in the payment slot after buying bread");
+					equal(money - VillagerCoins.price(player, BREAD), c.balance(player), "money after buying bread");
+					menu.getSlot(0).set(ItemStack.EMPTY);
+					// Switched off: coins only (57-4).
+					c.config(cfg -> cfg.villager.acceptEmeralds = false);
+					menu = openMerchant(c, player, v);
+					equal(0, VillagerCoins.emeraldPrice(player, BELL), "emeralds for the bell with acceptEmeralds off");
+					select(menu, BELL);
+					that(menu.getSlot(0).getItem().isEmpty(), "emeralds were moved in with acceptEmeralds off");
+				})));
 		cases.add(partial("villager_discount_lowers_coins", List.of("12-12"), "村の英雄の効果で村人が値引きすると、コインの代金も安くなること（評判を上げる・ゾンビ村人を治すは見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 					Villager v = farmer(c, stall.east(4));
