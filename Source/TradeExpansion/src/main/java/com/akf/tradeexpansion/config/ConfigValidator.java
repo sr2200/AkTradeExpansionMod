@@ -203,6 +203,7 @@ public final class ConfigValidator {
 		c.market.newMarketEnoughBeds = clamp("market.newMarketEnoughBeds", c.market.newMarketEnoughBeds, 0, 1000);
 		c.villager.minGoodsPriceMultiplier = clamp("villager.minGoodsPriceMultiplier", c.villager.minGoodsPriceMultiplier, 0, 10);
 		c.villager.emeraldPrice = clamp("villager.emeraldPrice", c.villager.emeraldPrice, 1, 10000);
+		c.villager.emeraldMultiplier = clamp("villager.emeraldMultiplier", c.villager.emeraldMultiplier, 1, 64);
 
 		TradeExpansionConfig.Reputation rp = c.reputation;
 		rp.levelThresholds = intList("reputation.levelThresholds", rp.levelThresholds, 5, 1, 1_000_000, true, List.of(50, 150, 400, 1000, 2500));

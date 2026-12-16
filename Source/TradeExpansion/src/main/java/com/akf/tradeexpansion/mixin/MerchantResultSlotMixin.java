@@ -59,7 +59,7 @@ public abstract class MerchantResultSlotMixin {
 			if (!VillagerCoins.paidWithEmeralds(player, index, slots.getItem(0), slots.getItem(1))) return; // mayPickup refused it already
 			// v1.15: the emeralds in the payment slots pay (both sides take them, as vanilla does)
 			int emeralds = VillagerCoins.emeraldPrice(player, index);
-			VillagerCoins.takeEmeralds(slots, emeralds);
+			VillagerCoins.takeEmeralds(slots, emeralds, player);
 			VillagerCoins.logEmeraldTrade(player, emeralds, offer);
 		} else if (!VillagerCoins.charge(player, price, offer)) {
 			// Both sides: the server takes the money, the client lowers its copy of the card balance (prediction).

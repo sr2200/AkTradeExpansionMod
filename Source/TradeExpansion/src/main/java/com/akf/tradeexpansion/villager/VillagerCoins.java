@@ -37,7 +37,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * wallet and coins instead ({@code villager.coinTrades}). Vanilla offers stay as they are, so discounts, demand,
  * restocking and experience keep working; only the payment changes. Since v1.15 ({@code villager.acceptEmeralds}) the
  * emeralds of the offer in the payment slots also pay for it, unless the result is a market good (bought with
- * emeralds and sold to a market, it would turn emeralds into coins).
+ * emeralds and sold to a market, it would turn emeralds into coins). Since v1.16 that takes vanilla's emerald count
+ * × {@code villager.emeraldMultiplier}, and a block of emerald in the slots counts as 9 (change back in emeralds).
  * <p>
  * The coin price of every offer is worked out on the server when the offers are sent (open / refresh) and sent to
  * the client ({@link VillagerPricesS2C}); both sides look prices up here by offer index. {@code -1} = not a coin offer
@@ -138,12 +139,19 @@ public final class VillagerCoins {
 		return usesEmeralds(player, index, slotA, slotB) ? paidWithEmeralds(player, index, slotA, slotB) : canPay(player, price);
 	}
 
-	private static int emeraldsIn(ItemStack stack) {
-		return stack.is(Items.EMERALD) ? stack.getCount() : 0;
+	/** Emeralds a stack is worth as payment: emeralds count 1, blocks of emerald 9 (v1.16). */
+	public static int emeraldsIn(ItemStack stack) {
+		if (stack.is(Items.EMERALD)) return stack.getCount();
+		return stack.is(Items.EMERALD_BLOCK) ? stack.getCount() * EMERALDS_PER_BLOCK : 0;
 	}
 
-	/** v1.15: takes {@code count} emeralds out of the payment slots. */
-	public static void takeEmeralds(net.minecraft.world.Container slots, int count) {
+	public static final int EMERALDS_PER_BLOCK = 9;
+
+	/**
+	 * v1.15: takes {@code count} emeralds out of the payment slots: loose emeralds first, then (v1.16) blocks of emerald,
+	 * whose change goes back to the player as emeralds (server side; the client gets the inventory from the server).
+	 */
+	public static void takeEmeralds(net.minecraft.world.Container slots, int count, Player player) {
 		for (int slot = 0; slot < 2 && count > 0; slot++) {
 			ItemStack paid = slots.getItem(slot);
 			if (!paid.is(Items.EMERALD)) continue;
@@ -151,6 +159,16 @@ public final class VillagerCoins {
 			paid.shrink(n);
 			count -= n;
 			slots.setItem(slot, paid);
+		}
+		for (int slot = 0; slot < 2 && count > 0; slot++) {
+			ItemStack paid = slots.getItem(slot);
+			if (!paid.is(Items.EMERALD_BLOCK)) continue;
+			int blocks = Math.min(paid.getCount(), (count + EMERALDS_PER_BLOCK - 1) / EMERALDS_PER_BLOCK);
+			paid.shrink(blocks);
+			int change = blocks * EMERALDS_PER_BLOCK - count;
+			count = Math.max(0, count - blocks * EMERALDS_PER_BLOCK);
+			slots.setItem(slot, paid);
+			if (change > 0 && !player.level().isClientSide()) player.getInventory().placeItemBackInInventory(new ItemStack(Items.EMERALD, change), net.minecraft.util.Prediction.SERVER_ONLY);
 		}
 	}
 
@@ -250,12 +268,13 @@ public final class VillagerCoins {
 	}
 
 	/**
-	 * H-3 (v1.15): the emeralds that may pay for a coin trade instead of coins: vanilla's count, while
-	 * {@code villager.acceptEmeralds} is on and the result is not a market good; else 0 (coins only).
+	 * H-3 (v1.15): the emeralds that may pay for a coin trade instead of coins: vanilla's count × (v1.16)
+	 * {@code villager.emeraldMultiplier}, while {@code villager.acceptEmeralds} is on and the result is not a market
+	 * good; else 0 (coins only).
 	 */
 	public static int emeraldPrice(MerchantOffer offer, TradeExpansionConfig config) {
 		if (!config.villager.acceptEmeralds || goodsOf(offer.getResult()) != null) return 0;
-		return emeraldCount(offer);
+		return emeraldCount(offer) * Math.max(1, config.villager.emeraldMultiplier);
 	}
 
 	/**
