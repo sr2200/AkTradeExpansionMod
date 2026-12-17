@@ -115,7 +115,7 @@ class BundledDataTest {
 		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
 		Map<String, RivalGuilds.Guild> guilds = decodeAll("rival_guild", RivalGuilds.Guild.CODEC);
 		assertEquals(12, groups.size()); // W-3 (v1.09): the specialties
-		assertEquals(4, guilds.size());
+		assertEquals(8, guilds.size()); // O-2 (v1.20): eight guilds
 		java.util.Set<String> grouped = new java.util.HashSet<>();
 		for (Map.Entry<String, GoodsGroups.Group> e : groups.entrySet()) {
 			assertFalse(e.getValue().goods().isEmpty(), e.getKey());
@@ -136,10 +136,9 @@ class BundledDataTest {
 				covered.add(id.getPath());
 			}
 		}
-		// W-3: the specialties are auto_add goods, which the guilds never buy up
-		java.util.Set<String> buyable = new java.util.HashSet<>(groups.keySet());
-		buyable.remove("specialty");
-		assertEquals(buyable, covered);
+		// O-2 (v1.20): every group has a guild. The specialties (W-3) are auto_add goods, which no guild buys up, but the
+		// flower guild lists them as its trade
+		assertEquals(groups.keySet(), covered);
 	}
 
 	/**
