@@ -69,8 +69,10 @@ final class ClientStockCases {
 		try {
 			context.clickScreenButton(S + "tab.bank");
 			context.waitTicks(3);
+			ClientLotteryCases.giveCard(s, screen);
 			clickWidget(context, text(S + "bank.mode.stocks"));
 			context.waitTicks(2);
+			ClientLotteryCases.payInCash(context); // 59-9 (part): the payment switch shows on the shares page; the layout checks below include it
 			StocksS2C stocks = context.computeOnClient(c -> (StocksS2C) get(screen, "stocks"));
 			check(stocks != null && stocks.shown() && stocks.buying() && !stocks.rows().isEmpty(), "the screen has no shares: %s", stocks);
 			check(stocks.rows().size() == RivalGuilds.all().size(), "rows %d, guilds %d", stocks.rows().size(), RivalGuilds.all().size());
@@ -133,6 +135,7 @@ final class ClientStockCases {
 			resize(context, 854, 480, 0);
 			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
 			context.setScreen(() -> null);
+			ClientLotteryCases.removeCards(s);
 			context.waitTicks(2);
 		}
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));

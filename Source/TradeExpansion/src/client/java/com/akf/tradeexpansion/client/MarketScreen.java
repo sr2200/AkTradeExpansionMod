@@ -548,7 +548,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** Y-1: buys or sells shares of the chosen guild ({@code count} 0 when selling = all). */
 	private void trade(boolean buy, int count) {
 		if (selectedGuild == null) return;
-		ClientPlayNetworking.send(new com.akf.tradeexpansion.network.StockRequestC2S(menu.marketId(), selectedGuild, buy, count));
+		ClientPlayNetworking.send(new com.akf.tradeexpansion.network.StockRequestC2S(menu.marketId(), selectedGuild, buy, count, useCard()));
 	}
 
 	/** Y: the chosen guild's row, or {@code null}. */
@@ -801,6 +801,18 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		return payByCard && account != null && account.validCard();
 	}
 
+	/**
+	 * Whether the chosen payment covers {@code amount}: the cash, or the account with the card fee (none at a market with
+	 * a bank building), as the server's {@code Payments} checks (E-8, N-4).
+	 */
+	private boolean canAfford(long amount) {
+		Player player = player();
+		if (player == null) return false;
+		if (!useCard()) return WalletService.balance(player) >= amount;
+		double fee = snapshot != null && snapshot.development().bank() ? 0 : TradeExpansionConfig.get().bank.cardTransactionFee;
+		return account.bankBalance() >= amount + (long) Math.ceil(amount * fee);
+	}
+
 	private void setTab(Tab newTab) {
 		tab = newTab;
 		scroll = 0;
@@ -825,7 +837,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		if (player == null) return;
 		long value = amount;
 		if (amount < 0) value = action == BankRequestC2S.Action.DEPOSIT ? WalletService.balance(player) : account == null ? 0 : account.bankBalance();
-		ClientPlayNetworking.send(new BankRequestC2S(menu.marketId(), action, value));
+		boolean lottery = action == BankRequestC2S.Action.BUY_TICKET || action == BankRequestC2S.Action.BUY_SCRATCH;
+		ClientPlayNetworking.send(new BankRequestC2S(menu.marketId(), action, value, lottery && useCard())); // X: tickets by card
 	}
 
 	/** N-4: mint {@code batches} times 9 blocks of {@code metal} (-1 = as many as held, at most 64 times). */
@@ -1054,7 +1067,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		tabButtons.get(Tab.BANK).setVisible(bankAvailable());
 		tabButtons.get(Tab.TOWN).setVisible(townAvailable());
 		tabButtons.get(Tab.STAFF).setVisible(staffAvailable());
-		paymentButton.setVisible((tradeTab() || tab == Tab.QUEST || tab == Tab.TOWN || tab == Tab.STAFF) && account != null && account.validCard());
+		paymentButton.setVisible((tradeTab() || tab == Tab.QUEST || tab == Tab.TOWN || tab == Tab.STAFF || tab == Tab.BANK && bankMode != 0) // X / Y: lottery, shares
+				&& account != null && account.validCard());
 		paymentButton.setMessage(Component.translatable(payByCard ? "screen.ak_trade_expansion.pay.card" : "screen.ak_trade_expansion.pay.cash"));
 		for (Button b : tradeWidgets) b.setVisible(tradeTab());
 		boolean lotteryOn = lottery != null && lottery.enabled(); // X
@@ -1069,8 +1083,6 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		bankLotteryButton.active = bankMode != 1;
 		bankStocksButton.active = bankMode != 2;
 		updateStockButtons();
-		Player buyer = player();
-		long cash = buyer == null ? 0 : WalletService.balance(buyer);
 		for (int i = 0; i < lotteryWidgets.size(); i++) {
 			Button b = lotteryWidgets.get(i);
 			b.setVisible(tab == Tab.BANK && bankMode == 1);
@@ -1078,7 +1090,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			int count = i % 2 == 0 ? 1 : 10;
 			long price = (i < 2 ? lottery.ticketPrice() : lottery.scratchPrice()) * count;
 			b.setMessage(Component.translatable("screen.ak_trade_expansion.lottery.buy", count, CoinItem.formatCopper(price)));
-			b.active = !pending && cash >= price;
+			b.active = !pending && canAfford(price);
 			b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(i < 2
 					? "screen.ak_trade_expansion.lottery.ticket.usage" : "screen.ak_trade_expansion.lottery.scratch.usage")));
 		}
@@ -1980,8 +1992,6 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** Y: the share buttons: shown on the shares page, active when the chosen guild can be bought or sold. */
 	private void updateStockButtons() {
 		var row = selectedStock();
-		Player player = player();
-		long cash = player == null ? 0 : WalletService.balance(player);
 		for (int i = 0; i < stockWidgets.size(); i++) {
 			Button b = stockWidgets.get(i);
 			b.setVisible(tab == Tab.BANK && bankMode == 2);
@@ -1997,7 +2007,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			Component tip;
 			if (buy) {
 				boolean limit = row.shares() + count > stocks.maxShares();
-				b.active = !pending && stocks.buying() && row.known() && !limit && cash >= amount + fee;
+				b.active = !pending && stocks.buying() && row.known() && !limit && canAfford(amount + fee);
 				tip = !stocks.buying() || !row.known() ? Component.translatable("screen.ak_trade_expansion.stocks.off")
 						: limit ? Component.translatable("screen.ak_trade_expansion.stocks.limit", stocks.maxShares())
 						: Component.translatable("screen.ak_trade_expansion.stocks.buy.tip", CoinItem.formatCopper(amount), CoinItem.formatCopper(fee),

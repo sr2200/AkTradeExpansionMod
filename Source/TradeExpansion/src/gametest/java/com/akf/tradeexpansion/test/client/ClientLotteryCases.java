@@ -1,6 +1,9 @@
 package com.akf.tradeexpansion.test.client;
 
+import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.client.MarketScreen;
+import com.akf.tradeexpansion.network.AccountS2C;
+import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.network.LotteryS2C;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.test.CaseResult;
@@ -50,6 +53,37 @@ final class ClientLotteryCases {
 	 * their buy buttons; "口座" goes back. No text overlaps or runs out at 854×480 (GUI auto and 4) and 1920×1080, in
 	 * Japanese and English. 58-2 (part): "1枚" takes 100c and gives a ticket.
 	 */
+	/**
+	 * Gives the player a valid card (a deposit and a card from the open trade screen's bank, on the server), so that the
+	 * bank pages show the payment switch (X / Y: lottery and shares can be paid by card).
+	 */
+	static void giveCard(Session s, MarketScreen screen) {
+		long id = s.context.computeOnClient(c -> screen.getMenu().marketId());
+		s.world.getServer().runOnServer(server -> {
+			var p = player(server);
+			BankService.handle(p, new BankRequestC2S(id, BankRequestC2S.Action.DEPOSIT, 1_000));
+			BankService.handle(p, new BankRequestC2S(id, BankRequestC2S.Action.ISSUE_CARD, 0));
+		});
+		check(waitClient(s.context, c -> get(screen, "account") instanceof AccountS2C a && a.validCard(), 40), "the screen does not know the new card");
+	}
+
+	/** The payment switch, shown with a card, set to cash ("カード" → "現金"), so that the cash checks below stay as they were. */
+	static void payInCash(ClientGameTestContext context) {
+		clickWidget(context, text(S + "pay.card"));
+		context.waitTicks(2);
+		check(ClientStaffCases.all(context).contains(ClientStaffCases.squeeze(text(S + "pay.cash"))), "the payment switch did not turn to cash");
+	}
+
+	/** Takes the cards {@link #giveCard} gave out of the inventory again (later cases expect none). */
+	static void removeCards(Session s) {
+		s.world.getServer().runOnServer(server -> {
+			var inventory = player(server).getInventory();
+			for (int i = 0; i < inventory.getContainerSize(); i++) {
+				if (inventory.getItem(i).is(ModItems.BANK_CARD)) inventory.setItem(i, ItemStack.EMPTY);
+			}
+		});
+	}
+
 	static void lotteryTab(Session s, CaseResult.Builder result, CaseResult.Builder also) {
 		ClientGameTestContext context = s.context;
 		ClientChecklistTests.ensureStall(s);
@@ -61,8 +95,10 @@ final class ClientLotteryCases {
 		try {
 			context.clickScreenButton(S + "tab.bank");
 			context.waitTicks(3);
+			giveCard(s, screen);
 			clickWidget(context, text(S + "bank.mode.lottery"));
 			context.waitTicks(2);
+			payInCash(context); // 58-10 (part): the payment switch shows on the lottery page; the layout checks below include it
 			LotteryS2C lottery = context.computeOnClient(c -> (LotteryS2C) get(screen, "lottery"));
 			check(lottery != null && lottery.enabled(), "the screen has no lottery: %s", lottery);
 			String shown = ClientStaffCases.all(context);
@@ -110,6 +146,7 @@ final class ClientLotteryCases {
 					if (inventory.getItem(i).is(ModItems.LOTTERY_TICKET)) inventory.setItem(i, ItemStack.EMPTY);
 				}
 			});
+			removeCards(s);
 			context.waitTicks(2);
 		}
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));

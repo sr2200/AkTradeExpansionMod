@@ -1906,6 +1906,7 @@
   "bank.ak_trade_expansion.result.shares_sold": "Sold shares",
   "bank.ak_trade_expansion.result.shares_limit": "You cannot hold more shares of this guild",
   "bank.ak_trade_expansion.result.no_shares": "You do not hold that many shares",
+  "bank.ak_trade_expansion.result.card_invalid": "You do not carry a valid card",
   "bank.ak_trade_expansion.result.stocks_off": "Shares are not on sale",
   "config.ak_trade_expansion.stocks.enabled": "Guild shares",
   "config.ak_trade_expansion.stocks.enabled.desc": "Lets players buy rival guilds' shares on the bank tab (only while rival guilds are on). When off, held shares can still be sold",

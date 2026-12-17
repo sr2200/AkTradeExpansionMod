@@ -8,12 +8,12 @@
     ✔ 日付が変わる瞬間に、もう並んでいない掘り出し物を買える：TradeService.process が market.good(goodsId) で状態を取ってから MarketUpkeep.visit している（visit → refreshSpecials で昨日の掘り出し物が外れても、古い状態のまま取引が通る）。SellAllService と同じく visit を先にする。→ fix/1.0-bugs で直した（visit を先にした）。サーバーのテスト request_trade_special_after_new_day を足した（直す前は落ちることを確かめた） @done(26-12-17 12:01)
     ✔ DevelopmentRequestC2S の Action を範囲を確かめずに values()[i] で読んでいる（不正な値で送った本人が切断される）。BankRequestC2S と同じく Math.clamp する。→ fix/1.0-bugs で直した @done(26-12-17 12:01)
     ✔ 村人からコインで買う時、MerchantResultSlotMixin.onTake で VillagerCoins.charge が失敗すると品を渡したまま終わる（直前の mayPickup と同じ条件なので普通は起きない）。守りとして、失敗したら品を取り戻す形にする。→ fix/1.0-bugs で、支払いに失敗したら品を取り戻す VillagerCoins.takeBack を足した（普通は起きないので、ゲームでの確認はしていない） @done(26-12-17 12:01)
-    ☐ 宝くじと株が銀行タブにあるのに現金でしか買えない（株を売ったお金も財布に入る。StockService・LotteryService の WalletService.pay）。ほかの取引・依頼・発展・雇い人・乗合馬車はカードで払える。カードでも払えるようにするか決める（下の「払い方の共通の部品」と一緒に） @1.0 @小
+    ✔ 宝くじと株が銀行タブにあるのに現金でしか買えない（株を売ったお金も財布に入る。StockService・LotteryService の WalletService.pay）。ほかの取引・依頼・発展・雇い人・乗合馬車はカードで払える。カードでも払えるようにするか決める（下の「払い方の共通の部品」と一緒に） @1.0 @小：カードでも払えるようにした（26-12-17）。右上の「支払い」ボタンで選び、カードなら口座から引き、株を売った代金は口座へ。払い分けは bank/Payments にまとめ、雇い人・宝くじ・株で使う @done(26-12-17 19:00)
     ✔ 時々落ちる自動テスト4件（下の「ゲーム内の自動テスト」の 23-7・18-4/18-5・13-2・43-1/43-7）を 1.0 の前に直し、自動テストの結果を信じられるようにする。→ fix/1.0-bugs で4件とも直した（それぞれの項目に書いた） @done(26-12-17 12:15)
     ✔ fabric.mod.json を直す：説明文が初期のまま（今の機能が書かれていない）、連絡先（contact の homepage・sources・issues）が無い、fabric-api が "*"（下限の版を書く）、連携している Xaero's Minimap が suggests に無い。→ fix/1.0-bugs で直した（説明文・contact・fabric-api >=0.169.3・suggests に xaerominimap） @done(26-12-17 12:01)
-    ☐ gradle.properties の org.gradle.java.home にこの PC の JDK の場所が直接書いてある（ほかの PC では失敗する）。gradle.properties の外（ユーザーの ~/.gradle/gradle.properties など）に移すか決める @1.0 @小
+    ✔ gradle.properties の org.gradle.java.home にこの PC の JDK の場所が直接書いてある（ほかの PC では失敗する）。gradle.properties の外（ユーザーの ~/.gradle/gradle.properties など）に移すか決める @1.0 @小：~/.gradle/gradle.properties に移した（26-12-17、CLAUDE.md に書いた） @done(26-12-17 19:00)
     ✔ 使われていないコードを消す：InventoryUtil.isPlain（と、それで使われなくなった stacks(Player, Container)）を fix/1.0-bugs で消した。RivalMath.pressureAfter は株の計算を確かめるテストの物差し、StaffMath.buyableWithin は単体テストのある小さな計算なので残した @done(26-12-17 12:01)
-    ☐ 交易画面の値段は、時間による戻りをクライアントの時計で計算する。サーバーが重いとクライアントの時計が数 tick 先に進み、端数の境目で 1c ずれて「価格が変動しました」で断られる（押し直せば売れる。18-5 の自動テストで見つかった、26-12-17）。このままにするか、要求に画面が使った時刻を付けてサーバーがそれに合わせるか（未来の時刻は少しだけ許す）、trade.priceTolerance の既定を 1c 分にするかを決める @1.0 @小
+    ✔ 交易画面の値段は、時間による戻りをクライアントの時計で計算する。サーバーが重いとクライアントの時計が数 tick 先に進み、端数の境目で 1c ずれて「価格が変動しました」で断られる（押し直せば売れる。18-5 の自動テストで見つかった、26-12-17）。このままにするか、要求に画面が使った時刻を付けてサーバーがそれに合わせるか（未来の時刻は少しだけ許す）、trade.priceTolerance の既定を 1c 分にするかを決める @1.0 @小：このままにすると決めた（26-12-17。押し直せば売れ、めったに起きないため） @done(26-12-17 19:00)
   仕様の重なり（減らす・まとめるか決める）:
     ☐ 値段を動かす仕組みが7つ以上ある（品不足・村の流行・商会・天気・市場イベント・本日の掘り出し物・祭り・名産品）。流行・イベント・品不足は遊ぶ人から見るとどれも「数日だけこの品が高い／安い」で、理由が分かりにくい。どれかをまとめる（例：流行をイベントに入れる）か、交易画面に「値段の内訳」のツールチップを出すかを決める @1.0 @中
     ☐ 運ぶ・つなぐ仕組みが6つある（交易路・鉄道・送り状・乗合馬車・運び屋・輸送依頼）。交易路と鉄道はどちらも相場を連動させるもので役割が重なる。まとめるか、違いを分かりやすくするかを決める @1.0 @中
@@ -21,7 +21,7 @@
   リファクタリング:
     ☐ MarketScreen（3,129行、8つのタブ）をタブごとのクラスに分ける（StaffTab と同じ形）。TradeExpansionConfig（1,947行）・StaffService（1,917行）も分けられるか見る @1.0 @大
     ☐ 要求の確かめ（画面の市場か・距離・クリエイティブ。約10か所）を共通の関数にまとめる @1.0 @中
-    ☐ カードと現金の払い分け（cardCharge など9か所）を払い方の共通の部品にまとめる。TradeService と SellAllService の重なり（記録・API のイベント・進捗）もまとめる @1.0 @中
+    ☐ カードと現金の払い分け（cardCharge など9か所）を払い方の共通の部品にまとめる（雇い人・宝くじ・株は bank/Payments にまとめた、26-12-17。交易・依頼・乗合馬車は品とお釣りの順があるので残り）。TradeService と SellAllService の重なり（記録・API のイベント・進捗）もまとめる @1.0 @中
     ☐ パッケージ名から書いたクラス名（com.akf.tradeexpansion.xxx.Yyy、約1,300か所）を import にする @1.0 @小
     ☐ ConfigValidator の外で設定の値を補正している所（Math.clamp など約20か所）を ConfigValidator に集める @1.0 @小
     ☐ RecordCodecBuilder の16項目の上限を避けた継ぎ足し（設定の CODEC が3つに分かれている、Market の Assortment・Growth）を整理するか、上の「保存の形を固める」と一緒に決める @1.0 @小

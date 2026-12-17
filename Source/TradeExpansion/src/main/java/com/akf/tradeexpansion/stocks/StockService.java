@@ -3,11 +3,11 @@ package com.akf.tradeexpansion.stocks;
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.StockMath;
-import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
@@ -158,6 +158,8 @@ public final class StockService {
 		if (!menu.stillValid(player)) return BankService.Result.TOO_FAR;
 		if (player.isCreative() && !config.trade.allowCreative) return BankService.Result.CREATIVE_NOT_ALLOWED;
 		if (!BankService.hasBank(market)) return BankService.Result.NO_BANK;
+		boolean card = request.useCard();
+		if (card && !BankService.hasValidCard(player)) return BankService.Result.CARD_INVALID;
 		StockData data = StockData.get(server);
 		Identifier guild = request.guild();
 		TradeExpansionConfig.Stocks c = config.stocks;
@@ -169,7 +171,7 @@ public final class StockService {
 			if (request.count() > c.maxSharesPerGuild || have + request.count() > c.maxSharesPerGuild) return BankService.Result.SHARES_LIMIT;
 			long amount = Math.multiplyExact(price(data, guild), request.count());
 			long total = amount + StockMath.fee(amount, c.tradeFee);
-			if (!WalletService.pay(player, total)) return BankService.Result.INSUFFICIENT_FUNDS;
+			if (!Payments.pay(player, market, total, card)) return BankService.Result.INSUFFICIENT_FUNDS; // the card fee on top (E-8)
 			data.guild(guild);
 			StockData.Holding holding = data.holdingForChange(player.getUUID(), guild);
 			holding.shares += request.count();
@@ -187,7 +189,7 @@ public final class StockService {
 		held.shares -= count;
 		data.dropEmpty(player.getUUID());
 		data.setDirty();
-		WalletService.give(player, paid);
+		Payments.receive(player, paid, card); // into the account when paying by card (as selling goods, E-8)
 		log(player, "SELL", guild, count, paid, market);
 		TradeAdvancements.checkWealth(player);
 		return BankService.Result.SHARES_SOLD;

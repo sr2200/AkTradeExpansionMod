@@ -1906,6 +1906,7 @@
   "bank.ak_trade_expansion.result.shares_sold": "株を売りました",
   "bank.ak_trade_expansion.result.shares_limit": "これ以上この商会の株は持てません",
   "bank.ak_trade_expansion.result.no_shares": "その数の株を持っていません",
+  "bank.ak_trade_expansion.result.card_invalid": "有効なカードを持っていません",
   "bank.ak_trade_expansion.result.stocks_off": "株の売り出しは止められています",
   "config.ak_trade_expansion.stocks.enabled": "商会の株",
   "config.ak_trade_expansion.stocks.enabled.desc": "銀行タブで商会の株を買えるようにする（ライバル商会が ON の時だけ）。OFF でも、持っている株は売れる",

@@ -36,7 +36,9 @@ public final class BankService {
 		/** X: the lottery. */
 		LOTTERY_OFF, TICKET_BOUGHT, SCRATCH_BOUGHT,
 		/** Y: guild shares. */
-		SHARES_BOUGHT, SHARES_SOLD, SHARES_LIMIT, NO_SHARES, STOCKS_OFF;
+		SHARES_BOUGHT, SHARES_SOLD, SHARES_LIMIT, NO_SHARES, STOCKS_OFF,
+		/** X / Y: paid by card without a valid card (E-8). */
+		CARD_INVALID;
 
 		/** Whether the bank tab shows the result as a success. */
 		public boolean success() {
@@ -146,8 +148,9 @@ public final class BankService {
 		if (!hasBank(market)) return Result.NO_BANK;
 
 		if (request.action() == BankRequestC2S.Action.BUY_TICKET || request.action() == BankRequestC2S.Action.BUY_SCRATCH) { // X
+			if (request.useCard() && !hasValidCard(player)) return Result.CARD_INVALID;
 			return com.akf.tradeexpansion.lottery.LotteryService.buy(player, market, request.action() == BankRequestC2S.Action.BUY_TICKET,
-					(int) Math.min(Integer.MAX_VALUE, request.amount()));
+					(int) Math.min(Integer.MAX_VALUE, request.amount()), request.useCard());
 		}
 		BankAccounts bank = accounts(player);
 		long amount = request.amount();

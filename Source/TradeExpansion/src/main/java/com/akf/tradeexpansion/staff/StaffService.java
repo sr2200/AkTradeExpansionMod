@@ -2,15 +2,14 @@ package com.akf.tradeexpansion.staff;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
-import com.akf.tradeexpansion.bank.BankAccounts;
 import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.StaffMath;
-import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.item.CoinItem;
@@ -1596,7 +1595,7 @@ public final class StaffService {
 			if (InventoryUtil.count(player, match, menu.sellSlot()) < units * def.unit()) return new Outcome(TradeResult.INSUFFICIENT_ITEMS);
 		}
 		long fee = carrier ? c.carrierHireFee : c.clerkHireFee;
-		if (!charge(player, market, fee, request.useCard())) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
+		if (!Payments.pay(player, market, fee, request.useCard())) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
 		int quantity = carrier ? Math.clamp(request.quantity(), 1, c.carrierCapacity) : 0;
 		Employee e = Employee.hire(registry.takeEmployeeId(), player.getUUID(), player.getPlainTextName(),
 				carrier ? Employee.Role.CARRIER : Employee.Role.CLERK, market.id(), goodsId, destinationId, quantity,
@@ -1672,7 +1671,7 @@ public final class StaffService {
 			}
 			case DEPOSIT_MONEY -> {
 				if (e.quit() || request.amount() <= 0) return new Outcome(TradeResult.INVALID_REQUEST);
-				if (!charge(player, market, request.amount(), request.useCard())) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
+				if (!Payments.pay(player, market, request.amount(), request.useCard())) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
 				e.purse += request.amount();
 				// One waiting for money tries again now (not after RETRY_TICKS); a carrier on the road or resting keeps its time.
 				if (!e.paused && e.status != Employee.Status.RESTING && (e.role == Employee.Role.CLERK || e.phase == Employee.Phase.HOME)) {
@@ -1684,7 +1683,7 @@ public final class StaffService {
 				long amount = request.amount() <= 0 ? e.purse : Math.min(e.purse, request.amount());
 				if (amount <= 0) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
 				e.purse -= amount;
-				pay(player, amount, request.useCard());
+				Payments.receive(player, amount, request.useCard());
 				return new Outcome(TradeResult.SUCCESS, amount, e.id);
 			}
 			case DEPOSIT_ITEMS -> {
@@ -1706,7 +1705,7 @@ public final class StaffService {
 			case DISMISS -> {
 				if (e.role == Employee.Role.CARRIER && e.phase != Employee.Phase.HOME && !e.quit() && config().enabled) return new Outcome(TradeResult.STAFF_AWAY);
 				long amount = e.purse;
-				if (amount > 0) pay(player, amount, request.useCard());
+				Payments.receive(player, amount, request.useCard());
 				if (e.loaded()) giveCargo(player, e, match, unit);
 				registry.employees().remove(e);
 				if (TradeExpansionConfig.get().log.trades) {
@@ -1861,28 +1860,6 @@ public final class StaffService {
 		long items = 0;
 		for (Employee.CargoLine line : lines) items += (long) line.units * unitOf(line.goods);
 		return items;
-	}
-
-	/** Takes {@code amount} from the cash (wallets, then coins) or the account (card, with the fee, E-8). @return paid */
-	private static boolean charge(ServerPlayer player, Market market, long amount, boolean card) {
-		if (amount <= 0) return true;
-		if (card) {
-			BankAccounts bank = BankService.accounts(player);
-			long charge = BankService.cardCharge(market, amount);
-			if (bank.balance(player.getUUID()) < charge) return false;
-			bank.add(player.getUUID(), -charge);
-			return true;
-		}
-		if (!WalletService.canPay(player, amount)) return false;
-		long change = WalletService.take(player, amount);
-		WalletService.give(player, change);
-		return true;
-	}
-
-	/** Pays {@code amount} into the wallet / coins, or the account with the card (E-8). */
-	private static void pay(ServerPlayer player, long amount, boolean card) {
-		if (card) BankService.accounts(player).add(player.getUUID(), amount);
-		else WalletService.give(player, amount);
 	}
 
 	// ---- commands ----

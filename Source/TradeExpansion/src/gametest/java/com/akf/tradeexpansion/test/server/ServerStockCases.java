@@ -9,6 +9,7 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.network.AccountS2C;
+import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.network.StockRequestC2S;
 import com.akf.tradeexpansion.network.StocksS2C;
 import com.akf.tradeexpansion.rival.Campaign;
@@ -214,7 +215,79 @@ final class ServerStockCases {
 						registry.campaigns().remove(camp);
 					});
 				}));
+		cases.add(partial("bank_tab_by_card", List.of("58-10", "59-9"),
+				"カードを持って銀行タブで、定期くじ1枚と株1株をカードで買うと代金（株は手数料込み）にカードの手数料を足した額が口座から減って現金は減らず、"
+						+ "株をカードで売ると代金が口座に入り、カードを持たずにカードで買おうとすると断られて何も動かないこと（支払いの切り替えボタン・「買う」が押せるかは見ていない）",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.bank.minMarketLevel = 1;
+						cfg.bank.cardTransactionFee = 0.1;
+						cfg.stocks.initialPrice = 100;
+						cfg.stocks.tradeFee = 0.02;
+						cfg.stocks.maxSharesPerGuild = 20;
+						cfg.lottery.enabled = true;
+						cfg.lottery.ticketPrice = 100;
+					});
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						var server = c.server();
+						c.openStall(player, stall);
+						StockData data = StockData.get(server);
+						Identifier guild = RivalGuilds.all().keySet().iterator().next();
+						data.guild(guild).setLog(0);
+						if (data.holding(player.getUUID(), guild) != null) trade(player, market, guild, false, 0); // shares left by an earlier run
+						c.emptyInventory(player);
+						c.giveMoney(player, 20_000);
+						BankService.handle(player, new BankRequestC2S(market.id(), BankRequestC2S.Action.DEPOSIT, 10_000));
+						BankService.handle(player, new BankRequestC2S(market.id(), BankRequestC2S.Action.ISSUE_CARD, 0));
+						that(BankService.hasValidCard(player), "no valid card");
+						long cash = c.balance(player);
+						long bank = account(player);
+
+						// 58-10: a ticket by card
+						c.forget(player);
+						BankService.handle(player, new BankRequestC2S(market.id(),
+								BankRequestC2S.Action.BUY_TICKET, 1, true));
+						that(result(c, player) == BankService.Result.TICKET_BOUGHT, "a ticket by card: %s", result(c, player));
+						long ticket = BankService.cardCharge(market, 100);
+						that(account(player) == bank - ticket && c.balance(player) == cash, "after a ticket by card: account %d (expected %d), cash %d (expected %d)",
+								account(player), bank - ticket, c.balance(player), cash);
+						bank = account(player);
+
+						// 59-9: a share by card, and sold into the account
+						c.forget(player);
+						StockService.handle(player, new StockRequestC2S(market.id(), guild, true, 1, true));
+						that(result(c, player) == BankService.Result.SHARES_BOUGHT, "a share by card: %s", result(c, player));
+						long share = BankService.cardCharge(market, 102);
+						that(account(player) == bank - share && c.balance(player) == cash, "after a share by card: account %d (expected %d), cash %d (expected %d)",
+								account(player), bank - share, c.balance(player), cash);
+						bank = account(player);
+						c.forget(player);
+						StockService.handle(player, new StockRequestC2S(market.id(), guild, false, 1, true));
+						that(result(c, player) == BankService.Result.SHARES_SOLD, "selling a share by card: %s", result(c, player));
+						that(account(player) == bank + 98 && c.balance(player) == cash, "after selling by card: account %d (expected %d), cash %d (expected %d)",
+								account(player), bank + 98, c.balance(player), cash);
+						bank = account(player);
+
+						// Without a card: refused, nothing moves
+						player.getInventory().clearContent();
+						c.giveMoney(player, 1_000);
+						cash = c.balance(player);
+						c.forget(player);
+						StockService.handle(player, new StockRequestC2S(market.id(), guild, true, 1, true));
+						that(result(c, player) == BankService.Result.CARD_INVALID, "a share by card without a card: %s", result(c, player));
+						c.forget(player);
+						BankService.handle(player, new BankRequestC2S(market.id(),
+								BankRequestC2S.Action.BUY_SCRATCH, 1, true));
+						that(result(c, player) == BankService.Result.CARD_INVALID, "a scratch card by card without a card: %s", result(c, player));
+						that(account(player) == bank && c.balance(player) == cash && data.holding(player.getUUID(), guild) == null,
+								"something moved without a card: account %d (expected %d), cash %d (expected %d)", account(player), bank, c.balance(player), cash);
+					});
+				}));
 		return cases;
+	}
+
+	private static long account(ServerPlayer player) {
+		return BankService.accounts(player).balance(player.getUUID());
 	}
 
 	private static void trade(ServerPlayer player, Market market, Identifier guild, boolean buy, int count) {
