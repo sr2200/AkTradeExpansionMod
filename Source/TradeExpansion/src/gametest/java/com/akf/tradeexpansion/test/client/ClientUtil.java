@@ -156,6 +156,16 @@ final class ClientUtil {
 		context.waitTicks(1);
 	}
 
+	/**
+	 * Clicks the visible, active button of translation {@code key} with the mouse. Unlike {@code clickScreenButton}, which
+	 * presses the first button with that text even when it is hidden (in English the shares page's "Sell all" comes
+	 * before the "sell all" button of the sell tab).
+	 */
+	static void clickVisibleButton(ClientGameTestContext context, String key) {
+		clickWidget(context, net.minecraft.locale.Language.getInstance().getOrDefault(key));
+		context.waitTicks(1);
+	}
+
 	/** Clicks the visible widget showing exactly {@code text} with the mouse. */
 	static void clickWidget(ClientGameTestContext context, String text) {
 		double[] at = context.computeOnClient(client -> {

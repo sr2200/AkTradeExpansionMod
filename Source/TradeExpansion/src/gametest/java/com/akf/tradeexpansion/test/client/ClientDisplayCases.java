@@ -745,7 +745,7 @@ final class ClientDisplayCases {
 		try {
 			MarketScreen screen = ClientChecklistTests.openStall(s);
 			context.clickScreenButton("screen.ak_trade_expansion.tab.sell");
-			context.clickScreenButton("screen.ak_trade_expansion.sell_all");
+			clickVisibleButton(context, "screen.ak_trade_expansion.sell_all");
 			context.waitTicks(2);
 			check(context.computeOnClient(c -> (Boolean) get(screen, "sellAllOpen")), "the \"sell all\" box did not open");
 			List<Object> lines = sellAllLines(context, screen);
@@ -779,7 +779,7 @@ final class ClientDisplayCases {
 			// Opened again: still excluded.
 			MarketScreen again = reopen(s);
 			context.clickScreenButton("screen.ak_trade_expansion.tab.sell");
-			context.clickScreenButton("screen.ak_trade_expansion.sell_all");
+			clickVisibleButton(context, "screen.ak_trade_expansion.sell_all");
 			context.waitTicks(2);
 			List<Object> reopened = sellAllLines(context, again);
 			check((Boolean) field(line(reopened, kept.goods()), "excluded"), "%s is no longer excluded after the screen was opened again", kept.goods());
