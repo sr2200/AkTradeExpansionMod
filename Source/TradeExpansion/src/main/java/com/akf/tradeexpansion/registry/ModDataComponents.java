@@ -1,6 +1,8 @@
 package com.akf.tradeexpansion.registry;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.freight.Waybill;
+import com.akf.tradeexpansion.lottery.LotteryTicket;
 import com.akf.tradeexpansion.quest.Cargo;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -42,14 +44,14 @@ public final class ModDataComponents {
 			DataComponentType.<Cargo>builder().persistent(Cargo.CODEC).networkSynchronized(Cargo.STREAM_CODEC).build());
 
 	/** C-7: whose a waybill is and where its cart sells. */
-	public static final DataComponentType<com.akf.tradeexpansion.freight.Waybill> WAYBILL = register("waybill",
-			DataComponentType.<com.akf.tradeexpansion.freight.Waybill>builder().persistent(com.akf.tradeexpansion.freight.Waybill.CODEC)
-					.networkSynchronized(com.akf.tradeexpansion.freight.Waybill.STREAM_CODEC).build());
+	public static final DataComponentType<Waybill> WAYBILL = register("waybill",
+			DataComponentType.<Waybill>builder().persistent(Waybill.CODEC)
+					.networkSynchronized(Waybill.STREAM_CODEC).build());
 
 	/** X-2: the round and numbers of a lottery ticket. */
-	public static final DataComponentType<com.akf.tradeexpansion.lottery.LotteryTicket> LOTTERY_TICKET = register("lottery_ticket",
-			DataComponentType.<com.akf.tradeexpansion.lottery.LotteryTicket>builder().persistent(com.akf.tradeexpansion.lottery.LotteryTicket.CODEC)
-					.networkSynchronized(com.akf.tradeexpansion.lottery.LotteryTicket.STREAM_CODEC).build());
+	public static final DataComponentType<LotteryTicket> LOTTERY_TICKET = register("lottery_ticket",
+			DataComponentType.<LotteryTicket>builder().persistent(LotteryTicket.CODEC)
+					.networkSynchronized(LotteryTicket.STREAM_CODEC).build());
 
 	private ModDataComponents() {
 	}

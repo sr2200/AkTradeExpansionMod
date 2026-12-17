@@ -1,15 +1,18 @@
 package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.board.BoardService;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.currency.MintService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.RailService;
 import com.akf.tradeexpansion.market.SignpostHint;
-import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.TradeRoutes;
 import com.akf.tradeexpansion.network.BoardRequestC2S;
 import com.akf.tradeexpansion.network.BoardS2C;
@@ -347,7 +350,7 @@ final class ServerRouteCases {
 						is(RailService.Outcome.RENEWED, RailService.pass(c.level(), chest, a), "a chest minecart from B to A");
 
 						// It fades after 7 days, comes back with a run and is gone after 14.
-						registry.addClockOffset(com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY * 21 / 2);
+						registry.addClockOffset(PriceModel.TICKS_PER_DAY * 21 / 2);
 						now = MarketClock.now(c.level());
 						double faded = TradeRoutes.routeWeight(registry, a, b, now);
 						that(Math.abs(faded - 0.675) < 1e-6, "railway weight after 10.5 days %.3f", faded);
@@ -359,8 +362,8 @@ final class ServerRouteCases {
 						chest.setAttached(RailService.DEPARTURE, new RailService.Departure(b.id(), c.level().getGameTime()));
 						is(RailService.Outcome.RENEWED, RailService.pass(c.level(), chest, a), "running again");
 						that(Math.abs(TradeRoutes.routeWeight(registry, a, b, now) - 0.85) < 1e-9, "the railway did not come back to full strength");
-						registry.addClockOffset(com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY * 14);
-						registry.pruneRailways(MarketClock.now(c.level()), com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY * 14);
+						registry.addClockOffset(PriceModel.TICKS_PER_DAY * 14);
+						registry.pruneRailways(MarketClock.now(c.level()), PriceModel.TICKS_PER_DAY * 14);
 						that(registry.railways(dim).isEmpty(), "the railway is left after 14 days");
 						that(TradeRoutes.partners(registry, a).isEmpty(), "A still has a partner after the railway was gone");
 
@@ -388,10 +391,10 @@ final class ServerRouteCases {
 
 	/** The board of {@code a} (its screen open): B is listed with a route of the kind and weight given. */
 	private static BoardS2C.RouteView boardRoute(ServerCtx c, ServerPlayer player, Market a, Market b, boolean rail, int percent) {
-		that(b.horizontalDistanceTo(a.center()) > com.akf.tradeexpansion.config.TradeExpansionConfig.get().board.radius,
+		that(b.horizontalDistanceTo(a.center()) > TradeExpansionConfig.get().board.radius,
 				"B is within the board's radius");
 		c.forget(player);
-		com.akf.tradeexpansion.board.BoardService.handle(player, new BoardRequestC2S(a.id()));
+		BoardService.handle(player, new BoardRequestC2S(a.id()));
 		List<BoardS2C> boards = c.payloads(player, BoardS2C.class);
 		that(!boards.isEmpty(), "no board was sent");
 		BoardS2C.Entry entry = boards.getLast().markets().stream().filter(e -> e.id() == b.id()).findFirst()

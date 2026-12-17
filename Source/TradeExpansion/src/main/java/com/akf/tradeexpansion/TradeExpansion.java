@@ -1,21 +1,35 @@
 package com.akf.tradeexpansion;
 
+import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.command.TradeExpansionCommand;
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.ServerConfig;
 import com.akf.tradeexpansion.crafting.EmeraldCoinRecipe;
 import com.akf.tradeexpansion.crafting.MintingRecipe;
-import com.akf.tradeexpansion.loot.CoinDrops;
+import com.akf.tradeexpansion.currency.StartingMoney;
 import com.akf.tradeexpansion.data.DataReloadListener;
+import com.akf.tradeexpansion.development.FacilityBuilder;
+import com.akf.tradeexpansion.event.EventService;
+import com.akf.tradeexpansion.freight.CoachService;
+import com.akf.tradeexpansion.loot.CoinDrops;
+import com.akf.tradeexpansion.lottery.LotteryService;
+import com.akf.tradeexpansion.market.PlacementGuide;
+import com.akf.tradeexpansion.market.RailService;
+import com.akf.tradeexpansion.market.Reputation;
+import com.akf.tradeexpansion.market.SignpostHint;
 import com.akf.tradeexpansion.network.ModPayloads;
+import com.akf.tradeexpansion.notebook.LedgerService;
 import com.akf.tradeexpansion.registry.ModBlockEntities;
 import com.akf.tradeexpansion.registry.ModBlocks;
-import com.akf.tradeexpansion.registry.ModSounds;
+import com.akf.tradeexpansion.registry.ModCreativeTab;
 import com.akf.tradeexpansion.registry.ModDataComponents;
 import com.akf.tradeexpansion.registry.ModEntities;
-import com.akf.tradeexpansion.registry.ModCreativeTab;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.registry.ModMenus;
+import com.akf.tradeexpansion.registry.ModSounds;
+import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.stocks.StockService;
+import com.akf.tradeexpansion.weather.WeatherService;
 import com.akf.tradeexpansion.worldgen.VillageStalls;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -41,25 +55,25 @@ public class TradeExpansion implements ModInitializer {
 		ModMenus.init();
 		ModCreativeTab.init();
 		ModPayloads.init();
-		com.akf.tradeexpansion.currency.StartingMoney.register(); // E-2: currency.startingMoney on the first join
-		com.akf.tradeexpansion.market.Reputation.register(); // M: hurting villagers / traders lowers the reputation
-		com.akf.tradeexpansion.development.FacilityBuilder.register(); // N-4 / N-5: constructions, signs, protection
-		com.akf.tradeexpansion.staff.StaffService.register(); // Q: hired staff work with the market clock
-		com.akf.tradeexpansion.notebook.LedgerService.register(); // T: the merchant's ledger and the morning report
-		com.akf.tradeexpansion.weather.WeatherService.register(); // U: the weather moves the market
-		com.akf.tradeexpansion.event.EventService.register(); // V: market events
-		com.akf.tradeexpansion.market.RailService.register(); // C-6: railways
-		com.akf.tradeexpansion.freight.CoachService.register(); // C-8: the coach
-		com.akf.tradeexpansion.lottery.LotteryService.register(); // X: the lottery draws
-		com.akf.tradeexpansion.stocks.StockService.register(); // Y: guild share prices
-		com.akf.tradeexpansion.advancement.TradeAdvancements.init(); // R: advancement trigger and checks on join
+		StartingMoney.register(); // E-2: currency.startingMoney on the first join
+		Reputation.register(); // M: hurting villagers / traders lowers the reputation
+		FacilityBuilder.register(); // N-4 / N-5: constructions, signs, protection
+		StaffService.register(); // Q: hired staff work with the market clock
+		LedgerService.register(); // T: the merchant's ledger and the morning report
+		WeatherService.register(); // U: the weather moves the market
+		EventService.register(); // V: market events
+		RailService.register(); // C-6: railways
+		CoachService.register(); // C-8: the coach
+		LotteryService.register(); // X: the lottery draws
+		StockService.register(); // Y: guild share prices
+		TradeAdvancements.init(); // R: advancement trigger and checks on join
 		EmeraldCoinRecipe.init();
 		MintingRecipe.init();
 		CoinDrops.init();
 		VillagerTradeToggle.init();
 		VillageStalls.init();
-		com.akf.tradeexpansion.market.PlacementGuide.init();
-		com.akf.tradeexpansion.market.SignpostHint.init(); // C-5 (v1.10)
+		PlacementGuide.init();
+		SignpostHint.init(); // C-5 (v1.10)
 		DataReloadListener.init();
 		ServerConfig.init();
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> TradeExpansionCommand.register(dispatcher));

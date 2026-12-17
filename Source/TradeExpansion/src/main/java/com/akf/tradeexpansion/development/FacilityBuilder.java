@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.development;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
+import com.akf.tradeexpansion.api.TradeExpansionApi;
 import com.akf.tradeexpansion.block.FacilitySignBlock;
 import com.akf.tradeexpansion.block.MarketStallBlockEntity;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
@@ -18,6 +19,7 @@ import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.menu.MarketMenu;
+import com.akf.tradeexpansion.mixin.StructureTemplateAccessor;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.trade.TradeResult;
 import com.akf.tradeexpansion.trade.TradeService;
@@ -198,7 +200,7 @@ public final class FacilityBuilder {
 			Optional<Component> refused;
 			Optional<net.minecraft.nbt.CompoundTag> data;
 			try {
-				refused = chosen.get().getValue().refuse(level.getServer(), com.akf.tradeexpansion.api.TradeExpansionApi.info(market), def.kind().id(), held);
+				refused = chosen.get().getValue().refuse(level.getServer(), TradeExpansionApi.info(market), def.kind().id(), held);
 				data = refused.isPresent() ? Optional.empty() : chosen.get().getValue().save(held);
 			} catch (RuntimeException e) {
 				TradeExpansion.LOGGER.warn("Facility look {} failed on {}", chosen.get().getKey(), held, e);
@@ -527,7 +529,7 @@ public final class FacilityBuilder {
 	private static java.util.Map<BlockPos, BlockState> blocks(StructureTemplate template, Facility facility) {
 		StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(facility.rotation());
 		java.util.Map<BlockPos, BlockState> map = new java.util.HashMap<>();
-		List<StructureTemplate.Palette> palettes = ((com.akf.tradeexpansion.mixin.StructureTemplateAccessor) template).tradeExpansion$palettes();
+		List<StructureTemplate.Palette> palettes = ((StructureTemplateAccessor) template).tradeExpansion$palettes();
 		if (palettes.isEmpty()) return map;
 		for (StructureTemplate.StructureBlockInfo info : palettes.getFirst().blocks()) {
 			BlockPos pos = StructureTemplate.calculateRelativePosition(settings, info.pos()).offset(facility.origin());

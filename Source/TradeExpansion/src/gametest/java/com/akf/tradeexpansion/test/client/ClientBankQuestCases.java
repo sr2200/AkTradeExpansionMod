@@ -4,20 +4,26 @@ import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.development.Facility;
 import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.item.BankCardItem;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.network.AccountS2C;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.RequestView;
-import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import com.akf.tradeexpansion.quest.Cargo;
 import com.akf.tradeexpansion.quest.Request;
+import com.akf.tradeexpansion.registry.ModBlocks;
+import com.akf.tradeexpansion.registry.ModDataComponents;
+import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -149,12 +155,12 @@ final class ClientBankQuestCases {
 					bank.start(stall, Rotation.NONE, stall, new BoundingBox(stall), "plains", now, now);
 					// A completed building counts as destroyed without its sign at the core: one in the air above the stall.
 					BlockPos core = stall.above(4);
-					server.overworld().setBlock(core, com.akf.tradeexpansion.registry.ModBlocks.FACILITY_SIGN.defaultBlockState(), 2);
+					server.overworld().setBlock(core, ModBlocks.FACILITY_SIGN.defaultBlockState(), 2);
 					bank.complete(core);
 					market.facilities().put(BANK, bank);
 					MarketRegistry.get(server).setDirty();
 				});
-				s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.currency.WalletService.give(player(server), 5_000));
+				s.world.getServer().runOnServer(server -> WalletService.give(player(server), 5_000));
 				MarketScreen screen = reopen(s);
 				check(tabShown(context, "bank"), "no bank tab at a market of level 1 with a bank building");
 				context.clickScreenButton(S + "tab.bank");
@@ -208,7 +214,7 @@ final class ClientBankQuestCases {
 	static void bankTab(Session s, CaseResult.Builder result, CaseResult.Builder also) {
 		ClientGameTestContext context = s.context;
 		ClientChecklistTests.ensureStall(s);
-		s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.currency.WalletService.give(player(server), 5_000));
+		s.world.getServer().runOnServer(server -> WalletService.give(player(server), 5_000));
 		MarketScreen screen = reopen(s);
 		context.clickScreenButton(S + "tab.bank");
 		context.waitTicks(3);
@@ -253,9 +259,9 @@ final class ClientBankQuestCases {
 		s.world.getServer().runOnServer(server -> {
 			ServerPlayer player = player(server);
 			int number = BankService.accounts(player).nextCardNumber(player.getUUID());
-			net.minecraft.world.item.ItemStack card = new net.minecraft.world.item.ItemStack(com.akf.tradeexpansion.registry.ModItems.BANK_CARD);
-			card.set(com.akf.tradeexpansion.registry.ModDataComponents.CARD_OWNER,
-					new com.akf.tradeexpansion.registry.ModDataComponents.CardOwner(player.getUUID(), player.getPlainTextName(), number));
+			net.minecraft.world.item.ItemStack card = new net.minecraft.world.item.ItemStack(ModItems.BANK_CARD);
+			card.set(ModDataComponents.CARD_OWNER,
+					new ModDataComponents.CardOwner(player.getUUID(), player.getPlainTextName(), number));
 			player.getInventory().add(card);
 		});
 		s.context.waitTicks(2);
@@ -266,7 +272,7 @@ final class ClientBankQuestCases {
 		s.world.getServer().runOnServer(server -> {
 			var inventory = player(server).getInventory();
 			for (int i = 0; i < inventory.getContainerSize(); i++) {
-				if (inventory.getItem(i).getItem() instanceof com.akf.tradeexpansion.item.BankCardItem) inventory.setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
+				if (inventory.getItem(i).getItem() instanceof BankCardItem) inventory.setItem(i, net.minecraft.world.item.ItemStack.EMPTY);
 			}
 		});
 		s.context.waitTicks(2);
@@ -275,7 +281,7 @@ final class ClientBankQuestCases {
 	private static boolean carriesCard(ClientGameTestContext context) {
 		return context.computeOnClient(c -> {
 			for (net.minecraft.world.item.ItemStack stack : c.player.getInventory()) {
-				if (stack.getItem() instanceof com.akf.tradeexpansion.item.BankCardItem) return true;
+				if (stack.getItem() instanceof BankCardItem) return true;
 			}
 			return false;
 		});
@@ -294,7 +300,7 @@ final class ClientBankQuestCases {
 		s.world.getServer().runOnServer(server -> {
 			ServerPlayer player = player(server);
 			BankService.accounts(player).add(player.getUUID(), fee + 20_000);
-			com.akf.tradeexpansion.currency.WalletService.give(player, 20_000);
+			WalletService.give(player, 20_000);
 		});
 		try {
 			MarketScreen screen = reopen(s);
@@ -513,7 +519,7 @@ final class ClientBankQuestCases {
 		// tooltip shows them.
 		try {
 			var rep = snapshot(context, open).reputation();
-			var config = com.akf.tradeexpansion.config.TradeExpansionConfig.get().reputation;
+			var config = TradeExpansionConfig.get().reputation;
 			double expected = config.questPoints.get(Math.clamp(difficulty - 1, 0, config.questPoints.size() - 1)) * config.acceptedQuestMultiplier;
 			check(config.acceptedQuestMultiplier > 1, "reputation.acceptedQuestMultiplier is %.2f", config.acceptedQuestMultiplier);
 			check(Math.abs(rep.points() - rep0 - expected) < 1, "delivering the accepted request gave %.2f reputation points, not %.2f", rep.points() - rep0, expected);
@@ -656,7 +662,7 @@ final class ClientBankQuestCases {
 	}
 
 	private static int crates(ClientGameTestContext context, long marketId) {
-		return context.computeOnClient(c -> com.akf.tradeexpansion.quest.Cargo.slotsFor(c.player, marketId).size());
+		return context.computeOnClient(c -> Cargo.slotsFor(c.player, marketId).size());
 	}
 
 	/**
@@ -668,7 +674,7 @@ final class ClientBankQuestCases {
 	static void transport(Session s, CaseResult.Builder result, CaseResult.Builder also) {
 		ClientGameTestContext context = s.context;
 		ClientChecklistTests.ensureStall(s);
-		s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.currency.WalletService.give(player(server), 5_000));
+		s.world.getServer().runOnServer(server -> WalletService.give(player(server), 5_000));
 		int id = addTransport(s, null);
 		long[] ids = s.world.getServer().computeOnServer(server -> {
 			Market home = market(server, s.stall);
@@ -700,7 +706,7 @@ final class ClientBankQuestCases {
 			long before = serverMoney(s);
 			clickWidget(context, take);
 			mouseAway(context);
-			check(waitClient(context, c -> com.akf.tradeexpansion.quest.Cargo.slotsFor(c.player, ids[1]).size() == 1, 60), "no cargo crate for the destination arrived");
+			check(waitClient(context, c -> Cargo.slotsFor(c.player, ids[1]).size() == 1, 60), "no cargo crate for the destination arrived");
 			context.waitTicks(3);
 			check(before - serverMoney(s) == t.deposit(), "taking the crate took %dc, the deposit is %dc", before - serverMoney(s), t.deposit());
 			check(!take.active && take.getMessage().getString().equals(text(S + "quest.cargo.took")), "the button says \"%s\" (active %s), not \"%s\"",

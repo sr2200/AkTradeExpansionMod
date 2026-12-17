@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.test.server;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.board.BoardService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.EventMath;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.ReputationMath;
@@ -566,8 +567,8 @@ final class ServerReputationCases {
 						Identifier g = e.getKey();
 						double others = market.trendMultiplier(g) * market.rainMultiplierFor(g) * market.eventMultiplierFor(g)
 								* (market.isSpecial(g) ? market.specialPriceMultiplier() : 1.0);
-						double expected = com.akf.tradeexpansion.core.EventMath.clampCombined(others * e.getValue())
-								/ com.akf.tradeexpansion.core.EventMath.clampCombined(others);
+						double expected = EventMath.clampCombined(others * e.getValue())
+								/ EventMath.clampCombined(others);
 						that(Math.abs(with / without - expected) < 1e-6, "%s: base price %.2f / %.2f is not x%.3f (shortage x%.3f, others x%.3f)", g, with, without,
 								expected, e.getValue(), others);
 					}

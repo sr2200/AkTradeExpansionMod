@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.registry;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.currency.CoinType;
+import com.akf.tradeexpansion.item.SpecialtyItem;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -33,7 +34,7 @@ public final class ModCreativeTab {
 					output.accept(ModItems.MERCHANT_NOTEBOOK);
 					output.accept(ModItems.WAYBILL);
 					output.accept(ModItems.SCRATCH_CARD);
-					com.akf.tradeexpansion.item.SpecialtyItem.ALL.forEach(output::accept); // W-3
+					SpecialtyItem.ALL.forEach(output::accept); // W-3
 					output.accept(ModEntities.TRADER_SPAWN_EGG);
 				})
 				.build());

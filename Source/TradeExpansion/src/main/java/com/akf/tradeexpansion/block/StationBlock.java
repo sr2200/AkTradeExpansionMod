@@ -1,9 +1,17 @@
 package com.akf.tradeexpansion.block;
 
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.freight.CoachService;
+import com.akf.tradeexpansion.freight.Stations;
+import com.akf.tradeexpansion.freight.Waybill;
+import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.TradeRoutes;
 import com.akf.tradeexpansion.registry.ModBlockEntities;
+import com.akf.tradeexpansion.registry.ModDataComponents;
+import com.akf.tradeexpansion.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -84,9 +92,9 @@ public class StationBlock extends HorizontalDirectionalBlock implements EntityBl
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
-			if (!player.isShiftKeyDown() && com.akf.tradeexpansion.freight.CoachService.enabled()) {
-				com.akf.tradeexpansion.freight.Stations.register(serverLevel, pos);
-				com.akf.tradeexpansion.freight.CoachService.open(serverPlayer, serverLevel, pos);
+			if (!player.isShiftKeyDown() && CoachService.enabled()) {
+				Stations.register(serverLevel, pos);
+				CoachService.open(serverPlayer, serverLevel, pos);
 			} else {
 				describe(serverPlayer, serverLevel, pos);
 			}
@@ -98,13 +106,13 @@ public class StationBlock extends HorizontalDirectionalBlock implements EntityBl
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
 			net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
-		if (!stack.is(com.akf.tradeexpansion.registry.ModItems.WAYBILL)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+		if (!stack.is(ModItems.WAYBILL)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
 		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
-			com.akf.tradeexpansion.market.Market market = com.akf.tradeexpansion.freight.Stations.register(serverLevel, pos);
-			com.akf.tradeexpansion.freight.Waybill waybill = com.akf.tradeexpansion.freight.Waybill.of(stack);
+			Market market = Stations.register(serverLevel, pos);
+			Waybill waybill = Waybill.of(stack);
 			if (market == null) {
 				serverPlayer.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.station.no_market",
-						(int) com.akf.tradeexpansion.config.TradeExpansionConfig.get().distance.mergeRadius)
+						(int) TradeExpansionConfig.get().distance.mergeRadius)
 						.withStyle(net.minecraft.ChatFormatting.RED));
 				return InteractionResult.FAIL;
 			}
@@ -113,9 +121,9 @@ public class StationBlock extends HorizontalDirectionalBlock implements EntityBl
 						.withStyle(net.minecraft.ChatFormatting.RED));
 				return InteractionResult.FAIL;
 			}
-			if (waybill == null) waybill = com.akf.tradeexpansion.freight.Waybill.signed(player.getUUID(), player.getPlainTextName());
-			Component name = com.akf.tradeexpansion.market.MarketNames.name(market);
-			stack.set(com.akf.tradeexpansion.registry.ModDataComponents.WAYBILL, waybill.withDestination(market.id(), name));
+			if (waybill == null) waybill = Waybill.signed(player.getUUID(), player.getPlainTextName());
+			Component name = MarketNames.name(market);
+			stack.set(ModDataComponents.WAYBILL, waybill.withDestination(market.id(), name));
 			serverPlayer.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.waybill.destination_set", name)
 					.withStyle(net.minecraft.ChatFormatting.GREEN));
 		}
@@ -126,7 +134,7 @@ public class StationBlock extends HorizontalDirectionalBlock implements EntityBl
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
 		super.setPlacedBy(level, pos, state, placer, stack);
 		if (level instanceof ServerLevel serverLevel) {
-			com.akf.tradeexpansion.freight.Stations.register(serverLevel, pos); // C-8
+			Stations.register(serverLevel, pos); // C-8
 			if (placer instanceof ServerPlayer player) describe(player, serverLevel, pos);
 		}
 	}
@@ -135,7 +143,7 @@ public class StationBlock extends HorizontalDirectionalBlock implements EntityBl
 	@Override
 	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
 		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
-		com.akf.tradeexpansion.freight.Stations.unregister(level, pos);
+		Stations.unregister(level, pos);
 	}
 
 	private static void describe(ServerPlayer player, ServerLevel level, BlockPos pos) {

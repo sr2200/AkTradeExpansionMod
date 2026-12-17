@@ -2,13 +2,16 @@ package com.akf.tradeexpansion.registry;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.currency.CoinType;
-import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.item.BankCardItem;
 import com.akf.tradeexpansion.item.CargoCrateItem;
+import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.item.EmeraldCoinItem;
+import com.akf.tradeexpansion.item.LotteryTicketItem;
 import com.akf.tradeexpansion.item.MerchantNotebookItem;
+import com.akf.tradeexpansion.item.ScratchCardItem;
 import com.akf.tradeexpansion.item.SpecialtyItem;
 import com.akf.tradeexpansion.item.WalletItem;
+import com.akf.tradeexpansion.item.WaybillItem;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -42,11 +45,11 @@ public final class ModItems {
 	public static final MerchantNotebookItem MERCHANT_NOTEBOOK = register("merchant_notebook", MerchantNotebookItem::new, 1);
 
 	/** C-7: waybill (put in a chest minecart: delivers cargo crates and sells goods at stations). */
-	public static final com.akf.tradeexpansion.item.WaybillItem WAYBILL = register("waybill", com.akf.tradeexpansion.item.WaybillItem::new, 16);
+	public static final WaybillItem WAYBILL = register("waybill", WaybillItem::new, 16);
 
 	/** X: lottery tickets (one per purchase, with its numbers) and scratch cards. */
-	public static final com.akf.tradeexpansion.item.LotteryTicketItem LOTTERY_TICKET = register("lottery_ticket", com.akf.tradeexpansion.item.LotteryTicketItem::new, 1);
-	public static final com.akf.tradeexpansion.item.ScratchCardItem SCRATCH_CARD = register("scratch_card", com.akf.tradeexpansion.item.ScratchCardItem::new, 64);
+	public static final LotteryTicketItem LOTTERY_TICKET = register("lottery_ticket", LotteryTicketItem::new, 1);
+	public static final ScratchCardItem SCRATCH_CARD = register("scratch_card", ScratchCardItem::new, 64);
 
 	/** W-3: regional specialties (stocked only at markets of their origin, see the data pack's specialty files). */
 	public static final SpecialtyItem SPICE = specialty("spice", "desert");

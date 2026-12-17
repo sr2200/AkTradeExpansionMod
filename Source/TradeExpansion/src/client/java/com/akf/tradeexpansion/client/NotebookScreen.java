@@ -2,11 +2,12 @@ package com.akf.tradeexpansion.client;
 
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.network.NotebookRequestC2S;
-import com.akf.tradeexpansion.network.NotebookS2C;
 import com.akf.tradeexpansion.network.NotebookS2C.DayView;
 import com.akf.tradeexpansion.network.NotebookS2C.GoodsView;
 import com.akf.tradeexpansion.network.NotebookS2C.NoteView;
 import com.akf.tradeexpansion.network.NotebookS2C.PriceView;
+import com.akf.tradeexpansion.network.NotebookS2C;
+import com.akf.tradeexpansion.network.StaffS2C;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -489,16 +490,16 @@ public class NotebookScreen extends Screen {
 		int x = left + 8;
 		int w = panelW - 16;
 		int y = listTop();
-		List<com.akf.tradeexpansion.network.StaffS2C.View> staff = data.staff();
+		List<StaffS2C.View> staff = data.staff();
 		if (staff.isEmpty()) {
 			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.notebook.staff.none"), x, y + 4, w, COLOR_MUTED, false);
 			return;
 		}
 		int rows = visibleRows(0);
 		scroll = Math.clamp(scroll, 0, Math.max(0, staff.size() - rows));
-		com.akf.tradeexpansion.network.StaffS2C.View hovered = null;
+		StaffS2C.View hovered = null;
 		for (int i = 0; i < rows && scroll + i < staff.size(); i++) {
-			com.akf.tradeexpansion.network.StaffS2C.View v = staff.get(scroll + i);
+			StaffS2C.View v = staff.get(scroll + i);
 			int ry = y + i * ROW_H;
 			if (mouseX >= x && mouseX < x + w && mouseY >= ry && mouseY < ry + ROW_H) {
 				g.fill(x, ry, x + w, ry + ROW_H, COLOR_HOVER);

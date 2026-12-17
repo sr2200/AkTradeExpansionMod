@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.LotteryMath;
 import com.akf.tradeexpansion.lottery.LotteryData;
 import com.akf.tradeexpansion.lottery.LotteryService;
@@ -89,7 +90,7 @@ final class ServerLotteryCases {
 								"the draw: %s (pool %d, winners %d)", drawn, pool, winners);
 						that(c.gotMessage(player, "message.ak_trade_expansion.lottery.draw.won"), "no draw message: %s", c.messages(player));
 						that(data.round() == round + 1 && data.sold() == 0, "after the draw: round %d, sold %d", data.round(), data.sold());
-						long seed = com.akf.tradeexpansion.config.TradeExpansionConfig.get().lottery.jackpotSeed;
+						long seed = TradeExpansionConfig.get().lottery.jackpotSeed;
 						that(data.jackpot() == seed + pool - drawn.prize1() * winners, "the jackpot after a win: %d", data.jackpot());
 
 						// 58-5: cashing

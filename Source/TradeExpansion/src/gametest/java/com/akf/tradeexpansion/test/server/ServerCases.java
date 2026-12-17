@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.test.server;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.ReputationMath;
 import com.akf.tradeexpansion.currency.CoinType;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
@@ -509,7 +510,7 @@ public final class ServerCases {
 			GoodState state = market.good(id);
 			if (def == null || state == null || !def.buy() || !def.sell() || def.unit() != 1 || def.components().isPresent() || state.stock() < 3) continue;
 			var p = market.params(id);
-			var better = com.akf.tradeexpansion.core.ReputationMath.withBonus(p, bonus);
+			var better = ReputationMath.withBonus(p, bonus);
 			if (PriceModel.buyPrice(better, state.pressure()) < PriceModel.buyPrice(p, state.pressure())
 					&& PriceModel.sellPrice(better, state.pressure()) > PriceModel.sellPrice(p, state.pressure())) return id;
 		}

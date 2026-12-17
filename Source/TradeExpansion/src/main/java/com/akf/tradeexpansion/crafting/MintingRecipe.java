@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.crafting;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.CoinMath;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -44,7 +45,7 @@ public class MintingRecipe extends ShapedRecipe {
 
 	private static int count(ItemStackTemplate coin, long value) {
 		long coinValue = coin.item().value() instanceof CoinItem c ? c.type().value() : 1;
-		return com.akf.tradeexpansion.core.CoinMath.mintCount(value, coinValue);
+		return CoinMath.mintCount(value, coinValue);
 	}
 
 	private static final MapCodec<ShapedRecipe> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(

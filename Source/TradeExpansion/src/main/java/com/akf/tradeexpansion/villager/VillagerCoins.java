@@ -1,12 +1,17 @@
 package com.akf.tradeexpansion.villager;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.bank.BankAccounts;
+import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.development.FacilityEffects;
+import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketRegistry;
@@ -208,7 +213,7 @@ public final class VillagerCoins {
 	 * card pays the whole price (plus {@code bank.cardTransactionFee}) from the bank account.
 	 */
 	public static Payment payment(Player player, long price) {
-		if (com.akf.tradeexpansion.currency.WalletService.canPay(player, price)) return Payment.CASH;
+		if (WalletService.canPay(player, price)) return Payment.CASH;
 		Prices p = PRICES.get(player.getUUID());
 		return p != null && p.cardBalance >= 0 && p.cardBalance >= cardCharge(p, price) ? Payment.CARD : Payment.NONE;
 	}
@@ -219,7 +224,7 @@ public final class VillagerCoins {
 
 	/** What a card payment of {@code price} takes from the account (no fee near a bank building, N-4). */
 	public static long cardCharge(Prices prices, long price) {
-		return prices.cardFeeFree ? price : com.akf.tradeexpansion.bank.BankService.cardCharge(price);
+		return prices.cardFeeFree ? price : BankService.cardCharge(price);
 	}
 
 	/** The card charge of {@code price} in the player's open trade screen, or {@code -1} if there is none. */
@@ -278,8 +283,8 @@ public final class VillagerCoins {
 			prices[i] = price(player, offers.get(i), config);
 			emeralds[i] = prices[i] >= 0 ? emeraldPrice(offers.get(i), config) : 0;
 		}
-		long cardBalance = com.akf.tradeexpansion.bank.BankService.hasValidCard(player)
-				? com.akf.tradeexpansion.bank.BankService.accounts(player).balance(player.getUUID()) : -1;
+		long cardBalance = BankService.hasValidCard(player)
+				? BankService.accounts(player).balance(player.getUUID()) : -1;
 		boolean feeFree = nearBankBuilding(player.level(), player.blockPosition());
 		put(player.getUUID(), new Prices(containerId, prices, emeralds, cardBalance, feeFree));
 		ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, prices, emeralds, cardBalance, feeFree));
@@ -325,8 +330,8 @@ public final class VillagerCoins {
 	public static double workshop(ServerLevel level, BlockPos pos) {
 		double radius = TradeExpansionConfig.get().distance.mergeRadius;
 		for (Market market : MarketRegistry.get(level.getServer()).within(level.dimension(), pos, radius)) {
-			if (market.horizontalDistanceTo(pos) <= radius && market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.WORKSHOP)) {
-				return com.akf.tradeexpansion.development.FacilityEffects.raise(market, com.akf.tradeexpansion.development.FacilityKind.WORKSHOP, 0, TradeExpansionConfig.get().development.workshopVillagerPriceMultiplier); // N-11
+			if (market.horizontalDistanceTo(pos) <= radius && market.hasFacility(FacilityKind.WORKSHOP)) {
+				return FacilityEffects.raise(market, FacilityKind.WORKSHOP, 0, TradeExpansionConfig.get().development.workshopVillagerPriceMultiplier); // N-11
 			}
 		}
 		return 1.0;
@@ -336,7 +341,7 @@ public final class VillagerCoins {
 	public static boolean nearBankBuilding(ServerLevel level, BlockPos pos) {
 		double radius = TradeExpansionConfig.get().distance.mergeRadius;
 		for (Market market : MarketRegistry.get(level.getServer()).within(level.dimension(), pos, radius)) {
-			if (market.horizontalDistanceTo(pos) <= radius && market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.BANK)) return true;
+			if (market.horizontalDistanceTo(pos) <= radius && market.hasFacility(FacilityKind.BANK)) return true;
 		}
 		return false;
 	}
@@ -404,11 +409,11 @@ public final class VillagerCoins {
 		long cardCharge = payment == Payment.CARD ? cardCharge(p, price) : 0;
 		if (!player.level().isClientSide()) {
 			if (payment == Payment.CASH) {
-				if (!com.akf.tradeexpansion.currency.WalletService.pay(player, price)) return false;
+				if (!WalletService.pay(player, price)) return false;
 			} else {
 				// Checked again against the account itself: the card may have been dropped or the balance spent elsewhere.
-				if (!(player instanceof ServerPlayer sp) || !com.akf.tradeexpansion.bank.BankService.hasValidCard(sp)) return false;
-				com.akf.tradeexpansion.bank.BankAccounts bank = com.akf.tradeexpansion.bank.BankService.accounts(sp);
+				if (!(player instanceof ServerPlayer sp) || !BankService.hasValidCard(sp)) return false;
+				BankAccounts bank = BankService.accounts(sp);
 				if (bank.balance(sp.getUUID()) < cardCharge) return false;
 				bank.add(sp.getUUID(), -cardCharge);
 			}

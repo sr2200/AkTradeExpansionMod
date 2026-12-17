@@ -1,42 +1,59 @@
 package com.akf.tradeexpansion.client;
 
 import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.block.MarketStallBlockEntity;
+import com.akf.tradeexpansion.client.map.MapWaypoints;
+import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.DevelopmentMath;
+import com.akf.tradeexpansion.core.FacilityLevelMath;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.StockMath;
 import com.akf.tradeexpansion.currency.CoinType;
 import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.data.GoodsGroups;
+import com.akf.tradeexpansion.data.MarketEvents;
+import com.akf.tradeexpansion.data.RivalGuilds;
+import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.development.FacilityLooks;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.item.WalletItem;
+import com.akf.tradeexpansion.lottery.LotteryTicket;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.menu.MarketLayout;
 import com.akf.tradeexpansion.menu.MarketMenu;
+import com.akf.tradeexpansion.mixin.client.AbstractContainerScreenAccessor;
 import com.akf.tradeexpansion.network.AccountS2C;
 import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.network.BoardRequestC2S;
 import com.akf.tradeexpansion.network.BoardS2C;
-import com.akf.tradeexpansion.network.ExchangeRequestC2S;
-import com.akf.tradeexpansion.network.ExchangeResultS2C;
-import com.akf.tradeexpansion.network.MintRequestC2S;
-import com.akf.tradeexpansion.network.MintResultS2C;
-import com.akf.tradeexpansion.core.DevelopmentMath;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C.RequestView;
-import com.akf.tradeexpansion.network.QuestAcceptC2S;
 import com.akf.tradeexpansion.network.CargoDeliverC2S;
 import com.akf.tradeexpansion.network.DevelopmentRequestC2S;
 import com.akf.tradeexpansion.network.DevelopmentResultS2C;
+import com.akf.tradeexpansion.network.ExchangeRequestC2S;
+import com.akf.tradeexpansion.network.ExchangeResultS2C;
+import com.akf.tradeexpansion.network.LotteryS2C;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C.RequestView;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.TransportView;
-import com.akf.tradeexpansion.quest.Cargo;
-import com.akf.tradeexpansion.client.map.MapWaypoints;
-import com.akf.tradeexpansion.network.SellAllC2S;
-import com.akf.tradeexpansion.config.ConfigManager;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import com.akf.tradeexpansion.network.MintRequestC2S;
+import com.akf.tradeexpansion.network.MintResultS2C;
+import com.akf.tradeexpansion.network.QuestAcceptC2S;
 import com.akf.tradeexpansion.network.QuestDeliverC2S;
 import com.akf.tradeexpansion.network.QuestResultS2C;
+import com.akf.tradeexpansion.network.SellAllC2S;
+import com.akf.tradeexpansion.network.StaffS2C;
+import com.akf.tradeexpansion.network.StockRequestC2S;
+import com.akf.tradeexpansion.network.StocksS2C;
 import com.akf.tradeexpansion.network.TradeRequestC2S;
 import com.akf.tradeexpansion.network.TradeResultS2C;
+import com.akf.tradeexpansion.quest.Cargo;
+import com.akf.tradeexpansion.quest.Request;
+import com.akf.tradeexpansion.quest.RequestProviders;
+import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.trade.InventoryUtil;
 import com.akf.tradeexpansion.trade.TradeResult;
@@ -146,11 +163,11 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private AccountS2C account;
 	private boolean payByCard = true;
 	/** X: the lottery from the server ({@code null} until received), and whether the bank tab shows it instead of the account. */
-	private com.akf.tradeexpansion.network.LotteryS2C lottery;
+	private LotteryS2C lottery;
 	/** X / Y: what the bank tab shows: 0 the account, 1 the lottery, 2 the guild shares. */
 	private int bankMode;
 	/** Y: the guild shares from the server ({@code null} until received) and the guild chosen in the list. */
-	private com.akf.tradeexpansion.network.StocksS2C stocks;
+	private StocksS2C stocks;
 	private Identifier selectedGuild;
 	/** Bulletin board (I): data and the market whose goods are shown ({@code -1} = market list). */
 	private BoardS2C board;
@@ -270,7 +287,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		if (fit.extraRows() >= layout.extraRows() && fit.extraWidth() >= layout.extraWidth()) return;
 		MarketLayout smaller = new MarketLayout(Math.min(fit.extraRows(), layout.extraRows()), Math.min(fit.extraWidth(), layout.extraWidth()));
 		menu.relayout(smaller);
-		var image = (com.akf.tradeexpansion.mixin.client.AbstractContainerScreenAccessor) this;
+		var image = (AbstractContainerScreenAccessor) this;
 		image.tradeExpansion$setImageWidth(smaller.width());
 		image.tradeExpansion$setImageHeight(smaller.height());
 		applyLayout(smaller);
@@ -482,7 +499,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	}
 
 	/** Q: the staff tab's data. */
-	public void onStaff(com.akf.tradeexpansion.network.StaffS2C data) {
+	public void onStaff(StaffS2C data) {
 		staffTab.onData(data);
 	}
 
@@ -540,7 +557,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	}
 
 	/** Y: the guild shares shown on the bank tab. */
-	public void onStocks(com.akf.tradeexpansion.network.StocksS2C newStocks) {
+	public void onStocks(StocksS2C newStocks) {
 		stocks = newStocks;
 		updateButtons();
 	}
@@ -548,18 +565,18 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** Y-1: buys or sells shares of the chosen guild ({@code count} 0 when selling = all). */
 	private void trade(boolean buy, int count) {
 		if (selectedGuild == null) return;
-		ClientPlayNetworking.send(new com.akf.tradeexpansion.network.StockRequestC2S(menu.marketId(), selectedGuild, buy, count, useCard()));
+		ClientPlayNetworking.send(new StockRequestC2S(menu.marketId(), selectedGuild, buy, count, useCard()));
 	}
 
 	/** Y: the chosen guild's row, or {@code null}. */
-	private com.akf.tradeexpansion.network.StocksS2C.Row selectedStock() {
+	private StocksS2C.Row selectedStock() {
 		if (stocks == null || selectedGuild == null) return null;
 		for (var row : stocks.rows()) if (row.guild().equals(selectedGuild)) return row;
 		return null;
 	}
 
 	/** X: the lottery shown on the bank tab. */
-	public void onLottery(com.akf.tradeexpansion.network.LotteryS2C newLottery) {
+	public void onLottery(LotteryS2C newLottery) {
 		lottery = newLottery;
 		updateButtons();
 	}
@@ -647,9 +664,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	/** N-13 (v1.13): the build button tells which look the held item gives, or how to give one (when a mod has looks). */
 	private net.minecraft.client.gui.components.Tooltip lookTooltip() {
-		if (minecraft == null || minecraft.player == null || !com.akf.tradeexpansion.development.FacilityLooks.any()) return null;
+		if (minecraft == null || minecraft.player == null || !FacilityLooks.any()) return null;
 		net.minecraft.world.item.ItemStack held = minecraft.player.getMainHandItem();
-		if (com.akf.tradeexpansion.development.FacilityLooks.accepts(held)) {
+		if (FacilityLooks.accepts(held)) {
 			return net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.town.build.look", held.getHoverName()));
 		}
 		return net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.town.build.look_hint")
@@ -684,7 +701,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** N-11: how strong each effect of the building is at {@code level} in direction {@code branch} (100% = as at level 1). */
 	private List<Component> strengthLines(MarketSnapshotS2C.FacilityView f, int level, String branch) {
 		List<Component> lines = new ArrayList<>();
-		com.akf.tradeexpansion.development.FacilityKind kind = f.facilityKind();
+		FacilityKind kind = f.facilityKind();
 		if (kind == null || snapshot == null) return lines;
 		MarketSnapshotS2C.DevelopmentView.Levels levels = snapshot.development().levels();
 		for (int i = 0; i < kind.effects(); i++) {
@@ -692,8 +709,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			lines.add(Component.translatable("screen.ak_trade_expansion.town.strength",
 					Component.translatable(f.translationKey() + ".effect." + i), percent).withStyle(net.minecraft.ChatFormatting.GRAY));
 		}
-		com.akf.tradeexpansion.development.FacilityKind.Perk perk = kind.perk(branch);
-		if (perk != com.akf.tradeexpansion.development.FacilityKind.Perk.NONE) {
+		FacilityKind.Perk perk = kind.perk(branch);
+		if (perk != FacilityKind.Perk.NONE) {
 			long percent = Math.round((levels.perk(kind, level, branch) - 1) * 100);
 			lines.add(Component.translatable("screen.ak_trade_expansion.town.perk." + perk.name().toLowerCase(Locale.ROOT), percent)
 					.withStyle(net.minecraft.ChatFormatting.GRAY));
@@ -1120,7 +1137,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			if (open && reason == null) buildButton.setTooltip(lookTooltip()); // N-13 (v1.13): a blueprint in hand
 			if (raise && !choose) {
 				List<Component> lines = new ArrayList<>(strengthLines(facility, facility.level() + 1, facility.branch()));
-				if (facility.level() + 1 == com.akf.tradeexpansion.core.FacilityLevelMath.MAX_LEVEL && facility.tallLook()) {
+				if (facility.level() + 1 == FacilityLevelMath.MAX_LEVEL && facility.tallLook()) {
 					lines.add(Component.translatable("screen.ak_trade_expansion.town.upgrade.tall").withStyle(net.minecraft.ChatFormatting.GRAY));
 				}
 				if (reason != null) lines.add(reason.copy().withStyle(net.minecraft.ChatFormatting.RED));
@@ -1694,7 +1711,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		if (!view.trends().isEmpty() && snapshot.outlook().school()) lines.add(outlookLine("trend", snapshot.outlook().trendDays()));
 		view.rival().ifPresent(r -> lines.add(rivalLine(r.guild(), r.buying(), r.daysLeft())));
 		view.event().ifPresent(e -> lines.add(Component.translatable("screen.ak_trade_expansion.event.tooltip", // V-5
-				com.akf.tradeexpansion.data.MarketEvents.name(e.event()), multiplier(e.multiplier()), daysLeftText(e.daysLeft()))
+				MarketEvents.name(e.event()), multiplier(e.multiplier()), daysLeftText(e.daysLeft()))
 				.withColor(e.multiplier() > 1 ? COLOR_RED : COLOR_GREEN)));
 		if (view.rainMultiplier() != 1.0) { // U (v0.82): a rainy spell
 			lines.add(Component.translatable("screen.ak_trade_expansion.weather.rain.tooltip", multiplier(view.rainMultiplier())).withColor(COLOR_RAIN));
@@ -1717,14 +1734,14 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private static Component trendLine(MarketSnapshotS2C.TrendView t, boolean thisMarket) {
 		boolean popular = t.multiplier() >= 1;
 		String key = "screen.ak_trade_expansion.trend." + (popular ? "popular" : "unpopular") + (thisMarket ? ".here" : "");
-		return Component.translatable(key, com.akf.tradeexpansion.data.GoodsGroups.name(t.group()), multiplier(t.multiplier()))
+		return Component.translatable(key, GoodsGroups.name(t.group()), multiplier(t.multiplier()))
 				.withColor(popular ? COLOR_RED : COLOR_GREEN);
 	}
 
 	/** O-5: "鉄槌商会が買い集め中：値上がりしています（あと2日）". */
 	private static Component rivalLine(Identifier guild, boolean buying, int daysLeft) {
 		return Component.translatable(buying ? "screen.ak_trade_expansion.rival.buying" : "screen.ak_trade_expansion.rival.selling",
-				com.akf.tradeexpansion.data.RivalGuilds.name(guild), daysLeftText(daysLeft)).withColor(buying ? COLOR_RED : COLOR_GREEN);
+				RivalGuilds.name(guild), daysLeftText(daysLeft)).withColor(buying ? COLOR_RED : COLOR_GREEN);
 	}
 
 	private static Component daysLeftText(int daysLeft) {
@@ -2003,7 +2020,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			boolean buy = i < 2;
 			int count = i == 0 || i == 2 ? 1 : i == 1 ? 10 : row.shares();
 			long amount = row.price() * Math.max(1, count);
-			long fee = com.akf.tradeexpansion.core.StockMath.fee(amount, stocks.fee());
+			long fee = StockMath.fee(amount, stocks.fee());
 			Component tip;
 			if (buy) {
 				boolean limit = row.shares() + count > stocks.maxShares();
@@ -2038,7 +2055,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int rowH = stockRowH(n);
 		int shown = Math.min(n, (rows * ROW_H - STOCK_HEADER_H - 18) / rowH);
 		int extra = listW - 200;
-		var hovered = (com.akf.tradeexpansion.network.StocksS2C.Row) null;
+		var hovered = (StocksS2C.Row) null;
 		for (int i = 0; i < shown; i++) {
 			var row = s.rows().get(i);
 			int ry = by + STOCK_HEADER_H + i * rowH;
@@ -2048,7 +2065,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			else if (over) g.fill(bx + 1, ry, bx + listW - 1, ry + rowH, 0x30FFFFFF);
 			if (over) hovered = row;
 			int ty = ry + (rowH - font.lineHeight) / 2 + 1;
-			Component name = row.known() ? com.akf.tradeexpansion.data.RivalGuilds.name(row.guild())
+			Component name = row.known() ? RivalGuilds.name(row.guild())
 					: Component.translatable("screen.ak_trade_expansion.stocks.unknown", row.guild().toString());
 			fitText(g, name.getString(), bx + 4, ty, 52 + extra, row.item() != null ? COLOR_GOLD : COLOR_WHITE, true);
 			String price = CoinItem.formatCopper(row.price());
@@ -2092,9 +2109,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	}
 
 	/** Y: the tooltip of a guild row: its running campaign, the shares held, and how the price moves. */
-	private List<Component> stockTooltip(com.akf.tradeexpansion.network.StocksS2C.Row row) {
+	private List<Component> stockTooltip(StocksS2C.Row row) {
 		List<Component> lines = new ArrayList<>();
-		lines.add(row.known() ? com.akf.tradeexpansion.data.RivalGuilds.name(row.guild()).copy().withStyle(net.minecraft.ChatFormatting.GOLD)
+		lines.add(row.known() ? RivalGuilds.name(row.guild()).copy().withStyle(net.minecraft.ChatFormatting.GOLD)
 				: Component.translatable("screen.ak_trade_expansion.stocks.unknown", row.guild().toString()));
 		if (row.item() != null) {
 			Component item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(row.item()).getDefaultInstance().getHoverName();
@@ -2119,7 +2136,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.stocks.select"), px, top, PANEL_W, COLOR_PANEL_NOTE, false);
 			return;
 		}
-		Component name = row.known() ? com.akf.tradeexpansion.data.RivalGuilds.name(row.guild())
+		Component name = row.known() ? RivalGuilds.name(row.guild())
 				: Component.translatable("screen.ak_trade_expansion.stocks.unknown", row.guild().toString());
 		fitText(g, name.getString(), px, top, PANEL_W, COLOR_TEXT, false);
 		fitText(g, Component.translatable("screen.ak_trade_expansion.stocks.price", CoinItem.formatCopper(row.price())).getString(), px, top + 11, PANEL_W, COLOR_TEXT, false);
@@ -2136,7 +2153,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	/** X: the drawn lottery and the scratch card (the buy buttons are widgets). */
 	private void extractLottery(GuiGraphicsExtractor g, int bx, int by) {
-		com.akf.tradeexpansion.network.LotteryS2C l = lottery;
+		LotteryS2C l = lottery;
 		int w = listW - 8;
 		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.ticket.title", l.round(), l.daysLeft()).getString(), bx + 4, by + 3, w, COLOR_GOLD, true);
 		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.ticket.jackpot", CoinItem.formatCopper(l.jackpot())).getString(), bx + 4, by + 13, w, COLOR_WHITE, true);
@@ -2149,7 +2166,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 					CoinItem.formatCopper(p[2]), CoinItem.formatCopper(p[3])).getString(), bx + 4, by + 61, w, COLOR_LIGHT_GRAY, true);
 		}
 		if (l.lastRound() > 0) {
-			String number = com.akf.tradeexpansion.lottery.LotteryTicket.format(l.lastNumber());
+			String number = LotteryTicket.format(l.lastNumber());
 			Component last = l.lastWinners() > 0
 					? Component.translatable("screen.ak_trade_expansion.lottery.last", l.lastRound(), number, CoinItem.formatCopper(l.lastPrize1()), l.lastWinners())
 					: Component.translatable("screen.ak_trade_expansion.lottery.last.carried", l.lastRound(), number);
@@ -2183,7 +2200,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		g.fill(tx, ty, tx + listW, ty + TOWN_HEADER_H, COLOR_DARK);
 		Component pointsText = Component.translatable("screen.ak_trade_expansion.town.points", points(d.points()));
 		g.text(font, pointsText, tx + 4, ty + 1, COLOR_GOLD);
-		String level = Component.translatable("screen.ak_trade_expansion.town.level", com.akf.tradeexpansion.block.MarketStallBlockEntity.levelName(snapshot.level()), snapshot.level()).getString();
+		String level = Component.translatable("screen.ak_trade_expansion.town.level", MarketStallBlockEntity.levelName(snapshot.level()), snapshot.level()).getString();
 		int levelX = tx + listW - 4 - font.width(level);
 		g.text(font, level, levelX, ty + 1, COLOR_WHITE);
 		// K-2 (v0.78): the village's vigor, between the points and the level when it fits (always in the tooltip)
@@ -2348,7 +2365,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 						PANEL_W, COLOR_TEXT, false);
 				return;
 			}
-			if (f.level() >= com.akf.tradeexpansion.core.FacilityLevelMath.MAX_LEVEL) {
+			if (f.level() >= FacilityLevelMath.MAX_LEVEL) {
 				fitText(g, Component.translatable("screen.ak_trade_expansion.town.max_level").getString(), px, y + 83, PANEL_W, COLOR_TEXT, false);
 				return;
 			}
@@ -2425,9 +2442,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** N-3: level from beds and villagers + bonus from completed facilities. */
 	private List<Component> levelTooltip(MarketSnapshotS2C.DevelopmentView d) {
 		List<Component> lines = new ArrayList<>();
-		lines.add(Component.translatable("screen.ak_trade_expansion.town.level.measured", com.akf.tradeexpansion.block.MarketStallBlockEntity.levelName(d.measuredLevel()), d.measuredLevel()));
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.level.measured", MarketStallBlockEntity.levelName(d.measuredLevel()), d.measuredLevel()));
 		lines.add(Component.translatable("screen.ak_trade_expansion.town.level.bonus", d.bonus()));
-		lines.add(Component.translatable("screen.ak_trade_expansion.town.level.total", com.akf.tradeexpansion.block.MarketStallBlockEntity.levelName(snapshot.level()), snapshot.level()));
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.level.total", MarketStallBlockEntity.levelName(snapshot.level()), snapshot.level()));
 		lines.add(Component.translatable("screen.ak_trade_expansion.town.how").withStyle(net.minecraft.ChatFormatting.GRAY));
 		// K-2 (v0.78): vigor, its effect on the points and the shortages fulfilled
 		lines.add(Component.translatable("screen.ak_trade_expansion.town.vigor", (long) Math.floor(d.vigor())).withColor(vigorColor(d.vigor())));
@@ -2537,9 +2554,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	}
 
 	/** V-6 (v1.06): "【鉱山の事故】で品不足": the market event a request was posted for. */
-	private static Component requestEventLine(com.akf.tradeexpansion.quest.Request request) {
+	private static Component requestEventLine(Request request) {
 		return Component.translatable("screen.ak_trade_expansion.quest.event",
-				request.event().map(com.akf.tradeexpansion.data.MarketEvents::name).orElse(Component.empty())).withColor(COLOR_ORANGE);
+				request.event().map(MarketEvents::name).orElse(Component.empty())).withColor(COLOR_ORANGE);
 	}
 
 	/** The name of what a request asks for: the item, or the title of another mod's request kind (S-8). */
@@ -2549,7 +2566,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	/** Which items count for the request: the plain item, or what another mod's request kind accepts (S-8). */
 	private static InventoryUtil.Match requestMatch(RequestView r) {
-		return r.request().isCustom() ? com.akf.tradeexpansion.quest.RequestProviders.match(r.request())
+		return r.request().isCustom() ? RequestProviders.match(r.request())
 				: InventoryUtil.Match.plain(BuiltInRegistries.ITEM.getValue(r.item()));
 	}
 
@@ -2567,7 +2584,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			g.text(font, "×" + r.request().quantity(), px + 18, y + 40, COLOR_TEXT, false);
 		}
 		if (r.request().event().isPresent()) { // V-6 (v1.06)
-			fitText(g, Component.translatable("screen.ak_trade_expansion.quest.event", com.akf.tradeexpansion.data.MarketEvents.name(r.request().event().get())).getString(),
+			fitText(g, Component.translatable("screen.ak_trade_expansion.quest.event", MarketEvents.name(r.request().event().get())).getString(),
 					px, y + 50, PANEL_W, 0xFFA05000, false);
 		}
 		if (r.transport().isPresent()) {
@@ -2671,7 +2688,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				int titleX = bx + 4;
 				if (e.route().isPresent()) {
 					g.item(new ItemStack(e.route().get().rail() ? net.minecraft.world.item.Items.RAIL
-							: com.akf.tradeexpansion.registry.ModBlocks.SIGNPOST.asItem()), bx + 2, rowY + 1);
+							: ModBlocks.SIGNPOST.asItem()), bx + 2, rowY + 1);
 					titleX = bx + 20;
 				}
 				int y = rowY + 5;
@@ -2810,12 +2827,12 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int rx = bx + listW - 8 - font.width(right);
 		g.text(font, right, rx, y, COLOR_GOLD);
 		String key = "screen.ak_trade_expansion.board.event." + (n.forecast() ? "forecast." : "") + (n.raises() ? "up" : "down");
-		Component text = Component.translatable(key, com.akf.tradeexpansion.data.MarketEvents.name(n.event()), n.goods());
+		Component text = Component.translatable(key, MarketEvents.name(n.event()), n.goods());
 		fitText(g, text.getString(), bx + 20, y, rx - bx - 24, n.raises() ? 0xFFFF8080 : 0xFF80FF80, true);
 		if (over && mouseX < bx + listW - SCROLLBAR_W) {
-			String eventKey = com.akf.tradeexpansion.data.MarketEvents.key(n.event());
+			String eventKey = MarketEvents.key(n.event());
 			List<Component> lines = new ArrayList<>();
-			lines.add(com.akf.tradeexpansion.data.MarketEvents.name(n.event()).copy().withColor(n.raises() ? COLOR_RED : COLOR_GREEN));
+			lines.add(MarketEvents.name(n.event()).copy().withColor(n.raises() ? COLOR_RED : COLOR_GREEN));
 			lines.add(Component.translatable(eventKey + (n.forecast() ? ".forecast" : ".desc"), n.market()));
 			lines.add(n.forecast() ? Component.translatable("screen.ak_trade_expansion.board.event.tooltip.forecast", n.daysLeft(), multiplier(n.multiplier()))
 					: Component.translatable("screen.ak_trade_expansion.board.event.tooltip.multiplier", multiplier(n.multiplier()), daysLeftText(n.daysLeft())));
@@ -2842,12 +2859,12 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int rx = bx + listW - 8 - font.width(right);
 		g.text(font, right, rx, y, COLOR_GOLD);
 		Component text = Component.translatable(n.buying() ? "screen.ak_trade_expansion.board.news.buying" : "screen.ak_trade_expansion.board.news.selling",
-				com.akf.tradeexpansion.data.RivalGuilds.name(n.guild()), stack.getHoverName());
+				RivalGuilds.name(n.guild()), stack.getHoverName());
 		fitText(g, text.getString(), bx + 20, y, rx - bx - 24, n.buying() ? 0xFFFF8080 : 0xFF80FF80, true);
 		if (over && mouseX < bx + listW - SCROLLBAR_W) {
 			List<Component> lines = new ArrayList<>();
 			lines.add(Component.translatable(n.buying() ? "screen.ak_trade_expansion.board.news.tooltip.buying" : "screen.ak_trade_expansion.board.news.tooltip.selling",
-					com.akf.tradeexpansion.data.RivalGuilds.name(n.guild()), n.market(), stack.getHoverName(), daysLeftText(n.daysLeft())));
+					RivalGuilds.name(n.guild()), n.market(), stack.getHoverName(), daysLeftText(n.daysLeft())));
 			if (n.felt()) lines.add(Component.translatable("screen.ak_trade_expansion.board.news.felt").withColor(COLOR_GOLD));
 			if (board.markets().stream().anyMatch(e -> e.id() == n.marketId())) {
 				lines.add(Component.translatable("screen.ak_trade_expansion.board.news.open").withColor(COLOR_GRAY));

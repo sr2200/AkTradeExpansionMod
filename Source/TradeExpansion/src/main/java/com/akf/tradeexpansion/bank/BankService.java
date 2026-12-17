@@ -4,16 +4,19 @@ import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.development.FacilityEffects;
 import com.akf.tradeexpansion.development.FacilityKind;
-import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.item.BankCardItem;
 import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.lottery.LotteryService;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.AccountS2C;
 import com.akf.tradeexpansion.network.BankRequestC2S;
+import com.akf.tradeexpansion.notebook.MerchantRanks;
 import com.akf.tradeexpansion.registry.ModDataComponents;
 import com.akf.tradeexpansion.registry.ModItems;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -95,10 +98,10 @@ public final class BankService {
 	private static long interestCap(net.minecraft.server.MinecraftServer server, java.util.UUID player, BankAccounts bank) {
 		long cap = TradeExpansionConfig.get().bank.interestMaxBalance;
 		if (cap <= 0) return cap;
-		double raised = cap * com.akf.tradeexpansion.notebook.MerchantRanks.interestCapMultiplier(server, player); // W-1: great merchant
+		double raised = cap * MerchantRanks.interestCapMultiplier(server, player); // W-1: great merchant
 		Market market = registeredBank(server, player, bank);
 		if (market != null) {
-			raised *= com.akf.tradeexpansion.development.FacilityEffects.raise(market, FacilityKind.BANK, 0, TradeExpansionConfig.get().development.bankInterestMaxMultiplier); // N-11
+			raised *= FacilityEffects.raise(market, FacilityKind.BANK, 0, TradeExpansionConfig.get().development.bankInterestMaxMultiplier); // N-11
 		}
 		return raised >= Long.MAX_VALUE ? Long.MAX_VALUE : (long) raised;
 	}
@@ -143,7 +146,7 @@ public final class BankService {
 
 	public static void handle(ServerPlayer player, BankRequestC2S request) {
 		sendAccount(player, process(player, request));
-		com.akf.tradeexpansion.lottery.LotteryService.send(player); // X
+		LotteryService.send(player); // X
 	}
 
 	private static Result process(ServerPlayer player, BankRequestC2S request) {
@@ -156,7 +159,7 @@ public final class BankService {
 
 		if (request.action() == BankRequestC2S.Action.BUY_TICKET || request.action() == BankRequestC2S.Action.BUY_SCRATCH) { // X
 			if (request.useCard() && !hasValidCard(player)) return Result.CARD_INVALID;
-			return com.akf.tradeexpansion.lottery.LotteryService.buy(player, market, request.action() == BankRequestC2S.Action.BUY_TICKET,
+			return LotteryService.buy(player, market, request.action() == BankRequestC2S.Action.BUY_TICKET,
 					(int) Math.min(Integer.MAX_VALUE, request.amount()), request.useCard());
 		}
 		BankAccounts bank = accounts(player);

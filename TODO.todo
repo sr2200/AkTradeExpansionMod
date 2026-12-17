@@ -22,7 +22,7 @@
     ☐ MarketScreen（3,129行、8つのタブ）をタブごとのクラスに分ける（StaffTab と同じ形）。TradeExpansionConfig（1,947行）・StaffService（1,917行）も分けられるか見る @1.0 @大
     ✔ 要求の確かめ（画面の市場か・距離・クリエイティブ。約10か所）を共通の関数にまとめる @1.0 @中：MarketMenu.access（市場が消えた・画面の市場か＋要求の値・距離・クリエイティブを順に）と open・creativeBlocked にまとめ、交易・まとめて売る・銀行・株・両替・鋳造・発展・依頼・雇い人・掲示板で使うようにした（26-12-17。発展タブだけ、クリエイティブの確かめが「発展が OFF」より先になった） @done(26-12-17 22:00)
     ✔ カードと現金の払い分け（cardCharge など9か所）を払い方の共通の部品にまとめる（雇い人・宝くじ・株は bank/Payments にまとめた、26-12-17。交易・依頼・乗合馬車は品とお釣りの順があるので残り）。TradeService と SellAllService の重なり（記録・API のイベント・進捗）もまとめる @1.0 @中：交易・依頼（荷箱の保証金・報酬）・乗合馬車・まとめて売るも bank/Payments（canPay・payWhile・pay・receive）を使うようにした。重なりは TradeService.afterLine（時刻・評判・発展・品不足・波及・記録）と fireEvent（API のイベント）にまとめた（26-12-17。進捗は数え方が違うので別のまま） @done(26-12-17 15:25)
-    ☐ パッケージ名から書いたクラス名（com.akf.tradeexpansion.xxx.Yyy、約1,300か所）を import にする @1.0 @小
+    ✔ パッケージ名から書いたクラス名（com.akf.tradeexpansion.xxx.Yyy、約1,300か所）を import にする @1.0 @小：コードの中の 675 か所（102 ファイル）を import にした（26-12-17。約1,300は import 行とコメントも数えていた。コメント・文字列の中と、同じ名前のクラスがぶつかる所はそのまま。net.minecraft などほかのパッケージは対象外） @done(26-12-17 15:27)
     ✔ ConfigValidator の外で設定の値を補正している所（Math.clamp など約20か所）を ConfigValidator に集める @1.0 @小：ConfigValidator と同じ範囲で補正していた17か所を消した（26-12-17）。エメラルド貨の鋳造の数（0 はレシピが無い時なので 1 以上の守りを残した）と、新しい市場のベッドの数（2つの設定の関係）は残した @done(26-12-17 22:00)
     ☐ RecordCodecBuilder の16項目の上限を避けた継ぎ足し（設定の CODEC が3つに分かれている、Market の Assortment・Growth）のうち、Market の保存の形は固めると決めた（26-12-17）ので触らない。設定の CODEC の分け方（ファイルの形は変わらない）だけ、整理するか見る @1.0 @小
   機能（ユーザーの希望、26-12-17。リファクタリングの後に feature/more-guilds ブランチで）:

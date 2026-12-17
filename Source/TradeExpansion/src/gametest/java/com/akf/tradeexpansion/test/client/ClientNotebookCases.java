@@ -1,13 +1,16 @@
 package com.akf.tradeexpansion.test.client;
 
+import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.client.NotebookScreen;
-import com.akf.tradeexpansion.network.NotebookS2C;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.LedgerMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
+import com.akf.tradeexpansion.data.GoodsGroups;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.network.NotebookS2C;
+import com.akf.tradeexpansion.notebook.Encyclopedia;
 import com.akf.tradeexpansion.notebook.Ledger;
 import com.akf.tradeexpansion.notebook.LedgerService;
 import com.akf.tradeexpansion.registry.ModItems;
@@ -172,11 +175,11 @@ final class ClientNotebookCases {
 			ServerPlayer player = player(server);
 			Ledger ledger = Ledger.get(server);
 			Ledger.Book book = ledger.book(player.getUUID());
-			List<Identifier> goods = new ArrayList<>(com.akf.tradeexpansion.notebook.Encyclopedia.goods());
+			List<Identifier> goods = new ArrayList<>(Encyclopedia.goods());
 			goods.sort((a, b) -> Integer.compare(name(b).length(), name(a).length()));
 			java.util.Set<Identifier> seen = ledgerField(book, "seen");
 			seen.addAll(goods.subList(0, 12));
-			seen.addAll(com.akf.tradeexpansion.data.GoodsGroups.get(com.akf.tradeexpansion.TradeExpansion.id("building")).goods());
+			seen.addAll(GoodsGroups.get(TradeExpansion.id("building")).goods());
 			ledgerSet(book, "volume", 12_345L);
 			ledgerSet(book, "requests", 3L);
 			ledgerSet(book, "rank", 1);
@@ -184,8 +187,8 @@ final class ClientNotebookCases {
 			markets.add(-1L);
 			markets.add(-2L);
 			ledger.setDirty();
-			figures[0] = com.akf.tradeexpansion.notebook.Encyclopedia.count(book);
-			figures[1] = com.akf.tradeexpansion.notebook.Encyclopedia.goods().size();
+			figures[0] = Encyclopedia.count(book);
+			figures[1] = Encyclopedia.goods().size();
 			player.getInventory().setItem(8, new ItemStack(ModItems.MERCHANT_NOTEBOOK));
 		});
 		float[] rot = context.computeOnClient(c -> new float[] {c.player.getYRot(), c.player.getXRot()});

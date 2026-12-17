@@ -9,6 +9,9 @@ import com.akf.tradeexpansion.core.RivalMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.data.RivalGuilds;
+import com.akf.tradeexpansion.development.FacilityEffects;
+import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.event.EventService;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import net.minecraft.resources.Identifier;
@@ -101,7 +104,7 @@ public final class RivalService {
 			// Not the same good twice in one region at the same time.
 			goods.removeIf(g -> running.stream().anyMatch(other -> other.goods().equals(g) && near(registry, m, other)));
 			// V-3: nor a good a market event near here is moving (news pointing opposite ways side by side)
-			goods.removeIf(g -> com.akf.tradeexpansion.event.EventService.blocksRival(registry, m, g, day));
+			goods.removeIf(g -> EventService.blocksRival(registry, m, g, day));
 			if (goods.isEmpty()) continue;
 			centers.add(m);
 			choices.add(goods);
@@ -219,8 +222,8 @@ public final class RivalService {
 	public static double weight(MarketRegistry registry, Market market, Campaign c) {
 		double w = baseWeight(registry, market, c);
 		// v0.51: a watchtower sees the guild coming; its market feels less of the push
-		if (w > 0 && market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.WATCHTOWER)) {
-			w *= com.akf.tradeexpansion.development.FacilityEffects.raise(market, com.akf.tradeexpansion.development.FacilityKind.WATCHTOWER, 1, TradeExpansionConfig.get().development.watchtowerRivalMultiplier); // N-11
+		if (w > 0 && market.hasFacility(FacilityKind.WATCHTOWER)) {
+			w *= FacilityEffects.raise(market, FacilityKind.WATCHTOWER, 1, TradeExpansionConfig.get().development.watchtowerRivalMultiplier); // N-11
 		}
 		return w;
 	}

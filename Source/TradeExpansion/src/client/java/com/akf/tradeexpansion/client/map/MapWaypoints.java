@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.client.map;
 
+import com.akf.tradeexpansion.client.compat.journeymap.JourneyMapCompat;
 import com.akf.tradeexpansion.core.XaeroShareText;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
@@ -23,7 +24,7 @@ public final class MapWaypoints {
 	/** JourneyMap is installed and has initialised our plugin. */
 	public static boolean journeyMapReady() {
 		// isModLoaded first: the compat class (which uses JourneyMap's types) is only touched when JourneyMap is there.
-		return FabricLoader.getInstance().isModLoaded("journeymap") && com.akf.tradeexpansion.client.compat.journeymap.JourneyMapCompat.ready();
+		return FabricLoader.getInstance().isModLoaded("journeymap") && JourneyMapCompat.ready();
 	}
 
 	/**
@@ -32,7 +33,7 @@ public final class MapWaypoints {
 	 * @return {@code true} if it was added to JourneyMap, {@code false} if the coordinates were written to the chat
 	 */
 	public static boolean register(long marketId, Component name, BlockPos pos, ResourceKey<Level> dimension) {
-		if (journeyMapReady() && com.akf.tradeexpansion.client.compat.journeymap.JourneyMapCompat.addMarket(marketId, name.getString(), pos, dimension)) {
+		if (journeyMapReady() && JourneyMapCompat.addMarket(marketId, name.getString(), pos, dimension)) {
 			return true;
 		}
 		toChat(name, pos, dimension);

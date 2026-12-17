@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.market;
 
+import com.akf.tradeexpansion.block.MarketStallBlockEntity;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -118,7 +119,7 @@ public final class PlacementGuide {
 				: Component.translatable("message.ak_trade_expansion.where.count", config.market.levelRadius, MarketFactory.countBeds(level, pos), villagers));
 		// D-4: the size a market here would have now (beds and villagers, the lower level wins).
 		lines.add(Component.translatable("message.ak_trade_expansion.where.level",
-				com.akf.tradeexpansion.block.MarketStallBlockEntity.levelName(MarketFactory.measureLevel(level, pos))));
+				MarketStallBlockEntity.levelName(MarketFactory.measureLevel(level, pos))));
 		lines.add(Component.translatable("message.ak_trade_expansion.where.result", result(level, pos)));
 		lines.add(Component.translatable("message.ak_trade_expansion.where.show_hint").withStyle(ChatFormatting.DARK_GRAY));
 		return lines;

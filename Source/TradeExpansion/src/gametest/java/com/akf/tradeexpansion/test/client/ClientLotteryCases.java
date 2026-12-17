@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.client.MarketScreen;
+import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.network.AccountS2C;
 import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.network.LotteryS2C;
@@ -87,7 +88,7 @@ final class ClientLotteryCases {
 	static void lotteryTab(Session s, CaseResult.Builder result, CaseResult.Builder also) {
 		ClientGameTestContext context = s.context;
 		ClientChecklistTests.ensureStall(s);
-		s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.currency.WalletService.give(player(server), 5_000));
+		s.world.getServer().runOnServer(server -> WalletService.give(player(server), 5_000));
 		context.setScreen(() -> null);
 		context.waitTicks(2);
 		MarketScreen screen = ClientChecklistTests.openStall(s);

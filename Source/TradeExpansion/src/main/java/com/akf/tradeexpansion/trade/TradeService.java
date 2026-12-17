@@ -2,26 +2,28 @@ package com.akf.tradeexpansion.trade;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
-import com.akf.tradeexpansion.bank.Payments;
+import com.akf.tradeexpansion.api.TradeExpansionEvents;
 import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.data.GoodsCatalog;
-import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
-import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.market.Propagation;
+import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.TradeRequestC2S;
 import com.akf.tradeexpansion.network.TradeResultS2C;
+import com.akf.tradeexpansion.quest.DemandService;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -140,7 +142,7 @@ public final class TradeService {
 		broadcast(player.level().getServer(), registry, changed, now);
 
 		// S: API event
-		fireEvent(player, market, goodsId, def, buy, qty, total, card, com.akf.tradeexpansion.api.TradeExpansionEvents.Source.SCREEN);
+		fireEvent(player, market, goodsId, def, buy, qty, total, card, TradeExpansionEvents.Source.SCREEN);
 
 		// R: advancements
 		if (!buy) TradeAdvancements.afterSale(player, registry, market, goodsId, PriceModel.sellCapacity(params, state) < 1, now);
@@ -180,7 +182,7 @@ public final class TradeService {
 		state.setLastTradeGameTime(now);
 		Reputation.onTrade(market, player.getUUID(), total, !buy && market.shortages().containsKey(goodsId), now);
 		Development.onTrade(market, player, total, now);
-		if (!buy) com.akf.tradeexpansion.quest.DemandService.onSold(player.level(), market, player, goodsId, units, now);
+		if (!buy) DemandService.onSold(player.level(), market, player, goodsId, units, now);
 		List<Market> affected = Propagation.apply(registry, market, goodsId, buy ? -units : units, now);
 		if (TradeExpansionConfig.get().log.trades) {
 			TradeExpansion.LOGGER.info("{} {} {} x{} @market#{} total={}{}{}", player.getPlainTextName(), buy ? "BUY" : "SELL",
@@ -191,8 +193,8 @@ public final class TradeService {
 
 	/** S: the API's trade event for one goods line. */
 	static void fireEvent(ServerPlayer player, Market market, Identifier goodsId, GoodsDefinition def, boolean buy, int units, long total,
-			boolean card, com.akf.tradeexpansion.api.TradeExpansionEvents.Source source) {
-		com.akf.tradeexpansion.api.TradeExpansionEvents.TRADE.invoker().onTrade(new com.akf.tradeexpansion.api.TradeExpansionEvents.Trade(
+			boolean card, TradeExpansionEvents.Source source) {
+		TradeExpansionEvents.TRADE.invoker().onTrade(new TradeExpansionEvents.Trade(
 				player, market.id(), goodsId, def.item(), buy, units, units * def.unit(), total, card, source));
 	}
 
@@ -211,7 +213,7 @@ public final class TradeService {
 			}
 		}
 		if (!marketIds.isEmpty()) {
-			com.akf.tradeexpansion.api.TradeExpansionEvents.MARKETS_CHANGED.invoker().onMarketsChanged(server, Set.copyOf(marketIds)); // S
+			TradeExpansionEvents.MARKETS_CHANGED.invoker().onMarketsChanged(server, Set.copyOf(marketIds)); // S
 		}
 	}
 }

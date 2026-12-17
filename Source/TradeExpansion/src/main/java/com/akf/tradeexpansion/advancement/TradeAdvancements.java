@@ -10,6 +10,7 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.Reputation;
+import com.akf.tradeexpansion.market.TradeRoutes;
 import com.akf.tradeexpansion.rival.Campaign;
 import com.akf.tradeexpansion.rival.RivalService;
 import com.mojang.serialization.Codec;
@@ -127,7 +128,7 @@ public final class TradeAdvancements implements AdvancementEvents {
 		event(player, railway ? RAILWAY_RUN : ROUTE_OPENED);
 		int routes = 0;
 		for (Market m : new Market[] {a, b}) {
-			if (m != null) routes = Math.max(routes, com.akf.tradeexpansion.market.TradeRoutes.partners(registry, m).size());
+			if (m != null) routes = Math.max(routes, TradeRoutes.partners(registry, m).size());
 		}
 		event(player, ROUTES, routes);
 	}

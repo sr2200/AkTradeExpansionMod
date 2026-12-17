@@ -1,6 +1,9 @@
 package com.akf.tradeexpansion.trade;
 
+import com.akf.tradeexpansion.advancement.TradeAdvancements;
+import com.akf.tradeexpansion.api.TradeExpansionEvents;
 import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
@@ -102,19 +105,19 @@ public final class SellAllService {
 			TradeService.afterLine(player, registry, market, p.goods(), p.def(), p.state(), false, p.units(), p.total(), card, now, " (sell all)")
 					.forEach(m -> changed.add(m.id()));
 		}
-		com.akf.tradeexpansion.bank.Payments.receive(player, total, card); // proceeds go to the account when paying by card (E-8)
+		Payments.receive(player, total, card); // proceeds go to the account when paying by card (E-8)
 		registry.setDirty();
 		for (Planned p : plan) { // S: API event, one per goods
 			TradeService.fireEvent(player, market, p.goods(), p.def(), false, p.units(), p.total(), card,
-					com.akf.tradeexpansion.api.TradeExpansionEvents.Source.SELL_ALL);
+					TradeExpansionEvents.Source.SELL_ALL);
 		}
 		TradeService.broadcast(player.level().getServer(), registry, changed, now);
 		// R: advancements (the whole sale counts as one trade)
 		for (Planned p : plan) {
-			com.akf.tradeexpansion.advancement.TradeAdvancements.afterSale(player, registry, market, p.goods(),
+			TradeAdvancements.afterSale(player, registry, market, p.goods(),
 					PriceModel.sellCapacity(p.params(), p.state()) < 1, now);
 		}
-		com.akf.tradeexpansion.advancement.TradeAdvancements.afterTrade(player, market, false, items, total, now);
+		TradeAdvancements.afterTrade(player, market, false, items, total, now);
 		return new TradeResultS2C(TradeResult.SUCCESS, false, items, total);
 	}
 

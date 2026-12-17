@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.development;
 
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.registry.ModSounds;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -58,7 +59,7 @@ public final class ConstructionEffects {
 				if (RANDOM.nextInt(6) == 0) {
 					double x = box.minX() + RANDOM.nextDouble() * box.getXSpan();
 					double z = box.minZ() + RANDOM.nextDouble() * box.getZSpan();
-					level.playSound(null, x, box.minY() + 1, z, com.akf.tradeexpansion.registry.ModSounds.CONSTRUCTION, // own subtitle "construction work" (v0.45)
+					level.playSound(null, x, box.minY() + 1, z, ModSounds.CONSTRUCTION, // own subtitle "construction work" (v0.45)
 							SoundSource.BLOCKS, 0.4f, 0.8f + RANDOM.nextFloat() * 0.4f);
 				}
 			}

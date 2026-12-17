@@ -8,12 +8,16 @@ import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.development.DevelopmentService;
 import com.akf.tradeexpansion.item.WalletItem;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.network.BoardRequestC2S;
 import com.akf.tradeexpansion.network.BoardS2C;
 import com.akf.tradeexpansion.network.CargoDeliverC2S;
 import com.akf.tradeexpansion.network.DevelopmentRequestC2S;
 import com.akf.tradeexpansion.network.ExchangeRequestC2S;
+import com.akf.tradeexpansion.network.ExchangeResultS2C;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.QuestAcceptC2S;
 import com.akf.tradeexpansion.network.QuestDeliverC2S;
 import com.akf.tradeexpansion.network.QuestResultS2C;
@@ -145,7 +149,7 @@ final class ServerRequestCases {
 			// A refused request for another market must not send that market's prices (they could be read from afar).
 			c.forget(player);
 			TradeService.handle(player, new TradeRequestC2S(b.id(), good, true, 1, 1, false, false));
-			that(c.payloads(player, com.akf.tradeexpansion.network.MarketSnapshotS2C.class).stream().noneMatch(p -> p.marketId() == b.id()),
+			that(c.payloads(player, MarketSnapshotS2C.class).stream().noneMatch(p -> p.marketId() == b.id()),
 					"a refused request for another market sent that market's snapshot");
 			// Quantities out of range, with the screen open.
 			String before = c.fingerprint(player);
@@ -162,7 +166,7 @@ final class ServerRequestCases {
 		// trade must not go through on its old state (TradeService looked the goods up before bringing the market up to date).
 		cases.add(full("request_trade_special_after_new_day", List.of(), ctx -> twoMarkets(ctx, (c, player, a, b, stall) -> {
 			c.giveMoney(player, 100_000);
-			com.akf.tradeexpansion.market.MarketUpkeep.touch(c.levelOf(a), a);
+			MarketUpkeep.touch(c.levelOf(a), a);
 			Identifier special = a.specials().stream().filter(s -> !a.bonusSpecials().contains(s) && a.good(s).stock() >= 1)
 					.findFirst().orElse(null);
 			that(special != null, "market A has no special in stock today: %s", a.specials());
@@ -185,7 +189,7 @@ final class ServerRequestCases {
 			}, CHANGES);
 			c.forget(player);
 			SellAllService.handle(player, new SellAllC2S(b.id(), List.of(new SellAllC2S.Line(good, 4)), 1, false));
-			that(c.payloads(player, com.akf.tradeexpansion.network.MarketSnapshotS2C.class).stream().noneMatch(p -> p.marketId() == b.id()),
+			that(c.payloads(player, MarketSnapshotS2C.class).stream().noneMatch(p -> p.marketId() == b.id()),
 					"a refused sell-all for another market sent that market's snapshot");
 			String before = c.fingerprint(player);
 			for (int units : new int[] {0, -4}) {
@@ -299,7 +303,7 @@ final class ServerRequestCases {
 			that(before.equals(c.fingerprint(player)), "buying in the deleted market changed something");
 			c.forget(player);
 			ExchangeService.handle(player, new ExchangeRequestC2S(a.id(), 1, false, 1));
-			var exchanged = c.payloads(player, com.akf.tradeexpansion.network.ExchangeResultS2C.class);
+			var exchanged = c.payloads(player, ExchangeResultS2C.class);
 			that(!exchanged.isEmpty() && exchanged.stream().allMatch(p -> p.result() == TradeResult.MARKET_GONE),
 					"exchanging in the deleted market did not say it is gone: %s", exchanged);
 			// Another market than the open screen's that does not exist is still just invalid.
@@ -309,10 +313,10 @@ final class ServerRequestCases {
 			BlockPos bStall = stall.east(300); // twoMarkets puts B's stall there
 			player.teleportTo(bStall.getX() + 0.5, bStall.getY(), bStall.getZ() + 2.5);
 			c.openStall(player, bStall);
-			that(player.containerMenu instanceof com.akf.tradeexpansion.menu.MarketMenu m && m.marketId() == b.id(), "B's trade screen did not open");
+			that(player.containerMenu instanceof MarketMenu m && m.marketId() == b.id(), "B's trade screen did not open");
 			c.forget(player);
 			equal(1, c.commandResult(player, "aktradeex market delete " + b.id()), "market delete");
-			that(!(player.containerMenu instanceof com.akf.tradeexpansion.menu.MarketMenu), "the trade screen stayed open after market delete");
+			that(!(player.containerMenu instanceof MarketMenu), "the trade screen stayed open after market delete");
 			that(c.messages(player).contains(TradeResult.MARKET_GONE.translationKey()), "market delete did not tell the viewer: %s", c.messages(player));
 		})));
 

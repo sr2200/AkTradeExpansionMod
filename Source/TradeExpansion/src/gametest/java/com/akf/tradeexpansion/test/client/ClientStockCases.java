@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.core.StockMath;
+import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.network.StocksS2C;
@@ -60,7 +61,7 @@ final class ClientStockCases {
 	static void stocksTab(Session s, CaseResult.Builder result, CaseResult.Builder also) {
 		ClientGameTestContext context = s.context;
 		ClientChecklistTests.ensureStall(s);
-		s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.currency.WalletService.give(player(server), 5_000));
+		s.world.getServer().runOnServer(server -> WalletService.give(player(server), 5_000));
 		context.setScreen(() -> null);
 		context.waitTicks(2);
 		MarketScreen screen = ClientChecklistTests.openStall(s);

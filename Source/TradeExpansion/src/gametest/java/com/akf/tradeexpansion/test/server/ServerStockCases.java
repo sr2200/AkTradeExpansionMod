@@ -8,6 +8,7 @@ import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.network.AccountS2C;
 import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.network.StockRequestC2S;
@@ -151,7 +152,7 @@ final class ServerStockCases {
 						StockData data = StockData.get(server);
 						long now = MarketClock.now(server.overworld());
 						long today = RivalService.day(now);
-						com.akf.tradeexpansion.market.MarketUpkeep.touch(c.level(), market); // today's campaigns are rolled (the stocks wait for it)
+						MarketUpkeep.touch(c.level(), market); // today's campaigns are rolled (the stocks wait for it)
 						StockService.update(server); // the first run sets the day
 						registry.campaigns().clear();
 						Campaign camp = null;

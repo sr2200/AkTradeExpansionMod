@@ -3,8 +3,10 @@ package com.akf.tradeexpansion.market;
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DistanceModel;
+import com.akf.tradeexpansion.core.RouteMath;
 import com.akf.tradeexpansion.core.SpatialHash;
 import com.akf.tradeexpansion.currency.CoinType;
+import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.rival.Campaign;
 import com.akf.tradeexpansion.staff.Employee;
 import com.mojang.serialization.Codec;
@@ -54,7 +56,7 @@ public final class MarketRegistry extends SavedData {
 			// V: market events
 			Codec.LONG.optionalFieldOf("event_day", Long.MIN_VALUE).forGetter(r -> r.eventDay),
 			Codec.INT.optionalFieldOf("next_event_id", 1).forGetter(r -> r.nextEventId),
-			com.akf.tradeexpansion.event.MarketEvent.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(r -> List.copyOf(r.events)),
+			MarketEvent.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(r -> List.copyOf(r.events)),
 			// C-6 (v1.04): railways
 			Railway.CODEC.listOf().optionalFieldOf("railways", List.of()).forGetter(MarketRegistry::railwayList)
 	).apply(i, MarketRegistry::new));
@@ -124,7 +126,7 @@ public final class MarketRegistry extends SavedData {
 	/** C-5: signposts of each dimension, in the order they were placed. */
 	private final Map<ResourceKey<Level>, java.util.LinkedHashSet<BlockPos>> signposts = new HashMap<>();
 	/** C-6: railways of each dimension (pair of markets → market-clock time of the last run). */
-	private final Map<ResourceKey<Level>, Map<com.akf.tradeexpansion.core.RouteMath.Route, Long>> railways = new HashMap<>();
+	private final Map<ResourceKey<Level>, Map<RouteMath.Route, Long>> railways = new HashMap<>();
 	/** C-5: trade routes of each dimension, worked out from the signposts and markets when needed. Not saved. */
 	private final Map<ResourceKey<Level>, TradeRoutes.Cached> routes = new HashMap<>();
 
@@ -134,7 +136,7 @@ public final class MarketRegistry extends SavedData {
 	/** V: the last market-clock day events were rolled for, and the events (oldest first). */
 	private long eventDay = Long.MIN_VALUE;
 	private int nextEventId = 1;
-	private final List<com.akf.tradeexpansion.event.MarketEvent> events = new ArrayList<>();
+	private final List<MarketEvent> events = new ArrayList<>();
 
 	private MarketRegistry() {
 		this(SCHEMA_VERSION, toList(CoinType.ratios()), 1, List.of(), Long.MIN_VALUE, 1, List.of(), 1, List.of(), 0L, List.of(), List.of(),
@@ -143,11 +145,11 @@ public final class MarketRegistry extends SavedData {
 
 	private MarketRegistry(int schemaVersion, List<Integer> currencyRatios, long nextId, List<Market> markets, long rivalDay,
 			int nextCampaignId, List<Campaign> campaigns, int nextEmployeeId, List<Employee> employees, long clockOffset,
-			List<Signpost> signposts, List<RainDay> rain, long eventDay, int nextEventId, List<com.akf.tradeexpansion.event.MarketEvent> events,
+			List<Signpost> signposts, List<RainDay> rain, long eventDay, int nextEventId, List<MarketEvent> events,
 			List<Railway> railways) {
 		for (Railway r : railways) {
 			if (r.a() != r.b()) this.railways.computeIfAbsent(r.dimension(), k -> new LinkedHashMap<>())
-					.merge(new com.akf.tradeexpansion.core.RouteMath.Route(r.a(), r.b()), r.lastRun(), Math::max);
+					.merge(new RouteMath.Route(r.a(), r.b()), r.lastRun(), Math::max);
 		}
 		this.eventDay = eventDay;
 		this.nextEventId = nextEventId;
@@ -198,7 +200,7 @@ public final class MarketRegistry extends SavedData {
 	}
 
 	/** V: market events, oldest first (mutable; callers mark the registry dirty). */
-	public List<com.akf.tradeexpansion.event.MarketEvent> events() {
+	public List<MarketEvent> events() {
 		return events;
 	}
 
@@ -285,15 +287,15 @@ public final class MarketRegistry extends SavedData {
 	}
 
 	/** C-6: railways of the dimension (pair → market-clock time of the last run; read only). */
-	public Map<com.akf.tradeexpansion.core.RouteMath.Route, Long> railways(ResourceKey<Level> dimension) {
-		Map<com.akf.tradeexpansion.core.RouteMath.Route, Long> map = railways.get(dimension);
+	public Map<RouteMath.Route, Long> railways(ResourceKey<Level> dimension) {
+		Map<RouteMath.Route, Long> map = railways.get(dimension);
 		return map == null ? Map.of() : java.util.Collections.unmodifiableMap(map);
 	}
 
 	/** C-6: a cart ran between two markets at {@code now} (market clock); true when the railway is new. */
 	public boolean recordRailway(ResourceKey<Level> dimension, long a, long b, long now) {
 		if (a == b) return false;
-		var route = new com.akf.tradeexpansion.core.RouteMath.Route(a, b);
+		var route = new RouteMath.Route(a, b);
 		Long before = railways.computeIfAbsent(dimension, k -> new LinkedHashMap<>()).put(route, now);
 		if (before == null) routes.remove(dimension);
 		setDirty();
@@ -503,7 +505,7 @@ public final class MarketRegistry extends SavedData {
 		if (market == null) return false;
 		SpatialHash<Market> hash = index.get(market.dimension());
 		if (hash != null) hash.remove(market);
-		Map<com.akf.tradeexpansion.core.RouteMath.Route, Long> rails = railways.get(market.dimension());
+		Map<RouteMath.Route, Long> rails = railways.get(market.dimension());
 		if (rails != null) rails.keySet().removeIf(r -> r.has(id)); // C-6
 		routes.remove(market.dimension());
 		SpecialtyPrices.invalidate(); // W-3

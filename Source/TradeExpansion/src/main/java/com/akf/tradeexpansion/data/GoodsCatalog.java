@@ -1,7 +1,10 @@
 package com.akf.tradeexpansion.data;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.config.GoodsOverride;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.trade.InventoryUtil;
+import com.akf.tradeexpansion.trade.ItemValuations;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.HolderLookup;
@@ -58,10 +61,10 @@ public final class GoodsCatalog {
 
 	/** Re-applies {@code goods} of the config file (on data pack load and on every config change). */
 	public static void applyOverrides() {
-		Map<String, com.akf.tradeexpansion.config.GoodsOverride> overrides = com.akf.tradeexpansion.config.TradeExpansionConfig.get().goods;
+		Map<String, GoodsOverride> overrides = TradeExpansionConfig.get().goods;
 		Map<Identifier, GoodsDefinition> result = new LinkedHashMap<>();
 		loaded.forEach((id, def) -> {
-			com.akf.tradeexpansion.config.GoodsOverride o = overrides.get(id.toString());
+			GoodsOverride o = overrides.get(id.toString());
 			result.put(id, o == null ? def : def.with(o));
 		});
 		// v0.27: goods added by the config file (item + base_price, not in the data packs). Unknown items are skipped.
@@ -91,7 +94,7 @@ public final class GoodsCatalog {
 		GoodsDefinition def = goods.get(goodsId);
 		Item item = BuiltInRegistries.ITEM.getValue(def.item());
 		return new InventoryUtil.Match(item, patch(goodsId), def.acceptsDamaged() && def.unit() == 1,
-				def.unit() == 1 ? com.akf.tradeexpansion.trade.ItemValuations.get(goodsId) : null, java.util.List.of()); // S-7
+				def.unit() == 1 ? ItemValuations.get(goodsId) : null, java.util.List.of()); // S-7
 	}
 
 	/** The components a stack of this good must have (D-2); empty for plain goods or when the JSON is invalid. */

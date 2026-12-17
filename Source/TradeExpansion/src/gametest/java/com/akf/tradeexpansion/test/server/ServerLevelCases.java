@@ -11,6 +11,7 @@ import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.network.DevelopmentRequestC2S;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -118,7 +119,7 @@ final class ServerLevelCases {
 					ServerAdvancementCases.done(c, player, "upper_storey", "after raising the inn to level 3 with its second storey");
 					c.clearAfter(inn.box());
 					equal(villagers + FacilityLevelMath.count(base, 2.5) - base, villagers(c, market), "villagers after the inn's level 3");
-					that(inn.core() != null && c.level().getBlockState(inn.core()).is(com.akf.tradeexpansion.registry.ModBlocks.FACILITY_SIGN),
+					that(inn.core() != null && c.level().getBlockState(inn.core()).is(ModBlocks.FACILITY_SIGN),
 							"the inn's sign is gone after the second storey");
 					that(upgrade(c, player, market, INN, 0) == TradeResult.MAX_LEVEL, "raising a level 3 building did not say \"top level\"");
 

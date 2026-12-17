@@ -1,5 +1,13 @@
 package com.akf.tradeexpansion.data;
 
+import com.akf.tradeexpansion.advancement.AdvancementEvents;
+import com.akf.tradeexpansion.advancement.TradeEventTrigger;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.EventMath;
+import com.akf.tradeexpansion.core.GoodParams;
+import com.akf.tradeexpansion.core.GoodState;
+import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.development.FacilityKind;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
@@ -163,8 +171,8 @@ class BundledDataTest {
 				assertNotNull(g, e.getKey() + ": unknown goods " + id);
 				assertTrue(g.unit() == 1 && g.autoAdd().isEmpty() && g.buy() && g.sell(), e.getKey() + ": cannot move " + id);
 			}
-			double firstDay = com.akf.tradeexpansion.core.EventMath.multiplier(def.maxMultiplier() > 1 ? def.maxMultiplier() : def.minMultiplier(), 1, 1,
-					com.akf.tradeexpansion.core.EventMath.ramp(0, 0));
+			double firstDay = EventMath.multiplier(def.maxMultiplier() > 1 ? def.maxMultiplier() : def.minMultiplier(), 1, 1,
+					EventMath.ramp(0, 0));
 			double gap = (1 + 0.4 / 2) / (1 - 0.4 / 2);
 			assertTrue(firstDay < gap && 1 / firstDay < gap, e.getKey());
 			String key = "market_event.ak_trade_expansion." + e.getKey();
@@ -190,7 +198,7 @@ class BundledDataTest {
 		Map<String, FacilityDefinition> facilities = decodeAll("facility", FacilityDefinition.CODEC);
 		assertEquals(23, facilities.size());
 		assertEquals(23, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
-		assertEquals(23, com.akf.tradeexpansion.development.FacilityKind.builtIns().size());
+		assertEquals(23, FacilityKind.builtIns().size());
 		assertEquals(6, facilities.get("harbor").landRows());
 		assertEquals(-1, facilities.get("bank").landRows());
 		for (Map.Entry<String, FacilityDefinition> e : facilities.entrySet()) {
@@ -259,15 +267,15 @@ class BundledDataTest {
 	 */
 	@Test
 	void everyGoodHasSafeParams() throws IOException {
-		com.akf.tradeexpansion.config.TradeExpansionConfig config = com.akf.tradeexpansion.config.TradeExpansionConfig.defaults();
+		TradeExpansionConfig config = TradeExpansionConfig.defaults();
 		for (Map.Entry<String, GoodsDefinition> e : decodeAll("goods", GoodsDefinition.CODEC).entrySet()) {
 			for (double factor : new double[] {0.85, 1.0, 1.15}) {
-				com.akf.tradeexpansion.core.GoodParams p = assertDoesNotThrow(() -> e.getValue().params(factor, 1.0, config), e.getKey());
-				assertTrue(com.akf.tradeexpansion.core.PriceModel.isExploitSafe(p), e.getKey());
+				GoodParams p = assertDoesNotThrow(() -> e.getValue().params(factor, 1.0, config), e.getKey());
+				assertTrue(PriceModel.isExploitSafe(p), e.getKey());
 				assertTrue(p.targetStock() <= p.maxStock() - 1, e.getKey() + ": T leaves no room below Scap");
 				for (int n : new int[] {1, 8, 64}) {
-					long earned = com.akf.tradeexpansion.core.PriceModel.sumSell(p, 0, n);
-					long spent = com.akf.tradeexpansion.core.PriceModel.sumBuy(p, p.clampPressure(n), n);
+					long earned = PriceModel.sumSell(p, 0, n);
+					long spent = PriceModel.sumBuy(p, p.clampPressure(n), n);
 					assertTrue(spent >= earned, e.getKey() + ": round trip of " + n + " profits");
 				}
 			}
@@ -278,15 +286,15 @@ class BundledDataTest {
 	@Test
 	void consumablesUseTheirOwnRecovery() throws IOException {
 		GoodsDefinition bread = decodeAll("goods", GoodsDefinition.CODEC).get("bread");
-		com.akf.tradeexpansion.config.TradeExpansionConfig config = com.akf.tradeexpansion.config.TradeExpansionConfig.defaults();
+		TradeExpansionConfig config = TradeExpansionConfig.defaults();
 		config.consumables.add.add(bread.item().toString()); // the item tag is not loaded in unit tests
-		com.akf.tradeexpansion.core.GoodParams food = bread.params(1.0, 1.0, config);
+		GoodParams food = bread.params(1.0, 1.0, config);
 		assertEquals(food.targetStock() * config.recovery.consumableMultiplier, food.consumePerDay(), 1e-9);
 		assertEquals(config.recovery.consumableHalfLifeDays, food.halfLifeDays(), 1e-9);
 
 		config.consumables.add.clear();
 		config.consumables.remove.add(bread.item().toString());
-		com.akf.tradeexpansion.core.GoodParams plain = bread.params(1.0, 1.0, config);
+		GoodParams plain = bread.params(1.0, 1.0, config);
 		assertEquals(plain.restockPerDay() / 2, plain.consumePerDay(), 1e-9);
 		assertEquals(config.recovery.halfLifeDays, plain.halfLifeDays(), 1e-9);
 	}
@@ -378,17 +386,17 @@ class BundledDataTest {
 	@Test
 	void emeraldCoinFixedAndUnlimited() throws IOException {
 		GoodsDefinition emerald = decodeAll("goods", GoodsDefinition.CODEC).get("emerald_coin");
-		com.akf.tradeexpansion.config.TradeExpansionConfig config = com.akf.tradeexpansion.config.TradeExpansionConfig.defaults();
-		com.akf.tradeexpansion.core.GoodParams p = emerald.params(1.15, 1.0, config); // the price factor is ignored
-		assertEquals(4, com.akf.tradeexpansion.core.PriceModel.sellPrice(p, 0));
-		assertEquals(4 * 1000, com.akf.tradeexpansion.core.PriceModel.sumSell(p, 0, 1000));
-		assertEquals(4, com.akf.tradeexpansion.core.PriceModel.sellPrice(p, 100_000));
-		assertTrue(com.akf.tradeexpansion.core.PriceModel.sellCapacity(p, new com.akf.tradeexpansion.core.GoodState(1, 0, 1_000_000, 0)) > 1_000_000);
+		TradeExpansionConfig config = TradeExpansionConfig.defaults();
+		GoodParams p = emerald.params(1.15, 1.0, config); // the price factor is ignored
+		assertEquals(4, PriceModel.sellPrice(p, 0));
+		assertEquals(4 * 1000, PriceModel.sumSell(p, 0, 1000));
+		assertEquals(4, PriceModel.sellPrice(p, 100_000));
+		assertTrue(PriceModel.sellCapacity(p, new GoodState(1, 0, 1_000_000, 0)) > 1_000_000);
 		// Off: the old behaviour (moving price, stock cap 64).
 		config.currency.emeraldCoinFixedPrice = false;
-		com.akf.tradeexpansion.core.GoodParams old = emerald.params(1.0, 1.0, config);
+		GoodParams old = emerald.params(1.0, 1.0, config);
 		assertEquals(64, old.maxStock());
-		assertTrue(com.akf.tradeexpansion.core.PriceModel.sellPrice(old, 200) < 4);
+		assertTrue(PriceModel.sellPrice(old, 200) < 4);
 	}
 
 	@Test
@@ -455,9 +463,9 @@ class BundledDataTest {
 				com.google.gson.JsonObject criterion = c.getValue().getAsJsonObject();
 				String trigger = criterion.get("trigger").getAsString();
 				if (trigger.equals("ak_trade_expansion:trade_event")) {
-					com.akf.tradeexpansion.advancement.TradeEventTrigger.Instance instance = com.akf.tradeexpansion.advancement.TradeEventTrigger.Instance.CODEC
+					TradeEventTrigger.Instance instance = TradeEventTrigger.Instance.CODEC
 							.parse(JsonOps.INSTANCE, criterion.get("conditions")).getOrThrow(msg -> new AssertionError(name + ": " + msg));
-					assertTrue(com.akf.tradeexpansion.advancement.AdvancementEvents.ALL.contains(instance.event()), name + ": unknown event " + instance.event());
+					assertTrue(AdvancementEvents.ALL.contains(instance.event()), name + ": unknown event " + instance.event());
 					events.add(instance.event());
 				} else {
 					assertTrue(net.minecraft.core.registries.BuiltInRegistries.TRIGGER_TYPES.containsKey(net.minecraft.resources.Identifier.parse(trigger)),
@@ -472,7 +480,7 @@ class BundledDataTest {
 			}
 		});
 		// Every event the server reports is used by some advancement.
-		assertEquals(com.akf.tradeexpansion.advancement.AdvancementEvents.ALL, events);
+		assertEquals(AdvancementEvents.ALL, events);
 	}
 
 	/**

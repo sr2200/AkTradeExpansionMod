@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.currency;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.CoinMath;
 import com.akf.tradeexpansion.core.DevelopmentMath;
+import com.akf.tradeexpansion.development.FacilityEffects;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketRegistry;
@@ -42,7 +43,7 @@ public final class MintService {
 
 		/** Copper value of one minting (9 blocks) at the mint of {@code market} (N-11: more with its level). */
 		public long mintValue(Market market) {
-			return DevelopmentMath.mintValue(value, com.akf.tradeexpansion.development.FacilityEffects.raise(market, FacilityKind.MINT, 0, TradeExpansionConfig.get().development.mintValueMultiplier), 1);
+			return DevelopmentMath.mintValue(value, FacilityEffects.raise(market, FacilityKind.MINT, 0, TradeExpansionConfig.get().development.mintValueMultiplier), 1);
 		}
 	}
 

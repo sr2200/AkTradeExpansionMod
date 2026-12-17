@@ -1,11 +1,13 @@
 package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.data.MarketProfile;
 import com.akf.tradeexpansion.data.MarketProfiles;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketOrigin;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
@@ -83,7 +85,7 @@ final class ServerDimensionCases {
 				Market overworld = found(c, c.level(), home);
 				Market linked = found(c, nether, far);
 				double d = MarketRegistry.linkedDistance(overworld, linked);
-				that(d < com.akf.tradeexpansion.config.TradeExpansionConfig.get().distance.nearRadius, "the markets are %.0f blocks apart (Nether x8)", d);
+				that(d < TradeExpansionConfig.get().distance.nearRadius, "the markets are %.0f blocks apart (Nether x8)", d);
 				ServerPlayer player = c.player(home.south(2));
 				c.openStall(player, home);
 				Identifier good = ServerChapterCases.shared(c, overworld, 0, 20, linked);
@@ -241,7 +243,7 @@ final class ServerDimensionCases {
 		c.placeStall(founder, stall);
 		Market market = c.marketAt(level, stall);
 		that(market != null, "no market was founded in %s: %s (villagers %d)", level.dimension().identifier(), c.messages(founder),
-				com.akf.tradeexpansion.market.MarketFactory.countVillagers(level, stall));
+				MarketFactory.countVillagers(level, stall));
 		return market;
 	}
 

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.akf.tradeexpansion.core.GoodState;
+import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.quest.Request;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -214,7 +215,7 @@ class MarketCodecTest {
 		assertTrue(back.employees().isEmpty());
 		assertEquals(9, back.eventDay()); // V
 		assertEquals(3, back.takeEventId());
-		assertEquals(List.of(new com.akf.tradeexpansion.event.MarketEvent(2, Identifier.parse("ak_trade_expansion:bumper_harvest"), 1, List.of(BREAD), 9, 12, 0.7)),
+		assertEquals(List.of(new MarketEvent(2, Identifier.parse("ak_trade_expansion:bumper_harvest"), 1, List.of(BREAD), 9, 12, 0.7)),
 				back.events());
 	}
 

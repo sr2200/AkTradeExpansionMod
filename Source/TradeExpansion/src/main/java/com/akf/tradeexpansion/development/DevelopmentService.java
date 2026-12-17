@@ -17,6 +17,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import java.util.Map;
+import com.akf.tradeexpansion.core.FacilityLevelMath;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
@@ -90,7 +91,7 @@ public final class DevelopmentService {
 		if (def == null) return fail(TradeResult.NOT_AVAILABLE, request);
 		Facility existing = market.facilities().get(id);
 		if (!FacilityBuilder.takesMaterials(market, id)) { // N-11 (v0.86): also for the raise to the next level
-			return fail(existing != null && existing.complete() && existing.level() >= com.akf.tradeexpansion.core.FacilityLevelMath.MAX_LEVEL
+			return fail(existing != null && existing.complete() && existing.level() >= FacilityLevelMath.MAX_LEVEL
 					? TradeResult.MAX_LEVEL : TradeResult.ALREADY_BUILT, request);
 		}
 		Map<String, Integer> donated = market.donations(id);

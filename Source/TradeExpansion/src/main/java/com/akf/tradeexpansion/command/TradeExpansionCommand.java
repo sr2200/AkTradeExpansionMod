@@ -18,7 +18,12 @@ import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.market.PlacementGuide;
 import com.akf.tradeexpansion.market.Reputation;
+import com.akf.tradeexpansion.market.TradeRoutes;
+import com.akf.tradeexpansion.menu.MarketMenu;
+import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.trade.TradeResult;
 import com.akf.tradeexpansion.trade.TradeService;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.ArgumentBuilder;
@@ -316,8 +321,8 @@ public final class TradeExpansionCommand {
 			source.sendSuccess(() -> Component.literal(" trends=" + market.trends()), false);
 		}
 		// C-5: trade routes, C-6: railways
-		for (Component line : com.akf.tradeexpansion.market.TradeRoutes.marketLines(MarketRegistry.get(level.getServer()), market,
-				com.akf.tradeexpansion.market.MarketClock.now(level))) {
+		for (Component line : TradeRoutes.marketLines(MarketRegistry.get(level.getServer()), market,
+				MarketClock.now(level))) {
 			source.sendSuccess(() -> line, false);
 		}
 		market.goods().forEach((goodsId, state) -> {
@@ -393,9 +398,9 @@ public final class TradeExpansionCommand {
 		}
 		// A-4 (v0.77): whoever has the market's trade screen open sees it close, with the reason
 		for (ServerPlayer viewer : context.getSource().getServer().getPlayerList().getPlayers()) {
-			if (viewer.containerMenu instanceof com.akf.tradeexpansion.menu.MarketMenu menu && menu.marketId() == id) {
+			if (viewer.containerMenu instanceof MarketMenu menu && menu.marketId() == id) {
 				viewer.closeContainer();
-				viewer.sendSystemMessage(Component.translatable(com.akf.tradeexpansion.trade.TradeResult.MARKET_GONE.translationKey()).withStyle(net.minecraft.ChatFormatting.RED));
+				viewer.sendSystemMessage(Component.translatable(TradeResult.MARKET_GONE.translationKey()).withStyle(net.minecraft.ChatFormatting.RED));
 			}
 		}
 		context.getSource().sendSuccess(() -> Component.translatable("command.ak_trade_expansion.market_deleted", id), true);
@@ -407,11 +412,11 @@ public final class TradeExpansionCommand {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		switch (action) {
 			case 1 -> {
-				com.akf.tradeexpansion.market.PlacementGuide.show(player);
+				PlacementGuide.show(player);
 				context.getSource().sendSuccess(() -> Component.translatable("message.ak_trade_expansion.where.shown"), false);
 			}
-			case 2 -> com.akf.tradeexpansion.market.PlacementGuide.hide(player);
-			default -> com.akf.tradeexpansion.market.PlacementGuide.describe(player).forEach(line -> context.getSource().sendSuccess(() -> line, false));
+			case 2 -> PlacementGuide.hide(player);
+			default -> PlacementGuide.describe(player).forEach(line -> context.getSource().sendSuccess(() -> line, false));
 		}
 		return 1;
 	}
@@ -460,7 +465,7 @@ public final class TradeExpansionCommand {
 
 	/** Q: {@code /aktradeex staff} lists every hired employee of the world. */
 	private static int staffList(CommandContext<CommandSourceStack> context) {
-		List<Component> lines = com.akf.tradeexpansion.staff.StaffService.list(context.getSource().getServer());
+		List<Component> lines = StaffService.list(context.getSource().getServer());
 		context.getSource().sendSuccess(() -> Component.translatable("command.ak_trade_expansion.staff.header", lines.size()), false);
 		for (Component line : lines) context.getSource().sendSuccess(() -> line, false);
 		return lines.size();
@@ -468,7 +473,7 @@ public final class TradeExpansionCommand {
 
 	/** Q: {@code /aktradeex staff hurry} makes every employee take its next step now (test command). */
 	private static int staffHurry(CommandContext<CommandSourceStack> context) {
-		int n = com.akf.tradeexpansion.staff.StaffService.hurry(context.getSource().getServer());
+		int n = StaffService.hurry(context.getSource().getServer());
 		context.getSource().sendSuccess(() -> Component.translatable("command.ak_trade_expansion.staff.hurried", n), true);
 		return n;
 	}

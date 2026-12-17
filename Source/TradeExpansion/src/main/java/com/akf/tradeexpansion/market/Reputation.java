@@ -4,6 +4,9 @@ import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.ReputationMath;
+import com.akf.tradeexpansion.development.FacilityEffects;
+import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.development.Festival;
 import com.akf.tradeexpansion.entity.TraderEntity;
 import com.akf.tradeexpansion.quest.Cargo;
 import com.akf.tradeexpansion.quest.Request;
@@ -46,8 +49,8 @@ public final class Reputation {
 	/** Half-life of the reputation at {@code market}; v0.79: a chapel makes it fade more slowly (0 = never). */
 	public static double halfLifeDays(Market market) {
 		double h = config().halfLifeDays;
-		if (h <= 0 || !market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.CHAPEL)) return h;
-		double k = com.akf.tradeexpansion.development.FacilityEffects.raise(market, com.akf.tradeexpansion.development.FacilityKind.CHAPEL, 0,
+		if (h <= 0 || !market.hasFacility(FacilityKind.CHAPEL)) return h;
+		double k = FacilityEffects.raise(market, FacilityKind.CHAPEL, 0,
 				TradeExpansionConfig.get().development.chapelReputationDecayMultiplier); // N-11: stronger with its level
 		return k <= 0 ? 0 : h / k;
 	}
@@ -55,13 +58,13 @@ public final class Reputation {
 	/** Adds (or with a negative {@code delta} removes) points; never below 0. The caller marks the registry dirty. */
 	public static void add(Market market, UUID player, double delta, long now) {
 		if (!config().enabled || delta == 0) return;
-		if (delta > 0 && market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.FOUNTAIN)) { // N-4 (v0.50): gains only
-			delta *= com.akf.tradeexpansion.development.FacilityEffects.raise(market, com.akf.tradeexpansion.development.FacilityKind.FOUNTAIN, 0,
+		if (delta > 0 && market.hasFacility(FacilityKind.FOUNTAIN)) { // N-4 (v0.50): gains only
+			delta *= FacilityEffects.raise(market, FacilityKind.FOUNTAIN, 0,
 					TradeExpansionConfig.get().development.fountainReputationMultiplier); // N-11: stronger with its level
 		}
 		// N-11 (v0.86): buildings whose direction gives more reputation
-		if (delta > 0) delta *= com.akf.tradeexpansion.development.FacilityEffects.perk(market, com.akf.tradeexpansion.development.FacilityKind.Perk.REPUTATION);
-		if (delta > 0) delta *= com.akf.tradeexpansion.development.Festival.multiplier(market, now); // v0.51 festival day
+		if (delta > 0) delta *= FacilityEffects.perk(market, FacilityKind.Perk.REPUTATION);
+		if (delta > 0) delta *= Festival.multiplier(market, now); // v0.51 festival day
 		double points = Math.max(0, points(market, player, now) + delta);
 		market.setStanding(new Market.Standing(player, points, now));
 	}

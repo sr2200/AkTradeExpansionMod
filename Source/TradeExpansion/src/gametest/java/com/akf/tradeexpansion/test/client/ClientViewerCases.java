@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.client.PriceLookupCache;
+import com.akf.tradeexpansion.client.compat.recipeviewer.MarketPriceRecipe;
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.GoodsOverride;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
@@ -567,7 +568,7 @@ final class ClientViewerCases {
 			check(context.computeOnClient(c -> PriceLookupCache.tradable().contains(id)), "%s is not a tradable item", id);
 			ItemStack stack = new ItemStack(item);
 			check(context.computeOnClient(c -> hasPage(stack, true)), "%s: %s has no market page", v, id);
-			ItemStack shown = com.akf.tradeexpansion.client.compat.recipeviewer.MarketPriceRecipe.of(id).stack();
+			ItemStack shown = MarketPriceRecipe.of(id).stack();
 			check(shown.getDamageValue() == 0, "%s: the page shows a damaged %s", v, id);
 			context.runOnClient(c -> viewer().showPage(stack));
 			check(waitClient(context, c -> viewer().isViewerScreen(c.gui.screen()), 60), "%s: the page of %s did not open", v, id);

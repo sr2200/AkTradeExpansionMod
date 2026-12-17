@@ -1,9 +1,11 @@
 package com.akf.tradeexpansion.market;
 
+import com.akf.tradeexpansion.event.EventService;
 import com.akf.tradeexpansion.quest.DemandService;
 import com.akf.tradeexpansion.quest.QuestService;
 import com.akf.tradeexpansion.quest.TrendService;
 import com.akf.tradeexpansion.rival.RivalService;
+import com.akf.tradeexpansion.weather.WeatherService;
 import net.minecraft.server.level.ServerLevel;
 
 /**
@@ -18,9 +20,9 @@ public final class MarketUpkeep {
 	public static long touch(ServerLevel level, Market market) {
 		long now = MarketClock.now(level);
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
-		boolean changed = com.akf.tradeexpansion.weather.WeatherService.apply(level.getServer(), market); // U: before prices are used
-		changed |= com.akf.tradeexpansion.event.EventService.advance(level, registry, now); // V: also rolled on the server tick
-		changed |= com.akf.tradeexpansion.event.EventService.apply(registry, market, now); // V: before prices are used
+		boolean changed = WeatherService.apply(level.getServer(), market); // U: before prices are used
+		changed |= EventService.advance(level, registry, now); // V: also rolled on the server tick
+		changed |= EventService.apply(registry, market, now); // V: before prices are used
 		market.refresh(now);
 		changed |= RivalService.advance(level, registry, now);
 		changed |= RivalService.apply(registry, market, now); // after refresh: pushes are added already recovered to now

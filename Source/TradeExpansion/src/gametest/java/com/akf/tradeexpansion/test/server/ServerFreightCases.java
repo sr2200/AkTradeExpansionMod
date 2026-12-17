@@ -4,6 +4,7 @@ import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.core.FreightMath;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.WeatherMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.freight.CoachService;
 import com.akf.tradeexpansion.freight.FreightService;
@@ -23,6 +24,7 @@ import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.registry.ModDataComponents;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.trade.TradeResult;
+import com.akf.tradeexpansion.weather.WeatherService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -127,8 +129,8 @@ final class ServerFreightCases {
 					int units = Math.min(16, PriceModel.sellCapacity(params, b.good(good)));
 					long total = PriceModel.sumSell(params, b.good(good).pressure(), units);
 					long fee = FreightMath.sellFee(total, 0.05);
-					double storm = com.akf.tradeexpansion.weather.WeatherService.stormMultiplier(c.server(), b);
-					long cargoPaid = com.akf.tradeexpansion.core.WeatherMath.stormReward(100, storm) + 50;
+					double storm = WeatherService.stormMultiplier(c.server(), b);
+					long cargoPaid = WeatherMath.stormReward(100, storm) + 50;
 					RailService.pass(c.level(), cart, a); // leaves A: nothing for A in the cart
 					that(chest.getItem(1).is(ModItems.CARGO_CRATE), "the crate for B was delivered at A");
 					c.forget(player);

@@ -11,6 +11,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import com.akf.tradeexpansion.entity.TraderEntity;
+import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.mixin.SlotAccessor;
+import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -101,7 +104,7 @@ public class MarketMenu extends AbstractContainerMenu {
 		for (int i = 0; i < slots.size(); i++) {
 			Slot slot = slots.get(i);
 			boolean sell = i == sellSlotIndex;
-			com.akf.tradeexpansion.mixin.SlotAccessor moved = (com.akf.tradeexpansion.mixin.SlotAccessor) slot;
+			SlotAccessor moved = (SlotAccessor) slot;
 			moved.tradeExpansion$setX(slot.x + (sell ? sellDx : invDx));
 			moved.tradeExpansion$setY(slot.y + (sell ? sellDy : invDy));
 		}
@@ -121,7 +124,7 @@ public class MarketMenu extends AbstractContainerMenu {
 	}
 
 	/** The trade screen the player has open, if it shows {@code market}; otherwise (or when {@code market} is null) null. */
-	public static MarketMenu open(Player player, com.akf.tradeexpansion.market.Market market) {
+	public static MarketMenu open(Player player, Market market) {
 		return market != null && player.containerMenu instanceof MarketMenu menu
 				&& menu.marketId() == market.id() ? menu : null;
 	}
@@ -136,13 +139,13 @@ public class MarketMenu extends AbstractContainerMenu {
 		OK, MARKET_GONE, INVALID_REQUEST, TOO_FAR, CREATIVE_NOT_ALLOWED;
 
 		/** The result code of a refusal ({@code SUCCESS} for {@link #OK}). */
-		public com.akf.tradeexpansion.trade.TradeResult result() {
+		public TradeResult result() {
 			return switch (this) {
-				case OK -> com.akf.tradeexpansion.trade.TradeResult.SUCCESS;
-				case MARKET_GONE -> com.akf.tradeexpansion.trade.TradeResult.MARKET_GONE;
-				case INVALID_REQUEST -> com.akf.tradeexpansion.trade.TradeResult.INVALID_REQUEST;
-				case TOO_FAR -> com.akf.tradeexpansion.trade.TradeResult.TOO_FAR;
-				case CREATIVE_NOT_ALLOWED -> com.akf.tradeexpansion.trade.TradeResult.CREATIVE_NOT_ALLOWED;
+				case OK -> TradeResult.SUCCESS;
+				case MARKET_GONE -> TradeResult.MARKET_GONE;
+				case INVALID_REQUEST -> TradeResult.INVALID_REQUEST;
+				case TOO_FAR -> TradeResult.TOO_FAR;
+				case CREATIVE_NOT_ALLOWED -> TradeResult.CREATIVE_NOT_ALLOWED;
 			};
 		}
 	}
@@ -155,7 +158,7 @@ public class MarketMenu extends AbstractContainerMenu {
 	 * @param market the market of {@code marketId} (null when there is none)
 	 * @param valid  the request's own values are in range
 	 */
-	public static Access access(Player player, long marketId, com.akf.tradeexpansion.market.Market market, boolean valid) {
+	public static Access access(Player player, long marketId, Market market, boolean valid) {
 		if (gone(player, marketId, market)) return Access.MARKET_GONE;
 		MarketMenu menu = open(player, market);
 		if (menu == null || !valid) return Access.INVALID_REQUEST;

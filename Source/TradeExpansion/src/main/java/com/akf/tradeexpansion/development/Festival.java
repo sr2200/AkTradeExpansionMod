@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.development;
 
 import com.akf.tradeexpansion.core.DevelopmentMath;
+import com.akf.tradeexpansion.core.FacilityLevelMath;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.market.Market;
 
@@ -35,7 +36,7 @@ public final class Festival {
 
 	/** N-11: days between the festivals of {@code market}: {@code development.festivalIntervalDays}, fewer with the level (at least 2). */
 	public static int intervalDays(Market market) {
-		return com.akf.tradeexpansion.core.FacilityLevelMath.interval(Development.config().festivalIntervalDays,
+		return FacilityLevelMath.interval(Development.config().festivalIntervalDays,
 				FacilityEffects.strength(market, FacilityKind.FESTIVAL, 1), 2);
 	}
 }

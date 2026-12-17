@@ -4,11 +4,13 @@ import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DemandMath;
 import com.akf.tradeexpansion.core.GoodParams;
+import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.QuestMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.development.FacilityBuilder;
+import com.akf.tradeexpansion.development.FacilityEffects;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketFactory;
@@ -82,7 +84,7 @@ public final class DemandService {
 		long since = market.vigorTime();
 		if (since != Long.MIN_VALUE && time <= since) return;
 		if (since != Long.MIN_VALUE) {
-			double days = (time - since) / (double) com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY;
+			double days = (time - since) / (double) PriceModel.TICKS_PER_DAY;
 			market.setVigor(DemandMath.recover(market.vigor(), days, config().vigorRecoverPerDay));
 		}
 		market.setVigorTime(time);
@@ -104,7 +106,7 @@ public final class DemandService {
 		Random random = new Random(MarketFactory.seed(level, market.center()) ^ (period * 0x632BE59BD9B4E019L));
 		int slots = config.maxShortages;
 		if (market.hasFacility(FacilityKind.WHOLESALER)) { // v0.79; N-11: more with its level
-			slots += com.akf.tradeexpansion.development.FacilityEffects.count(market, FacilityKind.WHOLESALER, 0, TradeExpansionConfig.get().development.wholesalerExtraShortages);
+			slots += FacilityEffects.count(market, FacilityKind.WHOLESALER, 0, TradeExpansionConfig.get().development.wholesalerExtraShortages);
 		}
 		for (int i = 0; i < slots && !candidates.isEmpty(); i++) {
 			Identifier pick = candidates.remove(random.nextInt(candidates.size()));
@@ -164,7 +166,7 @@ public final class DemandService {
 		market.setVigor(DemandMath.vigor(market.vigor(), config.vigorGain));
 		market.setShortagesFulfilled(market.shortagesFulfilled() + 1);
 		double ratio = config.fulfillPointsRatio;
-		if (market.hasFacility(FacilityKind.WHOLESALER)) ratio *= com.akf.tradeexpansion.development.FacilityEffects.raise(market, FacilityKind.WHOLESALER, 1, TradeExpansionConfig.get().development.wholesalerFulfillMultiplier); // v0.79, N-11
+		if (market.hasFacility(FacilityKind.WHOLESALER)) ratio *= FacilityEffects.raise(market, FacilityKind.WHOLESALER, 1, TradeExpansionConfig.get().development.wholesalerFulfillMultiplier); // v0.79, N-11
 		double points = Development.add(market, sellerId, sellerName, DemandMath.fulfillPoints(base, config.fulfillCount, ratio), now);
 		tell(level, market, seller, Component.translatable("message.ak_trade_expansion.shortage.fulfilled_grow", MarketNames.name(market), good,
 				(long) Math.floor(points), (long) Math.floor(market.vigor())).withStyle(ChatFormatting.GREEN));

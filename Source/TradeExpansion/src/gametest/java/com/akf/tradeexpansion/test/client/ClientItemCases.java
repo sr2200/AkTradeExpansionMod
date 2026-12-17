@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.test.client;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.currency.CoinType;
 import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.item.SpecialtyItem;
 import com.akf.tradeexpansion.item.WalletItem;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.quest.Cargo;
@@ -182,7 +183,7 @@ final class ClientItemCases {
 			expected.add(ModItems.WALLET);
 			expected.add(ModItems.MERCHANT_NOTEBOOK);
 			expected.add(ModItems.WAYBILL); // C-7 (v1.08)
-			expected.addAll(com.akf.tradeexpansion.item.SpecialtyItem.ALL); // W-3 (v1.09)
+			expected.addAll(SpecialtyItem.ALL); // W-3 (v1.09)
 			expected.add(ModEntities.TRADER_SPAWN_EGG);
 			List<Item> shown = context.computeOnClient(client -> screen.getMenu().items.stream().filter(st -> !st.isEmpty()).map(ItemStack::getItem).toList());
 			check(shown.equals(expected), "the creative tab holds %s, not %s", shown, expected);

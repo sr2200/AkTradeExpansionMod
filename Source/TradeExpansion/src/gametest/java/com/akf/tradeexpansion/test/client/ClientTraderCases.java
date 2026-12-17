@@ -3,6 +3,8 @@ package com.akf.tradeexpansion.test.client;
 import com.akf.tradeexpansion.client.TraderRenderer;
 import com.akf.tradeexpansion.core.TraderPalette;
 import com.akf.tradeexpansion.entity.TraderEntity;
+import com.akf.tradeexpansion.registry.ModBlocks;
+import com.akf.tradeexpansion.registry.ModEntities;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -147,7 +149,7 @@ final class ClientTraderCases {
 				context.getInput().pressKey(options -> options.keyUse);
 				context.waitTicks(5);
 				var state = s.world.getServer().computeOnServer(server -> server.overworld().getBlockState(pos));
-				check(state.is(com.akf.tradeexpansion.registry.ModBlocks.MARKET_STALL), "no stall was placed to the %s at %s (%s)", side, pos.toShortString(), state);
+				check(state.is(ModBlocks.MARKET_STALL), "no stall was placed to the %s at %s (%s)", side, pos.toShortString(), state);
 				placed.add(pos);
 				var facing = state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
 				check(facing == side.getOpposite(), "the stall placed to the %s faces %s, not the player (%s)", side, facing, side.getOpposite());
@@ -191,7 +193,7 @@ final class ClientTraderCases {
 				for (int i = 0; i < eggs; i++) {
 					BlockPos ground = at.offset(i % 4 * 2, -1, i / 4 * 2);
 					player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(
-							com.akf.tradeexpansion.registry.ModEntities.TRADER_SPAWN_EGG));
+							ModEntities.TRADER_SPAWN_EGG));
 					var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(ground).add(0, 0.5, 0),
 							net.minecraft.core.Direction.UP, ground, false);
 					player.gameMode.useItemOn(player, server.overworld(), player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);

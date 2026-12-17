@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.config;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.currency.CoinType;
+import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -113,7 +114,7 @@ public final class ConfigManager {
 	public static void apply(TradeExpansionConfig config) {
 		TradeExpansionConfig.set(config);
 		CoinType.setRatios(CoinType.DEFAULT_RATIOS);
-		com.akf.tradeexpansion.data.GoodsCatalog.applyOverrides(); // D-2 / G: goods values of the config file
+		GoodsCatalog.applyOverrides(); // D-2 / G: goods values of the config file
 	}
 
 	/** Deep copy through the codec (the config screen edits a copy). */

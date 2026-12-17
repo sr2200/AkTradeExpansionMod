@@ -12,16 +12,31 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.api.FacilityLook;
+import com.akf.tradeexpansion.api.RequestProvider;
 import com.akf.tradeexpansion.api.TradeExpansionEvents;
+import com.akf.tradeexpansion.block.FacilitySignBlock;
 import com.akf.tradeexpansion.core.GoodState;
+import com.akf.tradeexpansion.data.FacilityCatalog;
+import com.akf.tradeexpansion.data.FacilityDefinition;
+import com.akf.tradeexpansion.data.MarketProfile;
+import com.akf.tradeexpansion.development.Facility;
+import com.akf.tradeexpansion.development.FacilityBonuses;
+import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.development.FacilityLooks;
+import com.akf.tradeexpansion.development.FacilitySignLook;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.Reputation;
+import com.akf.tradeexpansion.network.DevelopmentRequestC2S;
 import com.akf.tradeexpansion.network.QuestDeliverC2S;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.quest.QuestService;
 import com.akf.tradeexpansion.quest.Request;
+import com.akf.tradeexpansion.quest.RequestProviders;
+import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -136,7 +151,7 @@ final class ServerApiCases {
 					int all = TradeExpansionApi.recordExternalTrade(server, market.id(), good, true, TradeExpansionApi.MAX_EXTERNAL_UNITS);
 					equal(stock, all, "units bought when asking for more than the stock");
 					equal(0, TradeExpansionApi.recordExternalTrade(server, market.id(), good, true, 1), "units bought with no stock");
-					Identifier missing = com.akf.tradeexpansion.data.GoodsCatalog.all().keySet().stream().filter(id -> market.good(id) == null)
+					Identifier missing = GoodsCatalog.all().keySet().stream().filter(id -> market.good(id) == null)
 							.findFirst().orElseThrow();
 					equal(0, TradeExpansionApi.recordExternalTrade(server, market.id(), missing, false, 1), "units of goods the market does not deal in");
 					equal(0, TradeExpansionApi.recordExternalTrade(server, -12345L, good, false, 1), "units at an unknown market");
@@ -154,7 +169,7 @@ final class ServerApiCases {
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 					listen();
 					Identifier kind = Identifier.parse("ak_trade_expansion_test:named_paper");
-					com.akf.tradeexpansion.api.RequestProvider.register(kind, new com.akf.tradeexpansion.api.RequestProvider() {
+					RequestProvider.register(kind, new RequestProvider() {
 						@Override
 						public double chance(TradeExpansionApi.MarketInfo info) {
 							return 1.0;
@@ -170,7 +185,7 @@ final class ServerApiCases {
 							return data.equals("wanted") && stack.is(net.minecraft.world.item.Items.PAPER) && stack.has(DataComponents.CUSTOM_NAME);
 						}
 					});
-					c.atCleanUp(() -> com.akf.tradeexpansion.quest.RequestProviders.unregister(kind));
+					c.atCleanUp(() -> RequestProviders.unregister(kind));
 					long now = MarketUpkeep.touch(c.level(), market);
 					QuestService.reroll(c.level(), market, now);
 					Request request = market.requests().stream().filter(Request::isCustom).findFirst()
@@ -195,7 +210,7 @@ final class ServerApiCases {
 					equal(reward, REQUESTS.getFirst().reward(), "REQUEST_COMPLETED reward");
 					QuestService.reroll(c.level(), market, now);
 					that(market.requests().stream().anyMatch(Request::isCustom), "no new request of the kind");
-					com.akf.tradeexpansion.quest.RequestProviders.unregister(kind);
+					RequestProviders.unregister(kind);
 					QuestService.refresh(c.level(), market, now);
 					that(market.requests().stream().noneMatch(Request::isCustom), "a request of an unregistered kind is still there");
 				})));
@@ -207,41 +222,41 @@ final class ServerApiCases {
 					MinecraftServer server = c.level().getServer();
 					long now = MarketUpkeep.touch(c.level(), market);
 					Identifier good = c.tradableGood(market, 0, 20);
-					var kind = com.akf.tradeexpansion.development.FacilityKind.of(Identifier.parse("ak_trade_expansion_test:kiosk"));
-					var bonus = new com.akf.tradeexpansion.data.FacilityDefinition.Bonus(
-							List.of(new com.akf.tradeexpansion.data.MarketProfile.PriceModifier(java.util.Optional.empty(), java.util.Optional.empty(),
+					var kind = FacilityKind.of(Identifier.parse("ak_trade_expansion_test:kiosk"));
+					var bonus = new FacilityDefinition.Bonus(
+							List.of(new MarketProfile.PriceModifier(java.util.Optional.empty(), java.util.Optional.empty(),
 									java.util.Optional.of(good), 2.0)),
-							List.of(), 0, List.of(new com.akf.tradeexpansion.data.FacilityDefinition.RequestBonus(Identifier.parse("ak_trade_expansion_test:none"), 1.0, 1)));
-					var def = new com.akf.tradeexpansion.data.FacilityDefinition(kind, 99, Identifier.parse("minecraft:paper"), 100, "ak_trade_expansion:school",
-							List.of(), java.util.Optional.empty(), 1, com.akf.tradeexpansion.development.FacilityKind.Perk.NONE, "quest", bonus);
+							List.of(), 0, List.of(new FacilityDefinition.RequestBonus(Identifier.parse("ak_trade_expansion_test:none"), 1.0, 1)));
+					var def = new FacilityDefinition(kind, 99, Identifier.parse("minecraft:paper"), 100, "ak_trade_expansion:school",
+							List.of(), java.util.Optional.empty(), 1, FacilityKind.Perk.NONE, "quest", bonus);
 					Identifier id = Identifier.parse("ak_trade_expansion_test:kiosk");
-					var before = new java.util.LinkedHashMap<>(com.akf.tradeexpansion.data.FacilityCatalog.all());
+					var before = new java.util.LinkedHashMap<>(FacilityCatalog.all());
 					var with = new java.util.LinkedHashMap<>(before);
 					with.put(id, def);
-					com.akf.tradeexpansion.data.FacilityCatalog.replace(with);
+					FacilityCatalog.replace(with);
 					net.minecraft.core.BlockPos core = stall.above(6);
 					c.atCleanUp(() -> {
-						com.akf.tradeexpansion.data.FacilityCatalog.replace(before);
+						FacilityCatalog.replace(before);
 						market.facilities().remove(id);
 						c.level().setBlock(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
 					});
 					that(kind.tab().equals("quest"), "the kind's tab is %s", kind.tab());
-					that(kind.signLook() == com.akf.tradeexpansion.development.FacilitySignLook.OTHER, "sign look of another mod's kind: %s", kind.signLook());
+					that(kind.signLook() == FacilitySignLook.OTHER, "sign look of another mod's kind: %s", kind.signLook());
 					double plain = market.basePriceFor(good);
-					com.akf.tradeexpansion.development.Facility f = new com.akf.tradeexpansion.development.Facility(id, kind);
+					Facility f = new Facility(id, kind);
 					f.start(core, net.minecraft.world.level.block.Rotation.NONE, core, new net.minecraft.world.level.levelgen.structure.BoundingBox(core),
 							"plains", now, now + 2 * PriceModel.TICKS_PER_DAY);
-					c.level().setBlock(core, com.akf.tradeexpansion.registry.ModBlocks.FACILITY_SIGN.defaultBlockState()
-							.setValue(com.akf.tradeexpansion.block.FacilitySignBlock.KIND, kind.signLook())
-							.setValue(com.akf.tradeexpansion.block.FacilitySignBlock.BUILT, true), 2);
+					c.level().setBlock(core, ModBlocks.FACILITY_SIGN.defaultBlockState()
+							.setValue(FacilitySignBlock.KIND, kind.signLook())
+							.setValue(FacilitySignBlock.BUILT, true), 2);
 					f.complete(core);
 					market.facilities().put(id, f);
 					that(Math.abs(market.basePriceFor(good) - plain * 2.0) < 1e-6, "B with the building: %s, without: %s", market.basePriceFor(good), plain);
-					equal(1, com.akf.tradeexpansion.development.FacilityBonuses.extraRequestSlots(market), "extra request slots");
+					equal(1, FacilityBonuses.extraRequestSlots(market), "extra request slots");
 					equal(1, TradeExpansionApi.facilityLevel(server, market.id(), kind.id()), "facilityLevel of the built kind");
-					var saved = com.akf.tradeexpansion.development.Facility.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, f).getOrThrow();
+					var saved = Facility.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, f).getOrThrow();
 					that(saved.getAsJsonObject().get("kind").getAsString().equals("ak_trade_expansion_test:kiosk"), "saved kind %s", saved);
-					that(com.akf.tradeexpansion.development.Facility.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow().kind() == kind,
+					that(Facility.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow().kind() == kind,
 							"the saved kind does not read back");
 					market.facilities().remove(id);
 					that(Math.abs(market.basePriceFor(good) - plain) < 1e-6, "B after taking the building away: %s, before: %s", market.basePriceFor(good), plain);
@@ -252,9 +267,9 @@ final class ServerApiCases {
 						+ "断られた時・大きすぎる時は LOOK_REFUSED で建たないこと。Lv2 に上げても見た目が変わらないこと（AK Evolving Blueprints の設計図・画面のボタンの説明は見ていない）",
 				ctx -> ServerDevelopmentCases.town(ctx, (c, player, market, stall) -> {
 					Identifier lookId = Identifier.parse("ak_trade_expansion_test:box_look");
-					Identifier warehouse = com.akf.tradeexpansion.TradeExpansion.id("warehouse");
+					Identifier warehouse = TradeExpansion.id("warehouse");
 					// A box of cobblestone with a doorway in the middle of its front (z = 0); a paper named "look..." gives it.
-					com.akf.tradeexpansion.api.FacilityLook.register(lookId, new com.akf.tradeexpansion.api.FacilityLook() {
+					FacilityLook.register(lookId, new FacilityLook() {
 						@Override
 						public boolean accepts(ItemStack stack) {
 							return stack.is(net.minecraft.world.item.Items.PAPER) && stack.getHoverName().getString().startsWith("look");
@@ -292,7 +307,7 @@ final class ServerApiCases {
 							return java.util.Optional.of(ServerCases.template(server, w, h, d, blocks));
 						}
 					});
-					c.atCleanUp(() -> com.akf.tradeexpansion.development.FacilityLooks.unregister(lookId));
+					c.atCleanUp(() -> FacilityLooks.unregister(lookId));
 					ServerDevelopmentCases.builder(c, player, market);
 					java.util.function.Function<String, ItemStack> paper = name -> {
 						ItemStack stack = new ItemStack(net.minecraft.world.item.Items.PAPER);
@@ -315,18 +330,18 @@ final class ServerApiCases {
 					var f = market.facilities().get(warehouse);
 					that(f.look() != null && f.look().provider().equals(lookId), "the building has no look: %s", f.look());
 					that(Math.max(f.box().getXSpan(), f.box().getZSpan()) == 7 && Math.min(f.box().getXSpan(), f.box().getZSpan()) == 5, "the box of the look is not 7 × 5: %s", f.box());
-					that(f.core() != null && c.level().getBlockState(f.core()).is(com.akf.tradeexpansion.registry.ModBlocks.FACILITY_SIGN),
+					that(f.core() != null && c.level().getBlockState(f.core()).is(ModBlocks.FACILITY_SIGN),
 							"no sign in the building in the look (core %s)", f.core());
 					that(f.box().isInside(f.core()), "the sign %s is outside the building %s", f.core(), f.box());
 					long stones = net.minecraft.core.BlockPos.betweenClosedStream(f.box())
 							.filter(p -> c.level().getBlockState(p).is(net.minecraft.world.level.block.Blocks.COBBLESTONE)).count();
 					that(stones > 50, "the building is not in the look (%d cobblestone)", stones);
-					var saved = com.akf.tradeexpansion.development.Facility.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, f).getOrThrow();
-					var read = com.akf.tradeexpansion.development.Facility.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
+					var saved = Facility.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, f).getOrThrow();
+					var read = Facility.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
 					that(f.look().equals(read.look()), "the saved look does not read back: %s", saved);
 					// Lv2 keeps the look.
 					player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-					var up = ServerDevelopmentCases.dev(c, player, market, com.akf.tradeexpansion.network.DevelopmentRequestC2S.Action.UPGRADE, 0, warehouse.toString());
+					var up = ServerDevelopmentCases.dev(c, player, market, DevelopmentRequestC2S.Action.UPGRADE, 0, warehouse.toString());
 					that(up.result() == TradeResult.SUCCESS, "raising the building in the look gave %s", up.result());
 					c.command(player, "aktradeex development complete");
 					equal(2, f.level(), "level after the raise");

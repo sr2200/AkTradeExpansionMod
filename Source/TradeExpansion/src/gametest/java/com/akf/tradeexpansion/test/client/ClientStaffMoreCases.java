@@ -9,6 +9,7 @@ import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
@@ -743,7 +744,7 @@ final class ClientStaffMoreCases {
 		s.world.getServer().runCommand("aktradeex clock advance " + days);
 		long now = s.world.getServer().computeOnServer(server -> MarketRegistry.get(server).clockOffset());
 		check(now > old, "\"clock advance %s\" did not move the clock", days);
-		check(waitClient(s.context, c -> com.akf.tradeexpansion.market.MarketClock.offset(c.level) == now, 100), "the client did not get the new clock offset");
+		check(waitClient(s.context, c -> MarketClock.offset(c.level) == now, 100), "the client did not get the new clock offset");
 		s.context.waitTicks(3);
 	}
 

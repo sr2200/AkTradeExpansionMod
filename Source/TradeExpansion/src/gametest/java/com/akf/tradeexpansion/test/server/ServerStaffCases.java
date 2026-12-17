@@ -1,8 +1,15 @@
 package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.GoodState;
+import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.entity.HiredHandEntity;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.market.SpecialtyPrices;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
@@ -99,7 +106,7 @@ final class ServerStaffCases {
 				Identifier good = shared(c, a, 8, 0, b);
 				a.good(good).setPressure(a.params(good).maxPressure() * 0.8); // cheap here
 				b.good(good).setPressure(b.params(good).minPressure() * 0.8); // dear there
-				com.akf.tradeexpansion.market.MarketUpkeep.touch(c.level(), b);
+				MarketUpkeep.touch(c.level(), b);
 				b.clearShortages();
 				b.shortages().put(good, 1.5);
 				b.setVigor(60);
@@ -225,7 +232,7 @@ final class ServerStaffCases {
 						var hired = staff(c, player, a, StaffRequestC2S.Action.HIRE_CARRIER, 0, Employee.AUTO, b.id(), 64, 0, 0, 0, false);
 						that(hired == TradeResult.SUCCESS, "hiring gave %s", hired);
 						StaffS2C.View e = only(c, player, a);
-						HiredHands.update(c.level().getServer(), com.akf.tradeexpansion.market.MarketRegistry.get(c.level().getServer()));
+						HiredHands.update(c.level().getServer(), MarketRegistry.get(c.level().getServer()));
 						List<HiredHandEntity> hands = hands(c, a);
 						equal(1, hands.size(), "employees standing at the market");
 						HiredHandEntity hand = hands.getFirst();
@@ -250,7 +257,7 @@ final class ServerStaffCases {
 						staff(c, player, a, StaffRequestC2S.Action.DEPOSIT_MONEY, e.id(), Employee.AUTO, 0, 0, 0, 0, 5_000, false);
 						c.command(player, "aktradeex staff hurry");
 						equal(Employee.Phase.OUTBOUND.ordinal(), only(c, player, a).phase(), "phase after buying");
-						HiredHands.update(c.level().getServer(), com.akf.tradeexpansion.market.MarketRegistry.get(c.level().getServer()));
+						HiredHands.update(c.level().getServer(), MarketRegistry.get(c.level().getServer()));
 						that(hand.isRemoved(), "the carrier still stands at home while on a trip");
 						// paused, it stops when it is back (whether another trip pays depends on the good the markets have)
 						that(staff(c, player, a, StaffRequestC2S.Action.PAUSE, e.id(), Employee.AUTO, 0, 0, 0, 0, 0, false) == TradeResult.SUCCESS, "pausing failed");
@@ -258,11 +265,11 @@ final class ServerStaffCases {
 						c.command(player, "aktradeex staff hurry");
 						StaffS2C.View back = only(c, player, a);
 						equal(Employee.Phase.HOME.ordinal(), back.phase(), "phase after the trip (" + describe(back) + ")");
-						HiredHands.update(c.level().getServer(), com.akf.tradeexpansion.market.MarketRegistry.get(c.level().getServer()));
+						HiredHands.update(c.level().getServer(), MarketRegistry.get(c.level().getServer()));
 						equal(1, hands(c, a).size(), "employees standing after the trip");
 						var dismissed = staff(c, player, a, StaffRequestC2S.Action.DISMISS, e.id(), Employee.AUTO, 0, 0, 0, 0, 0, false);
 						that(dismissed == TradeResult.SUCCESS, "dismissing gave %s", dismissed);
-						HiredHands.update(c.level().getServer(), com.akf.tradeexpansion.market.MarketRegistry.get(c.level().getServer()));
+						HiredHands.update(c.level().getServer(), MarketRegistry.get(c.level().getServer()));
 						equal(0, hands(c, a).size(), "employees standing after the dismissal");
 					});
 				}));
@@ -288,11 +295,11 @@ final class ServerStaffCases {
 			equal(0, e.boughtItems(), "goods bought before the good is a special");
 			equal(Employee.Status.WAIT_SPECIAL.ordinal(), e.status(), "status while waiting (" + describe(e) + ")");
 			// It turns up as today's special (the market's specials of today were chosen when the stall was opened).
-			long now = com.akf.tradeexpansion.market.MarketClock.now(c.levelOf(market));
-			market.addGood(special, new com.akf.tradeexpansion.core.GoodState(1.0, 0, 5, now));
+			long now = MarketClock.now(c.levelOf(market));
+			market.addGood(special, new GoodState(1.0, 0, 5, now));
 			market.specials().add(special);
 			market.good(special).setStock(5);
-			long price = com.akf.tradeexpansion.core.PriceModel.sumBuy(market.params(special), 0, 3);
+			long price = PriceModel.sumBuy(market.params(special), 0, 3);
 			c.command(player, "aktradeex staff hurry");
 			e = only(c, player, market);
 			equal(3, e.boughtItems(), "goods bought for the order (" + describe(e) + ")");
@@ -328,7 +335,7 @@ final class ServerStaffCases {
 					ctx.config(cfg -> cfg.staff.showEmployees = true);
 					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 						var server = c.level().getServer();
-						var registry = com.akf.tradeexpansion.market.MarketRegistry.get(server);
+						var registry = MarketRegistry.get(server);
 						c.openStall(player, stall);
 						c.command(player, "aktradeex reputation set 150");
 						c.giveMoney(player, 5_000);
@@ -393,7 +400,7 @@ final class ServerStaffCases {
 	}
 
 	/** v1.12: the saved place of employee {@code id} (the staff list is sent only while the trade screen is open). */
-	private static java.util.Optional<net.minecraft.core.BlockPos> standOf(com.akf.tradeexpansion.market.MarketRegistry registry, int id) {
+	private static java.util.Optional<net.minecraft.core.BlockPos> standOf(MarketRegistry registry, int id) {
 		for (Employee e : registry.employees()) if (e.id() == id) return e.stand();
 		return java.util.Optional.empty();
 	}
@@ -419,10 +426,10 @@ final class ServerStaffCases {
 	private static Identifier cheapestOrderable(Market market) {
 		Identifier best = null;
 		double price = Double.MAX_VALUE;
-		for (var entry : com.akf.tradeexpansion.data.GoodsCatalog.all().entrySet()) {
+		for (var entry : GoodsCatalog.all().entrySet()) {
 			var def = entry.getValue();
 			if (!def.buy() || def.unit() != 1 || def.autoAdd().isPresent() || market.good(entry.getKey()) != null) continue;
-			if (com.akf.tradeexpansion.market.SpecialtyPrices.buysOnly(market, entry.getKey())) continue;
+			if (SpecialtyPrices.buysOnly(market, entry.getKey())) continue;
 			if (def.basePrice() < price) {
 				price = def.basePrice();
 				best = entry.getKey();

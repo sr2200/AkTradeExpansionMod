@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.data;
 
+import com.akf.tradeexpansion.config.GoodsOverride;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.PriceModel;
@@ -99,7 +100,7 @@ public record GoodsDefinition(
 	}
 
 	/** D-2 / G: this definition with the config file's values for this good. */
-	public GoodsDefinition with(com.akf.tradeexpansion.config.GoodsOverride o) {
+	public GoodsDefinition with(GoodsOverride o) {
 		return new GoodsDefinition(item, o.basePrice().orElse(basePrice), o.elasticity().or(() -> elasticity), o.targetStock().orElse(targetStock),
 				o.maxStock().or(() -> maxStock), o.restockPerDay().or(() -> restockPerDay), o.spread().or(() -> spread),
 				o.buy().orElse(buy), o.sell().orElse(sell), acceptDamaged, unit, autoAdd, link, components,
@@ -107,7 +108,7 @@ public record GoodsDefinition(
 	}
 
 	/** v0.27: a good added by the config file ({@code goods.<id>.item} and {@code base_price}); other values are the defaults. */
-	public static GoodsDefinition fromConfig(Identifier item, com.akf.tradeexpansion.config.GoodsOverride o) {
+	public static GoodsDefinition fromConfig(Identifier item, GoodsOverride o) {
 		return new GoodsDefinition(item, o.basePrice().orElse(1.0), Optional.empty(), 16.0, Optional.empty(), Optional.empty(), Optional.empty(),
 				true, true, Optional.empty(), 1, Optional.empty(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), 1).with(o);
 	}

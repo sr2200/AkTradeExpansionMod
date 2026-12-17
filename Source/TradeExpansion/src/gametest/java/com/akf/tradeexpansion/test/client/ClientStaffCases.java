@@ -15,6 +15,8 @@ import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
 import com.akf.tradeexpansion.network.StaffS2C;
+import com.akf.tradeexpansion.staff.Employee;
+import com.akf.tradeexpansion.test.AutotestReport;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -326,7 +328,7 @@ final class ClientStaffCases {
 		List<String> first = rowStrings(context, screen, staff, 0);
 		String autoRow = text(K + "auto.row");
 		check(first.stream().anyMatch(t -> t.length() >= 3 && autoRow.startsWith(t.replace("…", ""))), "the first row is not \"%s\": %s", autoRow, first);
-		StaffS2C.CarrierHint auto = hint(hints, com.akf.tradeexpansion.staff.Employee.AUTO);
+		StaffS2C.CarrierHint auto = hint(hints, Employee.AUTO);
 		String autoRight = auto.profit() > 0 ? text(K + "hint.profit", coins(auto.profit())) : text(K + "hint.none");
 		check(first.contains(autoRight), "the おまかせ row does not say \"%s\": %s", autoRight, first);
 		// Every good row says what a round trip should bring now.
@@ -359,7 +361,7 @@ final class ClientStaffCases {
 		List<StaffS2C.Destination> destinations = context.computeOnClient(c -> (List<StaffS2C.Destination>) call(staff, "sortedDestinations"));
 		previous = Long.MAX_VALUE;
 		for (StaffS2C.Destination d : destinations) {
-			if (d.id() == com.akf.tradeexpansion.staff.Employee.ROAM) continue; // v0.83: "choose every trip" is always first
+			if (d.id() == Employee.ROAM) continue; // v0.83: "choose every trip" is always first
 			long total = (d.units() > 0 ? Math.max(0, d.profit()) : 0) + (d.returnItems() > 0 ? Math.max(0, d.returnProfit()) : 0);
 			check(total <= previous, "the destinations are not by expected profit");
 			previous = total;
@@ -797,7 +799,7 @@ final class ClientStaffCases {
 					}
 				}
 			}
-			problems.forEach(p -> com.akf.tradeexpansion.test.AutotestReport.LOGGER.info("LAYOUT {}", p));
+			problems.forEach(p -> AutotestReport.LOGGER.info("LAYOUT {}", p));
 			check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
 		} finally {
 			context.setScreen(() -> null);

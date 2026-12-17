@@ -1,10 +1,13 @@
 package com.akf.tradeexpansion.test.server;
 
+import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.GoodsSelector;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.currency.CoinType;
+import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.MarketProfile;
 import com.akf.tradeexpansion.data.MarketProfiles;
@@ -22,7 +25,6 @@ import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.registry.ModEntities;
 import com.akf.tradeexpansion.registry.ModItems;
-import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.trade.TradeResult;
 import com.akf.tradeexpansion.villager.VillagerCoins;
 import net.minecraft.core.BlockPos;
@@ -479,7 +481,7 @@ final class ServerWorldCases {
 	}
 
 	private static ResourceKey<net.minecraft.world.item.crafting.Recipe<?>> recipe(String name) {
-		return ResourceKey.create(Registries.RECIPE, com.akf.tradeexpansion.TradeExpansion.id(name));
+		return ResourceKey.create(Registries.RECIPE, TradeExpansion.id(name));
 	}
 
 	/** Kills {@code n} zombies (by the player or by plain damage) and returns the copper coins they dropped. */
@@ -764,7 +766,7 @@ final class ServerWorldCases {
 				BankService.handle(player, new BankRequestC2S(market.id(), BankRequestC2S.Action.ISSUE_CARD, 0));
 				that(BankService.hasValidCard(player), "no valid card");
 				player.closeContainer();
-				com.akf.tradeexpansion.currency.WalletService.pay(player, c.balance(player));
+				WalletService.pay(player, c.balance(player));
 				equal(0, c.balance(player), "cash before the villager");
 				Villager v = farmer(c, stall.east(4));
 				MerchantMenu menu = openMerchant(c, player, v);

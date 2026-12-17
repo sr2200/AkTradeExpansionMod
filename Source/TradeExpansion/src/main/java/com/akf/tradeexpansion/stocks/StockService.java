@@ -8,6 +8,8 @@ import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.StockMath;
+import com.akf.tradeexpansion.data.GoodsCatalog;
+import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
@@ -218,7 +220,7 @@ public final class StockService {
 			Campaign campaign = TradeExpansionConfig.get().rivals.enabled ? RivalService.active(registry, today).stream()
 					.filter(c -> c.guild().equals(id)).min(Comparator.comparingLong(Campaign::endDay)).orElse(null) : null;
 			Market center = campaign == null ? null : registry.get(campaign.market());
-			com.akf.tradeexpansion.data.GoodsDefinition def = campaign == null ? null : com.akf.tradeexpansion.data.GoodsCatalog.get(campaign.goods());
+			GoodsDefinition def = campaign == null ? null : GoodsCatalog.get(campaign.goods());
 			rows.add(new StocksS2C.Row(id, RivalGuilds.get(id) != null, price, previous, history, h == null ? 0 : h.shares(),
 					h == null ? 0 : h.cost(), def == null ? null : def.item(), campaign != null && campaign.buying(),
 					center == null ? net.minecraft.network.chat.Component.empty() : MarketNames.name(center), campaign == null ? 0 : campaign.daysLeft(today)));
