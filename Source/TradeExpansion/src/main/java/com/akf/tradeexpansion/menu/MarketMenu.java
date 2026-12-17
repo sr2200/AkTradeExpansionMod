@@ -120,6 +120,50 @@ public class MarketMenu extends AbstractContainerMenu {
 		return market == null && player.containerMenu instanceof MarketMenu menu && menu.marketId() == marketId;
 	}
 
+	/** The trade screen the player has open, if it shows {@code market}; otherwise (or when {@code market} is null) null. */
+	public static MarketMenu open(Player player, com.akf.tradeexpansion.market.Market market) {
+		return market != null && player.containerMenu instanceof MarketMenu menu
+				&& menu.marketId() == market.id() ? menu : null;
+	}
+
+	/** The player is in creative mode and {@code trade.allowCreative} is off: requests that change things are refused. */
+	public static boolean creativeBlocked(Player player) {
+		return player.isCreative() && !TradeExpansionConfig.get().trade.allowCreative;
+	}
+
+	/** The checks every request of the trade screen makes first, in this order ({@link #access}). */
+	public enum Access {
+		OK, MARKET_GONE, INVALID_REQUEST, TOO_FAR, CREATIVE_NOT_ALLOWED;
+
+		/** The result code of a refusal ({@code SUCCESS} for {@link #OK}). */
+		public com.akf.tradeexpansion.trade.TradeResult result() {
+			return switch (this) {
+				case OK -> com.akf.tradeexpansion.trade.TradeResult.SUCCESS;
+				case MARKET_GONE -> com.akf.tradeexpansion.trade.TradeResult.MARKET_GONE;
+				case INVALID_REQUEST -> com.akf.tradeexpansion.trade.TradeResult.INVALID_REQUEST;
+				case TOO_FAR -> com.akf.tradeexpansion.trade.TradeResult.TOO_FAR;
+				case CREATIVE_NOT_ALLOWED -> com.akf.tradeexpansion.trade.TradeResult.CREATIVE_NOT_ALLOWED;
+			};
+		}
+	}
+
+	/**
+	 * F-2: the shared checks of a request from the trade screen. The market was deleted while the screen was open
+	 * ({@link #gone}); the screen is not that market's or the request's own values are bad ({@code valid} false); the
+	 * player walked away ({@link #stillValid}); creative mode is not allowed ({@link #creativeBlocked}).
+	 *
+	 * @param market the market of {@code marketId} (null when there is none)
+	 * @param valid  the request's own values are in range
+	 */
+	public static Access access(Player player, long marketId, com.akf.tradeexpansion.market.Market market, boolean valid) {
+		if (gone(player, marketId, market)) return Access.MARKET_GONE;
+		MarketMenu menu = open(player, market);
+		if (menu == null || !valid) return Access.INVALID_REQUEST;
+		if (!menu.stillValid(player)) return Access.TOO_FAR;
+		if (creativeBlocked(player)) return Access.CREATIVE_NOT_ALLOWED;
+		return Access.OK;
+	}
+
 	public BlockPos stallPos() {
 		return stallPos;
 	}

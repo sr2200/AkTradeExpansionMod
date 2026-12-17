@@ -199,7 +199,7 @@ public final class MarketFactory {
 	public static int goodsTarget(Market market, int level) {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		int target = MarketLevel.goodsCount(level, config.market.minGoods, config.market.maxGoods);
-		if (market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.MARKET_HALL)) target += com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.MARKET_HALL, 0, Math.max(0, config.development.marketHallExtraGoods)); // N-11
+		if (market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.MARKET_HALL)) target += com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.MARKET_HALL, 0, config.development.marketHallExtraGoods); // N-11
 		target += com.akf.tradeexpansion.development.FacilityBonuses.extraGoods(market); // N-12 (v0.98): goods the buildings bring
 		return target;
 	}
@@ -291,7 +291,7 @@ public final class MarketFactory {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		int regular = config.market.specialGoodsAt(market.level());
 		if (market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.APPRAISER)) {
-			regular += com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.APPRAISER, 0, Math.max(0, config.development.appraiserExtraSpecials)); // v0.79: the appraiser finds one more (N-11: more with its level)
+			regular += com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.APPRAISER, 0, config.development.appraiserExtraSpecials); // v0.79: the appraiser finds one more (N-11: more with its level)
 		}
 		// M: the last specialBonusCount specials are shown only to players with a good reputation.
 		int bonus = config.reputation.enabled ? config.reputation.specialBonusCount : 0;

@@ -104,7 +104,7 @@ public final class DemandService {
 		Random random = new Random(MarketFactory.seed(level, market.center()) ^ (period * 0x632BE59BD9B4E019L));
 		int slots = config.maxShortages;
 		if (market.hasFacility(FacilityKind.WHOLESALER)) { // v0.79; N-11: more with its level
-			slots += com.akf.tradeexpansion.development.FacilityEffects.count(market, FacilityKind.WHOLESALER, 0, Math.max(0, TradeExpansionConfig.get().development.wholesalerExtraShortages));
+			slots += com.akf.tradeexpansion.development.FacilityEffects.count(market, FacilityKind.WHOLESALER, 0, TradeExpansionConfig.get().development.wholesalerExtraShortages);
 		}
 		for (int i = 0; i < slots && !candidates.isEmpty(); i++) {
 			Identifier pick = candidates.remove(random.nextInt(candidates.size()));

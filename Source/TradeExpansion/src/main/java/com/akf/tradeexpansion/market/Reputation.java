@@ -48,7 +48,7 @@ public final class Reputation {
 		double h = config().halfLifeDays;
 		if (h <= 0 || !market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.CHAPEL)) return h;
 		double k = com.akf.tradeexpansion.development.FacilityEffects.raise(market, com.akf.tradeexpansion.development.FacilityKind.CHAPEL, 0,
-				Math.clamp(TradeExpansionConfig.get().development.chapelReputationDecayMultiplier, 0.0, 1.0)); // N-11: stronger with its level
+				TradeExpansionConfig.get().development.chapelReputationDecayMultiplier); // N-11: stronger with its level
 		return k <= 0 ? 0 : h / k;
 	}
 

@@ -179,7 +179,7 @@ public final class StaffService {
 	public static double clerkImpact(Market home) {
 		double impact = Math.clamp(config().clerkPriceImpact, 0.05, 1.0);
 		if (!has(home, FacilityKind.GUILD_HALL)) return impact;
-		return impact / com.akf.tradeexpansion.development.FacilityEffects.raise(home, FacilityKind.GUILD_HALL, 0, Math.max(1.0, TradeExpansionConfig.get().development.guildHallClerkSpeedMultiplier)); // N-11
+		return impact / com.akf.tradeexpansion.development.FacilityEffects.raise(home, FacilityKind.GUILD_HALL, 0, TradeExpansionConfig.get().development.guildHallClerkSpeedMultiplier); // N-11
 	}
 
 	/** v0.83: the share of every sale a clerk at {@code home} takes as its pay; lower at a market with a guild hall (v0.79). */
@@ -191,7 +191,7 @@ public final class StaffService {
 
 	/** v0.79 guild hall at {@code home}: the multiplier of its clerks' wage and pay share (N-11: lower with its level). */
 	private static double guildWage(Market home) {
-		return com.akf.tradeexpansion.development.FacilityEffects.raise(home, FacilityKind.GUILD_HALL, 1, Math.clamp(TradeExpansionConfig.get().development.guildHallClerkWageMultiplier, 0.0, 1.0));
+		return com.akf.tradeexpansion.development.FacilityEffects.raise(home, FacilityKind.GUILD_HALL, 1, TradeExpansionConfig.get().development.guildHallClerkWageMultiplier);
 	}
 
 	/** The pay share of an employee: a carrier's of the profit of a round trip, a clerk's of its sales. */
@@ -751,12 +751,12 @@ public final class StaffService {
 
 	/** v0.51: a harbor at either end makes trips faster (by water): the multiplier of the travel time. */
 	private static double harbor(Market home, Market destination) {
-		return atEitherEnd(home, destination, FacilityKind.HARBOR, 1, Math.clamp(TradeExpansionConfig.get().development.harborTravelMultiplier, 0.1, 1.0));
+		return atEitherEnd(home, destination, FacilityKind.HARBOR, 1, TradeExpansionConfig.get().development.harborTravelMultiplier);
 	}
 
 	/** v0.51: a watchtower at either end makes accidents rarer. */
 	private static double watchtower(Market home, Market destination) {
-		return atEitherEnd(home, destination, FacilityKind.WATCHTOWER, 0, Math.clamp(TradeExpansionConfig.get().development.watchtowerAccidentMultiplier, 0.0, 1.0));
+		return atEitherEnd(home, destination, FacilityKind.WATCHTOWER, 0, TradeExpansionConfig.get().development.watchtowerAccidentMultiplier);
 	}
 
 	/** A lowering multiplier {@code base} of a building at either end of a trip: the stronger one (N-11: by its level), else 1. */
@@ -1164,7 +1164,8 @@ public final class StaffService {
 	public static void handle(ServerPlayer player, StaffRequestC2S request) {
 		MarketRegistry registry = MarketRegistry.get(player.level().getServer());
 		Market market = registry.get(request.marketId());
-		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()) return;
+		MarketMenu menu = MarketMenu.open(player, market);
+		if (menu == null) return;
 		long now = MarketUpkeep.touch(player.level(), market);
 		StaffRequestC2S.Action action = request.action();
 		boolean plain = action == StaffRequestC2S.Action.LIST || action == StaffRequestC2S.Action.DESTINATIONS || action == StaffRequestC2S.Action.GOODS
@@ -1547,7 +1548,7 @@ public final class StaffService {
 		boolean takingBack = request.action() == StaffRequestC2S.Action.WITHDRAW_MONEY || request.action() == StaffRequestC2S.Action.WITHDRAW_ITEMS
 				|| request.action() == StaffRequestC2S.Action.DISMISS;
 		if (!config().enabled && !takingBack) return new Outcome(TradeResult.NOT_AVAILABLE);
-		if (player.isCreative() && !TradeExpansionConfig.get().trade.allowCreative) return new Outcome(TradeResult.CREATIVE_NOT_ALLOWED);
+		if (MarketMenu.creativeBlocked(player)) return new Outcome(TradeResult.CREATIVE_NOT_ALLOWED);
 		if (request.useCard() && !BankService.hasValidCard(player)) return new Outcome(TradeResult.CARD_INVALID);
 		return switch (request.action()) {
 			case HIRE_CARRIER, HIRE_CLERK -> hire(player, registry, market, menu, request, now);

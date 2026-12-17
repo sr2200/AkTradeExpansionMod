@@ -35,13 +35,14 @@ public final class BoardService {
 	public static void handle(ServerPlayer player, BoardRequestC2S request) {
 		MarketRegistry registry = MarketRegistry.get(player.level().getServer());
 		Market here = registry.get(request.marketId());
-		if (here == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != here.id() || !menu.stillValid(player)) {
+		MarketMenu menu = MarketMenu.open(player, here);
+		if (menu == null || !menu.stillValid(player)) {
 			return;
 		}
 		TradeExpansionConfig.Board config = TradeExpansionConfig.get().board;
 		// v0.51: a tavern hears from farther away (radius and number of markets)
 		double reach = here.hasFacility(com.akf.tradeexpansion.development.FacilityKind.TAVERN)
-				? com.akf.tradeexpansion.development.FacilityEffects.raise(here, com.akf.tradeexpansion.development.FacilityKind.TAVERN, 0, Math.max(1.0, TradeExpansionConfig.get().development.tavernBoardMultiplier)) : 1.0; // N-11
+				? com.akf.tradeexpansion.development.FacilityEffects.raise(here, com.akf.tradeexpansion.development.FacilityKind.TAVERN, 0, TradeExpansionConfig.get().development.tavernBoardMultiplier) : 1.0; // N-11
 		double radius = config.radius * reach;
 		List<Market> nearby = new ArrayList<>(registry.within(here.dimension(), here.center(), radius).stream()
 				.filter(m -> m != here && m.horizontalDistanceTo(here.center()) <= radius)

@@ -151,12 +151,9 @@ public final class StockService {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		MinecraftServer server = player.level().getServer();
 		Market market = MarketRegistry.get(server).get(request.marketId());
-		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()
-				|| request.count() < 0 || request.buy() && request.count() == 0) {
-			return BankService.Result.INVALID_REQUEST;
-		}
-		if (!menu.stillValid(player)) return BankService.Result.TOO_FAR;
-		if (player.isCreative() && !config.trade.allowCreative) return BankService.Result.CREATIVE_NOT_ALLOWED;
+		BankService.Result refused = BankService.refused(MarketMenu.access(player, request.marketId(), market,
+				request.count() >= 0 && !(request.buy() && request.count() == 0)));
+		if (refused != null) return refused;
 		if (!BankService.hasBank(market)) return BankService.Result.NO_BANK;
 		boolean card = request.useCard();
 		if (card && !BankService.hasValidCard(player)) return BankService.Result.CARD_INVALID;

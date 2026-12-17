@@ -31,6 +31,16 @@ public final class BankService {
 	}
 
 	/** Result codes of the bank tab, shown as {@code bank.ak_trade_expansion.result.<name>}. */
+	/** The bank tab's code for a refusal of the shared checks ({@link MarketMenu#access}); null when they passed. */
+	public static Result refused(MarketMenu.Access access) {
+		return switch (access) {
+			case OK -> null;
+			case MARKET_GONE, INVALID_REQUEST -> Result.INVALID_REQUEST; // the bank tab has no "market gone" message
+			case TOO_FAR -> Result.TOO_FAR;
+			case CREATIVE_NOT_ALLOWED -> Result.CREATIVE_NOT_ALLOWED;
+		};
+	}
+
 	public enum Result {
 		SUCCESS, INVALID_REQUEST, TOO_FAR, CREATIVE_NOT_ALLOWED, NO_BANK, INSUFFICIENT_FUNDS,
 		/** X: the lottery. */
@@ -139,12 +149,9 @@ public final class BankService {
 	private static Result process(ServerPlayer player, BankRequestC2S request) {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		Market market = MarketRegistry.get(player.level().getServer()).get(request.marketId());
-		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()
-				|| (request.action() != BankRequestC2S.Action.ISSUE_CARD && request.amount() <= 0)) {
-			return Result.INVALID_REQUEST;
-		}
-		if (!menu.stillValid(player)) return Result.TOO_FAR;
-		if (player.isCreative() && !config.trade.allowCreative) return Result.CREATIVE_NOT_ALLOWED;
+		Result refused = refused(MarketMenu.access(player, request.marketId(), market,
+				request.action() == BankRequestC2S.Action.ISSUE_CARD || request.amount() > 0));
+		if (refused != null) return refused;
 		if (!hasBank(market)) return Result.NO_BANK;
 
 		if (request.action() == BankRequestC2S.Action.BUY_TICKET || request.action() == BankRequestC2S.Action.BUY_SCRATCH) { // X

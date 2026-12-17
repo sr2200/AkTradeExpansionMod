@@ -59,12 +59,9 @@ public final class SellAllService {
 
 	private static TradeResultS2C process(ServerPlayer player, MarketRegistry registry, Market market, SellAllC2S request, long now) {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
-		if (MarketMenu.gone(player, request.marketId(), market)) return fail(TradeResult.MARKET_GONE);
-		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id() || request.lines().isEmpty()) {
-			return fail(TradeResult.INVALID_REQUEST);
-		}
-		if (!menu.stillValid(player)) return fail(TradeResult.TOO_FAR);
-		if (player.isCreative() && !config.trade.allowCreative) return fail(TradeResult.CREATIVE_NOT_ALLOWED);
+		MarketMenu.Access access = MarketMenu.access(player, request.marketId(), market, !request.lines().isEmpty());
+		if (access != MarketMenu.Access.OK) return fail(access.result());
+		MarketMenu menu = (MarketMenu) player.containerMenu;
 		boolean card = request.useCard();
 		if (card && !BankService.hasValidCard(player)) return fail(TradeResult.CARD_INVALID);
 		MarketUpkeep.visit(player.level(), market); // O-3: a player trades here

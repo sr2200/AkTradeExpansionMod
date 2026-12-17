@@ -34,7 +34,7 @@ public final class TradeRoutes {
 		static Key now() {
 			TradeExpansionConfig c = TradeExpansionConfig.get();
 			return new Key(c.route.enabled, c.route.signpostSpacing, c.distance.mergeRadius, c.route.maxRoutesPerMarket,
-					Math.max(0, c.development.stationExtraRoutes));
+					c.development.stationExtraRoutes);
 		}
 	}
 
@@ -99,7 +99,7 @@ public final class TradeRoutes {
 	/** v0.79: the road weight between two markets on a route; a station at either end raises it (development.stationRoadWeight). */
 	public static double roadWeight(Market a, Market b) {
 		boolean station = a != null && a.hasFacility(FacilityKind.STATION) || b != null && b.hasFacility(FacilityKind.STATION);
-		double base = Math.clamp(TradeExpansionConfig.get().development.stationRoadWeight, 0.0, 1.0);
+		double base = TradeExpansionConfig.get().development.stationRoadWeight;
 		// N-11: a station of a higher level brings the weight closer to 1 (the gap to 1 shrinks with the strength)
 		double weight = Math.max(stationWeight(a, base), stationWeight(b, base));
 		return RouteMath.roadWeight(roadWeight(), station, weight);
@@ -114,7 +114,7 @@ public final class TradeRoutes {
 	public static int maxRoutes(Market market) {
 		TradeExpansionConfig c = TradeExpansionConfig.get();
 		return c.route.maxRoutesPerMarket + (market != null && market.hasFacility(FacilityKind.STATION)
-				? com.akf.tradeexpansion.development.FacilityEffects.count(market, FacilityKind.STATION, 0, Math.max(0, c.development.stationExtraRoutes)) : 0);
+				? com.akf.tradeexpansion.development.FacilityEffects.count(market, FacilityKind.STATION, 0, c.development.stationExtraRoutes) : 0);
 	}
 
 	private static double roadWeight(MarketRegistry registry, RouteMath.Route r) {

@@ -273,7 +273,7 @@ public final class QuestService {
 		double multiplier = QuestMath.transportMultiplier(MarketRegistry.linkedDistance(market, destination), config.transportBaseMultiplier,
 				config.transportPerThousandBlocks, config.transportMaxMultiplier);
 		if (harbor(market) || harbor(destination)) { // v0.51; N-11: the stronger of the two harbors
-			double base = Math.max(1.0, TradeExpansionConfig.get().development.harborRewardMultiplier);
+			double base = TradeExpansionConfig.get().development.harborRewardMultiplier;
 			multiplier *= Math.max(harbor(market) ? com.akf.tradeexpansion.development.FacilityEffects.raise(market, com.akf.tradeexpansion.development.FacilityKind.HARBOR, 0, base) : 1.0,
 					harbor(destination) ? com.akf.tradeexpansion.development.FacilityEffects.raise(destination, com.akf.tradeexpansion.development.FacilityKind.HARBOR, 0, base) : 1.0);
 		}
@@ -303,7 +303,8 @@ public final class QuestService {
 	public static void accept(ServerPlayer player, QuestAcceptC2S request) {
 		MarketRegistry registry = MarketRegistry.get(player.level().getServer());
 		Market market = registry.get(request.marketId());
-		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id() || !menu.stillValid(player)) return;
+		MarketMenu menu = MarketMenu.open(player, market);
+		if (menu == null || !menu.stillValid(player)) return;
 		long now = MarketClock.now(player.level());
 		refresh(player.level(), market, now);
 		List<Request> requests = market.requests();
@@ -336,7 +337,7 @@ public final class QuestService {
 			result = TradeResult.CARGO_TAKEN;
 		} else if (destination == null || def == null) {
 			result = TradeResult.NOT_AVAILABLE;
-		} else if (player.isCreative() && !TradeExpansionConfig.get().trade.allowCreative) {
+		} else if (MarketMenu.creativeBlocked(player)) {
 			result = TradeResult.CREATIVE_NOT_ALLOWED;
 		} else if (card && !BankService.hasValidCard(player)) {
 			result = TradeResult.CARD_INVALID;
@@ -395,14 +396,9 @@ public final class QuestService {
 		TradeResult result;
 		long paid = 0;
 		int delivered = 0;
-		if (MarketMenu.gone(player, request.marketId(), market)) {
-			result = TradeResult.MARKET_GONE;
-		} else if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()) {
-			result = TradeResult.INVALID_REQUEST;
-		} else if (!menu.stillValid(player)) {
-			result = TradeResult.TOO_FAR;
-		} else if (player.isCreative() && !TradeExpansionConfig.get().trade.allowCreative) {
-			result = TradeResult.CREATIVE_NOT_ALLOWED;
+		MarketMenu.Access access = MarketMenu.access(player, request.marketId(), market, true);
+		if (access != MarketMenu.Access.OK) {
+			result = access.result();
 		} else if (request.useCard() && !BankService.hasValidCard(player)) {
 			result = TradeResult.CARD_INVALID;
 		} else {
@@ -477,17 +473,13 @@ public final class QuestService {
 		Market market = registry.get(request.marketId());
 		long reward = 0;
 		TradeResult result;
-		if (MarketMenu.gone(player, request.marketId(), market)) {
-			result = TradeResult.MARKET_GONE;
-		} else if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()) {
-			result = TradeResult.INVALID_REQUEST;
-		} else if (!menu.stillValid(player)) {
-			result = TradeResult.TOO_FAR;
-		} else if (player.isCreative() && !TradeExpansionConfig.get().trade.allowCreative) {
-			result = TradeResult.CREATIVE_NOT_ALLOWED;
+		MarketMenu.Access access = MarketMenu.access(player, request.marketId(), market, true);
+		if (access != MarketMenu.Access.OK) {
+			result = access.result();
 		} else if (request.useCard() && !BankService.hasValidCard(player)) {
 			result = TradeResult.CARD_INVALID;
 		} else {
+			MarketMenu menu = (MarketMenu) player.containerMenu;
 			long now = MarketClock.now(player.level());
 			refresh(player.level(), market, now);
 			Request target = market.requests().stream().filter(r -> r.id() == request.requestId() && !r.isTransport()).findFirst().orElse(null);

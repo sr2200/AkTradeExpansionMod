@@ -62,7 +62,7 @@ public final class TradeService {
 
 	/** The player has the trade screen of {@code market} open (it may be too far away to trade). */
 	static boolean viewing(ServerPlayer player, Market market) {
-		return market != null && player.containerMenu instanceof MarketMenu menu && menu.marketId() == market.id();
+		return MarketMenu.open(player, market) != null;
 	}
 
 	/** Largest quantity of a Shift trade: a full main inventory of single items (B-5). */
@@ -75,13 +75,9 @@ public final class TradeService {
 
 		// 1. Validation. Shift ("all") may exceed trade.maxPerTransaction up to a full inventory (A-4, Q13).
 		int limit = request.all() && config.trade.allowShiftAll ? MAX_ALL : config.trade.maxPerTransaction;
-		if (MarketMenu.gone(player, request.marketId(), market)) return fail(TradeResult.MARKET_GONE, request);
-		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()
-				|| qty <= 0 || qty > limit) {
-			return fail(TradeResult.INVALID_REQUEST, request);
-		}
-		if (!menu.stillValid(player)) return fail(TradeResult.TOO_FAR, request);
-		if (player.isCreative() && !config.trade.allowCreative) return fail(TradeResult.CREATIVE_NOT_ALLOWED, request);
+		MarketMenu.Access access = MarketMenu.access(player, request.marketId(), market, qty > 0 && qty <= limit);
+		if (access != MarketMenu.Access.OK) return fail(access.result(), request);
+		MarketMenu menu = (MarketMenu) player.containerMenu;
 		boolean card = request.useCard();
 		if (card && !BankService.hasValidCard(player)) return fail(TradeResult.CARD_INVALID, request);
 

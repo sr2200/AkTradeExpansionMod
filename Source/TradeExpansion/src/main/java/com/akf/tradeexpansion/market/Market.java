@@ -759,7 +759,7 @@ public final class Market {
 	/** v0.51: a clock tower shortens the recovery half-life H of every good. */
 	private GoodParams clockTower(GoodParams p) {
 		double k = com.akf.tradeexpansion.development.FacilityEffects.raise(this, FacilityKind.CLOCK_TOWER, 0,
-				Math.clamp(TradeExpansionConfig.get().development.clockTowerRecoveryMultiplier, 0.1, 1.0)); // N-11: stronger with its level
+				TradeExpansionConfig.get().development.clockTowerRecoveryMultiplier); // N-11: stronger with its level
 		return new GoodParams(p.basePrice(), p.elasticity(), p.spread(), p.targetStock(), p.maxStock(), p.restockPerDay(),
 				p.minMultiplier(), p.maxMultiplier(), p.consumePerDay(), p.halfLifeDays() * k);
 	}

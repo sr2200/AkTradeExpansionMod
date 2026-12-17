@@ -49,17 +49,13 @@ public final class DevelopmentService {
 		Market market = registry.get(request.marketId());
 		long now = MarketClock.now(player.level());
 		DevelopmentResultS2C result;
-		if (MarketMenu.gone(player, request.marketId(), market)) {
-			result = fail(TradeResult.MARKET_GONE, request);
-		} else if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()) {
-			result = fail(TradeResult.INVALID_REQUEST, request);
-		} else if (!menu.stillValid(player)) {
-			result = fail(TradeResult.TOO_FAR, request);
+		MarketMenu.Access access = MarketMenu.access(player, request.marketId(), market, true);
+		if (access != MarketMenu.Access.OK) {
+			result = fail(access.result(), request);
 		} else if (!Development.enabled(market)) {
 			result = fail(TradeResult.NOT_AVAILABLE, request);
-		} else if (player.isCreative() && !TradeExpansionConfig.get().trade.allowCreative) {
-			result = fail(TradeResult.CREATIVE_NOT_ALLOWED, request);
 		} else {
+			MarketMenu menu = (MarketMenu) player.containerMenu;
 			result = switch (request.action()) {
 				case DONATE_COINS -> donateCoins(player, market, request, now);
 				case DONATE_ITEMS -> donateItems(player, menu, market, request, now);

@@ -300,7 +300,7 @@ public final class VillagerCoins {
 	 */
 	public static int emeraldPrice(MerchantOffer offer, TradeExpansionConfig config) {
 		if (!config.villager.acceptEmeralds || goodsOf(offer.getResult()) != null) return 0;
-		return emeraldCount(offer) * Math.max(1, config.villager.emeraldMultiplier);
+		return emeraldCount(offer) * config.villager.emeraldMultiplier;
 	}
 
 	/**
@@ -326,7 +326,7 @@ public final class VillagerCoins {
 		double radius = TradeExpansionConfig.get().distance.mergeRadius;
 		for (Market market : MarketRegistry.get(level.getServer()).within(level.dimension(), pos, radius)) {
 			if (market.horizontalDistanceTo(pos) <= radius && market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.WORKSHOP)) {
-				return com.akf.tradeexpansion.development.FacilityEffects.raise(market, com.akf.tradeexpansion.development.FacilityKind.WORKSHOP, 0, Math.clamp(TradeExpansionConfig.get().development.workshopVillagerPriceMultiplier, 0.1, 1.0)); // N-11
+				return com.akf.tradeexpansion.development.FacilityEffects.raise(market, com.akf.tradeexpansion.development.FacilityKind.WORKSHOP, 0, TradeExpansionConfig.get().development.workshopVillagerPriceMultiplier); // N-11
 			}
 		}
 		return 1.0;
