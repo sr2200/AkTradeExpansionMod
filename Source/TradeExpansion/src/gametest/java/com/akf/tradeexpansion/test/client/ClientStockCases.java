@@ -52,11 +52,17 @@ final class ClientStockCases {
 		return context.computeOnClient(c -> ((List<Button>) get(screen, "stockWidgets")).get(index));
 	}
 
+	@SuppressWarnings("unchecked")
+	private static Button amountButton(ClientGameTestContext context, MarketScreen screen, int index) {
+		return context.computeOnClient(c -> ((List<Button>) get(screen, "stockAmountWidgets")).get(index));
+	}
+
 	/**
 	 * 59-1: the bank tab's "株" lists the rival guilds (price, change, shares held, chart) under the fee and limit line;
 	 * 59-8: clicking a row chooses the guild and the right panel shows its price and shares. No text overlaps or runs
 	 * out at 854×480 (GUI auto and 4) and 1920×1080, in Japanese and English. 59-2 / 59-3 (part): "1株買う" takes the
-	 * price and the fee and "全部売る" sells it again.
+	 * price and the fee and "全部売る" sells it again. 59-10 (part): "1,000c分買う" buys as many shares as 1,000c pays for,
+	 * the fee included.
 	 */
 	static void stocksTab(Session s, CaseResult.Builder result, CaseResult.Builder also) {
 		ClientGameTestContext context = s.context;
@@ -112,6 +118,21 @@ final class ClientStockCases {
 				long paid = money - serverMoney(s);
 				check(held(s, g) == 1 && paid == first.price() + StockMath.fee(first.price(), stocks.fee()), "\"1株買う\": %d shares, %dc taken (price %d)",
 						held(s, g), paid, first.price());
+				mouseAway(context);
+
+				// 59-10 (part): "1,000c分買う"
+				int want = StockMath.sharesFor(1_000, first.price(), stocks.fee(), stocks.maxShares() - 1);
+				check(want > 0, "1,000c buys no share at %dc", first.price());
+				check(context.computeOnClient(c -> amountButton(context, screen, 0).getMessage().getString())
+						.equals(text(S + "stocks.buy_amount", CoinItem.formatCopper(1_000))), "the first amount button is not \"1,000c分買う\"");
+				money = serverMoney(s);
+				clickWidget(context, amountButton(context, screen, 0));
+				for (int i = 0; i < 40 && held(s, g) == 1; i++) context.waitTick();
+				context.waitTicks(3);
+				paid = money - serverMoney(s);
+				long cost = want * first.price();
+				check(held(s, g) == 1 + want && paid == cost + StockMath.fee(cost, stocks.fee()) && paid <= 1_000,
+						"\"1,000c分買う\": %d shares (want %d), %dc taken (price %d)", held(s, g), 1 + want, paid, first.price());
 				mouseAway(context);
 				screenshot(context, result, "59-1_stocks");
 			} catch (Throwable t) {
