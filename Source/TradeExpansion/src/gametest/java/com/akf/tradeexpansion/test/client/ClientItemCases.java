@@ -183,6 +183,7 @@ final class ClientItemCases {
 			expected.add(ModItems.WALLET);
 			expected.add(ModItems.MERCHANT_NOTEBOOK);
 			expected.add(ModItems.WAYBILL); // C-7 (v1.08)
+			expected.add(ModItems.SCRATCH_CARD); // X (v1.17)
 			expected.addAll(SpecialtyItem.ALL); // W-3 (v1.09)
 			expected.add(ModEntities.TRADER_SPAWN_EGG);
 			List<Item> shown = context.computeOnClient(client -> screen.getMenu().items.stream().filter(st -> !st.isEmpty()).map(ItemStack::getItem).toList());

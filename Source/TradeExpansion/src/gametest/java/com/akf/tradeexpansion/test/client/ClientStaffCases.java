@@ -97,6 +97,7 @@ final class ClientStaffCases {
 	 */
 	static void prepare(Session s) {
 		if (prepared) return;
+		ClientChecklistTests.ensureStall(s); // run alone (-Pautotest.only) there may be no stall yet
 		BlockPos stall = s.stall;
 		carrierGood = s.world.getServer().computeOnServer(server -> {
 			oldConfig = ConfigManager.copy(TradeExpansionConfig.get());
