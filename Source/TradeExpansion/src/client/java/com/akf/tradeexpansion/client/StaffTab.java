@@ -151,7 +151,8 @@ final class StaffTab {
 		pauseButton = add.apply(FittedButton.create(Component.empty(), b -> send(StaffRequestC2S.Action.PAUSE, 0), px, y + 125, 38, 14));
 		changeButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.change"), b -> startChange(), px + 40, y + 125, 38, 14));
 		autoButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.to_auto"), b -> switchToAuto(), px, y + 110, 38, 14));
-		dismissButton = add.apply(Button.builder(Component.empty(), b -> send(StaffRequestC2S.Action.DISMISS, 0)).bounds(px, y + 140, PANEL_W, 14).build());
+		// Fitted: next to "orders" it is only 38 px wide ("解雇する" needs 36 + 4)
+		dismissButton = add.apply(FittedButton.create(Component.empty(), b -> send(StaffRequestC2S.Action.DISMISS, 0), px, y + 140, PANEL_W, 14));
 		ordersButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.orders"), b -> openOrders(), px + 40, y + 140, 38, 14));
 		figureButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.figure"), b -> openFigure(), px + PANEL_W - 16, y + 33, 16, 14));
 		hideButton = add.apply(Button.builder(Component.empty(), b -> sendFigure(StaffRequestC2S.Action.HIDE, figureView() != null && !figureView().hidden() ? 1 : 0))
