@@ -19,6 +19,7 @@ public final class ModPayloads {
 	}
 
 	public static void init() {
+		VersionCheck.init(); // F-2 (1.0): protocol check while joining
 		PayloadTypeRegistry.clientboundPlay().register(MarketSnapshotS2C.TYPE, MarketSnapshotS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TradeResultS2C.TYPE, TradeResultS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ConfigSyncS2C.TYPE, ConfigSyncS2C.CODEC);

@@ -1909,5 +1909,7 @@
   "config.ak_trade_expansion.stocks.maxCampaignMove": "1つの動きで動く上限",
   "config.ak_trade_expansion.stocks.maxCampaignMove.desc": "1つの動きの成否の点数の上限（株価の対数で。0.3 なら約 1.35 倍・0.74 倍まで）",
   "config.ak_trade_expansion.stocks.dailyVolatility": "毎日のゆらぎ",
-  "config.ak_trade_expansion.stocks.dailyVolatility.desc": "株価が毎日でたらめに動く大きさ（株価の対数で。0.02 なら1日に約 2%）"
+  "config.ak_trade_expansion.stocks.dailyVolatility.desc": "株価が毎日でたらめに動く大きさ（株価の対数で。0.02 なら1日に約 2%）",
+  "disconnect.ak_trade_expansion.version": "このサーバーの AK Trade Expansion は %s で、あなたのは %s です。通信の形が違うので入れません。サーバーと同じ版を入れてください",
+  "disconnect.ak_trade_expansion.missing": "このサーバーには AK Trade Expansion %s が必要です。サーバーと同じ版を入れてください"
 }

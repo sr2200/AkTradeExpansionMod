@@ -307,6 +307,9 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		cases.add(new ClientCase("dedicated_server_one_player", List.of("14-1", "14-5"),
 				"専用サーバー（このプロセスの中で起動）に1人で接続し、村に交易所を置いて交易画面を開け、買う・売るが1往復できること。サーバーで clock advance と設定（同じプロセスなので設定は共有）を変えた後に切断すると、設定が自分の設定ファイルの値に、市場の時計のずれが 0 に戻ること（2人と、切断の後に1人用の世界に入るところは見ていない）", false,
 				ClientConfigCases::dedicatedServer, List.of("13-2"), null));
+		cases.add(new ClientCase("version_mismatch", List.of("14-6"),
+				"専用サーバー（このプロセスの中で起動）に、通信の版を1つ上にして答えるクライアントで接続すると、入る前に切断され、切断の画面にサーバーの版とクライアントの版が出ること（本当に別の版の jar で入るところ・Mod が入っていないクライアントは見ていない）", false,
+				ClientVersionCases::mismatch));
 		cases.add(new ClientCase("where_show_natural_village", List.of("11-2"),
 				"決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認）",
 				false, ClientVillageCases::naturalVillage, List.of("6-1", "6-2"),

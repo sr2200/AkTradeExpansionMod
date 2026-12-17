@@ -86,6 +86,9 @@ public final class ClientNetworkHandlers {
 					payload.cardBalance(), payload.cardFeeFree()));
 			if (context.player().containerMenu instanceof net.minecraft.world.inventory.MerchantMenu menu) menu.updateSellItem();
 		});
+		// F-2 (1.0): answer the server's version check with this client's protocol (the server compares them).
+		net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking.registerGlobalReceiver(com.akf.tradeexpansion.network.VersionCheck.TYPE,
+				(payload, context) -> context.responseSender().sendPacket(com.akf.tradeexpansion.network.VersionCheck.ours()));
 		ClientPlayNetworking.registerGlobalReceiver(ConfigSyncS2C.TYPE, (payload, context) -> {
 			payload.applyOnClient();
 			serverSettings = true;

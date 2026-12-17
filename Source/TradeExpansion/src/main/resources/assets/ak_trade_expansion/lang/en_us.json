@@ -1909,5 +1909,7 @@
   "config.ak_trade_expansion.stocks.maxCampaignMove": "Move per campaign",
   "config.ak_trade_expansion.stocks.maxCampaignMove.desc": "Cap on one campaign's score, in log price (0.3 = about x1.35 or x0.74)",
   "config.ak_trade_expansion.stocks.dailyVolatility": "Daily noise",
-  "config.ak_trade_expansion.stocks.dailyVolatility.desc": "Size of the random daily move, in log price (0.02 = about 2% a day)"
+  "config.ak_trade_expansion.stocks.dailyVolatility.desc": "Size of the random daily move, in log price (0.02 = about 2% a day)",
+  "disconnect.ak_trade_expansion.version": "This server uses AK Trade Expansion %s, but you have %s. Please install the same version as the server.",
+  "disconnect.ak_trade_expansion.missing": "This server needs AK Trade Expansion %s. Please install the same version as the server."
 }

@@ -1,9 +1,9 @@
 1.0.0 に向けて（26-12-17 の全体の見直しから。おすすめの順：方針を決める → 不具合 → リファクタリング → 遊んで調整 → 公開。1.0 までは機能を足さない）:
   方針を決める（1.0 の後で変えると「大」の版上げになるもの）:
-    ☐ 設定（290項目。多い順に development 約57・staff 約31・market 18・reputation 16）を見直す：遊ぶ人が触るもの（機能の ON/OFF・大まかな強さ）だけ残し、建物ごとの倍率など細かい数値はデータパックに移すかまとめる。消す候補：currency.ratios・ratioLocked（途中で変えると壊れるので固定している）、emeraldCoinFixedPrice と emeraldCoinUnlimited（ほぼ一組）。消す・名前を変えるなら 1.0 の前が最後 @1.0 @大
-    ☐ サーバーとクライアントの Mod の版（通信の版）を入る時に比べ、合わなければ「サーバーは X、あなたは Y」と出して入れないようにする。今は版が違うと、S2C の結果コード（TradeResult・QuestResultS2C・DevelopmentResultS2C の values()[i]、範囲の確認なし）を読む所で分かりにくく切断・クラッシュする @1.0 @中
-    ☐ 保存の形を固めるか決める：Market は RecordCodecBuilder の16項目の上限を避けて Assortment・Growth に継ぎ足してあり、項目は40を超える（market/Market.java の Assortment）。変えるなら移行つきで 1.0 の前に、変えないなら「このまま固める」と決める @1.0 @中
-    ☐ API（api/ パッケージ）で約束するメソッドの範囲を決める（今使うのは AK Garden Breeding だけなので今なら直せる） @1.0 @小
+    ✔ 設定（290項目。多い順に development 約57・staff 約31・market 18・reputation 16）を見直す：遊ぶ人が触るもの（機能の ON/OFF・大まかな強さ）だけ残し、建物ごとの倍率など細かい数値はデータパックに移すかまとめる。消す候補：currency.ratios・ratioLocked（途中で変えると壊れるので固定している）、emeraldCoinFixedPrice と emeraldCoinUnlimited（ほぼ一組）。消す・名前を変えるなら 1.0 の前が最後 @1.0 @大：消す候補だけ消すと決めた（26-12-17）。currency.ratios・ratioLocked を消して比率を 10 に固定（別の比率で作ったワールドは保存された比率のまま）、emeraldCoinUnlimited を emeraldCoinFixedPrice にまとめた（287項目）。残りは今のまま @done(26-12-17 21:00)
+    ✔ サーバーとクライアントの Mod の版（通信の版）を入る時に比べ、合わなければ「サーバーは X、あなたは Y」と出して入れないようにする。今は版が違うと、S2C の結果コード（TradeResult・QuestResultS2C・DevelopmentResultS2C の values()[i]、範囲の確認なし）を読む所で分かりにくく切断・クラッシュする @1.0 @中：network/VersionCheck で、入る時（configuration の段階）に通信の版 PROTOCOL を比べ、違えば両方の版を出して切断するようにした（26-12-17。Mod が無い・1.0 より前のクライアントも断る。パケットを変えたら PROTOCOL を上げる、CLAUDE.md に書いた。クライアントの自動テスト version_mismatch、14-6） @done(26-12-17 21:00)
+    ✔ 保存の形を固めるか決める：Market は RecordCodecBuilder の16項目の上限を避けて Assortment・Growth に継ぎ足してあり、項目は40を超える（market/Market.java の Assortment）。変えるなら移行つきで 1.0 の前に、変えないなら「このまま固める」と決める @1.0 @中：このまま固めると決めた（26-12-17、設計書 F-1・CLAUDE.md に書いた） @done(26-12-17 21:00)
+    ✔ API（api/ パッケージ）で約束するメソッドの範囲を決める（今使うのは AK Garden Breeding だけなので今なら直せる） @1.0 @小：api パッケージの公開のものをすべて約束すると決めた（26-12-17、設計書 S章・api/package-info・CLAUDE.md に書いた） @done(26-12-17 21:00)
   不具合・問題点:
     ✔ 日付が変わる瞬間に、もう並んでいない掘り出し物を買える：TradeService.process が market.good(goodsId) で状態を取ってから MarketUpkeep.visit している（visit → refreshSpecials で昨日の掘り出し物が外れても、古い状態のまま取引が通る）。SellAllService と同じく visit を先にする。→ fix/1.0-bugs で直した（visit を先にした）。サーバーのテスト request_trade_special_after_new_day を足した（直す前は落ちることを確かめた） @done(26-12-17 12:01)
     ✔ DevelopmentRequestC2S の Action を範囲を確かめずに values()[i] で読んでいる（不正な値で送った本人が切断される）。BankRequestC2S と同じく Math.clamp する。→ fix/1.0-bugs で直した @done(26-12-17 12:01)
@@ -24,9 +24,9 @@
     ☐ カードと現金の払い分け（cardCharge など9か所）を払い方の共通の部品にまとめる（雇い人・宝くじ・株は bank/Payments にまとめた、26-12-17。交易・依頼・乗合馬車は品とお釣りの順があるので残り）。TradeService と SellAllService の重なり（記録・API のイベント・進捗）もまとめる @1.0 @中
     ☐ パッケージ名から書いたクラス名（com.akf.tradeexpansion.xxx.Yyy、約1,300か所）を import にする @1.0 @小
     ☐ ConfigValidator の外で設定の値を補正している所（Math.clamp など約20か所）を ConfigValidator に集める @1.0 @小
-    ☐ RecordCodecBuilder の16項目の上限を避けた継ぎ足し（設定の CODEC が3つに分かれている、Market の Assortment・Growth）を整理するか、上の「保存の形を固める」と一緒に決める @1.0 @小
+    ☐ RecordCodecBuilder の16項目の上限を避けた継ぎ足し（設定の CODEC が3つに分かれている、Market の Assortment・Growth）のうち、Market の保存の形は固めると決めた（26-12-17）ので触らない。設定の CODEC の分け方（ファイルの形は変わらない）だけ、整理するか見る @1.0 @小
   文書:
-    ☐ CLAUDE.md の古い所を直す：配布 zip の名前が「+26.3.zip」（今は 26.4）、「SavedData は3つ」（実際は markets・bank・ledger・starting_money・lottery・stocks の6つ）、「章 A〜S」（今は Y章まで）、「26.3 の左クリック」 @1.0 @小
+    ✔ CLAUDE.md の古い所を直す：配布 zip の名前が「+26.3.zip」（今は 26.4）、「SavedData は3つ」（実際は markets・bank・ledger・starting_money・lottery・stocks の6つ）、「章 A〜S」（今は Y章まで）、「26.3 の左クリック」 @1.0 @小：直した（26-12-17） @done(26-12-17 21:00)
     ☐ 設計書を整理する：3行目の「版」に v0.66〜v1.18 の改版履歴が全部入っている（付録B と重なるので短くする）。6行目の「実装状況」に C-5〜C-8・V・W が無い。0章・1章・5章の開発途中の話（「最初の目標は段階3（MVP）」など）を付録に移す @1.0 @小
     ☐ README（1,389行、設定290項目の表も入っている）を、概要・導入・Wiki への案内に絞るか決める @1.0 @小
 
