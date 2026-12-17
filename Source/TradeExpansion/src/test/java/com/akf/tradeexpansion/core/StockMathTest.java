@@ -63,4 +63,17 @@ class StockMathTest {
 		assertEquals(1_000, StockMath.costOf(1_000, 4, 4));
 		assertEquals(0, StockMath.costOf(1_000, 0, 1));
 	}
+
+	/** "1,000c分": the most shares whose price and fee fit the budget, within the room left under the limit. */
+	@Test
+	void sharesForBudget() {
+		assertEquals(9, StockMath.sharesFor(1_000, 100, 0.02, 100)); // 10 would be 1,020c
+		assertEquals(10, StockMath.sharesFor(1_020, 100, 0.02, 100));
+		assertEquals(10, StockMath.sharesFor(1_000, 100, 0, 100));
+		assertEquals(3, StockMath.sharesFor(1_000, 100, 0.02, 3)); // the limit
+		assertEquals(0, StockMath.sharesFor(1_000, 1_000, 0.02, 100)); // 1 share costs 1,020c
+		assertEquals(0, StockMath.sharesFor(1_000, 100, 0.02, 0));
+		assertEquals(0, StockMath.sharesFor(0, 100, 0.02, 100));
+		assertEquals(97, StockMath.sharesFor(10_000, 101, 0.02, 100)); // 97 × 101 = 9,797 + 196 = 9,993
+	}
 }

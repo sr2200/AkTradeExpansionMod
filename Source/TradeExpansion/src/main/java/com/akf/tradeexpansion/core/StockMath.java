@@ -66,6 +66,17 @@ public final class StockMath {
 		return rate <= 0 ? 0 : (long) Math.ceil(amount * rate - 1e-9);
 	}
 
+	/**
+	 * Y-3 (v1.22): how many shares at {@code price} a budget of {@code budget} copper buys, the fee included: the most
+	 * {@code n} (at most {@code room}) whose {@code n × price + fee} is within the budget; 0 when not even one.
+	 */
+	public static int sharesFor(long budget, long price, double feeRate, int room) {
+		if (budget <= 0 || price <= 0 || room <= 0) return 0;
+		long n = Math.min(room, budget / price);
+		while (n > 0 && n * price + fee(n * price, feeRate) > budget) n--;
+		return (int) n;
+	}
+
 	/** Y-3: the part of the cost basis {@code cost} of {@code held} shares that goes with {@code sold} of them (all of it for all). */
 	public static long costOf(long cost, int held, int sold) {
 		if (held <= 0 || sold <= 0) return 0;

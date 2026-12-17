@@ -50,6 +50,9 @@ final class BankTab {
 	/** Y: the "株" switch and the share buttons (buy 1, buy 10, sell 1, sell all). */
 	private Button bankStocksButton;
 	private final List<Button> stockWidgets = new ArrayList<>();
+	/** Y-3 (v1.22): budgets of the "buy for an amount" buttons, in copper, and the buttons (the row above the share buttons). */
+	private static final long[] STOCK_BUDGETS = {1_000, 5_000, 10_000};
+	private final List<Button> stockAmountWidgets = new ArrayList<>();
 
 	BankTab(MarketScreen screen) {
 		this.screen = screen;
@@ -66,6 +69,7 @@ final class BankTab {
 		bankWidgets.clear();
 		lotteryWidgets.clear();
 		stockWidgets.clear();
+		stockAmountWidgets.clear();
 		for (int i = 0; i < BANK_AMOUNTS.length; i++) {
 			long amount = BANK_AMOUNTS[i];
 			Component label = amount < 0 ? Component.translatable("screen.ak_trade_expansion.bank.all") : Component.literal(CoinItem.formatCopper(amount));
@@ -89,6 +93,12 @@ final class BankTab {
 			int count = i == 0 || i == 2 ? 1 : i == 1 ? 10 : 0;
 			stockWidgets.add(add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.stocks." + stockLabels[i]), b -> trade(buy, count))
 					.bounds(x + LIST_X + 4 + i * (stockW + 2), y + LIST_Y + screen.rows * ROW_H - 16, stockW, 14).build()));
+		}
+		int amountW = (screen.listW - 8 - 4) / STOCK_BUDGETS.length;
+		for (int i = 0; i < STOCK_BUDGETS.length; i++) {
+			long budget = STOCK_BUDGETS[i];
+			stockAmountWidgets.add(add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.stocks.buy_amount", CoinItem.formatCopper(budget)),
+					b -> buyFor(budget), x + LIST_X + 4 + i * (amountW + 2), y + LIST_Y + screen.rows * ROW_H - 32, amountW, 14)));
 		}
 		for (int i = 0; i < 4; i++) {
 			BankRequestC2S.Action action = i < 2 ? BankRequestC2S.Action.BUY_TICKET : BankRequestC2S.Action.BUY_SCRATCH;
@@ -164,6 +174,18 @@ final class BankTab {
 		ClientPlayNetworking.send(new StockRequestC2S(screen.marketId(), selectedGuild, buy, count, screen.payingByCard()));
 	}
 
+	/** Y-3 (v1.22): buys as many shares of the chosen guild as {@code budget} copper pays for, the fee included. */
+	private void buyFor(long budget) {
+		int count = sharesFor(selectedStock(), budget);
+		if (count > 0) trade(true, count);
+	}
+
+	/** Y-3 (v1.22): the shares of {@code row} that {@code budget} copper buys, within the limit (0 when none). */
+	private int sharesFor(StocksS2C.Row row, long budget) {
+		if (stocks == null || row == null) return 0;
+		return StockMath.sharesFor(budget, row.price(), stocks.fee(), stocks.maxShares() - row.shares());
+	}
+
 	/** Y: the chosen guild's row, or {@code null}. */
 	private StocksS2C.Row selectedStock() {
 		if (stocks == null || selectedGuild == null) return null;
@@ -210,21 +232,26 @@ final class BankTab {
 		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.bank.withdraw"), bx + 4, by + 64, COLOR_WHITE);
 	}
 
-	/** Y: top of the first guild row, under the header line. */
-	private static final int STOCK_HEADER_H = 13;
+	/**
+	 * Y: top of the first guild row. The fee and limit line is in the right panel and the row tooltip (v1.22), so that the
+	 * eight guilds still fit above the two rows of buttons on the smallest screen.
+	 */
+	private static final int STOCK_HEADER_H = 2;
+	/** Y: height of the two rows of buttons under the guild rows. */
+	private static final int STOCK_BUTTONS_H = 34;
 	/** Y: dark green of a gain on the light right panel. */
 	private static final int COLOR_PANEL_GAIN = 0xFF207020;
 
 	/** Y: height of a guild row: lower when more guilds than fit (the buttons stay at the bottom). */
 	private int stockRowH(int count) {
-		int room = screen.rows * ROW_H - STOCK_HEADER_H - 18;
+		int room = screen.rows * ROW_H - STOCK_HEADER_H - STOCK_BUTTONS_H;
 		return count <= 0 ? ROW_H : Math.clamp(room / count, 9, ROW_H); // 9: the eight guilds fit the smallest screen (O-2, v1.20)
 	}
 
 	/** Y: index of the guild row at {@code my} (relative to the screen's top), or -1. */
 	private int stockRowAt(double my) {
 		if (stocks == null) return -1;
-		int n = Math.min(stocks.rows().size(), (screen.rows * ROW_H - STOCK_HEADER_H - 18) / stockRowH(stocks.rows().size()));
+		int n = Math.min(stocks.rows().size(), (screen.rows * ROW_H - STOCK_HEADER_H - STOCK_BUTTONS_H) / stockRowH(stocks.rows().size()));
 		double rel = my - LIST_Y - STOCK_HEADER_H;
 		if (rel < 0) return -1;
 		int index = (int) (rel / stockRowH(stocks.rows().size()));
@@ -261,6 +288,28 @@ final class BankTab {
 			}
 			b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tip));
 		}
+		for (int i = 0; i < stockAmountWidgets.size(); i++) {
+			Button b = stockAmountWidgets.get(i);
+			b.setVisible(visible && bankMode == 2);
+			if (stocks == null || row == null) {
+				b.active = false;
+				b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.stocks.select")));
+				continue;
+			}
+			int count = sharesFor(row, STOCK_BUDGETS[i]);
+			long amount = row.price() * count;
+			long fee = StockMath.fee(amount, stocks.fee());
+			Component tip;
+			if (!stocks.buying() || !row.known()) tip = Component.translatable("screen.ak_trade_expansion.stocks.off");
+			else if (row.shares() >= stocks.maxShares()) tip = Component.translatable("screen.ak_trade_expansion.stocks.limit", stocks.maxShares());
+			else if (count <= 0) {
+				long one = row.price() + StockMath.fee(row.price(), stocks.fee());
+				tip = Component.translatable("screen.ak_trade_expansion.stocks.buy_amount.short", CoinItem.formatCopper(one));
+			} else tip = Component.translatable("screen.ak_trade_expansion.stocks.buy_amount.tip", count, CoinItem.formatCopper(amount),
+					CoinItem.formatCopper(fee), CoinItem.formatCopper(amount + fee));
+			b.active = !screen.pending && stocks.buying() && row.known() && count > 0 && screen.canAfford(amount + fee);
+			b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tip));
+		}
 	}
 
 	/** Y: "▲1.2%" / "▼0.8%" / "±0%" from the previous day's price. */
@@ -270,15 +319,12 @@ final class BankTab {
 		return (pct > 0 ? "▲" : "▼") + String.format(Locale.ROOT, "%.1f%%", Math.abs(pct));
 	}
 
-	/** Y: the guild rows (name, price, change, shares held, chart of the last days) and the header line. */
+	/** Y: the guild rows (name, price, change, shares held, chart of the last days). */
 	private void extractStocks(GuiGraphicsExtractor g, int bx, int by, int mouseX, int mouseY) {
 		var s = stocks;
-		String header = Component.translatable("screen.ak_trade_expansion.stocks.header",
-				String.valueOf(Math.round(s.fee() * 1000) / 10.0).replaceAll("\\.0$", ""), s.maxShares()).getString();
-		screen.fit(g, header, bx + 4, by + 3, screen.listW - 8, COLOR_LIGHT_GRAY, true);
 		int n = s.rows().size();
 		int rowH = stockRowH(n);
-		int shown = Math.min(n, (screen.rows * ROW_H - STOCK_HEADER_H - 18) / rowH);
+		int shown = Math.min(n, (screen.rows * ROW_H - STOCK_HEADER_H - STOCK_BUTTONS_H) / rowH);
 		int extra = screen.listW - 200;
 		var hovered = (StocksS2C.Row) null;
 		for (int i = 0; i < shown; i++) {
@@ -308,6 +354,12 @@ final class BankTab {
 			extractStockChart(g, row.history(), chartX, ry + 2, 34, rowH - 4);
 		}
 		if (hovered != null) g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(stockTooltip(hovered)), Optional.empty(), mouseX, tooltipY(mouseY));
+	}
+
+	/** Y: "手数料 2%・1つの商会に 100 株まで" (the right panel and the row tooltip). */
+	private Component stockHeader() {
+		return Component.translatable("screen.ak_trade_expansion.stocks.header",
+				String.valueOf(Math.round(stocks.fee() * 1000) / 10.0).replaceAll("\\.0$", ""), stocks.maxShares());
 	}
 
 	/** Y: a small line chart of the daily prices (green when up over the days shown, red when down). */
@@ -350,6 +402,7 @@ final class BankTab {
 					CoinItem.formatCopper(row.cost())));
 		}
 		lines.add(Component.translatable("screen.ak_trade_expansion.stocks.tooltip.how").withStyle(net.minecraft.ChatFormatting.GRAY));
+		lines.add(stockHeader().copy().withStyle(net.minecraft.ChatFormatting.GRAY));
 		return lines;
 	}
 
@@ -358,7 +411,15 @@ final class BankTab {
 		var row = selectedStock();
 		int top = y + LIST_Y + 50;
 		if (row == null) {
-			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.stocks.select"), px, top, PANEL_W, COLOR_PANEL_NOTE, false);
+			Component select = Component.translatable("screen.ak_trade_expansion.stocks.select");
+			g.textWithWordWrap(screen.screenFont(), select, px, top, PANEL_W, COLOR_PANEL_NOTE, false);
+			// the fee and limit under it, when it fits above the panel's bottom (it is also in the row tooltip)
+			int lineH = screen.screenFont().lineHeight;
+			int headerY = top + screen.screenFont().split(select, PANEL_W).size() * lineH + 4;
+			Component header = stockHeader();
+			if (headerY + screen.screenFont().split(header, PANEL_W).size() * lineH <= y + LIST_Y + screen.rows * ROW_H) {
+				g.textWithWordWrap(screen.screenFont(), header, px, headerY, PANEL_W, COLOR_TEXT, false);
+			}
 			return;
 		}
 		Component name = row.known() ? RivalGuilds.name(row.guild())
