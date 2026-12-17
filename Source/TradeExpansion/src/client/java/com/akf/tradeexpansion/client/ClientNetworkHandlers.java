@@ -38,6 +38,11 @@ public final class ClientNetworkHandlers {
 				screen.onLottery(payload);
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(com.akf.tradeexpansion.network.StocksS2C.TYPE, (payload, context) -> { // Y
+			if (context.client().gui.screen() instanceof MarketScreen screen) {
+				screen.onStocks(payload);
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(BoardS2C.TYPE, (payload, context) -> {
 			if (context.client().gui.screen() instanceof MarketScreen screen) {
 				screen.onBoard(payload);

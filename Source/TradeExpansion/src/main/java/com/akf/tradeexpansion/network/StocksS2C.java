@@ -1,0 +1,99 @@
+package com.akf.tradeexpansion.network;
+
+import com.akf.tradeexpansion.TradeExpansion;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Guild shares as the bank tab shows them (design Y-3, F-2). Sent when a market screen opens and after share trades.
+ *
+ * @param buying whether shares can be bought (selling is always possible)
+ * @param shown  whether the bank tab shows the shares page (buying, or the player holds shares)
+ */
+public record StocksS2C(boolean buying, boolean shown, double fee, int maxShares, List<Row> rows) implements CustomPacketPayload {
+	public static final Type<StocksS2C> TYPE = new Type<>(TradeExpansion.id("stocks"));
+	public static final StreamCodec<RegistryFriendlyByteBuf, StocksS2C> CODEC = StreamCodec.ofMember(StocksS2C::write, StocksS2C::read);
+
+	/**
+	 * One guild.
+	 *
+	 * @param known      the guild is in the data pack (unknown ones can only be sold)
+	 * @param history    daily prices of the last days, oldest first
+	 * @param cost       what the shares held cost in all
+	 * @param item       the item of the good of the guild's running campaign, or {@code null}
+	 * @param center     name of that campaign's center market
+	 * @param daysLeft   days left of that campaign
+	 */
+	public record Row(Identifier guild, boolean known, long price, long previous, List<Long> history, int shares, long cost,
+			Identifier item, boolean campaignBuying, Component center, int daysLeft) {
+	}
+
+	private void write(RegistryFriendlyByteBuf buf) {
+		buf.writeBoolean(buying);
+		buf.writeBoolean(shown);
+		buf.writeDouble(fee);
+		buf.writeVarInt(maxShares);
+		buf.writeVarInt(rows.size());
+		for (Row r : rows) {
+			buf.writeIdentifier(r.guild());
+			buf.writeBoolean(r.known());
+			buf.writeVarLong(r.price());
+			buf.writeVarLong(r.previous());
+			buf.writeVarInt(r.history().size());
+			for (long p : r.history()) buf.writeVarLong(p);
+			buf.writeVarInt(r.shares());
+			buf.writeVarLong(r.cost());
+			buf.writeBoolean(r.item() != null);
+			if (r.item() != null) {
+				buf.writeIdentifier(r.item());
+				buf.writeBoolean(r.campaignBuying());
+				ComponentSerialization.STREAM_CODEC.encode(buf, r.center());
+				buf.writeVarInt(r.daysLeft());
+			}
+		}
+	}
+
+	private static StocksS2C read(RegistryFriendlyByteBuf buf) {
+		boolean buying = buf.readBoolean();
+		boolean shown = buf.readBoolean();
+		double fee = buf.readDouble();
+		int maxShares = buf.readVarInt();
+		int n = buf.readVarInt();
+		List<Row> rows = new ArrayList<>();
+		for (int i = 0; i < n; i++) {
+			Identifier guild = buf.readIdentifier();
+			boolean known = buf.readBoolean();
+			long price = buf.readVarLong();
+			long previous = buf.readVarLong();
+			int h = buf.readVarInt();
+			List<Long> history = new ArrayList<>();
+			for (int k = 0; k < h; k++) history.add(buf.readVarLong());
+			int shares = buf.readVarInt();
+			long cost = buf.readVarLong();
+			Identifier item = null;
+			boolean campaignBuying = false;
+			Component center = Component.empty();
+			int daysLeft = 0;
+			if (buf.readBoolean()) {
+				item = buf.readIdentifier();
+				campaignBuying = buf.readBoolean();
+				center = ComponentSerialization.STREAM_CODEC.decode(buf);
+				daysLeft = buf.readVarInt();
+			}
+			rows.add(new Row(guild, known, price, previous, history, shares, cost, item, campaignBuying, center, daysLeft));
+		}
+		return new StocksS2C(buying, shown, fee, maxShares, rows);
+	}
+
+	@Override
+	public Type<? extends CustomPacketPayload> type() {
+		return TYPE;
+	}
+}

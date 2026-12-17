@@ -2,15 +2,15 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 0.6.1-dev.23+26.4、2026-12-17 11:13、255 件中 0 件失敗
-- クライアント：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:41、166 件中 2 件失敗
+- サーバー：バージョン 0.6.1-dev.25+26.4、2026-12-17 11:44、257 件中 0 件失敗
+- クライアント：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:41、168 件中 2 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
 - クライアント（JEI）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:27、8 件中 0 件失敗
 - クライアント（Xaero's Minimap）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 0.3.17、2026-11-23 16:05、2 件中 0 件失敗
-- チェックリスト 508 項目のうち、今回 自動で完了 221・一部を確認 244・失敗 3
+- チェックリスト 516 項目のうち、今回 自動で完了 223・一部を確認 250・失敗 3
 
 ## 失敗した項目
 
@@ -257,6 +257,8 @@
 | 53-1・53-2・53-4・54-1・54-2・54-3・54-5・54-6 | `encyclopedia_and_rank` | サーバー | ✔ | 新しいプレイヤーが品を1つ買うと図鑑に記録されてチャットに「図鑑に記録」が出て、同じ品をもう一度買っても出ず、手帳のデータの図鑑でその品が記録済み、取引高・市場・図鑑を行商人の条件ちょうどにして依頼を1つ納めると位が「行商人」に上がってチャットに出て、荷箱の報酬が1割増え、商人で雇い人の上限が1人増え、豪商で納品依頼の報酬が1割増え、大商人で利息の上限が1.5倍になり、条件を0に戻しても位が下がらず、帳簿を書き出して読み直しても位・取引高・依頼・市場・図鑑が残り、v1.08 の帳簿（図鑑と取引高がない）を読むと、持っている品と日ごとの記録から図鑑と取引高が始まり、merchant.ranks を OFF にすると位が0として扱われて特典がなくなること（条件の数字は試験のために帳簿を書き換えた） |
 | 58-2・58-3・58-4・58-5・58-7・58-9 | `lottery_tickets` | サーバー | ✔ | 銀行タブの要求で定期くじを1枚・10枚買うと現金が減って番号1つ・10個の券が入り、積み立てが1枚 14c ずつ増え、お金が足りない時と11枚の時は断られ、抽選の前に券を使うと「あと N 日」が出て券が残り、1枚目の番号で抽選すると全員に当選番号のチャットが出て1等の賞金が積み立ての等分になり、積み立てが最初の額から始め直し、券を使うと賞金が財布に入って券が消え、10枚の券は等級どおりの合計が入り、売れていない回は抽選されず回の番号もそのまま、1等が出ない回は積み立てが繰り越され、保存データを書き出して読み直しても回・積み立て・抽選の結果が残ること（抽選は日の時計を進めず、当選番号を決めて直接行った） |
 | 58-6・58-8 | `lottery_scratch_and_off` | サーバー | ✔ | スクラッチを10枚買うと現金が減って10枚入り、1枚使うと1枚減って画面の下に結果が出て、しゃがんで使うと全部削ってチャットに合計が出て、賞金が財布に入り、値段を 1,000c にすると銀行タブの1等の賞金が 100,000c になり、宝くじを OFF にすると銀行タブに出ず（enabled が false）買えず、持っている券は使えること（当たりの確率は単体テストで見ている） |
+| 59-2・59-3・59-6・59-7 | `stocks_trade` | サーバー | ✔ | 株価 100c・手数料 2% で銀行タブの要求で1株買うと 102c・10株で 1,020c が財布から減って持ち株が 11 株になり、上限を超える数・お金が足りない時は断られ、1株売ると 98c が入って買った額が 1 株分減り、全部売ると持ち株が無くなり、持っていない株を売ろうとすると断られ、株を OFF にすると一覧が出ず（持ち株があれば出る）買えないが持っている株は売れ、ライバル商会を OFF にしても買えず、保存データを書き出して読み直しても株価・持ち株・買った額が残ること |
+| 59-4・59-5 | `stocks_price` | サーバー | ✔ | 日が変わると株価が1回動いて記録（グラフ）が1つ増え、同じ日にもう一度動かしても動かず、買い集め中の商品が思ったより値上がりしていると上がり（1つの動きで上限の 0.3 まで）、プレイヤーに押し返されると下がり、動きが終わった日の次からは点数を付けず、株価は最初の値段の 10 倍で止まること（ゆらぎは 0 にして見た。ゆらぎ・日数の計算は単体テストで見ている） |
 | 40-1 | `notebook_recipe` | サーバー | ✔ | 全部 |
 | 40-2 | `notebook_opens` | サーバー | ✔ | 手帳を使うと、サーバーから「画面を開く」の印のついた手帳の中身が届くこと（画面とタブの表示は見ていない） |
 | 40-3 | `notebook_profit` | サーバー | ✔ | 市場で4個買って、自分で集めた2個と合わせて6個売ると、手帳の「今日」の売上・仕入れが取引の額になり、利益が「売った額 − 買った4個の値段」（集めた2個は仕入れ0）になり、よく儲かった品にその品が6個で出ること（画面の表示は見ていない） |
@@ -441,6 +443,8 @@
 | 22-21b | `town_effect_text` | クライアント | ✔ | 全部 |
 | 58-1 | `lottery_tab` | クライアント | ✔ | 全部 |
 | 58-2 | `lottery_tab` | クライアント | ✔ | 銀行タブの宝くじの「1枚」で 100c 減って券が1枚入ること（10枚・ツールチップ・お金が足りない時は見ていない） |
+| 59-1・59-8 | `stocks_tab` | クライアント | ✔ | 全部 |
+| 59-2・59-3 | `stocks_tab` | クライアント | ✔ | 銀行タブの株で商会を選んで「1株買う」と株価と手数料が減って1株持ち、「全部売る」で持ち株が無くなること（10株・上限・お金が足りない時は見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -791,6 +795,11 @@
 - 58-1 `lottery_tab`：[layout_lottery_ja_jp_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_ja_jp_854x480_GUI_4.png)
 - 58-1 `lottery_tab`：[layout_lottery_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_en_us_854x480_GUI_auto.png)
 - 58-1 `lottery_tab`：[layout_lottery_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_en_us_854x480_GUI_4.png)
+- 59-1・59-8 `stocks_tab`：[59-1_stocks.png](../../Source/TradeExpansion/build/autotest/screenshots/59-1_stocks.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_ja_jp_854x480_GUI_auto.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_ja_jp_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_ja_jp_854x480_GUI_4.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_auto.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_4.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

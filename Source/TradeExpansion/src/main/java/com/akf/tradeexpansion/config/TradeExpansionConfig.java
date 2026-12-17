@@ -66,6 +66,8 @@ public final class TradeExpansionConfig {
 	public Merchant merchant = new Merchant();
 	/** X: the lottery (drawn tickets and scratch cards). */
 	public Lottery lottery = new Lottery();
+	/** Y: guild shares. Decoded by the third part of {@link #CODEC} (both record codecs are full). */
+	public Stocks stocks = new Stocks();
 
 	public TradeExpansionConfig(Currency currency, Price price, Recovery recovery, Distance distance, Market market, Wallet wallet,
 			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client, Freight freight,
@@ -143,9 +145,12 @@ public final class TradeExpansionConfig {
 		).apply(i, Extra::new));
 	}
 
-	public static final Codec<TradeExpansionConfig> CODEC = Codec.mapPair(MAIN_CODEC, Extra.CODEC).xmap(pair -> {
+	public static final Codec<TradeExpansionConfig> CODEC = Codec.mapPair(Codec.mapPair(MAIN_CODEC, Extra.CODEC),
+			section("stocks", Stocks.CODEC, new Stocks())).xmap(outer -> {
+		Pair<TradeExpansionConfig, Extra> pair = outer.getFirst();
 		TradeExpansionConfig c = pair.getFirst();
 		Extra e = pair.getSecond();
+		c.stocks = outer.getSecond();
 		c.board = e.board();
 		c.quest = e.quest();
 		c.demand = e.demand();
@@ -163,8 +168,8 @@ public final class TradeExpansionConfig {
 		c.weather = e.weather();
 		c.events = e.events();
 		return c;
-	}, c -> Pair.of(c, new Extra(c.board, c.quest, c.demand, c.trader, c.villager, c.consumables, c.goods, c.reputation, c.development, c.rivals, c.trend,
-			c.staff, c.route, c.notebook, c.weather, c.events))).codec();
+	}, c -> Pair.of(Pair.of(c, new Extra(c.board, c.quest, c.demand, c.trader, c.villager, c.consumables, c.goods, c.reputation, c.development, c.rivals, c.trend,
+			c.staff, c.route, c.notebook, c.weather, c.events)), c.stocks)).codec();
 
 	private static volatile TradeExpansionConfig current = defaults();
 
@@ -903,6 +908,51 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("specialtyBonusPer1000").orElse(d.specialtyBonusPer1000).forGetter(c -> c.specialtyBonusPer1000),
 					Codec.DOUBLE.fieldOf("specialtyMaxMultiplier").orElse(d.specialtyMaxMultiplier).forGetter(c -> c.specialtyMaxMultiplier)
 			).apply(i, Merchant::new);
+		});
+	}
+
+	/** Y: guild shares. */
+	public static final class Stocks {
+		/** The bank tab sells guild shares (shares held can be sold anyway). */
+		public boolean enabled = true;
+		/** Y-2: the share price every guild starts from (copper). */
+		public long initialPrice = 100;
+		/** Y-1: fee of every trade, as a share of its amount. */
+		public double tradeFee = 0.02;
+		/** Y-1: most shares of one guild a player may hold. */
+		public int maxSharesPerGuild = 100;
+		/** Y-2: how strongly the campaign scores move the price. */
+		public double campaignSensitivity = 1.0;
+		/** Y-2: the score of one campaign is kept within ± this (log units). */
+		public double maxCampaignMove = 0.3;
+		/** Y-2: standard deviation of the daily drift of the log price. */
+		public double dailyVolatility = 0.02;
+
+		public Stocks() {
+		}
+
+		Stocks(boolean enabled, long initialPrice, double tradeFee, int maxSharesPerGuild, double campaignSensitivity,
+				double maxCampaignMove, double dailyVolatility) {
+			this.enabled = enabled;
+			this.initialPrice = initialPrice;
+			this.tradeFee = tradeFee;
+			this.maxSharesPerGuild = maxSharesPerGuild;
+			this.campaignSensitivity = campaignSensitivity;
+			this.maxCampaignMove = maxCampaignMove;
+			this.dailyVolatility = dailyVolatility;
+		}
+
+		static final Codec<Stocks> CODEC = RecordCodecBuilder.create(i -> {
+			Stocks d = new Stocks();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.LONG.fieldOf("initialPrice").orElse(d.initialPrice).forGetter(c -> c.initialPrice),
+					Codec.DOUBLE.fieldOf("tradeFee").orElse(d.tradeFee).forGetter(c -> c.tradeFee),
+					Codec.INT.fieldOf("maxSharesPerGuild").orElse(d.maxSharesPerGuild).forGetter(c -> c.maxSharesPerGuild),
+					Codec.DOUBLE.fieldOf("campaignSensitivity").orElse(d.campaignSensitivity).forGetter(c -> c.campaignSensitivity),
+					Codec.DOUBLE.fieldOf("maxCampaignMove").orElse(d.maxCampaignMove).forGetter(c -> c.maxCampaignMove),
+					Codec.DOUBLE.fieldOf("dailyVolatility").orElse(d.dailyVolatility).forGetter(c -> c.dailyVolatility)
+			).apply(i, Stocks::new);
 		});
 	}
 

@@ -51,6 +51,7 @@ public class TradeExpansion implements ModInitializer {
 		com.akf.tradeexpansion.market.RailService.register(); // C-6: railways
 		com.akf.tradeexpansion.freight.CoachService.register(); // C-8: the coach
 		com.akf.tradeexpansion.lottery.LotteryService.register(); // X: the lottery draws
+		com.akf.tradeexpansion.stocks.StockService.register(); // Y: guild share prices
 		com.akf.tradeexpansion.advancement.TradeAdvancements.init(); // R: advancement trigger and checks on join
 		EmeraldCoinRecipe.init();
 		MintingRecipe.init();

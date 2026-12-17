@@ -34,11 +34,13 @@ public final class BankService {
 	public enum Result {
 		SUCCESS, INVALID_REQUEST, TOO_FAR, CREATIVE_NOT_ALLOWED, NO_BANK, INSUFFICIENT_FUNDS,
 		/** X: the lottery. */
-		LOTTERY_OFF, TICKET_BOUGHT, SCRATCH_BOUGHT;
+		LOTTERY_OFF, TICKET_BOUGHT, SCRATCH_BOUGHT,
+		/** Y: guild shares. */
+		SHARES_BOUGHT, SHARES_SOLD, SHARES_LIMIT, NO_SHARES, STOCKS_OFF;
 
 		/** Whether the bank tab shows the result as a success. */
 		public boolean success() {
-			return this == SUCCESS || this == TICKET_BOUGHT || this == SCRATCH_BOUGHT;
+			return this == SUCCESS || this == TICKET_BOUGHT || this == SCRATCH_BOUGHT || this == SHARES_BOUGHT || this == SHARES_SOLD;
 		}
 	}
 

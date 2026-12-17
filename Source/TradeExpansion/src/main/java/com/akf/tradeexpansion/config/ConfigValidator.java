@@ -70,6 +70,13 @@ public final class ConfigValidator {
 		lo.payoutRate = clamp("lottery.payoutRate", lo.payoutRate, 0.05, 1);
 		lo.drawIntervalDays = clamp("lottery.drawIntervalDays", lo.drawIntervalDays, 1, 100);
 		lo.jackpotSeed = clamp("lottery.jackpotSeed", lo.jackpotSeed, 0, 100_000_000);
+		TradeExpansionConfig.Stocks sk = c.stocks; // Y
+		sk.initialPrice = clamp("stocks.initialPrice", sk.initialPrice, 1, 1_000_000);
+		sk.tradeFee = clamp("stocks.tradeFee", sk.tradeFee, 0, 0.5);
+		sk.maxSharesPerGuild = clamp("stocks.maxSharesPerGuild", sk.maxSharesPerGuild, 1, 100_000);
+		sk.campaignSensitivity = clamp("stocks.campaignSensitivity", sk.campaignSensitivity, 0, 10);
+		sk.maxCampaignMove = clamp("stocks.maxCampaignMove", sk.maxCampaignMove, 0, 2);
+		sk.dailyVolatility = clamp("stocks.dailyVolatility", sk.dailyVolatility, 0, 0.5);
 		TradeExpansionConfig.Notebook nb = c.notebook; // T
 		nb.keepDays = clamp("notebook.keepDays", nb.keepDays, 1, 30);
 		nb.priceNotes = clamp("notebook.priceNotes", nb.priceNotes, 0, 64);

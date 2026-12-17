@@ -42,6 +42,7 @@ public final class MarketAccess {
 		com.akf.tradeexpansion.notebook.LedgerService.notePrices(player, market, now); // T: price notes of the notebook
 		BankService.sendAccount(player);
 		com.akf.tradeexpansion.lottery.LotteryService.send(player); // X: the bank tab's lottery
+		com.akf.tradeexpansion.stocks.StockService.send(player); // Y: the bank tab's shares
 		com.akf.tradeexpansion.advancement.TradeAdvancements.checkMarket(player, market, now); // R: progress made before
 		com.akf.tradeexpansion.advancement.TradeAdvancements.checkWealth(player);
 	}

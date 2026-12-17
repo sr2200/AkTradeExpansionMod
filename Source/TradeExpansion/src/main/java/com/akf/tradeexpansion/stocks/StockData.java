@@ -1,0 +1,210 @@
+package com.akf.tradeexpansion.stocks;
+
+import com.akf.tradeexpansion.TradeExpansion;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Guild shares of the server (design Y-3: {@code ak_trade_expansion:stocks}): the price of every guild, the campaigns
+ * being scored and the shares of every player.
+ */
+public final class StockData extends SavedData {
+	/** Y-1: daily prices kept for the screen's small chart. */
+	public static final int HISTORY = 14;
+
+	/** A guild's log share price and its last daily prices (oldest first). */
+	public static final class Guild {
+		double log;
+		final List<Long> history = new ArrayList<>();
+
+		public double log() {
+			return log;
+		}
+
+		public List<Long> history() {
+			return history;
+		}
+
+		/** Sets the log price (tests). */
+		public void setLog(double log) {
+			this.log = log;
+		}
+	}
+
+	/** A player's shares of one guild and what they cost in all. */
+	public static final class Holding {
+		int shares;
+		long cost;
+
+		public int shares() {
+			return shares;
+		}
+
+		public long cost() {
+			return cost;
+		}
+	}
+
+	private record GuildEntry(Identifier id, double log, List<Long> history) {
+		static final Codec<GuildEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Identifier.CODEC.fieldOf("id").forGetter(GuildEntry::id),
+				Codec.DOUBLE.optionalFieldOf("log_price", 0.0).forGetter(GuildEntry::log),
+				Codec.LONG.listOf().optionalFieldOf("history", List.of()).forGetter(GuildEntry::history)
+		).apply(i, GuildEntry::new));
+	}
+
+	private record Tracked(int campaign, double score) {
+		static final Codec<Tracked> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.INT.fieldOf("campaign").forGetter(Tracked::campaign),
+				Codec.DOUBLE.optionalFieldOf("score", 0.0).forGetter(Tracked::score)
+		).apply(i, Tracked::new));
+	}
+
+	private record HoldingEntry(Identifier guild, int shares, long cost) {
+		static final Codec<HoldingEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Identifier.CODEC.fieldOf("guild").forGetter(HoldingEntry::guild),
+				Codec.INT.fieldOf("shares").forGetter(HoldingEntry::shares),
+				Codec.LONG.optionalFieldOf("cost", 0L).forGetter(HoldingEntry::cost)
+		).apply(i, HoldingEntry::new));
+	}
+
+	private record Holder(UUID uuid, List<HoldingEntry> holdings) {
+		static final Codec<Holder> CODEC = RecordCodecBuilder.create(i -> i.group(
+				UUIDUtil.CODEC.fieldOf("uuid").forGetter(Holder::uuid),
+				HoldingEntry.CODEC.listOf().optionalFieldOf("holdings", List.of()).forGetter(Holder::holdings)
+		).apply(i, Holder::new));
+	}
+
+	private record Stored(long day, List<GuildEntry> guilds, List<Tracked> tracked, List<Integer> done, List<Holder> holders) {
+		static final Codec<Stored> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.LONG.optionalFieldOf("day", Long.MIN_VALUE).forGetter(Stored::day),
+				GuildEntry.CODEC.listOf().optionalFieldOf("guilds", List.of()).forGetter(Stored::guilds),
+				Tracked.CODEC.listOf().optionalFieldOf("tracked", List.of()).forGetter(Stored::tracked),
+				Codec.INT.listOf().optionalFieldOf("done", List.of()).forGetter(Stored::done),
+				Holder.CODEC.listOf().optionalFieldOf("holders", List.of()).forGetter(Stored::holders)
+		).apply(i, Stored::new));
+	}
+
+	public static final Codec<StockData> CODEC = Stored.CODEC.xmap(StockData::new, StockData::stored);
+
+	public static final SavedDataType<StockData> TYPE = new SavedDataType<>(TradeExpansion.id("stocks"), StockData::new, CODEC, null);
+
+	/** The last market-clock day the prices were moved for ({@code Long.MIN_VALUE}: never). */
+	long day = Long.MIN_VALUE;
+	final Map<Identifier, Guild> guilds = new LinkedHashMap<>();
+	/** Campaign id → its score of the last update. */
+	final Map<Integer, Double> tracked = new HashMap<>();
+	/** Campaigns scored for the last time (dropped when the campaign itself is dropped). */
+	final java.util.Set<Integer> done = new java.util.TreeSet<>();
+	final Map<UUID, Map<Identifier, Holding>> holders = new LinkedHashMap<>();
+
+	private StockData() {
+	}
+
+	private StockData(Stored s) {
+		day = s.day();
+		for (GuildEntry g : s.guilds()) {
+			Guild guild = new Guild();
+			guild.log = g.log();
+			guild.history.addAll(g.history());
+			guilds.put(g.id(), guild);
+		}
+		s.tracked().forEach(t -> tracked.put(t.campaign(), t.score()));
+		done.addAll(s.done());
+		for (Holder h : s.holders()) {
+			Map<Identifier, Holding> map = new LinkedHashMap<>();
+			for (HoldingEntry e : h.holdings()) {
+				if (e.shares() <= 0) continue;
+				Holding holding = new Holding();
+				holding.shares = e.shares();
+				holding.cost = e.cost();
+				map.put(e.guild(), holding);
+			}
+			if (!map.isEmpty()) holders.put(h.uuid(), map);
+		}
+	}
+
+	private Stored stored() {
+		List<GuildEntry> g = new ArrayList<>();
+		guilds.forEach((id, guild) -> g.add(new GuildEntry(id, guild.log, List.copyOf(guild.history))));
+		List<Tracked> t = new ArrayList<>();
+		tracked.forEach((id, score) -> t.add(new Tracked(id, score)));
+		List<Holder> h = new ArrayList<>();
+		holders.forEach((uuid, map) -> {
+			List<HoldingEntry> list = new ArrayList<>();
+			map.forEach((guild, holding) -> list.add(new HoldingEntry(guild, holding.shares, holding.cost)));
+			h.add(new Holder(uuid, list));
+		});
+		return new Stored(day, g, t, new ArrayList<>(done), h);
+	}
+
+	public static StockData get(MinecraftServer server) {
+		return server.getDataStorage().computeIfAbsent(TYPE);
+	}
+
+	public long day() {
+		return day;
+	}
+
+	/** Sets the day of the last move (tests: a day has passed). */
+	public void setDay(long day) {
+		this.day = day;
+	}
+
+	/** The guild's price record (made at the initial price when missing). */
+	public Guild guild(Identifier id) {
+		return guilds.computeIfAbsent(id, k -> new Guild());
+	}
+
+	/** The guild's price record, or {@code null}. */
+	public Guild find(Identifier id) {
+		return guilds.get(id);
+	}
+
+	/** The player's shares of {@code guild}, or {@code null} for none. */
+	public Holding holding(UUID player, Identifier guild) {
+		Map<Identifier, Holding> map = holders.get(player);
+		return map == null ? null : map.get(guild);
+	}
+
+	/** Every guild the player holds shares of. */
+	public Map<Identifier, Holding> holdings(UUID player) {
+		return holders.getOrDefault(player, Map.of());
+	}
+
+	Holding holdingForChange(UUID player, Identifier guild) {
+		return holders.computeIfAbsent(player, k -> new LinkedHashMap<>()).computeIfAbsent(guild, k -> new Holding());
+	}
+
+	void dropEmpty(UUID player) {
+		Map<Identifier, Holding> map = holders.get(player);
+		if (map == null) return;
+		map.values().removeIf(h -> h.shares <= 0);
+		if (map.isEmpty()) holders.remove(player);
+	}
+
+	/** The score a campaign had at the last update (0 for a new one). */
+	public double trackedScore(int campaign) {
+		return tracked.getOrDefault(campaign, 0.0);
+	}
+
+	public boolean isTracked(int campaign) {
+		return tracked.containsKey(campaign);
+	}
+
+	public boolean isDone(int campaign) {
+		return done.contains(campaign);
+	}
+}
