@@ -808,7 +808,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 							}
 						}
 						case "sell" -> {
-							context.clickScreenButton("screen.ak_trade_expansion.sell_all");
+							clickVisibleButton(context, "screen.ak_trade_expansion.sell_all");
 							context.waitTicks(2);
 							int[] box = context.computeOnClient(client -> {
 								int x = leftPos(screen) + constant(MarketScreen.class, "SELL_ALL_X");

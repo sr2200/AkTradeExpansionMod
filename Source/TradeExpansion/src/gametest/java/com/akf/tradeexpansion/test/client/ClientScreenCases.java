@@ -232,6 +232,8 @@ final class ClientScreenCases {
 		double midY = bar.y() + bar.h() / 2.0;
 		// The texts of the rows (with the mouse away) stop before the bar.
 		mouseAway(context);
+		// An advancement toast (the goods given for the test can earn one) is drawn over the list: not a text of it.
+		context.runOnClient(c -> c.gui.toastManager().clear());
 		List<TextRecorder.Text> texts = TextRecorder.capture(context).stream()
 				.filter(t -> t.y0() >= bar.y() && t.y1() <= bar.y() + bar.h() && t.x0() < bar.x() && (!sellAll || t.afterMark())).toList();
 		// The recorded area of a text is a few pixels wider than what is drawn (a text right-aligned 2 pixels before the bar
@@ -326,7 +328,7 @@ final class ClientScreenCases {
 			});
 		}
 		context.clickScreenButton("screen.ak_trade_expansion.tab.sell");
-		context.clickScreenButton("screen.ak_trade_expansion.sell_all");
+		clickVisibleButton(context, "screen.ak_trade_expansion.sell_all");
 		context.waitTicks(2);
 		check(context.computeOnClient(c -> (Boolean) get(screen, "sellAllOpen")), "the \"sell all\" box did not open");
 		if (checkBar(context, screen, "the \"sell all\" box", "sellAllScrollbar", "sellAllScroll", true)) overflowed.add("sell all");
