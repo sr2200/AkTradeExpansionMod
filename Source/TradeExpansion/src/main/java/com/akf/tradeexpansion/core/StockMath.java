@@ -1,0 +1,75 @@
+package com.akf.tradeexpansion.core;
+
+/**
+ * Guild shares (design Y-2): the score of a guild's campaign against a campaign of middle strength, the daily move of the
+ * (log) share price, the trading fee and the cost basis of shares sold. Minecraft-independent.
+ */
+public final class StockMath {
+	/** Y-2: the log price is kept within ln(0.1)..ln(10) of the initial price. */
+	public static final double MAX_LOG = Math.log(10);
+	/** Y-2: each day the log price keeps this share of itself (a pull back towards the initial price). */
+	public static final double DAILY_KEEP = 0.95;
+	/** Y-2: most days of drift added in one update. */
+	public static final int MAX_DAYS = 16;
+
+	private StockMath() {
+	}
+
+	/** Y-2: m₀, the strength a campaign is expected to have. */
+	public static double expectedImpact(double minImpact, double maxImpact) {
+		return (minImpact + maxImpact) / 2;
+	}
+
+	/**
+	 * Y-2: |X₀|, what the pushes of a campaign of strength {@code impact} add up to at the center market at {@code now}
+	 * (market-clock ticks): the pushes of days {@code startDay}..min(today, {@code endDay} − 1), each recovered to now
+	 * (as O-3 / O-4 push them).
+	 */
+	public static double expectedPressure(double elasticity, double halfLifeDays, double impact, long startDay, long endDay, long now) {
+		long today = Math.floorDiv(now, PriceModel.TICKS_PER_DAY);
+		int days = (int) Math.max(1, endDay - startDay);
+		double push = RivalMath.dailyPush(elasticity, halfLifeDays, impact, days);
+		double sum = 0;
+		for (long k = startDay; k <= Math.min(today, endDay - 1); k++) {
+			sum += push * RivalMath.decay((now - k * PriceModel.TICKS_PER_DAY) / (double) PriceModel.TICKS_PER_DAY, halfLifeDays);
+		}
+		return sum;
+	}
+
+	/**
+	 * Y-2: the campaign's score s = direction × L − L₀ within ±{@code cap}, with L = −X / τ the log price shift at the center
+	 * market and L₀ = |X₀| / τ the shift a campaign of middle strength would have made by now.
+	 */
+	public static double score(boolean buying, double pressure, double elasticity, double expectedPressure, double cap) {
+		double shift = -pressure / elasticity;
+		double s = (buying ? shift : -shift) - Math.abs(expectedPressure) / elasticity;
+		return Math.clamp(s, -cap, cap);
+	}
+
+	/**
+	 * Y-2: the log price after {@code days} days (1..{@link #MAX_DAYS}): pulled back towards 0, moved by the change of the
+	 * campaign scores × {@code sensitivity}, and drifted by {@code gaussian} (one standard normal draw) × volatility × √days.
+	 */
+	public static double nextLog(double log, int days, double scoreChange, double sensitivity, double volatility, double gaussian) {
+		int n = Math.clamp(days, 1, MAX_DAYS);
+		double next = log * Math.pow(DAILY_KEEP, n) + sensitivity * scoreChange + volatility * Math.sqrt(n) * gaussian;
+		return Math.clamp(next, -MAX_LOG, MAX_LOG);
+	}
+
+	/** Y-2: the share price in copper (at least 1). */
+	public static long price(long initialPrice, double log) {
+		return Math.max(1, Math.round(initialPrice * Math.exp(log)));
+	}
+
+	/** Y-1: the fee of a trade of {@code amount} copper (rounded up). */
+	public static long fee(long amount, double rate) {
+		return rate <= 0 ? 0 : (long) Math.ceil(amount * rate - 1e-9);
+	}
+
+	/** Y-3: the part of the cost basis {@code cost} of {@code held} shares that goes with {@code sold} of them (all of it for all). */
+	public static long costOf(long cost, int held, int sold) {
+		if (held <= 0 || sold <= 0) return 0;
+		if (sold >= held) return cost;
+		return Math.round(cost * (double) sold / held);
+	}
+}

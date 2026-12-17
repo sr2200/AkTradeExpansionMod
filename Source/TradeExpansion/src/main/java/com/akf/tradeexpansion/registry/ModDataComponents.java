@@ -46,6 +46,11 @@ public final class ModDataComponents {
 			DataComponentType.<com.akf.tradeexpansion.freight.Waybill>builder().persistent(com.akf.tradeexpansion.freight.Waybill.CODEC)
 					.networkSynchronized(com.akf.tradeexpansion.freight.Waybill.STREAM_CODEC).build());
 
+	/** X-2: the round and numbers of a lottery ticket. */
+	public static final DataComponentType<com.akf.tradeexpansion.lottery.LotteryTicket> LOTTERY_TICKET = register("lottery_ticket",
+			DataComponentType.<com.akf.tradeexpansion.lottery.LotteryTicket>builder().persistent(com.akf.tradeexpansion.lottery.LotteryTicket.CODEC)
+					.networkSynchronized(com.akf.tradeexpansion.lottery.LotteryTicket.STREAM_CODEC).build());
+
 	private ModDataComponents() {
 	}
 

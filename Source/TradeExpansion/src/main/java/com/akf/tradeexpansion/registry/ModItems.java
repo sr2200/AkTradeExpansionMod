@@ -44,6 +44,10 @@ public final class ModItems {
 	/** C-7: waybill (put in a chest minecart: delivers cargo crates and sells goods at stations). */
 	public static final com.akf.tradeexpansion.item.WaybillItem WAYBILL = register("waybill", com.akf.tradeexpansion.item.WaybillItem::new, 16);
 
+	/** X: lottery tickets (one per purchase, with its numbers) and scratch cards. */
+	public static final com.akf.tradeexpansion.item.LotteryTicketItem LOTTERY_TICKET = register("lottery_ticket", com.akf.tradeexpansion.item.LotteryTicketItem::new, 1);
+	public static final com.akf.tradeexpansion.item.ScratchCardItem SCRATCH_CARD = register("scratch_card", com.akf.tradeexpansion.item.ScratchCardItem::new, 64);
+
 	/** W-3: regional specialties (stocked only at markets of their origin, see the data pack's specialty files). */
 	public static final SpecialtyItem SPICE = specialty("spice", "desert");
 	public static final SpecialtyItem CHEESE = specialty("cheese", "plains");

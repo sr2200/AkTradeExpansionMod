@@ -32,6 +32,9 @@ public final class ItemTooltips {
 						"tooltip.ak_trade_expansion.merchant_notebook").withStyle(net.minecraft.ChatFormatting.GRAY));
 				case BankCardItem card -> card.addTooltip(stack, extra::add);
 				case com.akf.tradeexpansion.item.WaybillItem waybill -> waybill.addTooltip(stack, extra::add);
+				case com.akf.tradeexpansion.item.LotteryTicketItem ticket -> ticket.addTooltip(stack, extra::add);
+				case com.akf.tradeexpansion.item.ScratchCardItem card -> extra.add(Component.translatable(
+						"tooltip.ak_trade_expansion.scratch_card").withStyle(net.minecraft.ChatFormatting.GRAY));
 				case com.akf.tradeexpansion.item.SpecialtyItem specialty -> specialty.addTooltip(stack, extra::add);
 				case CargoCrateItem crate -> {
 					Minecraft mc = Minecraft.getInstance();

@@ -32,7 +32,16 @@ public final class BankService {
 
 	/** Result codes of the bank tab, shown as {@code bank.ak_trade_expansion.result.<name>}. */
 	public enum Result {
-		SUCCESS, INVALID_REQUEST, TOO_FAR, CREATIVE_NOT_ALLOWED, NO_BANK, INSUFFICIENT_FUNDS
+		SUCCESS, INVALID_REQUEST, TOO_FAR, CREATIVE_NOT_ALLOWED, NO_BANK, INSUFFICIENT_FUNDS,
+		/** X: the lottery. */
+		LOTTERY_OFF, TICKET_BOUGHT, SCRATCH_BOUGHT,
+		/** Y: guild shares. */
+		SHARES_BOUGHT, SHARES_SOLD, SHARES_LIMIT, NO_SHARES, STOCKS_OFF;
+
+		/** Whether the bank tab shows the result as a success. */
+		public boolean success() {
+			return this == SUCCESS || this == TICKET_BOUGHT || this == SCRATCH_BOUGHT || this == SHARES_BOUGHT || this == SHARES_SOLD;
+		}
 	}
 
 	/** E-8: a card in the main inventory that belongs to the player and carries the account's current number. */
@@ -122,6 +131,7 @@ public final class BankService {
 
 	public static void handle(ServerPlayer player, BankRequestC2S request) {
 		sendAccount(player, process(player, request));
+		com.akf.tradeexpansion.lottery.LotteryService.send(player); // X
 	}
 
 	private static Result process(ServerPlayer player, BankRequestC2S request) {
@@ -135,6 +145,10 @@ public final class BankService {
 		if (player.isCreative() && !config.trade.allowCreative) return Result.CREATIVE_NOT_ALLOWED;
 		if (!hasBank(market)) return Result.NO_BANK;
 
+		if (request.action() == BankRequestC2S.Action.BUY_TICKET || request.action() == BankRequestC2S.Action.BUY_SCRATCH) { // X
+			return com.akf.tradeexpansion.lottery.LotteryService.buy(player, market, request.action() == BankRequestC2S.Action.BUY_TICKET,
+					(int) Math.min(Integer.MAX_VALUE, request.amount()));
+		}
 		BankAccounts bank = accounts(player);
 		long amount = request.amount();
 		switch (request.action()) {
@@ -159,6 +173,9 @@ public final class BankService {
 				player.getInventory().placeItemBackInInventory(card(player, number), Prediction.SERVER_ONLY);
 				log(player, "ISSUE_CARD#" + number, fee, market);
 				TradeAdvancements.event(player, TradeAdvancements.CARD_ISSUED); // R
+			}
+			default -> {
+				return Result.INVALID_REQUEST;
 			}
 		}
 		// N-4: using the bank of a market with a bank building registers the account there (higher interest cap). After the

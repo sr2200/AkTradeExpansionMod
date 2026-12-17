@@ -96,6 +96,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private static final int COLOR_RED = 0xFFFF5555;
 	private static final int COLOR_GREEN = 0xFF55FF55;
 	private static final int COLOR_GOLD = 0xFFFFD700;
+	/** X: the prize lines of the lottery (lighter than COLOR_GRAY, which is hard to read on the list). */
+	private static final int COLOR_LIGHT_GRAY = 0xFFDDDDDD;
 	private static final int COLOR_ORANGE = 0xFFFFAA33;
 	private static final int COLOR_RAIN = 0xFF66BBFF;
 	private static final int COLOR_WARNING = 0xFFA02020;
@@ -143,6 +145,13 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** Latest bank balance / card validity from the server (E-7 / E-8); {@code null} until received. */
 	private AccountS2C account;
 	private boolean payByCard = true;
+	/** X: the lottery from the server ({@code null} until received), and whether the bank tab shows it instead of the account. */
+	private com.akf.tradeexpansion.network.LotteryS2C lottery;
+	/** X / Y: what the bank tab shows: 0 the account, 1 the lottery, 2 the guild shares. */
+	private int bankMode;
+	/** Y: the guild shares from the server ({@code null} until received) and the guild chosen in the list. */
+	private com.akf.tradeexpansion.network.StocksS2C stocks;
+	private Identifier selectedGuild;
 	/** Bulletin board (I): data and the market whose goods are shown ({@code -1} = market list). */
 	private BoardS2C board;
 	private long boardMarket = -1;
@@ -179,6 +188,13 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private Button boardBackButton;
 	private final List<Button> tradeWidgets = new ArrayList<>();
 	private final List<Button> bankWidgets = new ArrayList<>();
+	/** X: the bank tab's "account" / "lottery" switch (right panel) and the lottery's buy buttons (ticket ×1, ×10, card ×1, ×10). */
+	private Button bankAccountButton;
+	private Button bankLotteryButton;
+	private final List<Button> lotteryWidgets = new ArrayList<>();
+	/** Y: the bank tab's "株" switch and the share buttons (buy 1, buy 10, sell 1, sell all). */
+	private Button bankStocksButton;
+	private final List<Button> stockWidgets = new ArrayList<>();
 	private final List<Button> exchangeWidgets = new ArrayList<>();
 	/** N-4 mint: per metal of the snapshot's MintView, "9 blocks" and "all" (exchange tab, right panel). */
 	private final List<Button[]> mintButtons = new ArrayList<>();
@@ -270,6 +286,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		tabButtons.clear();
 		tradeWidgets.clear();
 		bankWidgets.clear();
+		lotteryWidgets.clear();
+		stockWidgets.clear();
 		exchangeWidgets.clear();
 		mintButtons.clear();
 		townWidgets.clear();
@@ -311,6 +329,34 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		bankWidgets.add(addRenderableWidget(Button.builder(Component.empty(), b -> bank(BankRequestC2S.Action.ISSUE_CARD, 0))
 				.bounds(x + LIST_X + 4, y + LIST_Y + 92, 192, 14).build()));
+		// X: the lottery on the bank tab
+		bankAccountButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.account"), b -> {
+			bankMode = 0;
+			updateButtons();
+		}).bounds(x + panelX, y + LIST_Y, PANEL_W, 14).build());
+		bankLotteryButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.lottery"), b -> {
+			bankMode = 1;
+			updateButtons();
+		}).bounds(x + panelX, y + LIST_Y + 16, PANEL_W, 14).build());
+		// Y: guild shares on the bank tab
+		bankStocksButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.stocks"), b -> {
+			bankMode = 2;
+			updateButtons();
+		}).bounds(x + panelX, y + LIST_Y + 32, PANEL_W, 14).build());
+		int stockW = (listW - 8 - 6) / 4;
+		String[] stockLabels = {"buy1", "buy10", "sell1", "sell_all"};
+		for (int i = 0; i < 4; i++) {
+			boolean buy = i < 2;
+			int count = i == 0 || i == 2 ? 1 : i == 1 ? 10 : 0;
+			stockWidgets.add(addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.stocks." + stockLabels[i]), b -> trade(buy, count))
+					.bounds(x + LIST_X + 4 + i * (stockW + 2), y + LIST_Y + rows * ROW_H - 16, stockW, 14).build()));
+		}
+		for (int i = 0; i < 4; i++) {
+			BankRequestC2S.Action action = i < 2 ? BankRequestC2S.Action.BUY_TICKET : BankRequestC2S.Action.BUY_SCRATCH;
+			int count = i % 2 == 0 ? 1 : 10;
+			lotteryWidgets.add(addRenderableWidget(Button.builder(Component.empty(), b -> bank(action, count))
+					.bounds(x + LIST_X + 4 + (i % 2) * 98, y + LIST_Y + (i < 2 ? 33 : 71), 96, 14).build()));
+		}
 
 		// Exchange tab (E-3): per tier above copper, break one tier down or make it from the tier below.
 		CoinType[] coins = CoinType.values();
@@ -488,8 +534,33 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		account = newAccount;
 		if (newAccount.result() >= 0) {
 			BankService.Result result = BankService.Result.values()[newAccount.result()];
-			setStatus(Component.translatable("bank.ak_trade_expansion.result." + result.name().toLowerCase(Locale.ROOT)), result == BankService.Result.SUCCESS);
+			setStatus(Component.translatable("bank.ak_trade_expansion.result." + result.name().toLowerCase(Locale.ROOT)), result.success());
 		}
+		updateButtons();
+	}
+
+	/** Y: the guild shares shown on the bank tab. */
+	public void onStocks(com.akf.tradeexpansion.network.StocksS2C newStocks) {
+		stocks = newStocks;
+		updateButtons();
+	}
+
+	/** Y-1: buys or sells shares of the chosen guild ({@code count} 0 when selling = all). */
+	private void trade(boolean buy, int count) {
+		if (selectedGuild == null) return;
+		ClientPlayNetworking.send(new com.akf.tradeexpansion.network.StockRequestC2S(menu.marketId(), selectedGuild, buy, count));
+	}
+
+	/** Y: the chosen guild's row, or {@code null}. */
+	private com.akf.tradeexpansion.network.StocksS2C.Row selectedStock() {
+		if (stocks == null || selectedGuild == null) return null;
+		for (var row : stocks.rows()) if (row.guild().equals(selectedGuild)) return row;
+		return null;
+	}
+
+	/** X: the lottery shown on the bank tab. */
+	public void onLottery(com.akf.tradeexpansion.network.LotteryS2C newLottery) {
+		lottery = newLottery;
 		updateButtons();
 	}
 
@@ -986,7 +1057,31 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		paymentButton.setVisible((tradeTab() || tab == Tab.QUEST || tab == Tab.TOWN || tab == Tab.STAFF) && account != null && account.validCard());
 		paymentButton.setMessage(Component.translatable(payByCard ? "screen.ak_trade_expansion.pay.card" : "screen.ak_trade_expansion.pay.cash"));
 		for (Button b : tradeWidgets) b.setVisible(tradeTab());
-		for (Button b : bankWidgets) b.setVisible(tab == Tab.BANK);
+		boolean lotteryOn = lottery != null && lottery.enabled(); // X
+		boolean stocksOn = stocks != null && stocks.shown(); // Y
+		if (bankMode == 1 && !lotteryOn || bankMode == 2 && !stocksOn) bankMode = 0;
+		for (Button b : bankWidgets) b.setVisible(tab == Tab.BANK && bankMode == 0);
+		bankAccountButton.setVisible(tab == Tab.BANK && (lotteryOn || stocksOn));
+		bankLotteryButton.setVisible(tab == Tab.BANK && lotteryOn);
+		bankStocksButton.setVisible(tab == Tab.BANK && stocksOn);
+		bankStocksButton.setY(topPos + LIST_Y + (lotteryOn ? 32 : 16));
+		bankAccountButton.active = bankMode != 0;
+		bankLotteryButton.active = bankMode != 1;
+		bankStocksButton.active = bankMode != 2;
+		updateStockButtons();
+		Player buyer = player();
+		long cash = buyer == null ? 0 : WalletService.balance(buyer);
+		for (int i = 0; i < lotteryWidgets.size(); i++) {
+			Button b = lotteryWidgets.get(i);
+			b.setVisible(tab == Tab.BANK && bankMode == 1);
+			if (lottery == null) continue;
+			int count = i % 2 == 0 ? 1 : 10;
+			long price = (i < 2 ? lottery.ticketPrice() : lottery.scratchPrice()) * count;
+			b.setMessage(Component.translatable("screen.ak_trade_expansion.lottery.buy", count, CoinItem.formatCopper(price)));
+			b.active = !pending && cash >= price;
+			b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(i < 2
+					? "screen.ak_trade_expansion.lottery.ticket.usage" : "screen.ak_trade_expansion.lottery.scratch.usage")));
+		}
 		for (Button b : exchangeWidgets) b.setVisible(tab == Tab.EXCHANGE);
 		updateMintButtons();
 		MarketSnapshotS2C.FacilityView facility = tab == Tab.TOWN ? selectedFacilityView() : null;
@@ -1261,6 +1356,15 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		double mx = event.x() - leftPos;
 		double my = event.y() - topPos;
+		if (tab == Tab.BANK && bankMode == 2 && stocks != null && mx >= LIST_X && mx < LIST_X + listW) { // Y: choose a guild
+			int index = stockRowAt(my);
+			if (index >= 0) {
+				Identifier guild = stocks.rows().get(index).guild();
+				selectedGuild = guild.equals(selectedGuild) ? null : guild;
+				updateButtons();
+				return true;
+			}
+		}
 		if (tab == Tab.TOWN && snapshot != null && mx >= LIST_X && mx < LIST_X + listW && my >= LIST_Y + TOWN_HEADER_H) {
 			List<MarketSnapshotS2C.FacilityView> facilities = snapshot.development().facilities();
 			int row = (int) ((my - LIST_Y - TOWN_HEADER_H) / townRowH(facilities.size()));
@@ -1364,7 +1468,13 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int lx = x + LIST_X;
 		int ly = y + LIST_Y;
 		switch (tab) {
-			case BANK -> extractBank(g, lx, ly);
+			case BANK -> {
+				if (bankMode == 1 && lottery != null) extractLottery(g, lx, ly);
+				else if (bankMode == 2 && stocks != null) {
+					extractStocks(g, lx, ly, mouseX, mouseY);
+					extractStockPanel(g, x + panelX, y);
+				} else extractBank(g, lx, ly);
+			}
 			case EXCHANGE -> extractExchange(g, lx, ly);
 			case TOWN -> extractTown(g, lx, ly, x + panelX, y, mouseX, mouseY);
 			case QUEST -> {
@@ -1844,6 +1954,197 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		g.text(font, Component.translatable("screen.ak_trade_expansion.bank.deposit"), bx + 4, by + 34, COLOR_WHITE);
 		g.text(font, Component.translatable("screen.ak_trade_expansion.bank.withdraw"), bx + 4, by + 64, COLOR_WHITE);
+	}
+
+	/** Y: top of the first guild row, under the header line. */
+	private static final int STOCK_HEADER_H = 13;
+	/** Y: dark green of a gain on the light right panel. */
+	private static final int COLOR_PANEL_GAIN = 0xFF207020;
+
+	/** Y: height of a guild row: lower when more guilds than fit (the buttons stay at the bottom). */
+	private int stockRowH(int count) {
+		int room = rows * ROW_H - STOCK_HEADER_H - 18;
+		return count <= 0 ? ROW_H : Math.clamp(room / count, 10, ROW_H);
+	}
+
+	/** Y: index of the guild row at {@code my} (relative to the screen's top), or -1. */
+	private int stockRowAt(double my) {
+		if (stocks == null) return -1;
+		int n = Math.min(stocks.rows().size(), (rows * ROW_H - STOCK_HEADER_H - 18) / stockRowH(stocks.rows().size()));
+		double rel = my - LIST_Y - STOCK_HEADER_H;
+		if (rel < 0) return -1;
+		int index = (int) (rel / stockRowH(stocks.rows().size()));
+		return index < n ? index : -1;
+	}
+
+	/** Y: the share buttons: shown on the shares page, active when the chosen guild can be bought or sold. */
+	private void updateStockButtons() {
+		var row = selectedStock();
+		Player player = player();
+		long cash = player == null ? 0 : WalletService.balance(player);
+		for (int i = 0; i < stockWidgets.size(); i++) {
+			Button b = stockWidgets.get(i);
+			b.setVisible(tab == Tab.BANK && bankMode == 2);
+			if (stocks == null || row == null) {
+				b.active = false;
+				b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.stocks.select")));
+				continue;
+			}
+			boolean buy = i < 2;
+			int count = i == 0 || i == 2 ? 1 : i == 1 ? 10 : row.shares();
+			long amount = row.price() * Math.max(1, count);
+			long fee = com.akf.tradeexpansion.core.StockMath.fee(amount, stocks.fee());
+			Component tip;
+			if (buy) {
+				boolean limit = row.shares() + count > stocks.maxShares();
+				b.active = !pending && stocks.buying() && row.known() && !limit && cash >= amount + fee;
+				tip = !stocks.buying() || !row.known() ? Component.translatable("screen.ak_trade_expansion.stocks.off")
+						: limit ? Component.translatable("screen.ak_trade_expansion.stocks.limit", stocks.maxShares())
+						: Component.translatable("screen.ak_trade_expansion.stocks.buy.tip", CoinItem.formatCopper(amount), CoinItem.formatCopper(fee),
+								CoinItem.formatCopper(amount + fee));
+			} else {
+				b.active = !pending && row.shares() >= Math.max(1, count);
+				tip = Component.translatable("screen.ak_trade_expansion.stocks.sell.tip", CoinItem.formatCopper(amount), CoinItem.formatCopper(fee),
+						CoinItem.formatCopper(Math.max(0, amount - fee)));
+			}
+			b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tip));
+		}
+	}
+
+	/** Y: "▲1.2%" / "▼0.8%" / "±0%" from the previous day's price. */
+	private static String stockChange(long price, long previous) {
+		if (previous <= 0 || price == previous) return "±0%";
+		double pct = (price - previous) * 100.0 / previous;
+		return (pct > 0 ? "▲" : "▼") + String.format(Locale.ROOT, "%.1f%%", Math.abs(pct));
+	}
+
+	/** Y: the guild rows (name, price, change, shares held, chart of the last days) and the header line. */
+	private void extractStocks(GuiGraphicsExtractor g, int bx, int by, int mouseX, int mouseY) {
+		var s = stocks;
+		String header = Component.translatable("screen.ak_trade_expansion.stocks.header",
+				String.valueOf(Math.round(s.fee() * 1000) / 10.0).replaceAll("\\.0$", ""), s.maxShares()).getString();
+		fitText(g, header, bx + 4, by + 3, listW - 8, COLOR_LIGHT_GRAY, true);
+		int n = s.rows().size();
+		int rowH = stockRowH(n);
+		int shown = Math.min(n, (rows * ROW_H - STOCK_HEADER_H - 18) / rowH);
+		int extra = listW - 200;
+		var hovered = (com.akf.tradeexpansion.network.StocksS2C.Row) null;
+		for (int i = 0; i < shown; i++) {
+			var row = s.rows().get(i);
+			int ry = by + STOCK_HEADER_H + i * rowH;
+			boolean selected = row.guild().equals(selectedGuild);
+			boolean over = mouseX >= bx && mouseX < bx + listW && mouseY >= ry && mouseY < ry + rowH;
+			if (selected) g.fill(bx + 1, ry, bx + listW - 1, ry + rowH, 0x60FFFFFF);
+			else if (over) g.fill(bx + 1, ry, bx + listW - 1, ry + rowH, 0x30FFFFFF);
+			if (over) hovered = row;
+			int ty = ry + (rowH - font.lineHeight) / 2 + 1;
+			Component name = row.known() ? com.akf.tradeexpansion.data.RivalGuilds.name(row.guild())
+					: Component.translatable("screen.ak_trade_expansion.stocks.unknown", row.guild().toString());
+			fitText(g, name.getString(), bx + 4, ty, 52 + extra, row.item() != null ? COLOR_GOLD : COLOR_WHITE, true);
+			String price = CoinItem.formatCopper(row.price());
+			int priceRight = bx + 100 + extra;
+			g.text(font, price, priceRight - font.width(price), ty, COLOR_WHITE);
+			String change = stockChange(row.price(), row.previous());
+			g.text(font, change, priceRight + 4, ty, row.price() > row.previous() ? COLOR_GREEN : row.price() < row.previous() ? COLOR_RED : COLOR_LIGHT_GRAY);
+			int chartX = bx + listW - 38;
+			if (row.shares() > 0) {
+				String held = Component.translatable("screen.ak_trade_expansion.stocks.shares", row.shares()).getString();
+				int room = chartX - 4 - (priceRight + 4 + font.width(change) + 3);
+				int w = Math.min(font.width(held), Math.max(8, room));
+				fitText(g, held, chartX - 4 - w, ty, w, COLOR_ORANGE, true);
+			}
+			extractStockChart(g, row.history(), chartX, ry + 2, 34, rowH - 4);
+		}
+		if (hovered != null) g.setTooltipForNextFrame(font, wrap(stockTooltip(hovered)), Optional.empty(), mouseX, tooltipY(mouseY));
+	}
+
+	/** Y: a small line chart of the daily prices (green when up over the days shown, red when down). */
+	private void extractStockChart(GuiGraphicsExtractor g, List<Long> history, int x, int y, int w, int h) {
+		if (history.size() < 2 || h < 3) return;
+		long min = Long.MAX_VALUE, max = Long.MIN_VALUE;
+		for (long p : history) {
+			min = Math.min(min, p);
+			max = Math.max(max, p);
+		}
+		int color = history.getLast() >= history.getFirst() ? COLOR_GREEN : COLOR_RED;
+		int count = history.size();
+		int prevY = -1;
+		for (int i = 0; i < count; i++) {
+			int px = x + (int) Math.round(i * (w - 1) / (double) (count - 1));
+			int py = max == min ? y + h / 2 : y + (int) Math.round((max - history.get(i)) * (h - 1) / (double) (max - min));
+			if (prevY < 0) g.fill(px, py, px + 1, py + 1, color);
+			else {
+				int prevX = x + (int) Math.round((i - 1) * (w - 1) / (double) (count - 1));
+				g.fill(prevX + 1, Math.min(prevY, py), px + 1, Math.max(prevY, py) + 1, color);
+			}
+			prevY = py;
+		}
+	}
+
+	/** Y: the tooltip of a guild row: its running campaign, the shares held, and how the price moves. */
+	private List<Component> stockTooltip(com.akf.tradeexpansion.network.StocksS2C.Row row) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(row.known() ? com.akf.tradeexpansion.data.RivalGuilds.name(row.guild()).copy().withStyle(net.minecraft.ChatFormatting.GOLD)
+				: Component.translatable("screen.ak_trade_expansion.stocks.unknown", row.guild().toString()));
+		if (row.item() != null) {
+			Component item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(row.item()).getDefaultInstance().getHoverName();
+			lines.add(Component.translatable(row.campaignBuying() ? "screen.ak_trade_expansion.stocks.campaign.buying" : "screen.ak_trade_expansion.stocks.campaign.selling",
+					item, row.center(), row.daysLeft()).withStyle(row.campaignBuying() ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.GREEN));
+		} else {
+			lines.add(Component.translatable("screen.ak_trade_expansion.stocks.campaign.none").withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+		if (row.shares() > 0) {
+			lines.add(Component.translatable("screen.ak_trade_expansion.stocks.tooltip.value", row.shares(), CoinItem.formatCopper(row.price() * row.shares()),
+					CoinItem.formatCopper(row.cost())));
+		}
+		lines.add(Component.translatable("screen.ak_trade_expansion.stocks.tooltip.how").withStyle(net.minecraft.ChatFormatting.GRAY));
+		return lines;
+	}
+
+	/** Y: the chosen guild in the right panel: price, shares held, average cost and the gain or loss. */
+	private void extractStockPanel(GuiGraphicsExtractor g, int px, int y) {
+		var row = selectedStock();
+		int top = y + LIST_Y + 50;
+		if (row == null) {
+			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.stocks.select"), px, top, PANEL_W, COLOR_PANEL_NOTE, false);
+			return;
+		}
+		Component name = row.known() ? com.akf.tradeexpansion.data.RivalGuilds.name(row.guild())
+				: Component.translatable("screen.ak_trade_expansion.stocks.unknown", row.guild().toString());
+		fitText(g, name.getString(), px, top, PANEL_W, COLOR_TEXT, false);
+		fitText(g, Component.translatable("screen.ak_trade_expansion.stocks.price", CoinItem.formatCopper(row.price())).getString(), px, top + 11, PANEL_W, COLOR_TEXT, false);
+		fitText(g, Component.translatable("screen.ak_trade_expansion.stocks.held", row.shares()).getString(), px, top + 21, PANEL_W, COLOR_TEXT, false);
+		if (row.shares() > 0) {
+			long average = Math.round(row.cost() / (double) row.shares());
+			fitText(g, Component.translatable("screen.ak_trade_expansion.stocks.average", CoinItem.formatCopper(average)).getString(), px, top + 31, PANEL_W, COLOR_TEXT, false);
+			long gain = row.price() * row.shares() - row.cost();
+			String sign = gain > 0 ? "+" : gain < 0 ? "-" : "";
+			fitText(g, Component.translatable("screen.ak_trade_expansion.stocks.profit", sign + CoinItem.formatCopper(Math.abs(gain))).getString(), px, top + 41, PANEL_W,
+					gain > 0 ? COLOR_PANEL_GAIN : gain < 0 ? COLOR_PANEL_WARN : COLOR_TEXT, false);
+		}
+	}
+
+	/** X: the drawn lottery and the scratch card (the buy buttons are widgets). */
+	private void extractLottery(GuiGraphicsExtractor g, int bx, int by) {
+		com.akf.tradeexpansion.network.LotteryS2C l = lottery;
+		int w = listW - 8;
+		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.ticket.title", l.round(), l.daysLeft()).getString(), bx + 4, by + 3, w, COLOR_GOLD, true);
+		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.ticket.jackpot", CoinItem.formatCopper(l.jackpot())).getString(), bx + 4, by + 13, w, COLOR_WHITE, true);
+		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.ticket.prizes", CoinItem.formatCopper(l.prize2()), CoinItem.formatCopper(l.prize3()),
+				CoinItem.formatCopper(l.ticketPrice())).getString(), bx + 4, by + 23, w, COLOR_LIGHT_GRAY, true);
+		long[] p = l.scratchPrizes();
+		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.scratch.title", CoinItem.formatCopper(l.scratchPrice())).getString(), bx + 4, by + 51, w, COLOR_GOLD, true);
+		if (p.length >= 4) {
+			fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.scratch.prizes", CoinItem.formatCopper(p[0]), CoinItem.formatCopper(p[1]),
+					CoinItem.formatCopper(p[2]), CoinItem.formatCopper(p[3])).getString(), bx + 4, by + 61, w, COLOR_LIGHT_GRAY, true);
+		}
+		if (l.lastRound() > 0) {
+			String number = com.akf.tradeexpansion.lottery.LotteryTicket.format(l.lastNumber());
+			Component last = l.lastWinners() > 0
+					? Component.translatable("screen.ak_trade_expansion.lottery.last", l.lastRound(), number, CoinItem.formatCopper(l.lastPrize1()), l.lastWinners())
+					: Component.translatable("screen.ak_trade_expansion.lottery.last.carried", l.lastRound(), number);
+			fitText(g, last.getString(), bx + 4, by + 91, w, COLOR_LIGHT_GRAY, true);
+		}
 	}
 
 	/** Height of the development tab's header line (points and level). */
