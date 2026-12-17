@@ -2,15 +2,16 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 0.6.1-dev.47+26.4、2026-12-17 16:25、259 件中 0 件失敗
+- サーバー：バージョン 0.6.1-dev.48+26.4、2026-12-17 16:52、259 件中 0 件失敗
 - クライアント：バージョン 0.6.1-dev.47+26.4、2026-12-17 16:47、169 件中 0 件失敗
-- クライアント（Mod Menu・YACL なし）：バージョン 0.6.1-dev.47+26.4、2026-12-17 16:25、3 件中 0 件失敗
-- クライアント（Mod Menu だけ）：バージョン 0.6.1-dev.47+26.4、2026-12-17 16:24、2 件中 0 件失敗
-- クライアント（YACL だけ）：バージョン 0.6.1-dev.47+26.4、2026-12-17 16:24、2 件中 0 件失敗
-- クライアント（JEI）：バージョン 0.6.1-dev.47+26.4、2026-12-17 16:25、8 件中 0 件失敗
-- クライアント（Xaero's Minimap）：バージョン 0.6.1-dev.47+26.4、2026-12-17 16:25、2 件中 0 件失敗
+- クライアント（Mod Menu・YACL なし）：バージョン 0.6.1-dev.48+26.4、2026-12-17 16:53、3 件中 0 件失敗
+- クライアント（Mod Menu だけ）：バージョン 0.6.1-dev.48+26.4、2026-12-17 16:53、2 件中 0 件失敗
+- クライアント（YACL だけ）：バージョン 0.6.1-dev.48+26.4、2026-12-17 16:53、2 件中 0 件失敗
+- クライアント（JEI）：バージョン 0.6.1-dev.48+26.4、2026-12-17 16:54、8 件中 0 件失敗
+- クライアント（JourneyMap）：バージョン 0.6.1-dev.48+26.4、2026-12-17 16:54、3 件中 0 件失敗
+- クライアント（Xaero's Minimap）：バージョン 0.6.1-dev.48+26.4、2026-12-17 16:54、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 0.3.17、2026-11-23 16:05、2 件中 0 件失敗
-- チェックリスト 519 項目のうち、今回 自動で完了 224・一部を確認 255・失敗 0
+- チェックリスト 519 項目のうち、今回 自動で完了 225・一部を確認 255・失敗 0
 
 ## すべての項目
 
@@ -459,6 +460,9 @@
 | 25-8 | `viewer_reload` | クライアント（JEI） | ✔ | 全部 |
 | 30-1 | `viewer_new_goods` | クライアント（JEI） | ✔ | JEI で、新しい商品（エリトラ・トライデント・ダイヤのツルハシとチェストプレート）に「市場の相場」のページがあり、ページの品が耐久値の減っていない新品であること（アイコンの見た目は画像で見る） |
 | 25-2 | `log_has_no_mod_errors` | クライアント（JEI） | ✔ | JEI を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
+| 20-3 | `journeymap_waypoints` | クライアント（JourneyMap） | ✔ | 全部 |
+| 20-5 | `journeymap_waypoints` | クライアント（JourneyMap） | ✔ | JourneyMap がある時、掲示板の市場の一覧の「この市場を登録」で今いる市場の金色の家の形の地点が JourneyMap に追加され（チャットには出ない）、もう一度押しても増えないこと（近くに市場が無い時は JourneyMap なしでだけ見た） |
+| 20-3 | `log_has_no_mod_errors` | クライアント（JourneyMap） | ✔ | JourneyMap を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
 | 20-2 | `xaero_share_line` | クライアント（Xaero's Minimap） | ✔ | Xaero's Minimap と World Map を入れて、掲示板の「この市場の座標」を押すと、Xaero's が共有の行を自分のメッセージに変え、その「追加」で Xaero's の地点の追加画面が今いる市場の名前・中心の座標・金色・地上で開き、確定すると地点が1つ増えること。ネザーの市場の共有の行（名前に「-」「_」「:」を含む）ではネザーの地点として名前が変わらずに開くこと（ネザーの行はチャットに直接出した。World Map の地図の上の表示は見ていない） |
 | 20-2 | `log_has_no_mod_errors` | クライアント（Xaero's Minimap） | ✔ | Xaero's Minimap と World Map を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
 | 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 | `building_looks` | クライアント（建物の画像） | ✔ | 23種類の建物を7種類の見た目で、完成の時と同じく構造物を置いて、正面の斜め上から撮った画像（161枚、look_<見た目>_<建物>.png）があり、どの建物にも看板があること（材料と形の見た目・扉や窓や屋根の向き・水の張り方は画像で見る。向きは1つ。鐘を鳴らせる・寝られる・村人が来るは見ていない） |
@@ -818,6 +822,8 @@
 - 30-1 `viewer_new_goods`：[30-1_JEI_trident.png](../../Source/TradeExpansion/build/autotest/screenshots/30-1_JEI_trident.png)
 - 30-1 `viewer_new_goods`：[30-1_JEI_diamond_pickaxe.png](../../Source/TradeExpansion/build/autotest/screenshots/30-1_JEI_diamond_pickaxe.png)
 - 30-1 `viewer_new_goods`：[30-1_JEI_diamond_chestplate.png](../../Source/TradeExpansion/build/autotest/screenshots/30-1_JEI_diamond_chestplate.png)
+- 20-3 `journeymap_waypoints`：[20-3_journeymap_board.png](../../Source/TradeExpansion/build/autotest/screenshots/20-3_journeymap_board.png)
+- 20-5 `journeymap_waypoints`：[20-5_journeymap_here.png](../../Source/TradeExpansion/build/autotest/screenshots/20-5_journeymap_here.png)
 - 20-2 `xaero_share_line`：[20-2_xaero_chat.png](../../Source/TradeExpansion/build/autotest/screenshots/20-2_xaero_chat.png)
 - 20-2 `xaero_share_line`：[20-2_xaero_add.png](../../Source/TradeExpansion/build/autotest/screenshots/20-2_xaero_add.png)
 - 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_quest_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_quest_hall_lv3t.png)
