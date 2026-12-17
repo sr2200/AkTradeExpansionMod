@@ -129,10 +129,10 @@ public record GoodsDefinition(
 	 * B = base_price × profile multiplier × priceFactor × price.globalMultiplier, with B-6 correction of tau.
 	 */
 	public GoodParams params(double priceFactor, double profileMultiplier, TradeExpansionConfig config) {
-		// E-5 (v0.30): the emerald coin can keep one price everywhere and be sold without limit (currency.emeraldCoin*).
+		// E-5 (v0.30): the emerald coin can keep one price everywhere and be sold without limit (currency.emeraldCoinFixedPrice).
 		boolean emeraldCoin = item.equals(EMERALD_COIN);
 		boolean fixed = emeraldCoin && config.currency.emeraldCoinFixedPrice;
-		boolean unlimited = emeraldCoin && config.currency.emeraldCoinUnlimited;
+		boolean unlimited = fixed;
 		if (fixed) priceFactor = 1.0;
 		double t = targetStock;
 		double restock = restockPerDay.orElse(t / 2);

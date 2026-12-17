@@ -794,13 +794,10 @@ JSON の中は、下の表の「キー」の `.` の前がカテゴリ、後ろ�
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `currency.ratios` | `[10, 10, 10, 10]` | 各 2〜100 | 銅→鉄、鉄→金、金→ダイヤ、ダイヤ→ネザライトの比率。ワールドを作る時に決める前提（変えると手持ちのコインの価値が変わる） | `"ratios": [10, 10, 10, 10]` |
-| `currency.ratioLocked` | `true` | true / false | ON の時、ワールド作成後に比率を変えても、そのワールドが作られた時の比率を使い続ける | `"ratioLocked": false`（比率の変更をワールドに反映する） |
 | `currency.allowMinting` | `true` | true / false | 銅ブロック×9 → 銅貨の鋳造レシピ（鉄ブロックは下の `allowIronMinting` も必要）。反映は再起動か `/reload` の後 | `"allowMinting": false`（鋳造を禁止） |
 | `currency.allowIronMinting` | `false` | true / false | 鉄ブロック×9 → 鉄貨の鋳造レシピ。アイアンゴーレムトラップで鉄がいくらでも手に入り、お金が無限に増えるため既定は OFF。`allowMinting` も ON の時だけ有効。反映は再起動か `/reload` の後 | `"allowIronMinting": true`（鉄の鋳造を許可） |
 | `currency.changeOwnerOnly` | `false` | true / false | インベントリに入りきらずに足元に落ちたお釣りを、取引した本人だけが拾えるようにする。OFF なら誰でも拾える | `"changeOwnerOnly": true` |
-| `currency.emeraldCoinFixedPrice` | `true` | true / false | エメラルド貨の値段を固定する（売っても値下がりせず、どの市場でも10枚で4c）。OFF で相場によって動く | `"emeraldCoinFixedPrice": false` |
-| `currency.emeraldCoinUnlimited` | `true` | true / false | 市場がエメラルド貨をいくらでも買い取る（買取停止にならない）。OFF で在庫上限（640枚）まで | `"emeraldCoinUnlimited": false` |
+| `currency.emeraldCoinFixedPrice` | `true` | true / false | エメラルド貨の値段を固定し（売っても値下がりせず、どの市場でも10枚で4c）、いくらでも買い取る（買取停止にならない）。OFF で相場によって動き、在庫上限（640枚）まで | `"emeraldCoinFixedPrice": false` |
 | `currency.exchangeFee` | `0.0` | 0〜0.5 | 両替タブの手数料の割合 | `"exchangeFee": 0.02`（2%） |
 | `currency.startingMoney` | `240` | 0〜1,000,000,000 | ワールドに初めて入った時に一度だけ渡す金額（c）。既定はパン10個分。財布があれば財布に、無ければコインで渡す。0 で渡さない | `"startingMoney": 1000` |
 | `currency.mobDropCoins` | `true` | true / false | プレイヤーが倒した敵対モブがコインを落とす（銅貨0〜2枚、まれに鉄貨。ネザーではごくまれに金貨も。襲撃者の旗持ちは 75% で金貨） | `"mobDropCoins": false` |

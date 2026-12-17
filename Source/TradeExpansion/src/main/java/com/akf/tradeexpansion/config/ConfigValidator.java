@@ -14,7 +14,6 @@ public final class ConfigValidator {
 	/** Corrects {@code c} in place and returns it. */
 	public static TradeExpansionConfig validate(TradeExpansionConfig c) {
 		TradeExpansionConfig.Currency cur = c.currency;
-		cur.ratios = intList("currency.ratios", cur.ratios, 4, 2, 100, false, List.of(10, 10, 10, 10));
 		cur.exchangeFee = clamp("currency.exchangeFee", cur.exchangeFee, 0, 0.5);
 		cur.startingMoney = clamp("currency.startingMoney", cur.startingMoney, 0, 1_000_000_000L);
 		cur.emeraldCoinsPerBlock = clamp("currency.emeraldCoinsPerBlock", cur.emeraldCoinsPerBlock, 0, 64);

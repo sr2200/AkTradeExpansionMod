@@ -386,7 +386,6 @@ class BundledDataTest {
 		assertTrue(com.akf.tradeexpansion.core.PriceModel.sellCapacity(p, new com.akf.tradeexpansion.core.GoodState(1, 0, 1_000_000, 0)) > 1_000_000);
 		// Off: the old behaviour (moving price, stock cap 64).
 		config.currency.emeraldCoinFixedPrice = false;
-		config.currency.emeraldCoinUnlimited = false;
 		com.akf.tradeexpansion.core.GoodParams old = emerald.params(1.0, 1.0, config);
 		assertEquals(64, old.maxStock());
 		assertTrue(com.akf.tradeexpansion.core.PriceModel.sellPrice(old, 200) < 4);

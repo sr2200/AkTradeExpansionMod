@@ -22,7 +22,7 @@ public final class ServerConfig {
 	}
 
 	public static void init() {
-		ServerLifecycleEvents.SERVER_STARTED.register(ServerConfig::applyRatioLock);
+		ServerLifecycleEvents.SERVER_STARTED.register(ServerConfig::applyWorldRatios);
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> GoodsCatalog.setRegistries(server.registryAccess()));
 		ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
 			GoodsCatalog.setRegistries(server.registryAccess());
@@ -38,7 +38,7 @@ public final class ServerConfig {
 	/** Re-reads the config file, applies it and pushes the synced values to every player. */
 	public static void reload(MinecraftServer server) {
 		ConfigManager.load();
-		applyRatioLock(server);
+		applyWorldRatios(server);
 		sync(server);
 		PriceLookupService.broadcastTradableItems(server); // goods overrides of the config file may have changed
 		TradeExpansion.LOGGER.info("Reloaded {}", ConfigManager.path());
@@ -53,22 +53,14 @@ public final class ServerConfig {
 	}
 
 	/**
-	 * E-4: the world remembers the ratios it was created with. Locked → the world's ratios win;
-	 * unlocked → the world adopts the config's ratios. Either way a change is logged.
+	 * E-4: coin ratios are fixed at 10 since 1.0 (the settings currency.ratios and ratioLocked were removed).
+	 * A world saved with other ratios (from those settings) keeps them, so coins already held keep their value.
 	 */
-	private static void applyRatioLock(MinecraftServer server) {
-		MarketRegistry registry = MarketRegistry.get(server);
-		int[] saved = registry.currencyRatios();
-		int[] configured = TradeExpansionConfig.get().currency.ratioArray();
-		if (Arrays.equals(saved, configured)) return;
-		if (TradeExpansionConfig.get().currency.ratioLocked) {
-			TradeExpansion.LOGGER.warn("currency.ratios {} differs from this world's {}; ratioLocked is on, keeping the world's ratios",
-					Arrays.toString(configured), Arrays.toString(saved));
-			CoinType.setRatios(saved);
-		} else {
-			TradeExpansion.LOGGER.warn("currency.ratios changed from {} to {}; coins already held change their value",
-					Arrays.toString(saved), Arrays.toString(configured));
-			registry.setCurrencyRatios(configured);
+	private static void applyWorldRatios(MinecraftServer server) {
+		int[] saved = MarketRegistry.get(server).currencyRatios();
+		if (!Arrays.equals(saved, CoinType.DEFAULT_RATIOS)) {
+			TradeExpansion.LOGGER.info("This world keeps its coin ratios {}", Arrays.toString(saved));
 		}
+		CoinType.setRatios(saved);
 	}
 }

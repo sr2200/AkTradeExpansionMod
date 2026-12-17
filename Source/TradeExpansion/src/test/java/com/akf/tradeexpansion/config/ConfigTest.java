@@ -22,7 +22,7 @@ class ConfigTest {
 		assertTrue(Files.exists(file));
 		assertDoesNotThrow(() -> assertTrue(Files.readString(file).contains("\"halfLifeDays\": 2.0"), "every value is written"));
 		assertEquals(2.0, config.recovery.halfLifeDays);
-		assertEquals(List.of(10, 10, 10, 10), config.currency.ratios);
+		assertEquals(240, config.currency.startingMoney);
 		assertEquals(20_000, config.wallet.capacity);
 	}
 
@@ -81,13 +81,13 @@ class ConfigTest {
 	void outOfRangeValuesAreCorrected() throws IOException {
 		Path file = dir.resolve("ak_trade_expansion.json");
 		Files.writeString(file, """
-				{"currency": {"ratios": [1, 10, 500, 10], "emeraldCoinsPerBlock": 99},
+				{"currency": {"exchangeFee": 0.9, "emeraldCoinsPerBlock": 99},
 				 "distance": {"mergeRadius": 64, "nearRadius": 10, "farRadius": 5},
 				 "market": {"minGoods": 30, "maxGoods": 20, "levelThresholds": [5, 3, 20, 40]},
 				 "command": {"permissionLevel": 9}}
 				""");
 		TradeExpansionConfig config = ConfigManager.read(file);
-		assertEquals(List.of(2, 10, 100, 10), config.currency.ratios);
+		assertEquals(0.5, config.currency.exchangeFee);
 		assertEquals(64, config.currency.emeraldCoinsPerBlock);
 		assertEquals(64, config.distance.nearRadius);
 		assertEquals(65, config.distance.farRadius);
@@ -121,9 +121,9 @@ class ConfigTest {
 	void copyIsIndependent() {
 		TradeExpansionConfig original = TradeExpansionConfig.defaults();
 		TradeExpansionConfig copy = ConfigManager.copy(original);
-		copy.currency.ratios.set(0, 20);
+		copy.market.levelThresholds.set(0, 99);
 		copy.trade.maxDistance = 16;
-		assertEquals(10, original.currency.ratios.get(0));
+		assertEquals(TradeExpansionConfig.defaults().market.levelThresholds.get(0), original.market.levelThresholds.get(0));
 		assertEquals(8, original.trade.maxDistance);
 	}
 

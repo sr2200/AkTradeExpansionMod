@@ -109,10 +109,10 @@ public final class ConfigManager {
 		apply(config);
 	}
 
-	/** Makes {@code config} the live settings; coin ratios follow unless locked by the world (E-4, see {@code RatioLock}). */
+	/** Makes {@code config} the live settings. Coin ratios go back to the defaults until a world's are known (E-4). */
 	public static void apply(TradeExpansionConfig config) {
 		TradeExpansionConfig.set(config);
-		CoinType.setRatios(config.currency.ratioArray());
+		CoinType.setRatios(CoinType.DEFAULT_RATIOS);
 		com.akf.tradeexpansion.data.GoodsCatalog.applyOverrides(); // D-2 / G: goods values of the config file
 	}
 

@@ -15,7 +15,7 @@ import java.util.TreeMap;
 
 /**
  * Settings of design chapter G, stored in {@code config/ak_trade_expansion.json} as one JSON object per category
- * ({@code {"currency": {"ratios": [10, 10, 10, 10], ...}, ...}}). Missing keys take the defaults below.
+ * ({@code {"currency": {"startingMoney": 240, ...}, ...}}). Missing keys take the defaults below.
  * <p>
  * Instances are mutable so that the config screen can edit a copy; the live instance is replaced as a whole
  * ({@link #set}), never modified in place.
@@ -184,8 +184,6 @@ public final class TradeExpansionConfig {
 	// ---- categories ----
 
 	public static final class Currency {
-		public List<Integer> ratios = new ArrayList<>(List.of(10, 10, 10, 10));
-		public boolean ratioLocked = true;
 		public boolean allowMinting = true;
 		public double exchangeFee = 0.0;
 		/** E-2 (v0.31): given on a player's first join; default = 10 loaves of bread at the normal buy price (24c). */
@@ -197,19 +195,18 @@ public final class TradeExpansionConfig {
 		public boolean allowIronMinting = false;
 		/** E-3 / Q16: change dropped at the player's feet can only be picked up by that player. */
 		public boolean changeOwnerOnly = false;
-		/** E-5 (v0.30): the emerald coin sells at a fixed price (selling does not lower it; same in every market). */
+		/**
+		 * E-5 (v0.30): the emerald coin sells at a fixed price (selling does not lower it; same in every market)
+		 * and markets take any number of them (no stock cap, never "not buying"). Before 1.0 this was two settings.
+		 */
 		public boolean emeraldCoinFixedPrice = true;
-		/** E-5 (v0.30): markets take any number of emerald coins (no stock cap, never "not buying"). */
-		public boolean emeraldCoinUnlimited = true;
 
 		public Currency() {
 		}
 
-		Currency(List<Integer> ratios, boolean ratioLocked, boolean allowMinting, double exchangeFee, long startingMoney,
+		Currency(boolean allowMinting, double exchangeFee, long startingMoney,
 				boolean mobDropCoins, boolean sneakUseExchange, int emeraldCoinsPerBlock, boolean allowIronMinting, boolean changeOwnerOnly,
-				boolean emeraldCoinFixedPrice, boolean emeraldCoinUnlimited) {
-			this.ratios = new ArrayList<>(ratios);
-			this.ratioLocked = ratioLocked;
+				boolean emeraldCoinFixedPrice) {
 			this.allowMinting = allowMinting;
 			this.exchangeFee = exchangeFee;
 			this.startingMoney = startingMoney;
@@ -219,14 +216,11 @@ public final class TradeExpansionConfig {
 			this.allowIronMinting = allowIronMinting;
 			this.changeOwnerOnly = changeOwnerOnly;
 			this.emeraldCoinFixedPrice = emeraldCoinFixedPrice;
-			this.emeraldCoinUnlimited = emeraldCoinUnlimited;
 		}
 
 		static final Codec<Currency> CODEC = RecordCodecBuilder.create(i -> {
 			Currency d = new Currency();
 			return i.group(
-					Codec.INT.listOf().fieldOf("ratios").orElse(d.ratios).forGetter(c -> c.ratios),
-					Codec.BOOL.fieldOf("ratioLocked").orElse(d.ratioLocked).forGetter(c -> c.ratioLocked),
 					Codec.BOOL.fieldOf("allowMinting").orElse(d.allowMinting).forGetter(c -> c.allowMinting),
 					Codec.DOUBLE.fieldOf("exchangeFee").orElse(d.exchangeFee).forGetter(c -> c.exchangeFee),
 					Codec.LONG.fieldOf("startingMoney").orElse(d.startingMoney).forGetter(c -> c.startingMoney),
@@ -235,14 +229,9 @@ public final class TradeExpansionConfig {
 					Codec.INT.fieldOf("emeraldCoinsPerBlock").orElse(d.emeraldCoinsPerBlock).forGetter(c -> c.emeraldCoinsPerBlock),
 					Codec.BOOL.fieldOf("allowIronMinting").orElse(d.allowIronMinting).forGetter(c -> c.allowIronMinting),
 					Codec.BOOL.fieldOf("changeOwnerOnly").orElse(d.changeOwnerOnly).forGetter(c -> c.changeOwnerOnly),
-					Codec.BOOL.fieldOf("emeraldCoinFixedPrice").orElse(d.emeraldCoinFixedPrice).forGetter(c -> c.emeraldCoinFixedPrice),
-					Codec.BOOL.fieldOf("emeraldCoinUnlimited").orElse(d.emeraldCoinUnlimited).forGetter(c -> c.emeraldCoinUnlimited)
+					Codec.BOOL.fieldOf("emeraldCoinFixedPrice").orElse(d.emeraldCoinFixedPrice).forGetter(c -> c.emeraldCoinFixedPrice)
 			).apply(i, Currency::new);
 		});
-
-		public int[] ratioArray() {
-			return ratios.stream().mapToInt(Integer::intValue).toArray();
-		}
 	}
 
 	public static final class Price {
