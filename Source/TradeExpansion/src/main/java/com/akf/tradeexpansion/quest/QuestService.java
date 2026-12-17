@@ -2,12 +2,11 @@ package com.akf.tradeexpansion.quest;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
-import com.akf.tradeexpansion.bank.BankAccounts;
+import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.QuestMath;
-import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.data.GoodsDefinition;
@@ -344,10 +343,7 @@ public final class QuestService {
 		} else if (!Reputation.canDeliver(market, player.getUUID(), r, now)) {
 			result = TradeResult.REPUTATION_TOO_LOW; // M: 3-star requests need reputation.hardQuestLevel
 		} else {
-			BankAccounts bank = BankService.accounts(player);
-			long charge = card ? BankService.cardCharge(market, deposit) : deposit; // N-4: no fee with a bank building
-			boolean affordable = card ? bank.balance(player.getUUID()) >= charge : WalletService.canPay(player, deposit);
-			if (!affordable) {
+			if (!Payments.canPay(player, market, deposit, card)) { // N-4: no card fee with a bank building
 				result = TradeResult.INSUFFICIENT_FUNDS;
 			} else if (InventoryUtil.freeSpaceFor(player, ModItems.CARGO_CRATE, !card) < 1) {
 				result = TradeResult.INVENTORY_FULL;
@@ -357,14 +353,7 @@ public final class QuestService {
 				crate.set(ModDataComponents.CARGO, new Cargo(market.id(), MarketNames.name(market), destination.id(), MarketNames.name(destination),
 						destination.center(), destination.dimension(), r.goods(), def.item(), r.quantity(), reward, deposit, r.deadline(),
 						r.difficulty(), r.id()));
-				if (card) {
-					bank.add(player.getUUID(), -charge);
-					give(player, crate);
-				} else {
-					long change = WalletService.take(player, deposit);
-					give(player, crate);
-					WalletService.give(player, change);
-				}
+				Payments.payWhile(player, market, deposit, card, () -> give(player, crate));
 				market.requests().set(index, r.accept(player.getUUID()));
 				registry.setDirty();
 				if (TradeExpansionConfig.get().log.trades) {
@@ -422,11 +411,7 @@ public final class QuestService {
 				stormBonus += reward - cargo.reward();
 				reward = com.akf.tradeexpansion.notebook.MerchantRanks.cargoReward(player.level().getServer(), player.getUUID(), reward); // W-1: peddler
 				long amount = reward + cargo.deposit();
-				if (request.useCard()) {
-					BankService.accounts(player).add(player.getUUID(), amount);
-				} else {
-					WalletService.give(player, amount);
-				}
+				Payments.receive(player, amount, request.useCard());
 				paid += amount;
 				delivered++;
 				Market source = registry.get(cargo.source());
@@ -501,11 +486,7 @@ public final class QuestService {
 				InventoryUtil.remove(player, match, menu.sellSlot(), target.quantity());
 				reward = Reputation.reward(market, player.getUUID(), target, now); // M: reward bonus of the reputation level
 				reward = com.akf.tradeexpansion.notebook.MerchantRanks.requestReward(player.level().getServer(), player.getUUID(), reward); // W-1: wealthy merchant
-				if (request.useCard()) {
-					BankService.accounts(player).add(player.getUUID(), reward);
-				} else {
-					WalletService.give(player, reward);
-				}
+				Payments.receive(player, reward, request.useCard());
 				Reputation.onDeliver(market, player.getUUID(), target, now);
 				Development.onRequest(market, player, reward, now); // N-2
 				com.akf.tradeexpansion.notebook.LedgerService.onRequestDelivered(player, custom ? null : target.goods(), target.quantity(), reward); // T

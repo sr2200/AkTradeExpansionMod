@@ -2,13 +2,12 @@ package com.akf.tradeexpansion.trade;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
-import com.akf.tradeexpansion.bank.BankAccounts;
+import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
-import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.data.GoodsDefinition;
@@ -117,49 +116,22 @@ public final class TradeService {
 		}
 
 		// 5. Move items and money: card = bank account (E-8, no splitting with cash, Q34); cash = wallets then coins (E-6)
-		BankAccounts bank = BankService.accounts(player); // E-7: interest paid up to now
 		if (buy) {
-			long charge = card ? BankService.cardCharge(market, total) : total; // N-4: no fee with a bank building
-			boolean affordable = card ? bank.balance(player.getUUID()) >= charge : WalletService.canPay(player, total);
-			if (!affordable) return fail(TradeResult.INSUFFICIENT_FUNDS, request);
+			// N-4: no card fee with a bank building
+			if (!Payments.canPay(player, market, total, card)) return fail(TradeResult.INSUFFICIENT_FUNDS, request);
 			// Coin slots count as free only when the coins are collected (cash payment, E-3).
 			if (InventoryUtil.freeSpaceFor(player, match, !card) < itemCount) return fail(TradeResult.INVENTORY_FULL, request);
-
-			if (card) {
-				bank.add(player.getUUID(), -charge);
-				InventoryUtil.give(player, match, itemCount);
-			} else {
-				long change = WalletService.take(player, total);
-				InventoryUtil.give(player, match, itemCount);
-				WalletService.give(player, change); // into the wallet; coins that do not fit are dropped (E-3)
-			}
+			Payments.payWhile(player, market, total, card, () -> InventoryUtil.give(player, match, itemCount));
 			PriceModel.applyBuy(params, state, qty);
 		} else {
 			if (InventoryUtil.count(player, match, sellSlot) < itemCount) return fail(TradeResult.INSUFFICIENT_ITEMS, request);
 			InventoryUtil.remove(player, match, sellSlot, itemCount);
-			if (card) {
-				bank.add(player.getUUID(), total); // proceeds go to the account when paying by card (E-8)
-			} else {
-				WalletService.give(player, total);
-			}
+			Payments.receive(player, total, card); // proceeds go to the account when paying by card (E-8)
 			PriceModel.applySell(params, state, qty);
 		}
-		state.setLastTradeGameTime(now);
-		// M: reputation for the trade (selling a good the market is short of counts more)
-		Reputation.onTrade(market, player.getUUID(), total, !buy && market.shortages().containsKey(goodsId), now);
-		Development.onTrade(market, player, total, now); // N-2
-		if (!buy) com.akf.tradeexpansion.quest.DemandService.onSold(player.level(), market, player, goodsId, qty, now); // K-2: fulfilling a shortage
-
-		// 6-7. Propagate X to nearby markets (C-2)
-		double deltaX = buy ? -qty : qty;
-		List<Market> affected = Propagation.apply(registry, market, goodsId, deltaX, now);
-
-		// 8. Save + log
+		// 6-8. Reputation, development, shortages, propagation (C-2) and the log
+		List<Market> affected = afterLine(player, registry, market, goodsId, def, state, buy, qty, total, card, now, "");
 		registry.setDirty();
-		if (config.log.trades) {
-			TradeExpansion.LOGGER.info("{} {} {} x{} @market#{} total={}{}", player.getPlainTextName(), buy ? "BUY" : "SELL",
-					def.item(), itemCount, market.id(), CoinItem.formatCopper(total), card ? " (card)" : "");
-		}
 
 		// 9. Sync everyone looking at a changed market
 		Set<Long> changed = new HashSet<>();
@@ -168,8 +140,7 @@ public final class TradeService {
 		broadcast(player.level().getServer(), registry, changed, now);
 
 		// S: API event
-		com.akf.tradeexpansion.api.TradeExpansionEvents.TRADE.invoker().onTrade(new com.akf.tradeexpansion.api.TradeExpansionEvents.Trade(
-				player, market.id(), goodsId, def.item(), buy, qty, itemCount, total, card, com.akf.tradeexpansion.api.TradeExpansionEvents.Source.SCREEN));
+		fireEvent(player, market, goodsId, def, buy, qty, total, card, com.akf.tradeexpansion.api.TradeExpansionEvents.Source.SCREEN);
 
 		// R: advancements
 		if (!buy) TradeAdvancements.afterSale(player, registry, market, goodsId, PriceModel.sellCapacity(params, state) < 1, now);
@@ -193,6 +164,36 @@ public final class TradeService {
 			others.add(new InventoryUtil.Match(m.item(), m.patch(), m.acceptDamaged()));
 		}
 		return match.withOthers(others);
+	}
+
+	/**
+	 * What follows one goods line of a trade on the screen or of "sell all" (A-4), after the items and money moved:
+	 * the time of the last trade, reputation (M: selling a good the market is short of counts more), development
+	 * (N-2), shortages (K-2), propagation to nearby markets (C-2) and the trade log.
+	 *
+	 * @param units  units of the goods ({@code def.unit()} items each)
+	 * @param suffix added to the log line
+	 * @return the other markets the propagation changed
+	 */
+	static List<Market> afterLine(ServerPlayer player, MarketRegistry registry, Market market, Identifier goodsId, GoodsDefinition def,
+			GoodState state, boolean buy, int units, long total, boolean card, long now, String suffix) {
+		state.setLastTradeGameTime(now);
+		Reputation.onTrade(market, player.getUUID(), total, !buy && market.shortages().containsKey(goodsId), now);
+		Development.onTrade(market, player, total, now);
+		if (!buy) com.akf.tradeexpansion.quest.DemandService.onSold(player.level(), market, player, goodsId, units, now);
+		List<Market> affected = Propagation.apply(registry, market, goodsId, buy ? -units : units, now);
+		if (TradeExpansionConfig.get().log.trades) {
+			TradeExpansion.LOGGER.info("{} {} {} x{} @market#{} total={}{}{}", player.getPlainTextName(), buy ? "BUY" : "SELL",
+					def.item(), units * def.unit(), market.id(), CoinItem.formatCopper(total), card ? " (card)" : "", suffix);
+		}
+		return affected;
+	}
+
+	/** S: the API's trade event for one goods line. */
+	static void fireEvent(ServerPlayer player, Market market, Identifier goodsId, GoodsDefinition def, boolean buy, int units, long total,
+			boolean card, com.akf.tradeexpansion.api.TradeExpansionEvents.Source source) {
+		com.akf.tradeexpansion.api.TradeExpansionEvents.TRADE.invoker().onTrade(new com.akf.tradeexpansion.api.TradeExpansionEvents.Trade(
+				player, market.id(), goodsId, def.item(), buy, units, units * def.unit(), total, card, source));
 	}
 
 	private static TradeResultS2C fail(TradeResult result, TradeRequestC2S request) {

@@ -1,22 +1,17 @@
 package com.akf.tradeexpansion.trade;
 
-import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
-import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
-import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
-import com.akf.tradeexpansion.market.Propagation;
 import com.akf.tradeexpansion.market.Reputation;
-import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.SellAllC2S;
@@ -104,26 +99,14 @@ public final class SellAllService {
 		for (Planned p : plan) {
 			InventoryUtil.remove(player, p.match(), sellSlot, p.units() * p.def().unit(), true);
 			PriceModel.applySell(p.params(), p.state(), p.units());
-			p.state().setLastTradeGameTime(now);
-			Propagation.apply(registry, market, p.goods(), p.units(), now).forEach(m -> changed.add(m.id()));
-			Reputation.onTrade(market, player.getUUID(), p.total(), market.shortages().containsKey(p.goods()), now);
-			Development.onTrade(market, player, p.total(), now); // N-2
-			com.akf.tradeexpansion.quest.DemandService.onSold(player.level(), market, player, p.goods(), p.units(), now); // K-2: fulfilling a shortage
-			if (config.log.trades) {
-				TradeExpansion.LOGGER.info("{} SELL {} x{} @market#{} total={}{} (sell all)", player.getPlainTextName(), p.def().item(),
-						p.units() * p.def().unit(), market.id(), CoinItem.formatCopper(p.total()), card ? " (card)" : "");
-			}
+			TradeService.afterLine(player, registry, market, p.goods(), p.def(), p.state(), false, p.units(), p.total(), card, now, " (sell all)")
+					.forEach(m -> changed.add(m.id()));
 		}
-		if (card) {
-			BankService.accounts(player).add(player.getUUID(), total); // proceeds go to the account when paying by card (E-8)
-		} else {
-			WalletService.give(player, total);
-		}
+		com.akf.tradeexpansion.bank.Payments.receive(player, total, card); // proceeds go to the account when paying by card (E-8)
 		registry.setDirty();
 		for (Planned p : plan) { // S: API event, one per goods
-			com.akf.tradeexpansion.api.TradeExpansionEvents.TRADE.invoker().onTrade(new com.akf.tradeexpansion.api.TradeExpansionEvents.Trade(
-					player, market.id(), p.goods(), p.def().item(), false, p.units(), p.units() * p.def().unit(), p.total(), card,
-					com.akf.tradeexpansion.api.TradeExpansionEvents.Source.SELL_ALL));
+			TradeService.fireEvent(player, market, p.goods(), p.def(), false, p.units(), p.total(), card,
+					com.akf.tradeexpansion.api.TradeExpansionEvents.Source.SELL_ALL);
 		}
 		TradeService.broadcast(player.level().getServer(), registry, changed, now);
 		// R: advancements (the whole sale counts as one trade)

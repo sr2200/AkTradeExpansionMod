@@ -1,13 +1,12 @@
 package com.akf.tradeexpansion.freight;
 
 import com.akf.tradeexpansion.TradeExpansion;
-import com.akf.tradeexpansion.bank.BankAccounts;
+import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DistanceModel;
 import com.akf.tradeexpansion.core.FreightMath;
 import com.akf.tradeexpansion.core.GoodParams;
-import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.item.CoinItem;
@@ -176,18 +175,11 @@ public final class CoachService {
 		if (fare != request.expectedFare()) return TradeResult.PRICE_CHANGED;
 		ServerLevel target = level.getServer().getLevel(destination.dimension());
 		if (target == null) return TradeResult.NOT_AVAILABLE;
-		BankAccounts bank = BankService.accounts(player);
-		long charge = request.useCard() ? BankService.cardCharge(market, fare) : fare;
-		boolean affordable = request.useCard() ? bank.balance(player.getUUID()) >= charge : WalletService.canPay(player, fare);
-		if (!affordable) return TradeResult.INSUFFICIENT_FUNDS;
+		if (!Payments.canPay(player, market, fare, request.useCard())) return TradeResult.INSUFFICIENT_FUNDS;
 		Vec3 arrival = Stations.arrival(target, destination); // loads the destination's chunks
 		if (arrival == null) return TradeResult.NO_ARRIVAL;
 
-		if (request.useCard()) {
-			bank.add(player.getUUID(), -charge);
-		} else {
-			WalletService.give(player, WalletService.take(player, fare));
-		}
+		Payments.pay(player, market, fare, request.useCard());
 		ServerPlayNetworking.send(player, new CoachS2C(false, true, TradeResult.SUCCESS, market.id(), MarketNames.name(market), List.of(), 0, 0,
 				false, 0, false));
 		level.playSound(null, player.blockPosition(), SoundEvents.HORSE_GALLOP, SoundSource.PLAYERS, 0.8f, 1.0f);
