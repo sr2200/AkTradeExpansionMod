@@ -10,11 +10,15 @@ import com.akf.tradeexpansion.network.QuestResultS2C;
 import com.akf.tradeexpansion.network.TradeResultS2C;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
 /** S2C receivers (design 4-2: only the receiving side lives in the client source set). */
 public final class ClientNetworkHandlers {
 	private ClientNetworkHandlers() {
 	}
+
+	/** The settings and the market clock offset are a server's ({@link ConfigSyncS2C}), not this client's own file. */
+	private static boolean serverSettings;
 
 	public static void init() {
 		ClientPlayNetworking.registerGlobalReceiver(MarketSnapshotS2C.TYPE, (payload, context) -> {
@@ -82,7 +86,10 @@ public final class ClientNetworkHandlers {
 					payload.cardBalance(), payload.cardFeeFree()));
 			if (context.player().containerMenu instanceof net.minecraft.world.inventory.MerchantMenu menu) menu.updateSellItem();
 		});
-		ClientPlayNetworking.registerGlobalReceiver(ConfigSyncS2C.TYPE, (payload, context) -> payload.applyOnClient());
+		ClientPlayNetworking.registerGlobalReceiver(ConfigSyncS2C.TYPE, (payload, context) -> {
+			payload.applyOnClient();
+			serverSettings = true;
+		});
 		// T (v0.81): the merchant's notebook (opened by using it; refreshed after its switch is changed)
 		ClientPlayNetworking.registerGlobalReceiver(com.akf.tradeexpansion.network.NotebookS2C.TYPE, (payload, context) -> {
 			if (context.client().gui.screen() instanceof NotebookScreen screen) screen.update(payload);
@@ -104,11 +111,22 @@ public final class ClientNetworkHandlers {
 				(payload, context) -> PriceLookupCache.put(payload));
 		// The disconnect event may come on the network thread: the caches (and the recipe viewers PriceLookupCache tells,
 		// JEI refuses calls from other threads) are changed on the client thread.
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> {
-			ClientMarketCache.clear();
-			PriceLookupCache.clear();
-			ConfigManager.load();
-			com.akf.tradeexpansion.market.MarketClock.setClientOffset(0);
-		}));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(ClientNetworkHandlers::left));
+		// Leaving a dedicated server by "Disconnect" drops the connection before it handles its own closing, and then the
+		// disconnect event may never come (seen in the client game test 13-2): the server's settings would stay, and the
+		// settings screen of the title screen would save them into this client's file. With no connection left, the own
+		// settings come back.
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (serverSettings && client.getConnection() == null) left();
+		});
+	}
+
+	/** The client left the server: caches emptied, this client's own settings and market clock again. */
+	private static void left() {
+		ClientMarketCache.clear();
+		PriceLookupCache.clear();
+		ConfigManager.load();
+		com.akf.tradeexpansion.market.MarketClock.setClientOffset(0);
+		serverSettings = false;
 	}
 }

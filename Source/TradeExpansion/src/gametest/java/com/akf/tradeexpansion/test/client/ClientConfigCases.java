@@ -463,11 +463,15 @@ final class ClientConfigCases {
 				own = connected(context, server, connection, result, settings);
 			}
 			// Disconnected (the server still runs).
-			// The client reloads its own file on the disconnect event (run later on the client thread): wait for it.
+			// The client reloads its own file on the disconnect event, run later on the client thread; the same task puts the
+			// market clock offset back to 0. On a busy machine (a full run) it came after 60 ticks once (TODO 26-12-12):
+			// wait for the offset first, longer, then check the settings.
 			int ownValue = own;
-			waitClient(context, client -> TradeExpansionConfig.get().trade.maxPerTransaction == ownValue, 60);
+			boolean handled = waitClient(context, client -> (Long) staticField(com.akf.tradeexpansion.market.MarketClock.class, "clientOffset") == 0, 200);
+			waitClient(context, client -> TradeExpansionConfig.get().trade.maxPerTransaction == ownValue, 20);
 			int now = TradeExpansionConfig.get().trade.maxPerTransaction;
-			check(now == own, "after disconnecting, trade.maxPerTransaction is %d, not the client's own %d", now, own);
+			check(now == own, "after disconnecting, trade.maxPerTransaction is %d, not the client's own %d (%s)", now, own,
+					handled ? "the disconnect task ran: something set the server's value again" : "the disconnect task had not run in 200 ticks");
 			long offset = context.computeOnClient(client -> (Long) staticField(com.akf.tradeexpansion.market.MarketClock.class, "clientOffset"));
 			check(offset == 0, "after disconnecting, the client's market clock is still %d ticks ahead", offset);
 		} finally {

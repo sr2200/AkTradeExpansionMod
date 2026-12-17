@@ -450,7 +450,13 @@ final class ServerReputationCases {
 		}));
 		cases.add(full("rivals_start_by_themselves", List.of("23-7"), ctx -> {
 			dayClock(ctx);
-			ctx.config(cfg -> cfg.rivals.chancePerDay = 1.0);
+			ctx.config(cfg -> {
+				cfg.rivals.chancePerDay = 1.0;
+				// Every campaign lasts 5 days: one starts a day, so 3 run at once by day 2 whatever the seeded rolls are
+				// (with 2..4 days, a run of short campaigns could end before the third started: the case failed now and then).
+				cfg.rivals.minDays = 5;
+				cfg.rivals.maxDays = 5;
+			});
 			ctx.registry().setRivalDay(Long.MIN_VALUE); // roll from today on (the day may be counted on another clock)
 			ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 				int max = TradeExpansionConfig.get().rivals.maxActive;

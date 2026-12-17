@@ -43,7 +43,9 @@ final class ServerStaffCases {
 					ctx.config(cfg -> {
 						cfg.staff.accidentBase = 0;
 						cfg.staff.carrierBackhaul = false;
+						steadyPrices(cfg);
 					});
+					StaffService.resetDaily();
 					markets(ctx, new int[] {0, 400, 800}, (c, player, m) -> {
 						Market a = m.get(0), b = m.get(1), d = m.get(2);
 						c.command(player, "aktradeex reputation set 150");
@@ -212,7 +214,9 @@ final class ServerStaffCases {
 						cfg.staff.accidentBase = 0;
 						cfg.staff.carrierBackhaul = false;
 						cfg.staff.showEmployees = true;
+						steadyPrices(cfg);
 					});
+					StaffService.resetDaily();
 					markets(ctx, new int[] {0, 600}, (c, player, m) -> {
 						Market a = m.get(0), b = m.get(1);
 						c.command(player, "aktradeex reputation set 150");
@@ -428,6 +432,20 @@ final class ServerStaffCases {
 	}
 
 	/** The status and the log of an employee, for the failure messages. */
+	/**
+	 * Nothing else moves the prices the case sets: in a full run, rival campaigns, market events, the weather, trends and
+	 * shortages left by earlier cases (or starting on a day boundary) could change which trip pays, and the cases failed
+	 * now and then (TODO 26-11-23). The employees' daily limit of earlier cases is reset by the callers.
+	 */
+	private static void steadyPrices(TradeExpansionConfig cfg) {
+		cfg.rivals.enabled = false;
+		cfg.events.enabled = false;
+		cfg.weather.enabled = false;
+		cfg.trend.popularCount = 0;
+		cfg.trend.unpopularCount = 0;
+		cfg.demand.maxShortages = 0;
+	}
+
 	private static String describe(StaffS2C.View e) {
 		return "status " + Employee.Status.values()[e.status()] + ", phase " + Employee.Phase.values()[e.phase()] + ", purse " + e.purse() + ", log "
 				+ e.log().stream().map(net.minecraft.network.chat.Component::getString).toList();
