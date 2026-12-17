@@ -6,6 +6,7 @@ import com.akf.tradeexpansion.block.FacilitySignBlock;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DevelopmentMath;
 import com.akf.tradeexpansion.core.GoodParams;
+import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.data.FacilityCatalog;
 import com.akf.tradeexpansion.data.FacilityDefinition;
 import com.akf.tradeexpansion.data.GoodsCatalog;
@@ -15,6 +16,7 @@ import com.akf.tradeexpansion.development.DevelopmentService;
 import com.akf.tradeexpansion.development.Facility;
 import com.akf.tradeexpansion.development.FacilityBuilder;
 import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.development.SiteFinder;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketRegistry;
@@ -369,7 +371,7 @@ final class ServerDevelopmentCases {
 					}
 					BlockState sign = c.level().getBlockState(f.front());
 					that(sign.is(ModBlocks.FACILITY_SIGN) && !sign.getValue(FacilitySignBlock.BUILT), "no construction sign at the front: %s", sign);
-					long days = Math.round(Development.config().buildDays * com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY);
+					long days = Math.round(Development.config().buildDays * PriceModel.TICKS_PER_DAY);
 					that(Math.abs(f.due() - c.now() - days) <= 1, "due in %d ticks, expected %d", f.due() - c.now(), days);
 					player.closeContainer();
 					c.forget(player);
@@ -695,7 +697,7 @@ final class ServerDevelopmentCases {
 			builder(c, player, market);
 			BlockPos spot = stall.south(14);
 			placeStake(c, player, spot);
-			Rotation rotation = com.akf.tradeexpansion.development.SiteFinder.rotation(
+			Rotation rotation = SiteFinder.rotation(
 					c.level().getBlockState(spot).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING));
 			// Something in the way.
 			BlockPos tree = spot.south(3);

@@ -3,10 +3,15 @@
 	"id": "ak_trade_expansion",
 	"version": "${version}",
 	"name": "AK Trade Expansion",
-	"description": "Dynamic market trading with coins, regional goods and distance-based price propagation.",
+	"description": "A living economy: trade with coins at market stalls whose prices move with supply and demand, regional goods, banks, requests, rival guilds, village development and hired carriers.",
 	"authors": [
 		"akf"
 	],
+	"contact": {
+		"homepage": "https://minecraft-mcworld.com/272453/",
+		"sources": "https://github.com/sr2200/AkTradeExpansionMod",
+		"issues": "https://github.com/sr2200/AkTradeExpansionMod/issues"
+	},
 	"license": "LGPL-2.1-only",
 	"icon": "assets/ak_trade_expansion/icon.png",
 	"environment": "*",
@@ -34,14 +39,15 @@
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.4",
 		"java": ">=25",
-		"fabric-api": "*"
+		"fabric-api": ">=0.169.3"
 	},
 	"suggests": {
 		"modmenu": "*",
 		"yet_another_config_lib_v3": "*",
 		"journeymap": "*",
 		"jei": "*",
-		"roughlyenoughitems": "*"
+		"roughlyenoughitems": "*",
+		"xaerominimap": "*"
 	},
 	"mixins": [
 		"ak_trade_expansion.mixins.json",

@@ -4,6 +4,7 @@ import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DistanceModel;
 import com.akf.tradeexpansion.core.EventMath;
 import com.akf.tradeexpansion.core.GoodState;
+import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.MarketEvents;
 import com.akf.tradeexpansion.event.EventService;
@@ -13,6 +14,8 @@ import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.quest.DemandService;
+import com.akf.tradeexpansion.quest.QuestService;
+import com.akf.tradeexpansion.quest.Request;
 import com.akf.tradeexpansion.rival.Campaign;
 import com.akf.tradeexpansion.rival.RivalService;
 import net.minecraft.resources.Identifier;
@@ -188,24 +191,24 @@ final class ServerEventCases {
 								.map(java.util.Map.Entry::getKey).sorted().findFirst()
 								.orElseThrow(() -> new AutotestCheck.Failed("no good B does not deal in"));
 						double plain = b.basePriceFor(good);
-						near(plain, com.akf.tradeexpansion.quest.QuestService.requestPrice(registry, b, good, now), "request price without an event");
+						near(plain, QuestService.requestPrice(registry, b, good, now), "request price without an event");
 						MarketEvent e = new MarketEvent(registry.events().size() + 1, MINE, a.id(), List.of(good), today - 2, today + 2, 1.5);
 						registry.events().add(e);
 						double felt = EventService.multiplier(registry, b, e, good, today);
 						that(felt > 1, "B does not feel the mine accident on %s (%s)", good, felt);
-						double price = com.akf.tradeexpansion.quest.QuestService.requestPrice(registry, b, good, now);
+						double price = QuestService.requestPrice(registry, b, good, now);
 						that(Math.abs(price - plain * felt) < 1e-6, "request price %.4f, expected %.4f × %.4f", price, plain, felt); // 49-6
 
 						// 49-4: a request for the good, marked with the event.
 						b.requests().clear();
 						c.config(x -> x.events.requestChance = 0);
-						that(com.akf.tradeexpansion.quest.QuestService.createForEvent(registry, b, new java.util.Random(1), now) == null,
+						that(QuestService.createForEvent(registry, b, new java.util.Random(1), now) == null,
 								"a request with events.requestChance 0");
 						c.config(x -> x.events.requestChance = 1);
-						com.akf.tradeexpansion.quest.Request r = com.akf.tradeexpansion.quest.QuestService.createForEvent(registry, b, new java.util.Random(1), now);
+						Request r = QuestService.createForEvent(registry, b, new java.util.Random(1), now);
 						that(r != null, "no request for the event");
 						that(r.goods().equals(good) && MINE.equals(r.event().orElse(null)), "request for the event: %s", r);
-						that(r.deadline() < (today + 2) * com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY, "the request outlasts the event: %s", r);
+						that(r.deadline() < (today + 2) * PriceModel.TICKS_PER_DAY, "the request outlasts the event: %s", r);
 						double value = price * r.quantity();
 						long min = (long) Math.ceil(value * TradeExpansionConfig.get().quest.rewardMultipliers.getFirst() - 1e-9);
 						that(r.reward() >= min, "reward %d below the event's value %.1f × the ★1 multiplier", r.reward(), value);
@@ -213,15 +216,15 @@ final class ServerEventCases {
 						ServerChapterCases.openAt(c, player, m, 1);
 						that(c.lastSnapshot(player).requests().stream().anyMatch(v -> MINE.equals(v.request().event().orElse(null))),
 								"the snapshot's requests have no event request");
-						that(com.akf.tradeexpansion.quest.QuestService.createForEvent(registry, b, new java.util.Random(2), now) == null,
+						that(QuestService.createForEvent(registry, b, new java.util.Random(2), now) == null,
 								"a second event request at the same market");
 						b.requests().clear();
 						// Not for an event that lowers prices, nor one that is over.
 						registry.events().set(0, new MarketEvent(e.id(), MINE, a.id(), List.of(good), today - 2, today + 2, 0.7));
-						that(com.akf.tradeexpansion.quest.QuestService.createForEvent(registry, b, new java.util.Random(1), now) == null,
+						that(QuestService.createForEvent(registry, b, new java.util.Random(1), now) == null,
 								"a request for an event that lowers prices");
 						registry.events().set(0, new MarketEvent(e.id(), MINE, a.id(), List.of(good), today - 4, today, 1.5));
-						that(com.akf.tradeexpansion.quest.QuestService.createForEvent(registry, b, new java.util.Random(1), now) == null,
+						that(QuestService.createForEvent(registry, b, new java.util.Random(1), now) == null,
 								"a request for an event that is over");
 					} finally {
 						registry.events().clear();

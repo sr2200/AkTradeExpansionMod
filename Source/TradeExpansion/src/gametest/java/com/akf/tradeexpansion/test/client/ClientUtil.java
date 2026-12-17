@@ -58,7 +58,34 @@ final class ClientUtil {
 	}
 
 	static Object get(Object target, String field) {
-		return get(target, target.getClass(), field);
+		Object owner = holder(target, field, false);
+		return get(owner, owner.getClass(), field);
+	}
+
+	/**
+	 * The object that declares {@code name}: {@code target}, or one of its tab objects (fields of a type named "...Tab",
+	 * not the enum: the trade screen's StaffTab, TownTab and so on, split out of MarketScreen), so that tests keep
+	 * naming a tab's fields and methods on the screen.
+	 */
+	static Object holder(Object target, String name, boolean method) {
+		if (declares(target.getClass(), name, method)) return target;
+		for (Field f : target.getClass().getDeclaredFields()) {
+			Class<?> type = f.getType();
+			if (type.isEnum() || !type.getSimpleName().endsWith("Tab") || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+			try {
+				f.setAccessible(true);
+				Object tab = f.get(target);
+				if (tab != null && declares(tab.getClass(), name, method)) return tab;
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError("cannot read " + target.getClass().getSimpleName() + "." + f.getName(), e);
+			}
+		}
+		return target;
+	}
+
+	private static boolean declares(Class<?> type, String name, boolean method) {
+		if (method) return java.util.Arrays.stream(type.getDeclaredMethods()).anyMatch(m -> m.getName().equals(name));
+		return java.util.Arrays.stream(type.getDeclaredFields()).anyMatch(f -> f.getName().equals(name));
 	}
 
 	static Object get(Object target, Class<?> owner, String field) {
@@ -71,11 +98,19 @@ final class ClientUtil {
 		}
 	}
 
+	/** A static int of {@code owner}, or of one of its tab classes (a field typed "...Tab") when the owner has none. */
 	static int constant(Class<?> owner, String field) {
+		if (!declares(owner, field, false)) {
+			for (Field f : owner.getDeclaredFields()) {
+				Class<?> type = f.getType();
+				if (!type.isEnum() && type.getSimpleName().endsWith("Tab") && declares(type, field, false)) return (Integer) get(null, type, field);
+			}
+		}
 		return (Integer) get(null, owner, field);
 	}
 
 	static void set(Object target, String field, Object value) {
+		target = holder(target, field, false);
 		try {
 			Field f = target.getClass().getDeclaredField(field);
 			f.setAccessible(true);
@@ -86,6 +121,7 @@ final class ClientUtil {
 	}
 
 	static Object call(Object target, String method, Object... args) {
+		target = holder(target, method, true);
 		for (Method m : target.getClass().getDeclaredMethods()) {
 			if (!m.getName().equals(method) || m.getParameterCount() != args.length) continue;
 			try {
@@ -117,6 +153,16 @@ final class ClientUtil {
 		moveTo(context, guiX, guiY);
 		// 26.3 reads the mouse through SDL: the left button is 1, not GLFW's 0 (0 is ignored by the widgets).
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		context.waitTicks(1);
+	}
+
+	/**
+	 * Clicks the visible, active button of translation {@code key} with the mouse. Unlike {@code clickScreenButton}, which
+	 * presses the first button with that text even when it is hidden (in English the shares page's "Sell all" comes
+	 * before the "sell all" button of the sell tab).
+	 */
+	static void clickVisibleButton(ClientGameTestContext context, String key) {
+		clickWidget(context, net.minecraft.locale.Language.getInstance().getOrDefault(key));
 		context.waitTicks(1);
 	}
 

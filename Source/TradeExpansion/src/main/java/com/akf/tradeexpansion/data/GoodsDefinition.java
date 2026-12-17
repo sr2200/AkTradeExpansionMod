@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.data;
 
+import com.akf.tradeexpansion.config.GoodsOverride;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.PriceModel;
@@ -99,7 +100,7 @@ public record GoodsDefinition(
 	}
 
 	/** D-2 / G: this definition with the config file's values for this good. */
-	public GoodsDefinition with(com.akf.tradeexpansion.config.GoodsOverride o) {
+	public GoodsDefinition with(GoodsOverride o) {
 		return new GoodsDefinition(item, o.basePrice().orElse(basePrice), o.elasticity().or(() -> elasticity), o.targetStock().orElse(targetStock),
 				o.maxStock().or(() -> maxStock), o.restockPerDay().or(() -> restockPerDay), o.spread().or(() -> spread),
 				o.buy().orElse(buy), o.sell().orElse(sell), acceptDamaged, unit, autoAdd, link, components,
@@ -107,7 +108,7 @@ public record GoodsDefinition(
 	}
 
 	/** v0.27: a good added by the config file ({@code goods.<id>.item} and {@code base_price}); other values are the defaults. */
-	public static GoodsDefinition fromConfig(Identifier item, com.akf.tradeexpansion.config.GoodsOverride o) {
+	public static GoodsDefinition fromConfig(Identifier item, GoodsOverride o) {
 		return new GoodsDefinition(item, o.basePrice().orElse(1.0), Optional.empty(), 16.0, Optional.empty(), Optional.empty(), Optional.empty(),
 				true, true, Optional.empty(), 1, Optional.empty(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), 1).with(o);
 	}
@@ -129,10 +130,10 @@ public record GoodsDefinition(
 	 * B = base_price × profile multiplier × priceFactor × price.globalMultiplier, with B-6 correction of tau.
 	 */
 	public GoodParams params(double priceFactor, double profileMultiplier, TradeExpansionConfig config) {
-		// E-5 (v0.30): the emerald coin can keep one price everywhere and be sold without limit (currency.emeraldCoin*).
+		// E-5 (v0.30): the emerald coin can keep one price everywhere and be sold without limit (currency.emeraldCoinFixedPrice).
 		boolean emeraldCoin = item.equals(EMERALD_COIN);
 		boolean fixed = emeraldCoin && config.currency.emeraldCoinFixedPrice;
-		boolean unlimited = emeraldCoin && config.currency.emeraldCoinUnlimited;
+		boolean unlimited = fixed;
 		if (fixed) priceFactor = 1.0;
 		double t = targetStock;
 		double restock = restockPerDay.orElse(t / 2);

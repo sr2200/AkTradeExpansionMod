@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.block;
 
+import com.akf.tradeexpansion.freight.Stations;
 import com.akf.tradeexpansion.market.RailService;
 import com.akf.tradeexpansion.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
@@ -20,7 +21,7 @@ public class StationBlockEntity extends BlockEntity {
 	static void serverTick(Level level, BlockPos pos, BlockState state, StationBlockEntity entity) {
 		if (!entity.registered && level instanceof ServerLevel serverLevel) {
 			entity.registered = true;
-			com.akf.tradeexpansion.freight.Stations.register(serverLevel, pos);
+			Stations.register(serverLevel, pos);
 		}
 		// Spread the stations over the ticks of the interval.
 		if (level instanceof ServerLevel serverLevel && (level.getGameTime() + Math.floorMod(pos.asLong(), RailService.SCAN_INTERVAL)) % RailService.SCAN_INTERVAL == 0) {

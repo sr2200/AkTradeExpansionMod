@@ -2,17 +2,20 @@ package com.akf.tradeexpansion.staff;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
-import com.akf.tradeexpansion.bank.BankAccounts;
+import com.akf.tradeexpansion.api.TradeExpansionEvents;
 import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
-import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.StaffMath;
-import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.development.FacilityEffects;
+import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.event.EventService;
+import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
@@ -21,9 +24,16 @@ import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.Propagation;
 import com.akf.tradeexpansion.market.Reputation;
+import com.akf.tradeexpansion.market.SpecialtyPrices;
 import com.akf.tradeexpansion.menu.MarketMenu;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
+import com.akf.tradeexpansion.notebook.LedgerService;
+import com.akf.tradeexpansion.notebook.MerchantRanks;
+import com.akf.tradeexpansion.quest.DemandService;
+import com.akf.tradeexpansion.rival.Campaign;
+import com.akf.tradeexpansion.rival.RivalService;
 import com.akf.tradeexpansion.trade.InventoryUtil;
 import com.akf.tradeexpansion.trade.TradeResult;
 import com.akf.tradeexpansion.trade.TradeService;
@@ -180,7 +190,7 @@ public final class StaffService {
 	public static double clerkImpact(Market home) {
 		double impact = Math.clamp(config().clerkPriceImpact, 0.05, 1.0);
 		if (!has(home, FacilityKind.GUILD_HALL)) return impact;
-		return impact / com.akf.tradeexpansion.development.FacilityEffects.raise(home, FacilityKind.GUILD_HALL, 0, Math.max(1.0, TradeExpansionConfig.get().development.guildHallClerkSpeedMultiplier)); // N-11
+		return impact / FacilityEffects.raise(home, FacilityKind.GUILD_HALL, 0, TradeExpansionConfig.get().development.guildHallClerkSpeedMultiplier); // N-11
 	}
 
 	/** v0.83: the share of every sale a clerk at {@code home} takes as its pay; lower at a market with a guild hall (v0.79). */
@@ -192,7 +202,7 @@ public final class StaffService {
 
 	/** v0.79 guild hall at {@code home}: the multiplier of its clerks' wage and pay share (N-11: lower with its level). */
 	private static double guildWage(Market home) {
-		return com.akf.tradeexpansion.development.FacilityEffects.raise(home, FacilityKind.GUILD_HALL, 1, Math.clamp(TradeExpansionConfig.get().development.guildHallClerkWageMultiplier, 0.0, 1.0));
+		return FacilityEffects.raise(home, FacilityKind.GUILD_HALL, 1, TradeExpansionConfig.get().development.guildHallClerkWageMultiplier);
 	}
 
 	/** The pay share of an employee: a carrier's of the profit of a round trip, a clerk's of its sales. */
@@ -264,7 +274,7 @@ public final class StaffService {
 			}
 			e.purse -= wage;
 			e.wages += wage;
-			com.akf.tradeexpansion.notebook.LedgerService.onStaff(server, e.owner, -wage); // T
+			LedgerService.onStaff(server, e.owner, -wage); // T
 			e.wageDue += PriceModel.TICKS_PER_DAY;
 			changes.dirty = true;
 		}
@@ -288,7 +298,7 @@ public final class StaffService {
 			e.earned += deal.total();
 			e.wages += commission;
 			e.sold += deal.units();
-			com.akf.tradeexpansion.notebook.LedgerService.onStaff(server, e.owner, deal.total() - commission); // T: the goods were left with it
+			LedgerService.onStaff(server, e.owner, deal.total() - commission); // T: the goods were left with it
 			logSale(e, now, deal);
 		}
 		if (e.stock <= 0) {
@@ -347,7 +357,7 @@ public final class StaffService {
 			e.purse -= plan.total() + commission;
 			e.spent += plan.total();
 			e.wages += commission;
-			com.akf.tradeexpansion.notebook.LedgerService.onStaff(server, e.owner, -commission); // T: the goods are its owner's
+			LedgerService.onStaff(server, e.owner, -commission); // T: the goods are its owner's
 			addLine(e.bought, o.goods, n, plan.total());
 			o.remaining = Math.max(0, o.remaining - n * unit);
 			logTrade(server, e, o.goods, true, def, n, home, plan.total());
@@ -455,7 +465,7 @@ public final class StaffService {
 					e.earned += deal.total();
 					e.tripRevenue += deal.total();
 					e.tripCost += cost; // what the goods sold on this trip cost (the commission is on the difference)
-					com.akf.tradeexpansion.notebook.LedgerService.onStaff(server, e.owner, deal.total() - cost); // T
+					LedgerService.onStaff(server, e.owner, deal.total() - cost); // T
 					e.sold += deal.units();
 					if (e.auto()) log(e, now, "sold_mix", null, destination.id(), deal.kinds(), deal.items(), deal.total(), cost);
 					else log(e, now, "sold", e.goods, destination.id(), deal.items(), deal.total(), cost);
@@ -486,7 +496,7 @@ public final class StaffService {
 				long commission = Math.min(e.purse, StaffMath.commission(profit, config().carrierCommission));
 				e.purse -= commission;
 				e.wages += commission;
-				com.akf.tradeexpansion.notebook.LedgerService.onStaff(server, e.owner, -commission); // T
+				LedgerService.onStaff(server, e.owner, -commission); // T
 				log(e, now, "returned", null, -1, e.trips, profit - commission, commission);
 				ServerPlayer owner = profit - commission > 0 ? server.getPlayerList().getPlayer(e.owner) : null;
 				if (owner != null) TradeAdvancements.event(owner, TradeAdvancements.STAFF_PROFIT, profit - commission); // R
@@ -647,16 +657,16 @@ public final class StaffService {
 		lostItems += back.items();
 		cost += back.cost();
 		e.lost += cost;
-		com.akf.tradeexpansion.notebook.LedgerService.onStaff(server, e.owner, -cost); // T: what the lost goods cost
+		LedgerService.onStaff(server, e.owner, -cost); // T: what the lost goods cost
 		if (e.auto() || returnLoss) log(e, now, "accident_mix", null, -1, lostItems, cost);
 		else log(e, now, "accident", e.goods, -1, lostItems, cost);
 		Component line = describe(registry, e, e.log.getLast());
 		boolean spring = has(home, FacilityKind.HOT_SPRING); // v0.51: a hot spring at home
 		TradeExpansionConfig.Development dev = TradeExpansionConfig.get().development;
-		if (random.nextDouble() < c.quitChance * (spring ? com.akf.tradeexpansion.development.FacilityEffects.raise(home, FacilityKind.HOT_SPRING, 1, Math.clamp(dev.hotSpringQuitMultiplier, 0.0, 1.0)) : 1.0)) {
+		if (random.nextDouble() < c.quitChance * (spring ? FacilityEffects.raise(home, FacilityKind.HOT_SPRING, 1, Math.clamp(dev.hotSpringQuitMultiplier, 0.0, 1.0)) : 1.0)) {
 			long left = e.cargoCost + lineCosts(e.returnCargo);
 			e.lost += left; // what is left of the cargo goes with the carrier
-			com.akf.tradeexpansion.notebook.LedgerService.onStaff(server, e.owner, -left); // T
+			LedgerService.onStaff(server, e.owner, -left); // T
 			e.stock = 0;
 			e.cargoCost = 0;
 			e.cargo.clear();
@@ -669,7 +679,7 @@ public final class StaffService {
 			return true;
 		}
 		notify(server, e, line);
-		e.nextTime = now + Math.round(c.accidentRestDays * (spring ? com.akf.tradeexpansion.development.FacilityEffects.raise(home, FacilityKind.HOT_SPRING, 0, Math.clamp(dev.hotSpringRestMultiplier, 0.0, 1.0)) : 1.0)
+		e.nextTime = now + Math.round(c.accidentRestDays * (spring ? FacilityEffects.raise(home, FacilityKind.HOT_SPRING, 0, Math.clamp(dev.hotSpringRestMultiplier, 0.0, 1.0)) : 1.0)
 				* PriceModel.TICKS_PER_DAY);
 		setStatus(server, e, Employee.Status.RESTING, now, changes);
 		return false;
@@ -752,19 +762,19 @@ public final class StaffService {
 
 	/** v0.51: a harbor at either end makes trips faster (by water): the multiplier of the travel time. */
 	private static double harbor(Market home, Market destination) {
-		return atEitherEnd(home, destination, FacilityKind.HARBOR, 1, Math.clamp(TradeExpansionConfig.get().development.harborTravelMultiplier, 0.1, 1.0));
+		return atEitherEnd(home, destination, FacilityKind.HARBOR, 1, TradeExpansionConfig.get().development.harborTravelMultiplier);
 	}
 
 	/** v0.51: a watchtower at either end makes accidents rarer. */
 	private static double watchtower(Market home, Market destination) {
-		return atEitherEnd(home, destination, FacilityKind.WATCHTOWER, 0, Math.clamp(TradeExpansionConfig.get().development.watchtowerAccidentMultiplier, 0.0, 1.0));
+		return atEitherEnd(home, destination, FacilityKind.WATCHTOWER, 0, TradeExpansionConfig.get().development.watchtowerAccidentMultiplier);
 	}
 
 	/** A lowering multiplier {@code base} of a building at either end of a trip: the stronger one (N-11: by its level), else 1. */
 	private static double atEitherEnd(Market home, Market destination, FacilityKind kind, int effect, double base) {
 		double m = 1.0;
-		if (has(home, kind)) m = Math.min(m, com.akf.tradeexpansion.development.FacilityEffects.raise(home, kind, effect, base));
-		if (has(destination, kind)) m = Math.min(m, com.akf.tradeexpansion.development.FacilityEffects.raise(destination, kind, effect, base));
+		if (has(home, kind)) m = Math.min(m, FacilityEffects.raise(home, kind, effect, base));
+		if (has(destination, kind)) m = Math.min(m, FacilityEffects.raise(destination, kind, effect, base));
 		return m;
 	}
 
@@ -847,7 +857,7 @@ public final class StaffService {
 		traded(registry, market, e.goods, plan.units() * step, now, changes);
 		countDaily(market, plan.units(), now);
 		logTrade(server, e, e.goods, false, def, plan.units(), market, plan.total());
-		com.akf.tradeexpansion.quest.DemandService.onCarrierSold(server, market, e.owner, e.ownerName, e.goods, plan.units(), now); // K-2 v0.90
+		DemandService.onCarrierSold(server, market, e.owner, e.ownerName, e.goods, plan.units(), now); // K-2 v0.90
 		return Deal.of(plan.units(), plan.total(), def.unit());
 	}
 
@@ -1003,7 +1013,7 @@ public final class StaffService {
 		e.tripRevenue += deal.total();
 		e.tripCost += deal.cost();
 		e.sold += deal.units();
-		com.akf.tradeexpansion.notebook.LedgerService.onStaff(server, e.owner, deal.total() - deal.cost()); // T
+		LedgerService.onStaff(server, e.owner, deal.total() - deal.cost()); // T
 		log(e, now, "sold_mix", null, home.id(), deal.kinds(), deal.items(), deal.total(), deal.cost());
 	}
 
@@ -1055,7 +1065,7 @@ public final class StaffService {
 			cost += lineCost;
 			kinds++;
 			logTrade(server, e, line.goods, false, def, plan.units(), market, plan.total());
-			com.akf.tradeexpansion.quest.DemandService.onCarrierSold(server, market, e.owner, e.ownerName, line.goods, plan.units(), now); // K-2 v0.90
+			DemandService.onCarrierSold(server, market, e.owner, e.ownerName, line.goods, plan.units(), now); // K-2 v0.90
 		}
 		lines.removeIf(l -> l.units <= 0);
 		if (units <= 0) return Deal.none(Employee.Status.WAIT_SELL);
@@ -1077,9 +1087,9 @@ public final class StaffService {
 			TradeExpansion.LOGGER.info("{} ({} #{}) {} {} x{} @market#{} total={}", e.ownerName, e.role.name().toLowerCase(java.util.Locale.ROOT), e.id,
 					buy ? "STAFF BUY" : "STAFF SELL", def.item(), items, market.id(), CoinItem.formatCopper(total));
 		}
-		com.akf.tradeexpansion.api.TradeExpansionEvents.STAFF_TRADE.invoker().onStaffTrade(new com.akf.tradeexpansion.api.TradeExpansionEvents.StaffTrade(
-				server, e.owner, e.ownerName, e.id, e.role == Employee.Role.CARRIER ? com.akf.tradeexpansion.api.TradeExpansionEvents.StaffRole.CARRIER
-						: com.akf.tradeexpansion.api.TradeExpansionEvents.StaffRole.CLERK,
+		TradeExpansionEvents.STAFF_TRADE.invoker().onStaffTrade(new TradeExpansionEvents.StaffTrade(
+				server, e.owner, e.ownerName, e.id, e.role == Employee.Role.CARRIER ? TradeExpansionEvents.StaffRole.CARRIER
+						: TradeExpansionEvents.StaffRole.CLERK,
 				market.id(), goodsId, def.item(), buy, units, items, total));
 	}
 
@@ -1165,7 +1175,8 @@ public final class StaffService {
 	public static void handle(ServerPlayer player, StaffRequestC2S request) {
 		MarketRegistry registry = MarketRegistry.get(player.level().getServer());
 		Market market = registry.get(request.marketId());
-		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()) return;
+		MarketMenu menu = MarketMenu.open(player, market);
+		if (menu == null) return;
 		long now = MarketUpkeep.touch(player.level(), market);
 		StaffRequestC2S.Action action = request.action();
 		boolean plain = action == StaffRequestC2S.Action.LIST || action == StaffRequestC2S.Action.DESTINATIONS || action == StaffRequestC2S.Action.GOODS
@@ -1316,21 +1327,21 @@ public final class StaffService {
 	private static Optional<StaffS2C.Outlook> outlook(MarketRegistry registry, ServerLevel level, Market m, Identifier goodsId, long now) {
 		double shortage = m.shortages().getOrDefault(goodsId, 1.0);
 		double trend = m.trendMultiplier(goodsId);
-		com.akf.tradeexpansion.rival.Campaign c = com.akf.tradeexpansion.rival.RivalService.strongest(registry, m, goodsId, now);
-		StaffS2C.Outlook o = new StaffS2C.Outlook(shortage, com.akf.tradeexpansion.network.MarketSnapshotS2C.OutlookView.shortageDays(m, now),
-				trend, com.akf.tradeexpansion.network.MarketSnapshotS2C.OutlookView.trendDays(level, m, now),
+		Campaign c = RivalService.strongest(registry, m, goodsId, now);
+		StaffS2C.Outlook o = new StaffS2C.Outlook(shortage, MarketSnapshotS2C.OutlookView.shortageDays(m, now),
+				trend, MarketSnapshotS2C.OutlookView.trendDays(level, m, now),
 				c == null ? Optional.empty() : Optional.of(c.guild()), c != null && c.buying(),
-				c == null ? 0 : c.daysLeft(com.akf.tradeexpansion.rival.RivalService.day(now)), event(registry, m, goodsId, now));
+				c == null ? 0 : c.daysLeft(RivalService.day(now)), event(registry, m, goodsId, now));
 		return o.empty() ? Optional.empty() : Optional.of(o);
 	}
 
 	/** V-5: the market event felt most on {@code goodsId} at {@code m}, as on its goods row (empty: none moves the price there). */
-	private static Optional<com.akf.tradeexpansion.network.MarketSnapshotS2C.EventView> event(MarketRegistry registry, Market m, Identifier goodsId, long now) {
-		com.akf.tradeexpansion.event.MarketEvent e = com.akf.tradeexpansion.event.EventService.strongest(registry, m, goodsId, now);
+	private static Optional<MarketSnapshotS2C.EventView> event(MarketRegistry registry, Market m, Identifier goodsId, long now) {
+		MarketEvent e = EventService.strongest(registry, m, goodsId, now);
 		double multiplier = m.eventMultiplierFor(goodsId);
 		if (e == null || multiplier == 1.0) return Optional.empty();
-		return Optional.of(new com.akf.tradeexpansion.network.MarketSnapshotS2C.EventView(e.event(), multiplier,
-				e.daysLeft(com.akf.tradeexpansion.event.EventService.day(now))));
+		return Optional.of(new MarketSnapshotS2C.EventView(e.event(), multiplier,
+				e.daysLeft(EventService.day(now))));
 	}
 
 	/** v0.48.1: what an automatic carrier would take to each destination now (all goods together). */
@@ -1449,7 +1460,7 @@ public final class StaffService {
 	private static boolean orderable(Market market, Identifier goodsId, GoodsDefinition def) {
 		if (def == null || !def.buy() || def.unit() != 1 || def.autoAdd().isPresent()) return false;
 		if (market.good(goodsId) != null && !market.isSpecial(goodsId)) return false;
-		return !com.akf.tradeexpansion.market.SpecialtyPrices.buysOnly(market, goodsId); // W-3: never sold here
+		return !SpecialtyPrices.buysOnly(market, goodsId); // W-3: never sold here
 	}
 
 	/** Goods a carrier (it buys them here) or a clerk (it sells them here) may be hired for at this market, in display order. */
@@ -1471,7 +1482,7 @@ public final class StaffService {
 
 	/** Q: employees a player may have: {@code staff.maxPerPlayer}, more for a merchant (W-1). */
 	public static int maxPerPlayer(net.minecraft.server.MinecraftServer server, java.util.UUID player) {
-		return config().maxPerPlayer + com.akf.tradeexpansion.notebook.MerchantRanks.extraStaff(server, player);
+		return config().maxPerPlayer + MerchantRanks.extraStaff(server, player);
 	}
 
 	private static StaffS2C.Info info(ServerPlayer player, Market market, long now) {
@@ -1548,7 +1559,7 @@ public final class StaffService {
 		boolean takingBack = request.action() == StaffRequestC2S.Action.WITHDRAW_MONEY || request.action() == StaffRequestC2S.Action.WITHDRAW_ITEMS
 				|| request.action() == StaffRequestC2S.Action.DISMISS;
 		if (!config().enabled && !takingBack) return new Outcome(TradeResult.NOT_AVAILABLE);
-		if (player.isCreative() && !TradeExpansionConfig.get().trade.allowCreative) return new Outcome(TradeResult.CREATIVE_NOT_ALLOWED);
+		if (MarketMenu.creativeBlocked(player)) return new Outcome(TradeResult.CREATIVE_NOT_ALLOWED);
 		if (request.useCard() && !BankService.hasValidCard(player)) return new Outcome(TradeResult.CARD_INVALID);
 		return switch (request.action()) {
 			case HIRE_CARRIER, HIRE_CLERK -> hire(player, registry, market, menu, request, now);
@@ -1596,7 +1607,7 @@ public final class StaffService {
 			if (InventoryUtil.count(player, match, menu.sellSlot()) < units * def.unit()) return new Outcome(TradeResult.INSUFFICIENT_ITEMS);
 		}
 		long fee = carrier ? c.carrierHireFee : c.clerkHireFee;
-		if (!charge(player, market, fee, request.useCard())) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
+		if (!Payments.pay(player, market, fee, request.useCard())) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
 		int quantity = carrier ? Math.clamp(request.quantity(), 1, c.carrierCapacity) : 0;
 		Employee e = Employee.hire(registry.takeEmployeeId(), player.getUUID(), player.getPlainTextName(),
 				carrier ? Employee.Role.CARRIER : Employee.Role.CLERK, market.id(), goodsId, destinationId, quantity,
@@ -1672,7 +1683,7 @@ public final class StaffService {
 			}
 			case DEPOSIT_MONEY -> {
 				if (e.quit() || request.amount() <= 0) return new Outcome(TradeResult.INVALID_REQUEST);
-				if (!charge(player, market, request.amount(), request.useCard())) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
+				if (!Payments.pay(player, market, request.amount(), request.useCard())) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
 				e.purse += request.amount();
 				// One waiting for money tries again now (not after RETRY_TICKS); a carrier on the road or resting keeps its time.
 				if (!e.paused && e.status != Employee.Status.RESTING && (e.role == Employee.Role.CLERK || e.phase == Employee.Phase.HOME)) {
@@ -1684,7 +1695,7 @@ public final class StaffService {
 				long amount = request.amount() <= 0 ? e.purse : Math.min(e.purse, request.amount());
 				if (amount <= 0) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
 				e.purse -= amount;
-				pay(player, amount, request.useCard());
+				Payments.receive(player, amount, request.useCard());
 				return new Outcome(TradeResult.SUCCESS, amount, e.id);
 			}
 			case DEPOSIT_ITEMS -> {
@@ -1706,7 +1717,7 @@ public final class StaffService {
 			case DISMISS -> {
 				if (e.role == Employee.Role.CARRIER && e.phase != Employee.Phase.HOME && !e.quit() && config().enabled) return new Outcome(TradeResult.STAFF_AWAY);
 				long amount = e.purse;
-				if (amount > 0) pay(player, amount, request.useCard());
+				Payments.receive(player, amount, request.useCard());
 				if (e.loaded()) giveCargo(player, e, match, unit);
 				registry.employees().remove(e);
 				if (TradeExpansionConfig.get().log.trades) {
@@ -1861,28 +1872,6 @@ public final class StaffService {
 		long items = 0;
 		for (Employee.CargoLine line : lines) items += (long) line.units * unitOf(line.goods);
 		return items;
-	}
-
-	/** Takes {@code amount} from the cash (wallets, then coins) or the account (card, with the fee, E-8). @return paid */
-	private static boolean charge(ServerPlayer player, Market market, long amount, boolean card) {
-		if (amount <= 0) return true;
-		if (card) {
-			BankAccounts bank = BankService.accounts(player);
-			long charge = BankService.cardCharge(market, amount);
-			if (bank.balance(player.getUUID()) < charge) return false;
-			bank.add(player.getUUID(), -charge);
-			return true;
-		}
-		if (!WalletService.canPay(player, amount)) return false;
-		long change = WalletService.take(player, amount);
-		WalletService.give(player, change);
-		return true;
-	}
-
-	/** Pays {@code amount} into the wallet / coins, or the account with the card (E-8). */
-	private static void pay(ServerPlayer player, long amount, boolean card) {
-		if (card) BankService.accounts(player).add(player.getUUID(), amount);
-		else WalletService.give(player, amount);
 	}
 
 	// ---- commands ----

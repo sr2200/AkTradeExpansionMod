@@ -2,12 +2,15 @@ package com.akf.tradeexpansion.client;
 
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.StaffMath;
+import com.akf.tradeexpansion.data.MarketEvents;
+import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.MarketClock;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
+import com.akf.tradeexpansion.staff.Employee;
 import com.akf.tradeexpansion.trade.InventoryUtil;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -441,7 +444,7 @@ final class StaffTab {
 
 	/** v0.83: the row of a carrier choosing its destination every trip. */
 	private static boolean roam(StaffS2C.Destination d) {
-		return d.id() == com.akf.tradeexpansion.staff.Employee.ROAM;
+		return d.id() == Employee.ROAM;
 	}
 
 	/** v0.83: a carrier of one good becomes おまかせ: same destination (or choosing it every trip) and the same load. */
@@ -449,8 +452,8 @@ final class StaffTab {
 		StaffS2C.View view = selectedView();
 		if (view == null || pending) return;
 		pending = true;
-		ClientPlayNetworking.send(new StaffRequestC2S(screen.marketId(), StaffRequestC2S.Action.CHANGE, view.id(), com.akf.tradeexpansion.staff.Employee.AUTO,
-				view.roam() ? com.akf.tradeexpansion.staff.Employee.ROAM : view.destination(), view.quantity(), 1, 1, 0, screen.payingByCard()));
+		ClientPlayNetworking.send(new StaffRequestC2S(screen.marketId(), StaffRequestC2S.Action.CHANGE, view.id(), Employee.AUTO,
+				view.roam() ? Employee.ROAM : view.destination(), view.quantity(), 1, 1, 0, screen.payingByCard()));
 		screen.refreshButtons();
 	}
 
@@ -464,7 +467,7 @@ final class StaffTab {
 		if (destination != null) return destination;
 		StaffS2C.View edited = editedView();
 		if (edited == null || destinations == null || !goodsMatch()) return null;
-		long id = edited.roam() ? com.akf.tradeexpansion.staff.Employee.ROAM : edited.destination(); // v0.83
+		long id = edited.roam() ? Employee.ROAM : edited.destination(); // v0.83
 		for (StaffS2C.Destination d : destinations) if (d.id() == id) return d;
 		return null;
 	}
@@ -659,7 +662,7 @@ final class StaffTab {
 			}
 			case PICK_GOODS -> {
 				if (hiringCarrier && index == 0) {
-					goods = com.akf.tradeexpansion.staff.Employee.AUTO; // v0.48.1: おまかせ
+					goods = Employee.AUTO; // v0.48.1: おまかせ
 					mode = Mode.PICK_DESTINATION;
 					requestDestinations(goods);
 					screen.resetScroll();
@@ -1021,7 +1024,7 @@ final class StaffTab {
 
 	/** v0.48.1: the carrier being set up chooses its goods itself (おまかせ). */
 	private boolean auto() {
-		return hiringCarrier && com.akf.tradeexpansion.staff.Employee.AUTO.equals(goods);
+		return hiringCarrier && Employee.AUTO.equals(goods);
 	}
 
 	/** Pick-goods rows: a carrier's first row is おまかせ. */
@@ -1331,7 +1334,7 @@ final class StaffTab {
 		boolean over = mouseX >= lx && mouseX < lx + listW - 6 && mouseY >= ry && mouseY < ry + ROW_H;
 		g.fill(lx, ry, lx + listW, ry + ROW_H, over ? COLOR_HOVER : 0xFF7A8A6A);
 		g.item(new ItemStack(net.minecraft.world.item.Items.CHEST), lx + 2, ry + 1);
-		StaffS2C.CarrierHint h = carrierHint(com.akf.tradeexpansion.staff.Employee.AUTO);
+		StaffS2C.CarrierHint h = carrierHint(Employee.AUTO);
 		String right;
 		int color;
 		if (h == null) {
@@ -1559,11 +1562,11 @@ final class StaffTab {
 					String.format(java.util.Locale.ROOT, "×%.2f", o.trend()), o.trendDays()).withStyle(ChatFormatting.GRAY));
 		}
 		o.rivalGuild().ifPresent(g -> lines.add(Component.translatable(o.rivalBuying() ? "screen.ak_trade_expansion.staff.outlook.rival_buying"
-				: "screen.ak_trade_expansion.staff.outlook.rival_selling", com.akf.tradeexpansion.data.RivalGuilds.name(g),
+				: "screen.ak_trade_expansion.staff.outlook.rival_selling", RivalGuilds.name(g),
 				o.rivalDays() <= 0 ? Component.translatable("screen.ak_trade_expansion.rival.today")
 						: Component.translatable("screen.ak_trade_expansion.rival.days_left", o.rivalDays())).withStyle(ChatFormatting.GRAY)));
 		o.event().ifPresent(e -> lines.add(Component.translatable("screen.ak_trade_expansion.staff.outlook.event", // V-5
-				com.akf.tradeexpansion.data.MarketEvents.name(e.event()), String.format(java.util.Locale.ROOT, "×%.2f", e.multiplier()),
+				MarketEvents.name(e.event()), String.format(java.util.Locale.ROOT, "×%.2f", e.multiplier()),
 				e.daysLeft() <= 0 ? Component.translatable("screen.ak_trade_expansion.rival.today")
 						: Component.translatable("screen.ak_trade_expansion.rival.days_left", e.daysLeft())).withStyle(ChatFormatting.GRAY)));
 		return lines;

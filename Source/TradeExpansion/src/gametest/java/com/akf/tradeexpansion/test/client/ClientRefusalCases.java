@@ -9,6 +9,7 @@ import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.currency.CoinType;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.item.BankCardItem;
+import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.Reputation;
@@ -460,7 +461,7 @@ final class ClientRefusalCases {
 	/** Coin amounts as the screen writes them. */
 	private static final class CoinItemFormat {
 		static String coins(long amount) {
-			return com.akf.tradeexpansion.item.CoinItem.formatCopper(amount);
+			return CoinItem.formatCopper(amount);
 		}
 	}
 }

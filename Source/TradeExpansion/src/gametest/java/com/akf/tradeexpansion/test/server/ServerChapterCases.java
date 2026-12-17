@@ -5,9 +5,11 @@ import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DistanceModel;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.StaffMath;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.item.WalletItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketFactory;
@@ -423,7 +425,7 @@ final class ServerChapterCases {
 				Identifier good = fulfillable(c, player, market);
 				market.setVigor(60);
 				long now = MarketUpkeep.touch(c.level(), market);
-				double points = com.akf.tradeexpansion.development.Development.points(market, now);
+				double points = Development.points(market, now);
 				double expected = market.params(good).basePrice() / market.shortages().get(good) * demand.fulfillCount * demand.fulfillPointsRatio;
 				ServerCases.giveItems(player, c.item(good), 8);
 				// 3 of 4: still short, and the screen says one more is needed.
@@ -439,7 +441,7 @@ final class ServerChapterCases {
 				that(!market.shortages().containsKey(good), "the shortage did not end after 4 sold");
 				that(c.gotMessage(player, "message.ak_trade_expansion.shortage.fulfilled_grow"), "no message: %s", c.messages(player));
 				now = MarketUpkeep.touch(c.level(), market);
-				double gained = com.akf.tradeexpansion.development.Development.points(market, now) - points;
+				double gained = Development.points(market, now) - points;
 				that(gained >= expected - 1e-6, "development points +%.1f, expected at least %.1f", gained, expected);
 				near(60 + demand.vigorGain, market.vigor(), "vigor after fulfilling");
 				equal(1, market.shortagesFulfilled(), "shortages fulfilled");
@@ -452,7 +454,7 @@ final class ServerChapterCases {
 				near(60 + demand.vigorGain - demand.vigorLoss * open, market.vigor(), "vigor after " + open + " unfulfilled shortages");
 				// Low vigor lowers the development points a little.
 				market.setVigor(25);
-				near(1 - demand.vigorPenalty / 2, com.akf.tradeexpansion.development.Development.vigorMultiplier(market), "points multiplier at vigor 25");
+				near(1 - demand.vigorPenalty / 2, Development.vigorMultiplier(market), "points multiplier at vigor 25");
 				market.setVigor(100);
 				// With free beds a villager comes.
 				// 4 more beds in the row of the village's 3 (ServerCtx.village), inside the area cleared after the case
@@ -695,9 +697,9 @@ final class ServerChapterCases {
 						e = only(c, player, a);
 						that(e.status() == Employee.Status.WAIT_FUNDS.ordinal(), "status with an empty purse: %s (%s: A buys at %d, B pays %d)",
 								Employee.Status.values()[e.status()], good,
-								PriceModel.buyPrice(com.akf.tradeexpansion.core.StaffMath.withSpread(a.params(good), TradeExpansionConfig.get().staff.carrierSpreadMultiplier),
+								PriceModel.buyPrice(StaffMath.withSpread(a.params(good), TradeExpansionConfig.get().staff.carrierSpreadMultiplier),
 										a.good(good).pressure()),
-								PriceModel.sellPrice(com.akf.tradeexpansion.core.StaffMath.withSpread(b.params(good), TradeExpansionConfig.get().staff.carrierSpreadMultiplier),
+								PriceModel.sellPrice(StaffMath.withSpread(b.params(good), TradeExpansionConfig.get().staff.carrierSpreadMultiplier),
 										b.good(good).pressure()));
 						that(staff(c, player, a, StaffRequestC2S.Action.DEPOSIT_MONEY, e.id(), Employee.AUTO, 0, 0, 0, 0, 5_000, false) == TradeResult.SUCCESS,
 								"depositing 5,000c failed");

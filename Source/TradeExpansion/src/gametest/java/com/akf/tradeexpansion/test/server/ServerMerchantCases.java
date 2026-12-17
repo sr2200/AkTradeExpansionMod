@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.bank.BankAccounts;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
+import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.SpecialtyPrices;
 import com.akf.tradeexpansion.network.NotebookS2C;
@@ -101,7 +102,7 @@ final class ServerMerchantCases {
 						// 52-2: what was sold at B is not sold back (B only buys the spices; not in its buy list)
 						c.trade(player, b, SPICE, true, 1);
 						that(count(player) == 0 && b.good(SPICE).stock() >= 1, "bought back the spices sold at B: %d", count(player));
-						that(!b.sells(SPICE, com.akf.tradeexpansion.data.GoodsCatalog.get(SPICE)) && a.sells(SPICE, com.akf.tradeexpansion.data.GoodsCatalog.get(SPICE)),
+						that(!b.sells(SPICE, GoodsCatalog.get(SPICE)) && a.sells(SPICE, GoodsCatalog.get(SPICE)),
 								"B sells the spices or A does not");
 
 						c.config(cfg -> cfg.merchant.specialtyBonusPer1000 = 0);

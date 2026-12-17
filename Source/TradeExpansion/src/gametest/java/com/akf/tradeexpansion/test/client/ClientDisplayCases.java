@@ -8,6 +8,7 @@ import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.currency.CoinType;
 import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsGroups;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.entity.TraderEntity;
@@ -17,9 +18,9 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.network.BoardS2C;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.FacilityView;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.rival.Campaign;
 import com.akf.tradeexpansion.rival.RivalService;
@@ -575,11 +576,11 @@ final class ClientDisplayCases {
 			Market other = other(server, home);
 			MarketUpkeep.touch(server.overworld(), other);
 			Identifier cheap = other.goods().keySet().stream().filter(g -> {
-				var def = com.akf.tradeexpansion.data.GoodsCatalog.get(g);
+				var def = GoodsCatalog.get(g);
 				return def != null && def.buy() && def.components().isEmpty() && other.good(g).stock() >= 1;
 			}).findFirst().orElseThrow(() -> new AssertionError("the other market sells nothing"));
 			Identifier dear = other.goods().keySet().stream().filter(g -> {
-				var def = com.akf.tradeexpansion.data.GoodsCatalog.get(g);
+				var def = GoodsCatalog.get(g);
 				return def != null && def.sell() && def.components().isEmpty() && !g.equals(cheap) && PriceModel.canSell(other.params(g), other.good(g));
 			}).findFirst().orElseThrow(() -> new AssertionError("the other market buys nothing"));
 			for (Market m : List.of(home, other)) {
@@ -744,7 +745,7 @@ final class ClientDisplayCases {
 		try {
 			MarketScreen screen = ClientChecklistTests.openStall(s);
 			context.clickScreenButton("screen.ak_trade_expansion.tab.sell");
-			context.clickScreenButton("screen.ak_trade_expansion.sell_all");
+			clickVisibleButton(context, "screen.ak_trade_expansion.sell_all");
 			context.waitTicks(2);
 			check(context.computeOnClient(c -> (Boolean) get(screen, "sellAllOpen")), "the \"sell all\" box did not open");
 			List<Object> lines = sellAllLines(context, screen);
@@ -778,7 +779,7 @@ final class ClientDisplayCases {
 			// Opened again: still excluded.
 			MarketScreen again = reopen(s);
 			context.clickScreenButton("screen.ak_trade_expansion.tab.sell");
-			context.clickScreenButton("screen.ak_trade_expansion.sell_all");
+			clickVisibleButton(context, "screen.ak_trade_expansion.sell_all");
 			context.waitTicks(2);
 			List<Object> reopened = sellAllLines(context, again);
 			check((Boolean) field(line(reopened, kept.goods()), "excluded"), "%s is no longer excluded after the screen was opened again", kept.goods());

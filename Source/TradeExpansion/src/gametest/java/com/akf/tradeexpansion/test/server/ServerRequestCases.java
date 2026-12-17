@@ -8,12 +8,16 @@ import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.development.DevelopmentService;
 import com.akf.tradeexpansion.item.WalletItem;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.network.BoardRequestC2S;
 import com.akf.tradeexpansion.network.BoardS2C;
 import com.akf.tradeexpansion.network.CargoDeliverC2S;
 import com.akf.tradeexpansion.network.DevelopmentRequestC2S;
 import com.akf.tradeexpansion.network.ExchangeRequestC2S;
+import com.akf.tradeexpansion.network.ExchangeResultS2C;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.QuestAcceptC2S;
 import com.akf.tradeexpansion.network.QuestDeliverC2S;
 import com.akf.tradeexpansion.network.QuestResultS2C;
@@ -145,7 +149,7 @@ final class ServerRequestCases {
 			// A refused request for another market must not send that market's prices (they could be read from afar).
 			c.forget(player);
 			TradeService.handle(player, new TradeRequestC2S(b.id(), good, true, 1, 1, false, false));
-			that(c.payloads(player, com.akf.tradeexpansion.network.MarketSnapshotS2C.class).stream().noneMatch(p -> p.marketId() == b.id()),
+			that(c.payloads(player, MarketSnapshotS2C.class).stream().noneMatch(p -> p.marketId() == b.id()),
 					"a refused request for another market sent that market's snapshot");
 			// Quantities out of range, with the screen open.
 			String before = c.fingerprint(player);
@@ -158,6 +162,24 @@ final class ServerRequestCases {
 			that(before.equals(c.fingerprint(player)), "an out-of-range quantity changed something");
 		})));
 
+		// A trade sent just before the day changes names yesterday's special: the new day takes it off (D-5), and the
+		// trade must not go through on its old state (TradeService looked the goods up before bringing the market up to date).
+		cases.add(full("request_trade_special_after_new_day", List.of(), ctx -> twoMarkets(ctx, (c, player, a, b, stall) -> {
+			c.giveMoney(player, 100_000);
+			MarketUpkeep.touch(c.levelOf(a), a);
+			Identifier special = a.specials().stream().filter(s -> !a.bonusSpecials().contains(s) && a.good(s).stock() >= 1)
+					.findFirst().orElse(null);
+			that(special != null, "market A has no special in stock today: %s", a.specials());
+			long expected = c.previewTotal(player, a, special, true, 1);
+			var old = a.good(special);
+			double oldStock = old.stock();
+			a.setSpecialDay(a.specialDay() - 1); // the next touch is a new day for the specials
+			var r = c.tradeRaw(player, a.id(), special, true, 1, expected, false, false);
+			that(old.stock() == oldStock, "the trade (%s) went through on yesterday's state of the special %s", r, special);
+			var now = a.good(special);
+			that(r != TradeResult.SUCCESS || (now != null && now != old), "the trade succeeded, but %s is no longer listed (%s)", special, now);
+		})));
+
 		cases.add(full("request_sell_all", List.of(), ctx -> twoMarkets(ctx, (c, player, a, b, stall) -> {
 			Identifier good = c.tradableGood(a, 0, 40);
 			ServerCases.giveItemsOutsideHotbar(player, c.item(good), 40);
@@ -167,7 +189,7 @@ final class ServerRequestCases {
 			}, CHANGES);
 			c.forget(player);
 			SellAllService.handle(player, new SellAllC2S(b.id(), List.of(new SellAllC2S.Line(good, 4)), 1, false));
-			that(c.payloads(player, com.akf.tradeexpansion.network.MarketSnapshotS2C.class).stream().noneMatch(p -> p.marketId() == b.id()),
+			that(c.payloads(player, MarketSnapshotS2C.class).stream().noneMatch(p -> p.marketId() == b.id()),
 					"a refused sell-all for another market sent that market's snapshot");
 			String before = c.fingerprint(player);
 			for (int units : new int[] {0, -4}) {
@@ -281,7 +303,7 @@ final class ServerRequestCases {
 			that(before.equals(c.fingerprint(player)), "buying in the deleted market changed something");
 			c.forget(player);
 			ExchangeService.handle(player, new ExchangeRequestC2S(a.id(), 1, false, 1));
-			var exchanged = c.payloads(player, com.akf.tradeexpansion.network.ExchangeResultS2C.class);
+			var exchanged = c.payloads(player, ExchangeResultS2C.class);
 			that(!exchanged.isEmpty() && exchanged.stream().allMatch(p -> p.result() == TradeResult.MARKET_GONE),
 					"exchanging in the deleted market did not say it is gone: %s", exchanged);
 			// Another market than the open screen's that does not exist is still just invalid.
@@ -291,10 +313,10 @@ final class ServerRequestCases {
 			BlockPos bStall = stall.east(300); // twoMarkets puts B's stall there
 			player.teleportTo(bStall.getX() + 0.5, bStall.getY(), bStall.getZ() + 2.5);
 			c.openStall(player, bStall);
-			that(player.containerMenu instanceof com.akf.tradeexpansion.menu.MarketMenu m && m.marketId() == b.id(), "B's trade screen did not open");
+			that(player.containerMenu instanceof MarketMenu m && m.marketId() == b.id(), "B's trade screen did not open");
 			c.forget(player);
 			equal(1, c.commandResult(player, "aktradeex market delete " + b.id()), "market delete");
-			that(!(player.containerMenu instanceof com.akf.tradeexpansion.menu.MarketMenu), "the trade screen stayed open after market delete");
+			that(!(player.containerMenu instanceof MarketMenu), "the trade screen stayed open after market delete");
 			that(c.messages(player).contains(TradeResult.MARKET_GONE.translationKey()), "market delete did not tell the viewer: %s", c.messages(player));
 		})));
 

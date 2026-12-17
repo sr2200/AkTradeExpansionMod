@@ -2,10 +2,17 @@ package com.akf.tradeexpansion.network;
 
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.board.BoardService;
-import com.akf.tradeexpansion.development.DevelopmentService;
-import com.akf.tradeexpansion.quest.QuestService;
+import com.akf.tradeexpansion.board.PriceLookupService;
 import com.akf.tradeexpansion.currency.ExchangeService;
+import com.akf.tradeexpansion.currency.MintService;
 import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.development.DevelopmentService;
+import com.akf.tradeexpansion.freight.CoachService;
+import com.akf.tradeexpansion.notebook.LedgerService;
+import com.akf.tradeexpansion.quest.QuestService;
+import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.stocks.StockService;
+import com.akf.tradeexpansion.trade.SellAllService;
 import com.akf.tradeexpansion.trade.TradeService;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -19,6 +26,7 @@ public final class ModPayloads {
 	}
 
 	public static void init() {
+		VersionCheck.init(); // F-2 (1.0): protocol check while joining
 		PayloadTypeRegistry.clientboundPlay().register(MarketSnapshotS2C.TYPE, MarketSnapshotS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TradeResultS2C.TYPE, TradeResultS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ConfigSyncS2C.TYPE, ConfigSyncS2C.CODEC);
@@ -59,7 +67,7 @@ public final class ModPayloads {
 		ServerPlayNetworking.registerGlobalReceiver(BankRequestC2S.TYPE,
 				(payload, context) -> BankService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(StockRequestC2S.TYPE,
-				(payload, context) -> com.akf.tradeexpansion.stocks.StockService.handle(context.player(), payload)); // Y
+				(payload, context) -> StockService.handle(context.player(), payload)); // Y
 		ServerPlayNetworking.registerGlobalReceiver(ExchangeRequestC2S.TYPE,
 				(payload, context) -> ExchangeService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(BoardRequestC2S.TYPE,
@@ -67,7 +75,7 @@ public final class ModPayloads {
 		ServerPlayNetworking.registerGlobalReceiver(QuestDeliverC2S.TYPE,
 				(payload, context) -> QuestService.deliver(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(SellAllC2S.TYPE,
-				(payload, context) -> com.akf.tradeexpansion.trade.SellAllService.handle(context.player(), payload));
+				(payload, context) -> SellAllService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(QuestAcceptC2S.TYPE,
 				(payload, context) -> QuestService.accept(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(CargoDeliverC2S.TYPE,
@@ -77,14 +85,14 @@ public final class ModPayloads {
 		ServerPlayNetworking.registerGlobalReceiver(DevelopmentRequestC2S.TYPE,
 				(payload, context) -> DevelopmentService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(PriceLookupC2S.TYPE,
-				(payload, context) -> com.akf.tradeexpansion.board.PriceLookupService.handle(context.player(), payload));
+				(payload, context) -> PriceLookupService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(StaffRequestC2S.TYPE,
-				(payload, context) -> com.akf.tradeexpansion.staff.StaffService.handle(context.player(), payload));
+				(payload, context) -> StaffService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(MintRequestC2S.TYPE,
-				(payload, context) -> com.akf.tradeexpansion.currency.MintService.handle(context.player(), payload));
+				(payload, context) -> MintService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(NotebookRequestC2S.TYPE,
-				(payload, context) -> com.akf.tradeexpansion.notebook.LedgerService.handle(context.player(), payload));
+				(payload, context) -> LedgerService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(CoachRideC2S.TYPE,
-				(payload, context) -> com.akf.tradeexpansion.freight.CoachService.ride(context.player(), payload));
+				(payload, context) -> CoachService.ride(context.player(), payload));
 	}
 }

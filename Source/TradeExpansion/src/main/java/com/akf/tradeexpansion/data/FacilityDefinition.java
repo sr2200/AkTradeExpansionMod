@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.data;
 
+import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -38,7 +39,7 @@ public record FacilityDefinition(FacilityKind kind, int order, Identifier icon, 
 
 	/** The structure's id: a bare name is in this mod's namespace, a namespaced one (another mod's) is used as it is. */
 	public Identifier structureId() {
-		return structure.indexOf(':') < 0 ? com.akf.tradeexpansion.TradeExpansion.id(structure) : Identifier.parse(structure);
+		return structure.indexOf(':') < 0 ? TradeExpansion.id(structure) : Identifier.parse(structure);
 	}
 
 	/**

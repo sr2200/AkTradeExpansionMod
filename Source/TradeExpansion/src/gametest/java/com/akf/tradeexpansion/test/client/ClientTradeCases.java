@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.client.MarketScreen;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
@@ -10,8 +11,8 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.menu.MarketLayout;
 import com.akf.tradeexpansion.network.AccountS2C;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -162,7 +163,7 @@ final class ClientTradeCases {
 		ClientGameTestContext context = s.context;
 		ClientChecklistTests.ensureStall(s);
 		Vec3 home = s.world.getServer().computeOnServer(server -> player(server).position());
-		double max = com.akf.tradeexpansion.config.TradeExpansionConfig.get().trade.maxDistance;
+		double max = TradeExpansionConfig.get().trade.maxDistance;
 		ClientChecklistTests.openStall(s);
 		try {
 			teleport(s, home.x + max + 4, home.y, home.z);

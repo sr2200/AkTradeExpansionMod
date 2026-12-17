@@ -2,12 +2,14 @@ package com.akf.tradeexpansion.freight;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
+import com.akf.tradeexpansion.api.TradeExpansionEvents;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.FreightMath;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.WeatherMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.development.Development;
@@ -20,10 +22,12 @@ import com.akf.tradeexpansion.market.Propagation;
 import com.akf.tradeexpansion.market.RailService;
 import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.notebook.LedgerService;
+import com.akf.tradeexpansion.notebook.MerchantRanks;
 import com.akf.tradeexpansion.quest.Cargo;
 import com.akf.tradeexpansion.quest.DemandService;
 import com.akf.tradeexpansion.trade.InventoryUtil;
 import com.akf.tradeexpansion.trade.TradeService;
+import com.akf.tradeexpansion.weather.WeatherService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -113,15 +117,15 @@ public final class FreightService {
 			Set<Long> changed) {
 		UUID owner = waybill.owner();
 		ServerPlayer online = server.getPlayerList().getPlayer(owner);
-		double storm = com.akf.tradeexpansion.weather.WeatherService.stormMultiplier(server, market); // U (v0.82)
+		double storm = WeatherService.stormMultiplier(server, market); // U (v0.82)
 		long paid = 0;
 		int delivered = 0;
 		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
 			Cargo cargo = Cargo.of(chest.getItem(slot));
 			if (cargo == null || cargo.destination() != market.id() || cargo.expired(now)) continue;
 			chest.setItem(slot, ItemStack.EMPTY);
-			long reward = com.akf.tradeexpansion.core.WeatherMath.stormReward(cargo.reward(), storm);
-			reward = com.akf.tradeexpansion.notebook.MerchantRanks.cargoReward(server, owner, reward); // W-1: peddler
+			long reward = WeatherMath.stormReward(cargo.reward(), storm);
+			reward = MerchantRanks.cargoReward(server, owner, reward); // W-1: peddler
 			long amount = reward + cargo.deposit();
 			BankService.accounts(server, owner).add(owner, amount);
 			paid += amount;
@@ -132,9 +136,9 @@ public final class FreightService {
 			Development.onRequest(market, owner, waybill.ownerName(), cargo.reward(), now);
 			LedgerService.onFreightCargo(server, owner, reward); // T
 			if (online != null) {
-				com.akf.tradeexpansion.api.TradeExpansionEvents.REQUEST_COMPLETED.invoker().onRequestCompleted(
-						new com.akf.tradeexpansion.api.TradeExpansionEvents.RequestCompleted(online,
-								com.akf.tradeexpansion.api.TradeExpansionEvents.RequestKind.CARGO, market.id(), cargo.source(), cargo.goods(), cargo.item(),
+				TradeExpansionEvents.REQUEST_COMPLETED.invoker().onRequestCompleted(
+						new TradeExpansionEvents.RequestCompleted(online,
+								TradeExpansionEvents.RequestKind.CARGO, market.id(), cargo.source(), cargo.goods(), cargo.item(),
 								cargo.quantity(), reward, true)); // S: only with the owner online (the event carries the player)
 				TradeAdvancements.event(online, TradeAdvancements.CARGO_DELIVERED); // R
 			}

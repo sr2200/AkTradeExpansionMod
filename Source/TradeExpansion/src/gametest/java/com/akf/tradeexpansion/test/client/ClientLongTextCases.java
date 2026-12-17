@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.client.WalletScreen;
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.CoinMath;
 import com.akf.tradeexpansion.currency.CoinType;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.item.CoinItem;
@@ -99,7 +100,7 @@ final class ClientLongTextCases {
 				ItemStack wallet = new ItemStack(ModItems.WALLET);
 				WalletItem.setBalance(wallet, WALLET);
 				inv.setItem(8, wallet);
-				WalletService.giveCoins(player, com.akf.tradeexpansion.core.CoinMath.decompose(CASH, CoinType.valueTable()));
+				WalletService.giveCoins(player, CoinMath.decompose(CASH, CoinType.valueTable()));
 				BankService.accounts(player).set(player.getUUID(), BANK);
 				Market market = market(server, s.stall);
 				market.setDevelopment(POINTS, MarketClock.now(server.overworld()));

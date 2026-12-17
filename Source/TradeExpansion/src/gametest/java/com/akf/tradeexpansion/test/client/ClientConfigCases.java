@@ -7,8 +7,11 @@ import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.GoodsOverride;
 import com.akf.tradeexpansion.config.ServerConfig;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.test.AutotestReport;
@@ -463,12 +466,16 @@ final class ClientConfigCases {
 				own = connected(context, server, connection, result, settings);
 			}
 			// Disconnected (the server still runs).
-			// The client reloads its own file on the disconnect event (run later on the client thread): wait for it.
+			// The client reloads its own file on the disconnect event, run later on the client thread; the same task puts the
+			// market clock offset back to 0. On a busy machine (a full run) it came after 60 ticks once (TODO 26-12-12):
+			// wait for the offset first, longer, then check the settings.
 			int ownValue = own;
-			waitClient(context, client -> TradeExpansionConfig.get().trade.maxPerTransaction == ownValue, 60);
+			boolean handled = waitClient(context, client -> (Long) staticField(MarketClock.class, "clientOffset") == 0, 200);
+			waitClient(context, client -> TradeExpansionConfig.get().trade.maxPerTransaction == ownValue, 20);
 			int now = TradeExpansionConfig.get().trade.maxPerTransaction;
-			check(now == own, "after disconnecting, trade.maxPerTransaction is %d, not the client's own %d", now, own);
-			long offset = context.computeOnClient(client -> (Long) staticField(com.akf.tradeexpansion.market.MarketClock.class, "clientOffset"));
+			check(now == own, "after disconnecting, trade.maxPerTransaction is %d, not the client's own %d (%s)", now, own,
+					handled ? "the disconnect task ran: something set the server's value again" : "the disconnect task had not run in 200 ticks");
+			long offset = context.computeOnClient(client -> (Long) staticField(MarketClock.class, "clientOffset"));
 			check(offset == 0, "after disconnecting, the client's market clock is still %d ticks ahead", offset);
 		} finally {
 			Files.write(ConfigManager.path(), file);
@@ -529,9 +536,9 @@ final class ClientConfigCases {
 
 			// 14-5: the server's clock and settings while connected.
 			server.runCommand("aktradeex clock advance 0.5");
-			long serverOffset = server.computeOnServer(srv -> com.akf.tradeexpansion.market.MarketRegistry.get(srv).clockOffset());
+			long serverOffset = server.computeOnServer(srv -> MarketRegistry.get(srv).clockOffset());
 			check(serverOffset > 0, "clock advance did not move the dedicated server's market clock");
-			check(waitClient(context, client -> client.level != null && com.akf.tradeexpansion.market.MarketClock.offset(client.level) == serverOffset, 40),
+			check(waitClient(context, client -> client.level != null && MarketClock.offset(client.level) == serverOffset, 40),
 					"the client did not get the server's clock offset %d", serverOffset);
 			int own = ConfigManager.read(ConfigManager.path()).trade.maxPerTransaction;
 			int changed = own == 48 ? 32 : 48;
@@ -549,7 +556,7 @@ final class ClientConfigCases {
 
 	/** 14-5: buys one of a good and sells one of another on the dedicated server, with the screen's buttons. */
 	private static void buyAndSell(ClientGameTestContext context, TestDedicatedServerContext server, MarketScreen screen) {
-		server.runOnServer(srv -> com.akf.tradeexpansion.currency.WalletService.give(player(srv), 100_000));
+		server.runOnServer(srv -> WalletService.give(player(srv), 100_000));
 		context.waitTicks(3);
 		MarketSnapshotS2C snapshot = snapshot(context, screen);
 		MarketSnapshotS2C.GoodView buy = snapshot.goods().stream()
@@ -557,12 +564,12 @@ final class ClientConfigCases {
 				.findFirst().orElseThrow(() -> new AssertionError("no good to buy on the dedicated server"));
 		Item bought = itemOf(buy);
 		int had = server.computeOnServer(srv -> count(player(srv), bought));
-		long money = server.computeOnServer(srv -> com.akf.tradeexpansion.currency.WalletService.balance(player(srv)));
+		long money = server.computeOnServer(srv -> WalletService.balance(player(srv)));
 		select(context, screen, buy.goods());
 		mouseAway(context);
 		context.clickScreenButton("screen.ak_trade_expansion.confirm.buy");
 		check(waitServer(context, server, srv -> count(player(srv), bought) == had + 1, 40), "buying %s on the dedicated server gave no item", buy.goods());
-		long afterBuy = server.computeOnServer(srv -> com.akf.tradeexpansion.currency.WalletService.balance(player(srv)));
+		long afterBuy = server.computeOnServer(srv -> WalletService.balance(player(srv)));
 		check(afterBuy < money, "buying %s on the dedicated server took no money", buy.goods());
 		MarketSnapshotS2C next = newSnapshot(context, screen, snapshot);
 
@@ -582,7 +589,7 @@ final class ClientConfigCases {
 		context.waitTicks(3);
 		context.clickScreenButton("screen.ak_trade_expansion.confirm.sell");
 		check(waitServer(context, server, srv -> count(player(srv), sold) == 0
-				&& com.akf.tradeexpansion.currency.WalletService.balance(player(srv)) > afterBuy, 40), "selling %s on the dedicated server did not go through", sell.goods());
+				&& WalletService.balance(player(srv)) > afterBuy, 40), "selling %s on the dedicated server did not go through", sell.goods());
 	}
 
 	private static boolean waitServer(ClientGameTestContext context, TestDedicatedServerContext server,

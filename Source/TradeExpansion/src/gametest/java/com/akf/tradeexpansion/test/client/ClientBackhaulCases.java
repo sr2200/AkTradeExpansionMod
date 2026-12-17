@@ -2,13 +2,19 @@ package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.market.MarketRegistry;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.staff.Employee;
+import com.akf.tradeexpansion.staff.StaffService;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.AlsoFailed;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
@@ -136,7 +142,7 @@ final class ClientBackhaulCases {
 		Identifier back = sharedGood(s, good);
 		long otherId = otherId(s);
 		// Money for the fee and the purse (earlier cases left theirs with the employees they let go).
-		s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.currency.WalletService.give(player(server), 100_000));
+		s.world.getServer().runOnServer(server -> WalletService.give(player(server), 100_000));
 		prices(s, good, false, false); // dear here, cheap there: nothing to gain going
 		prices(s, back, false, false); // but return cargo pays
 		try {
@@ -184,7 +190,7 @@ final class ClientBackhaulCases {
 		Identifier good = dearGood(s);
 		long otherId = otherId(s);
 		// Money for the fee and the purse (earlier cases left theirs with the employees they let go).
-		s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.currency.WalletService.give(player(server), 100_000));
+		s.world.getServer().runOnServer(server -> WalletService.give(player(server), 100_000));
 		prices(s, good, true, true);
 		try {
 			// Hired from the staff tab, so the server's answer shows; then the buy tab.
@@ -209,11 +215,11 @@ final class ClientBackhaulCases {
 			// hurry if it waited).
 			double[] x = s.world.getServer().computeOnServer(server -> {
 				var home = market(server, s.stall);
-				com.akf.tradeexpansion.market.MarketUpkeep.touch(server.overworld(), home);
+				MarketUpkeep.touch(server.overworld(), home);
 				double x0 = home.good(good).pressure();
-				com.akf.tradeexpansion.staff.StaffService.handle(player(server),
+				StaffService.handle(player(server),
 						new StaffRequestC2S(marketId, StaffRequestC2S.Action.DEPOSIT_MONEY, id, good, otherId, 0, 0, 0, 50_000, false));
-				if (stock(server, id) == 0) com.akf.tradeexpansion.staff.StaffService.hurry(server);
+				if (stock(server, id) == 0) StaffService.hurry(server);
 				return new double[] {x0, home.good(good).pressure(), stock(server, id)};
 			});
 			int bought = (int) x[2];
@@ -257,18 +263,18 @@ final class ClientBackhaulCases {
 		return s.world.getServer().computeOnServer(server -> {
 			var home = market(server, s.stall);
 			var other = other(server, home);
-			long now = com.akf.tradeexpansion.market.MarketUpkeep.touch(server.overworld(), other);
+			long now = MarketUpkeep.touch(server.overworld(), other);
 			java.util.UUID owner = player(server).getUUID();
 			java.util.function.Predicate<Identifier> usable = g -> {
-				var def = com.akf.tradeexpansion.data.GoodsCatalog.get(g);
+				var def = GoodsCatalog.get(g);
 				return def != null && def.buy() && def.sell() && def.unit() == 1 && def.components().isEmpty() && !home.isSpecial(g) && !other.isSpecial(g)
-						&& home.good(g).stock() >= 32 && com.akf.tradeexpansion.market.Reputation.canSee(home, owner, g, now);
+						&& home.good(g).stock() >= 32 && Reputation.canSee(home, owner, g, now);
 			};
-			java.util.Comparator<Identifier> byPrice = java.util.Comparator.comparingDouble(g -> com.akf.tradeexpansion.data.GoodsCatalog.get(g).basePrice());
+			java.util.Comparator<Identifier> byPrice = java.util.Comparator.comparingDouble(g -> GoodsCatalog.get(g).basePrice());
 			Identifier good = home.regularGoods().stream().filter(usable).filter(other.regularGoods()::contains).max(byPrice).orElse(null);
 			if (good == null) {
 				good = home.regularGoods().stream().filter(usable).max(byPrice).orElseThrow(() -> new AssertionError("no good with stock to buy"));
-				other.addGood(good, new com.akf.tradeexpansion.core.GoodState(1.0, 0, com.akf.tradeexpansion.data.GoodsCatalog.get(good).targetStock(), now));
+				other.addGood(good, new GoodState(1.0, 0, GoodsCatalog.get(good).targetStock(), now));
 			}
 			MarketRegistry.get(server).setDirty();
 			return good;

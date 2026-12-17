@@ -15,6 +15,9 @@ import com.akf.tradeexpansion.data.MarketContext;
 import com.akf.tradeexpansion.data.MarketProfile;
 import com.akf.tradeexpansion.data.MarketProfiles;
 import com.akf.tradeexpansion.data.condition.MarketCondition;
+import com.akf.tradeexpansion.development.FacilityBonuses;
+import com.akf.tradeexpansion.development.FacilityEffects;
+import com.akf.tradeexpansion.development.FacilityKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -199,8 +202,8 @@ public final class MarketFactory {
 	public static int goodsTarget(Market market, int level) {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		int target = MarketLevel.goodsCount(level, config.market.minGoods, config.market.maxGoods);
-		if (market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.MARKET_HALL)) target += com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.MARKET_HALL, 0, Math.max(0, config.development.marketHallExtraGoods)); // N-11
-		target += com.akf.tradeexpansion.development.FacilityBonuses.extraGoods(market); // N-12 (v0.98): goods the buildings bring
+		if (market.hasFacility(FacilityKind.MARKET_HALL)) target += FacilityEffects.count(market, FacilityKind.MARKET_HALL, 0, config.development.marketHallExtraGoods); // N-11
+		target += FacilityBonuses.extraGoods(market); // N-12 (v0.98): goods the buildings bring
 		return target;
 	}
 
@@ -214,7 +217,7 @@ public final class MarketFactory {
 		}
 		// N-12 (v0.98): the goods the buildings bring come before the profile's
 		Random bonusRandom = new Random(goodsSeed(level, market) ^ market.level() ^ 0x5EEDL);
-		List<Identifier> bonus = new ArrayList<>(com.akf.tradeexpansion.development.FacilityBonuses.goods(market));
+		List<Identifier> bonus = new ArrayList<>(FacilityBonuses.goods(market));
 		java.util.Collections.shuffle(bonus, bonusRandom);
 		for (Identifier id : bonus) {
 			if (market.regularGoods().size() >= target) break;
@@ -290,8 +293,8 @@ public final class MarketFactory {
 
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		int regular = config.market.specialGoodsAt(market.level());
-		if (market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.APPRAISER)) {
-			regular += com.akf.tradeexpansion.development.FacilityEffects.count(market, com.akf.tradeexpansion.development.FacilityKind.APPRAISER, 0, Math.max(0, config.development.appraiserExtraSpecials)); // v0.79: the appraiser finds one more (N-11: more with its level)
+		if (market.hasFacility(FacilityKind.APPRAISER)) {
+			regular += FacilityEffects.count(market, FacilityKind.APPRAISER, 0, config.development.appraiserExtraSpecials); // v0.79: the appraiser finds one more (N-11: more with its level)
 		}
 		// M: the last specialBonusCount specials are shown only to players with a good reputation.
 		int bonus = config.reputation.enabled ? config.reputation.specialBonusCount : 0;

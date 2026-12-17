@@ -4,16 +4,19 @@ import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.development.FacilityEffects;
 import com.akf.tradeexpansion.development.FacilityKind;
-import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.item.BankCardItem;
 import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.lottery.LotteryService;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.AccountS2C;
 import com.akf.tradeexpansion.network.BankRequestC2S;
+import com.akf.tradeexpansion.notebook.MerchantRanks;
 import com.akf.tradeexpansion.registry.ModDataComponents;
 import com.akf.tradeexpansion.registry.ModItems;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -31,12 +34,24 @@ public final class BankService {
 	}
 
 	/** Result codes of the bank tab, shown as {@code bank.ak_trade_expansion.result.<name>}. */
+	/** The bank tab's code for a refusal of the shared checks ({@link MarketMenu#access}); null when they passed. */
+	public static Result refused(MarketMenu.Access access) {
+		return switch (access) {
+			case OK -> null;
+			case MARKET_GONE, INVALID_REQUEST -> Result.INVALID_REQUEST; // the bank tab has no "market gone" message
+			case TOO_FAR -> Result.TOO_FAR;
+			case CREATIVE_NOT_ALLOWED -> Result.CREATIVE_NOT_ALLOWED;
+		};
+	}
+
 	public enum Result {
 		SUCCESS, INVALID_REQUEST, TOO_FAR, CREATIVE_NOT_ALLOWED, NO_BANK, INSUFFICIENT_FUNDS,
 		/** X: the lottery. */
 		LOTTERY_OFF, TICKET_BOUGHT, SCRATCH_BOUGHT,
 		/** Y: guild shares. */
-		SHARES_BOUGHT, SHARES_SOLD, SHARES_LIMIT, NO_SHARES, STOCKS_OFF;
+		SHARES_BOUGHT, SHARES_SOLD, SHARES_LIMIT, NO_SHARES, STOCKS_OFF,
+		/** X / Y: paid by card without a valid card (E-8). */
+		CARD_INVALID;
 
 		/** Whether the bank tab shows the result as a success. */
 		public boolean success() {
@@ -83,10 +98,10 @@ public final class BankService {
 	private static long interestCap(net.minecraft.server.MinecraftServer server, java.util.UUID player, BankAccounts bank) {
 		long cap = TradeExpansionConfig.get().bank.interestMaxBalance;
 		if (cap <= 0) return cap;
-		double raised = cap * com.akf.tradeexpansion.notebook.MerchantRanks.interestCapMultiplier(server, player); // W-1: great merchant
+		double raised = cap * MerchantRanks.interestCapMultiplier(server, player); // W-1: great merchant
 		Market market = registeredBank(server, player, bank);
 		if (market != null) {
-			raised *= com.akf.tradeexpansion.development.FacilityEffects.raise(market, FacilityKind.BANK, 0, TradeExpansionConfig.get().development.bankInterestMaxMultiplier); // N-11
+			raised *= FacilityEffects.raise(market, FacilityKind.BANK, 0, TradeExpansionConfig.get().development.bankInterestMaxMultiplier); // N-11
 		}
 		return raised >= Long.MAX_VALUE ? Long.MAX_VALUE : (long) raised;
 	}
@@ -131,23 +146,21 @@ public final class BankService {
 
 	public static void handle(ServerPlayer player, BankRequestC2S request) {
 		sendAccount(player, process(player, request));
-		com.akf.tradeexpansion.lottery.LotteryService.send(player); // X
+		LotteryService.send(player); // X
 	}
 
 	private static Result process(ServerPlayer player, BankRequestC2S request) {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		Market market = MarketRegistry.get(player.level().getServer()).get(request.marketId());
-		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()
-				|| (request.action() != BankRequestC2S.Action.ISSUE_CARD && request.amount() <= 0)) {
-			return Result.INVALID_REQUEST;
-		}
-		if (!menu.stillValid(player)) return Result.TOO_FAR;
-		if (player.isCreative() && !config.trade.allowCreative) return Result.CREATIVE_NOT_ALLOWED;
+		Result refused = refused(MarketMenu.access(player, request.marketId(), market,
+				request.action() == BankRequestC2S.Action.ISSUE_CARD || request.amount() > 0));
+		if (refused != null) return refused;
 		if (!hasBank(market)) return Result.NO_BANK;
 
 		if (request.action() == BankRequestC2S.Action.BUY_TICKET || request.action() == BankRequestC2S.Action.BUY_SCRATCH) { // X
-			return com.akf.tradeexpansion.lottery.LotteryService.buy(player, market, request.action() == BankRequestC2S.Action.BUY_TICKET,
-					(int) Math.min(Integer.MAX_VALUE, request.amount()));
+			if (request.useCard() && !hasValidCard(player)) return Result.CARD_INVALID;
+			return LotteryService.buy(player, market, request.action() == BankRequestC2S.Action.BUY_TICKET,
+					(int) Math.min(Integer.MAX_VALUE, request.amount()), request.useCard());
 		}
 		BankAccounts bank = accounts(player);
 		long amount = request.amount();

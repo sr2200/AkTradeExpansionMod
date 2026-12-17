@@ -8,6 +8,8 @@ import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.development.FacilityEffects;
+import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketNames;
@@ -212,8 +214,8 @@ public final class TradeExpansionApi {
 	 */
 	public static int facilityLevel(MinecraftServer server, long marketId, Identifier kind) {
 		Market market = MarketRegistry.get(server).get(marketId);
-		return market == null ? 0 : com.akf.tradeexpansion.development.FacilityEffects.level(market,
-				com.akf.tradeexpansion.development.FacilityKind.of(kind));
+		return market == null ? 0 : FacilityEffects.level(market,
+				FacilityKind.of(kind));
 	}
 
 	/** The read-only view of {@code m} (also given to request kinds, S-8). Not part of the API. */

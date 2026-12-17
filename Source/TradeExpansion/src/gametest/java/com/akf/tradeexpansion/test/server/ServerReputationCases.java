@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.test.server;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.board.BoardService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.EventMath;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.ReputationMath;
@@ -450,7 +451,13 @@ final class ServerReputationCases {
 		}));
 		cases.add(full("rivals_start_by_themselves", List.of("23-7"), ctx -> {
 			dayClock(ctx);
-			ctx.config(cfg -> cfg.rivals.chancePerDay = 1.0);
+			ctx.config(cfg -> {
+				cfg.rivals.chancePerDay = 1.0;
+				// Every campaign lasts 5 days: one starts a day, so 3 run at once by day 2 whatever the seeded rolls are
+				// (with 2..4 days, a run of short campaigns could end before the third started: the case failed now and then).
+				cfg.rivals.minDays = 5;
+				cfg.rivals.maxDays = 5;
+			});
 			ctx.registry().setRivalDay(Long.MIN_VALUE); // roll from today on (the day may be counted on another clock)
 			ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 				int max = TradeExpansionConfig.get().rivals.maxActive;
@@ -531,9 +538,13 @@ final class ServerReputationCases {
 				MarketSnapshotS2C snap = c.lastSnapshot(player);
 				var v = ServerCases.view(snap, good);
 				long shown = PriceModel.sumBuy(v.params(), v.pressure(), 1, v.unit(), snap.bulkDiscount());
-				addDays(c, player, 1);
-				long now = c.previewTotal(player, market, good, true, 1);
-				that(now != shown, "the price did not change over the day (%dc)", shown);
+				// A cheap good can round to the same price after one day: go on for up to the campaign's 3 days.
+				long now = shown;
+				for (int day = 0; day < 3 && now == shown; day++) {
+					addDays(c, player, 1);
+					now = c.previewTotal(player, market, good, true, 1);
+				}
+				that(now != shown, "the price did not change over 3 days (%dc)", shown);
 				long money = c.balance(player);
 				int items = c.count(player, c.item(good));
 				var result = c.tradeRaw(player, market.id(), good, true, 1, shown, false, false);
@@ -560,8 +571,8 @@ final class ServerReputationCases {
 						Identifier g = e.getKey();
 						double others = market.trendMultiplier(g) * market.rainMultiplierFor(g) * market.eventMultiplierFor(g)
 								* (market.isSpecial(g) ? market.specialPriceMultiplier() : 1.0);
-						double expected = com.akf.tradeexpansion.core.EventMath.clampCombined(others * e.getValue())
-								/ com.akf.tradeexpansion.core.EventMath.clampCombined(others);
+						double expected = EventMath.clampCombined(others * e.getValue())
+								/ EventMath.clampCombined(others);
 						that(Math.abs(with / without - expected) < 1e-6, "%s: base price %.2f / %.2f is not x%.3f (shortage x%.3f, others x%.3f)", g, with, without,
 								expected, e.getValue(), others);
 					}

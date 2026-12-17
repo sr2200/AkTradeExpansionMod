@@ -1,24 +1,35 @@
 package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.block.FacilitySignBlock;
+import com.akf.tradeexpansion.block.MarketStallBlockEntity;
 import com.akf.tradeexpansion.client.FittedButton;
 import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.DevelopmentMath;
+import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.currency.MintService;
 import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.data.FacilityCatalog;
+import com.akf.tradeexpansion.data.FacilityDefinition;
+import com.akf.tradeexpansion.development.DevelopmentService;
 import com.akf.tradeexpansion.development.Facility;
+import com.akf.tradeexpansion.development.FacilityBuilder;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketAccess;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import com.akf.tradeexpansion.network.DevelopmentRequestC2S;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.FacilityView;
-import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.staff.Employee;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
+import com.akf.tradeexpansion.test.server.ServerCtx;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -381,12 +392,12 @@ final class ClientTownCases {
 				ServerPlayer p = other[0];
 				ServerLevel level = server.overworld();
 				Market market = market(server, stall);
-				com.akf.tradeexpansion.market.MarketAccess.open(p, level, market,
-						(com.akf.tradeexpansion.block.MarketStallBlockEntity) level.getBlockEntity(stall));
+				MarketAccess.open(p, level, market,
+						(MarketStallBlockEntity) level.getBlockEntity(stall));
 				WalletService.give(p, 10_000);
 				long money = WalletService.balance(p);
-				com.akf.tradeexpansion.development.DevelopmentService.handle(p, new com.akf.tradeexpansion.network.DevelopmentRequestC2S(market.id(),
-						com.akf.tradeexpansion.network.DevelopmentRequestC2S.Action.DONATE_COINS, 1_000, "", false));
+				DevelopmentService.handle(p, new DevelopmentRequestC2S(market.id(),
+						DevelopmentRequestC2S.Action.DONATE_COINS, 1_000, "", false));
 				return WalletService.balance(p) == money - 1_000 ? null : "the second player's donation did not go through";
 			});
 			check(outcome == null, "%s", outcome);
@@ -431,17 +442,17 @@ final class ClientTownCases {
 	private static void fourMaterials(Session s, CaseResult.Builder result) {
 		ClientGameTestContext context = s.context;
 		Identifier id = Identifier.parse(NS + ":warehouse");
-		var before = new java.util.LinkedHashMap<>(com.akf.tradeexpansion.data.FacilityCatalog.all());
+		var before = new java.util.LinkedHashMap<>(FacilityCatalog.all());
 		var def = before.get(id);
 		check(def != null, "no warehouse definition");
 		check(def.wanted().size() == 3, "the warehouse wants %s materials, not 3", def.wanted().size());
-		List<com.akf.tradeexpansion.data.FacilityDefinition.Wanted> wanted = new ArrayList<>(def.wanted());
-		wanted.add(new com.akf.tradeexpansion.data.FacilityDefinition.Wanted(java.util.Optional.of(Identifier.parse("minecraft:glass_pane")),
+		List<FacilityDefinition.Wanted> wanted = new ArrayList<>(def.wanted());
+		wanted.add(new FacilityDefinition.Wanted(java.util.Optional.of(Identifier.parse("minecraft:glass_pane")),
 				java.util.Optional.empty(), 16, 1));
 		var with = new java.util.LinkedHashMap<>(before);
-		with.put(id, new com.akf.tradeexpansion.data.FacilityDefinition(def.kind(), def.order(), def.icon(), def.cost(), def.structure(), wanted,
+		with.put(id, new FacilityDefinition(def.kind(), def.order(), def.icon(), def.cost(), def.structure(), wanted,
 				def.waterside(), def.effects(), def.perk(), def.tab(), def.bonus()));
-		s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.data.FacilityCatalog.replace(with));
+		s.world.getServer().runOnServer(server -> FacilityCatalog.replace(with));
 		try {
 			MarketScreen screen = openTown(s);
 			selectFacility(context, screen, "warehouse");
@@ -470,7 +481,7 @@ final class ClientTownCases {
 			check(tip.contains(total) && tip.contains(glassLine), "the tooltip of \"建てる\" does not say \"%s\" and \"%s\": %s", total, glassLine, tip);
 			screenshot(context, result, "22-23b_four_materials");
 		} finally {
-			s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.data.FacilityCatalog.replace(before));
+			s.world.getServer().runOnServer(server -> FacilityCatalog.replace(before));
 		}
 	}
 
@@ -627,7 +638,7 @@ final class ClientTownCases {
 	/** The warehouse's wanted materials of the data, by donation key. */
 	private static java.util.Map<String, Integer> warehouseCounts() {
 		java.util.Map<String, Integer> counts = new java.util.LinkedHashMap<>();
-		for (var w : com.akf.tradeexpansion.data.FacilityCatalog.get(id("warehouse")).wanted()) counts.put(w.key(), w.count());
+		for (var w : FacilityCatalog.get(id("warehouse")).wanted()) counts.put(w.key(), w.count());
 		return counts;
 	}
 
@@ -679,7 +690,7 @@ final class ClientTownCases {
 			double multiplier = TradeExpansionConfig.get().development.materialCountMultiplier;
 			List<String> problems = new ArrayList<>();
 			for (MarketSnapshotS2C.WantedView w : view(context, screen, "warehouse").wanted()) {
-				long expected = com.akf.tradeexpansion.core.DevelopmentMath.materialCount(counts.getOrDefault(key(w), -1), multiplier);
+				long expected = DevelopmentMath.materialCount(counts.getOrDefault(key(w), -1), multiplier);
 				if (w.required() != expected) problems.add(key(w) + " wants " + w.required() + ", not " + expected + " (×" + multiplier + ")");
 			}
 			check(problems.isEmpty(), "%s", problems);
@@ -734,8 +745,8 @@ final class ClientTownCases {
 				selectFacility(context, screen, "warehouse");
 				int missing = 0;
 				for (MarketSnapshotS2C.WantedView w : view(context, screen, "warehouse").wanted()) {
-					long full = com.akf.tradeexpansion.core.DevelopmentMath.materialCount(counts.getOrDefault(key(w), -1), multiplier);
-					long expected = com.akf.tradeexpansion.core.DevelopmentMath.materialCount(counts.getOrDefault(key(w), -1), 2);
+					long full = DevelopmentMath.materialCount(counts.getOrDefault(key(w), -1), multiplier);
+					long expected = DevelopmentMath.materialCount(counts.getOrDefault(key(w), -1), 2);
 					if (w.required() != expected) problems.add(key(w) + " wants " + w.required() + " with the multiplier 2, not " + expected + " (" + full + " with ×" + multiplier + ")");
 					missing += w.required();
 				}
@@ -750,8 +761,8 @@ final class ClientTownCases {
 				// Every material donated: "建てる" can be pressed.
 				s.world.getServer().runOnServer(server -> {
 					Market market = market(server, stall);
-					for (var w : com.akf.tradeexpansion.data.FacilityCatalog.get(warehouse).wanted()) {
-						market.donations(warehouse).put(w.key(), com.akf.tradeexpansion.development.FacilityBuilder.required(market, warehouse, w));
+					for (var w : FacilityCatalog.get(warehouse).wanted()) {
+						market.donations(warehouse).put(w.key(), FacilityBuilder.required(market, warehouse, w));
 					}
 					MarketRegistry.get(server).setDirty();
 				});
@@ -1056,8 +1067,8 @@ final class ClientTownCases {
 				s.world.getServer().runOnServer(server -> {
 					Market market = market(server, stall);
 					market.facilities().get(id("bank")).finishUpgrade(false); // frees the one construction allowed at a time
-					for (var w : com.akf.tradeexpansion.data.FacilityCatalog.get(id("inn")).wanted()) {
-						market.donations(id("inn")).put(w.key(), com.akf.tradeexpansion.development.FacilityBuilder.required(market, id("inn"), w));
+					for (var w : FacilityCatalog.get(id("inn")).wanted()) {
+						market.donations(id("inn")).put(w.key(), FacilityBuilder.required(market, id("inn"), w));
 					}
 					MarketRegistry.get(server).setDirty();
 				});
@@ -1092,8 +1103,8 @@ final class ClientTownCases {
 	// ---- 34-2 the size by the village style
 
 	/** A template's size as the snapshot sends it (x, height, z), or zero without one. */
-	static BlockPos templateSize(MinecraftServer server, com.akf.tradeexpansion.data.FacilityDefinition def, String style) {
-		return com.akf.tradeexpansion.development.FacilityBuilder.template(server, def, style)
+	static BlockPos templateSize(MinecraftServer server, FacilityDefinition def, String style) {
+		return FacilityBuilder.template(server, def, style)
 				.map(t -> new BlockPos(t.getSize().getX(), t.getSize().getY(), t.getSize().getZ())).orElse(BlockPos.ZERO);
 	}
 
@@ -1103,7 +1114,7 @@ final class ClientTownCases {
 		BlockPos a = new BlockPos(center.getX() - 8, Math.max(level.getMinY(), center.getY() - 8), center.getZ() - 8);
 		BlockPos b = new BlockPos(center.getX() + 8, Math.min(level.getMaxY(), center.getY() + 8), center.getZ() + 8);
 		String command = String.format(Locale.ROOT, "fillbiome %d %d %d %d %d %d %s", a.getX(), a.getY(), a.getZ(), b.getX(), b.getY(), b.getZ(), biome);
-		int n = com.akf.tradeexpansion.test.server.ServerCtx.runCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
+		int n = ServerCtx.runCommand(server.createCommandSourceStack().withSuppressedOutput(), command);
 		check(n > 0, "/%s changed nothing", command);
 	}
 
@@ -1143,7 +1154,7 @@ final class ClientTownCases {
 			BlockPos center = market(server, stall).center();
 			String biome = server.overworld().getBiome(center).unwrapKey().map(k -> k.identifier().toString()).orElse("minecraft:plains");
 			List<Sizes> sizes = new ArrayList<>();
-			for (var def : com.akf.tradeexpansion.data.FacilityCatalog.all().values()) {
+			for (var def : FacilityCatalog.all().values()) {
 				sizes.add(new Sizes(def.kind().getSerializedName(), templateSize(server, def, "plains"), templateSize(server, def, "desert")));
 			}
 			return new Before(center, biome, sizes);
@@ -1168,7 +1179,7 @@ final class ClientTownCases {
 				fillBiome(server, before.center(), "minecraft:desert");
 				facility(server, stall, kept.kind(), FacilityKind.byName(kept.kind()), State.CONSTRUCTING, stall.above(7));
 			});
-			String style = s.world.getServer().computeOnServer(server -> com.akf.tradeexpansion.development.FacilityBuilder.style(server.overworld(), before.center()));
+			String style = s.world.getServer().computeOnServer(server -> FacilityBuilder.style(server.overworld(), before.center()));
 			check(style.equals("desert"), "the market's center is %s after /fillbiome desert", style);
 			screen = openTown(s);
 			for (Sizes z : before.sizes()) {
@@ -1247,7 +1258,7 @@ final class ClientTownCases {
 		Saved saved = save(s);
 		BlockPos stall = s.stall;
 		BlockPos core = stall.east(2);
-		net.minecraft.world.item.Item copper = com.akf.tradeexpansion.currency.MintService.METALS.get(0).block();
+		net.minecraft.world.item.Item copper = MintService.METALS.get(0).block();
 		try {
 			s.world.getServer().runOnServer(server -> {
 				facility(server, stall, "mint", FacilityKind.MINT, State.COMPLETE, core);
@@ -1362,7 +1373,7 @@ final class ClientTownCases {
 			check(context.computeOnClient(c -> dismissButton.isVisible() && dismissButton.active), "\"%s\" cannot be pressed with staff.enabled off", dismiss);
 			clickWidget(context, dismissButton);
 			mouseAway(context);
-			check(waitClient(context, c -> ((com.akf.tradeexpansion.network.StaffS2C) get(staff, "data")).staff().isEmpty(), 60),
+			check(waitClient(context, c -> ((StaffS2C) get(staff, "data")).staff().isEmpty(), 60),
 					"the clerk is still listed after \"%s\" (staff.enabled off)", dismiss);
 			s.world.getServer().runOnServer(server -> {
 				UUID id = player(server).getUUID();

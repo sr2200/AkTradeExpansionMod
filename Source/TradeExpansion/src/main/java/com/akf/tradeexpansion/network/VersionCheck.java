@@ -1,0 +1,105 @@
+package com.akf.tradeexpansion.network;
+
+import com.akf.tradeexpansion.TradeExpansion;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.network.ConfigurationTask;
+
+import java.util.function.Consumer;
+
+/**
+ * F-2 (1.0): compares the network protocol of the server and the joining client during the configuration phase.
+ * The server sends its {@link #PROTOCOL} and mod version; the client answers with its own. A client with another
+ * protocol, or without this mod (or a version before 1.0), is turned away with a message naming both versions,
+ * instead of failing later on a packet it cannot read.
+ *
+ * @param protocol   {@link #PROTOCOL} of the sender
+ * @param modVersion mod version of the sender, only for the message
+ */
+public record VersionCheck(int protocol, String modVersion) implements CustomPacketPayload {
+	/**
+	 * Raise this whenever a packet changes shape (fields, order, enum values) or one is added or removed.
+	 * Versions with the same number can play together (fixes only).
+	 */
+	public static final int PROTOCOL = 1;
+
+	public static final Type<VersionCheck> TYPE = new Type<>(TradeExpansion.id("version_check"));
+	public static final StreamCodec<FriendlyByteBuf, VersionCheck> CODEC = StreamCodec.composite(
+			ByteBufCodecs.VAR_INT, VersionCheck::protocol,
+			ByteBufCodecs.STRING_UTF8, VersionCheck::modVersion,
+			VersionCheck::new);
+
+	@Override
+	public Type<? extends CustomPacketPayload> type() {
+		return TYPE;
+	}
+
+	/** This side's protocol and version. */
+	public static VersionCheck ours() {
+		return new VersionCheck(PROTOCOL, localVersion());
+	}
+
+	public static String localVersion() {
+		return FabricLoader.getInstance().getModContainer(TradeExpansion.MOD_ID)
+				.map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?");
+	}
+
+	/** The disconnect message; the client may not have this mod's language file, hence the English fallback. */
+	static Component mismatch(String clientVersion) {
+		return Component.translatableWithFallback("disconnect.ak_trade_expansion.version",
+				"This server uses AK Trade Expansion %s, but you have %s. Please install the same version as the server.",
+				localVersion(), clientVersion);
+	}
+
+	static Component missing() {
+		return Component.translatableWithFallback("disconnect.ak_trade_expansion.missing",
+				"This server needs AK Trade Expansion %s. Please install the same version as the server.",
+				localVersion());
+	}
+
+	/** Holds the configuration phase until the client answers. */
+	private record Task() implements ConfigurationTask {
+		static final ConfigurationTask.Type KEY = new ConfigurationTask.Type(TradeExpansion.MOD_ID + ":version_check");
+
+		@Override
+		public void start(Consumer<Packet<?>> sender) {
+			sender.accept(ServerConfigurationNetworking.createClientboundPacket(ours()));
+		}
+
+		@Override
+		public ConfigurationTask.Type type() {
+			return KEY;
+		}
+	}
+
+	static void init() {
+		PayloadTypeRegistry.clientboundConfiguration().register(TYPE, CODEC);
+		PayloadTypeRegistry.serverboundConfiguration().register(TYPE, CODEC);
+		ServerConfigurationConnectionEvents.CONFIGURE.register((handler, server) -> {
+			if (ServerConfigurationNetworking.canSend(handler, TYPE)) {
+				handler.addTask(new Task());
+			} else {
+				TradeExpansion.LOGGER.info("{} joined without AK Trade Expansion {} (or with a version before 1.0); turned away",
+						handler.getOwner().name(), localVersion());
+				handler.disconnect(missing());
+			}
+		});
+		ServerConfigurationNetworking.registerGlobalReceiver(TYPE, (payload, context) -> {
+			if (payload.protocol() != PROTOCOL) {
+				TradeExpansion.LOGGER.info("{} joined with AK Trade Expansion {} (protocol {}), the server has {} (protocol {}); turned away",
+						context.packetListener().getOwner().name(), payload.modVersion(), payload.protocol(), localVersion(), PROTOCOL);
+				context.packetListener().disconnect(mismatch(payload.modVersion()));
+				return;
+			}
+			context.packetListener().completeTask(Task.KEY);
+		});
+	}
+}

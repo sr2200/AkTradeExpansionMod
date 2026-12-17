@@ -23,7 +23,7 @@ public record DevelopmentRequestC2S(long marketId, Action action, long amount, S
 	public static final Type<DevelopmentRequestC2S> TYPE = new Type<>(TradeExpansion.id("development_request"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, DevelopmentRequestC2S> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_LONG, DevelopmentRequestC2S::marketId,
-			ByteBufCodecs.VAR_INT.map(i -> Action.values()[i], Action::ordinal), DevelopmentRequestC2S::action,
+			ByteBufCodecs.VAR_INT.map(i -> Action.values()[Math.clamp(i, 0, Action.values().length - 1)], Action::ordinal), DevelopmentRequestC2S::action, // a bad value must not kick the sender (as BankRequestC2S)
 			ByteBufCodecs.VAR_LONG, DevelopmentRequestC2S::amount,
 			ByteBufCodecs.STRING_UTF8, DevelopmentRequestC2S::facility,
 			ByteBufCodecs.BOOL, DevelopmentRequestC2S::useCard,

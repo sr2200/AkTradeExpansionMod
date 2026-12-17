@@ -29,16 +29,9 @@ public final class ExchangeService {
 		CoinType[] types = CoinType.values();
 		int from = request.coin();
 		int to = request.up() ? from + 1 : from - 1;
-		if (MarketMenu.gone(player, request.marketId(), MarketRegistry.get(player.level().getServer()).get(request.marketId()))) {
-			return TradeResult.MARKET_GONE;
-		}
-		if (MarketRegistry.get(player.level().getServer()).get(request.marketId()) == null
-				|| !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != request.marketId()
-				|| from < 0 || from >= types.length || to < 0 || to >= types.length || request.count() <= 0 || request.count() > 640) {
-			return TradeResult.INVALID_REQUEST;
-		}
-		if (!menu.stillValid(player)) return TradeResult.TOO_FAR;
-		if (player.isCreative() && !TradeExpansionConfig.get().trade.allowCreative) return TradeResult.CREATIVE_NOT_ALLOWED;
+		MarketMenu.Access access = MarketMenu.access(player, request.marketId(), MarketRegistry.get(player.level().getServer()).get(request.marketId()),
+				from >= 0 && from < types.length && to >= 0 && to < types.length && request.count() > 0 && request.count() <= 640);
+		if (access != MarketMenu.Access.OK) return access.result();
 
 		double fee = TradeExpansionConfig.get().currency.exchangeFee;
 		long[] give = new long[types.length];

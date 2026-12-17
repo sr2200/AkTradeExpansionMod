@@ -1,9 +1,11 @@
 package com.akf.tradeexpansion.development;
 
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.DemandMath;
 import com.akf.tradeexpansion.core.DevelopmentMath;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketRegistry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -26,22 +28,22 @@ public final class Development {
 	}
 
 	/** v0.67 N-5: radius searched for a site and for stakes around {@code market}; it grows with the market level. */
-	public static int siteRadius(com.akf.tradeexpansion.market.Market market) {
+	public static int siteRadius(Market market) {
 		TradeExpansionConfig.Development c = config();
-		return com.akf.tradeexpansion.core.DevelopmentMath.siteRadius(c.siteRadius, c.siteRadiusPerLevel, market.level());
+		return DevelopmentMath.siteRadius(c.siteRadius, c.siteRadiusPerLevel, market.level());
 	}
 
 	/** v0.67 N-5: the nearest market whose site radius reaches {@code pos}, or {@code null}. */
-	public static com.akf.tradeexpansion.market.Market siteMarket(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
-		com.akf.tradeexpansion.market.Market market = com.akf.tradeexpansion.market.MarketRegistry.get(level.getServer())
-				.nearestWithin(level.dimension(), pos, com.akf.tradeexpansion.core.DevelopmentMath.MAX_SITE_RADIUS);
+	public static Market siteMarket(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
+		Market market = MarketRegistry.get(level.getServer())
+				.nearestWithin(level.dimension(), pos, DevelopmentMath.MAX_SITE_RADIUS);
 		return market != null && market.horizontalDistanceTo(pos) <= siteRadius(market) ? market : null;
 	}
 
 	/** Radius told when a stake has no market: that of the nearest market in reach, else the level 1 radius. */
 	public static int siteRadiusNear(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos) {
-		com.akf.tradeexpansion.market.Market market = com.akf.tradeexpansion.market.MarketRegistry.get(level.getServer())
-				.nearestWithin(level.dimension(), pos, com.akf.tradeexpansion.core.DevelopmentMath.MAX_SITE_RADIUS);
+		Market market = MarketRegistry.get(level.getServer())
+				.nearestWithin(level.dimension(), pos, DevelopmentMath.MAX_SITE_RADIUS);
 		return market != null ? siteRadius(market) : config().siteRadius;
 	}
 
@@ -93,7 +95,7 @@ public final class Development {
 
 	/** K-2: multiplier of the points brought to {@code market} from its vigor (1 from vigor 50 up). */
 	public static double vigorMultiplier(Market market) {
-		return com.akf.tradeexpansion.core.DemandMath.pointsMultiplier(market.vigor(), TradeExpansionConfig.get().demand.vigorPenalty);
+		return DemandMath.pointsMultiplier(market.vigor(), TradeExpansionConfig.get().demand.vigorPenalty);
 	}
 
 	/** Spends points (building a facility). @return {@code false} if there are not enough */
@@ -135,8 +137,8 @@ public final class Development {
 	/** K-2 (v0.90): trades and requests raise the vigor a little, by the points they bring (before any multiplier). */
 	private static void raiseVigor(Market market, double points) {
 		if (!enabled(market)) return;
-		double gain = com.akf.tradeexpansion.core.DemandMath.fromPoints(points, TradeExpansionConfig.get().demand.vigorPerPoint);
-		if (gain > 0) market.setVigor(com.akf.tradeexpansion.core.DemandMath.vigor(market.vigor(), gain));
+		double gain = DemandMath.fromPoints(points, TradeExpansionConfig.get().demand.vigorPerPoint);
+		if (gain > 0) market.setVigor(DemandMath.vigor(market.vigor(), gain));
 	}
 
 	/** Contributors with the most points first (ties: the earlier one). */

@@ -1,9 +1,16 @@
 package com.akf.tradeexpansion.market;
 
+import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DistanceModel;
+import com.akf.tradeexpansion.core.FacilityLevelMath;
+import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.RailMath;
 import com.akf.tradeexpansion.core.RouteMath;
+import com.akf.tradeexpansion.development.FacilityEffects;
 import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.freight.CoachService;
+import com.akf.tradeexpansion.network.BoardS2C;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -34,7 +41,7 @@ public final class TradeRoutes {
 		static Key now() {
 			TradeExpansionConfig c = TradeExpansionConfig.get();
 			return new Key(c.route.enabled, c.route.signpostSpacing, c.distance.mergeRadius, c.route.maxRoutesPerMarket,
-					Math.max(0, c.development.stationExtraRoutes));
+					c.development.stationExtraRoutes);
 		}
 	}
 
@@ -73,7 +80,7 @@ public final class TradeRoutes {
 		for (Market m : markets) {
 			centers.add(new RouteMath.Point(m.id(), m.center().getX(), m.center().getZ()));
 			// v0.79: a station allows more routes; N-11: more with its level
-			if (m.hasFacility(FacilityKind.STATION)) stations.put(m.id(), com.akf.tradeexpansion.development.FacilityEffects.count(m, FacilityKind.STATION, 0, key.stationExtra()));
+			if (m.hasFacility(FacilityKind.STATION)) stations.put(m.id(), FacilityEffects.count(m, FacilityKind.STATION, 0, key.stationExtra()));
 		}
 		RouteMath.Result result = RouteMath.routes(points, centers, key.spacing(), key.reach(),
 				id -> !key.enabled() ? 0 : key.max() + stations.getOrDefault(id, 0), key.enabled() ? railways : List.of());
@@ -99,7 +106,7 @@ public final class TradeRoutes {
 	/** v0.79: the road weight between two markets on a route; a station at either end raises it (development.stationRoadWeight). */
 	public static double roadWeight(Market a, Market b) {
 		boolean station = a != null && a.hasFacility(FacilityKind.STATION) || b != null && b.hasFacility(FacilityKind.STATION);
-		double base = Math.clamp(TradeExpansionConfig.get().development.stationRoadWeight, 0.0, 1.0);
+		double base = TradeExpansionConfig.get().development.stationRoadWeight;
 		// N-11: a station of a higher level brings the weight closer to 1 (the gap to 1 shrinks with the strength)
 		double weight = Math.max(stationWeight(a, base), stationWeight(b, base));
 		return RouteMath.roadWeight(roadWeight(), station, weight);
@@ -107,14 +114,14 @@ public final class TradeRoutes {
 
 	private static double stationWeight(Market m, double base) {
 		if (m == null || !m.hasFacility(FacilityKind.STATION)) return 0;
-		return 1 - com.akf.tradeexpansion.core.FacilityLevelMath.raise(1 - base, com.akf.tradeexpansion.development.FacilityEffects.strength(m, FacilityKind.STATION, 1));
+		return 1 - FacilityLevelMath.raise(1 - base, FacilityEffects.strength(m, FacilityKind.STATION, 1));
 	}
 
 	/** v0.79: routes {@code market} can have: route.maxRoutesPerMarket, more with a station. */
 	public static int maxRoutes(Market market) {
 		TradeExpansionConfig c = TradeExpansionConfig.get();
 		return c.route.maxRoutesPerMarket + (market != null && market.hasFacility(FacilityKind.STATION)
-				? com.akf.tradeexpansion.development.FacilityEffects.count(market, FacilityKind.STATION, 0, Math.max(0, c.development.stationExtraRoutes)) : 0);
+				? FacilityEffects.count(market, FacilityKind.STATION, 0, c.development.stationExtraRoutes) : 0);
 	}
 
 	private static double roadWeight(MarketRegistry registry, RouteMath.Route r) {
@@ -138,7 +145,7 @@ public final class TradeRoutes {
 	 * Board (v1.06): the route between {@code here} and {@code other} as the board shows it, or empty when they are not
 	 * connected (or routes are off).
 	 */
-	public static java.util.Optional<com.akf.tradeexpansion.network.BoardS2C.RouteView> view(MarketRegistry registry, Market here, Market other, long now) {
+	public static java.util.Optional<BoardS2C.RouteView> view(MarketRegistry registry, Market here, Market other, long now) {
 		if (!TradeExpansionConfig.get().route.enabled || here == null || other == null || here.dimension() != other.dimension()) {
 			return java.util.Optional.empty();
 		}
@@ -146,24 +153,24 @@ public final class TradeRoutes {
 		if (!result.routes().contains(new RouteMath.Route(here.id(), other.id()))) return java.util.Optional.empty();
 		int percent = (int) Math.round(routeWeight(registry, here, other, now) * 100);
 		if (!result.rail(here.id(), other.id())) {
-			return java.util.Optional.of(new com.akf.tradeexpansion.network.BoardS2C.RouteView(false, percent, -1, false));
+			return java.util.Optional.of(new BoardS2C.RouteView(false, percent, -1, false));
 		}
 		TradeExpansionConfig.Route c = TradeExpansionConfig.get().route;
 		Long lastRun = registry.railways(here.dimension()).get(new RouteMath.Route(here.id(), other.id()));
 		double age = lastRun == null ? 0 : ageDays(lastRun, now);
-		return java.util.Optional.of(new com.akf.tradeexpansion.network.BoardS2C.RouteView(true, percent,
-				com.akf.tradeexpansion.core.RailMath.daysLeft(age, c.railExpireDays), com.akf.tradeexpansion.core.RailMath.fading(age, c.railFadeDays)));
+		return java.util.Optional.of(new BoardS2C.RouteView(true, percent,
+				RailMath.daysLeft(age, c.railExpireDays), RailMath.fading(age, c.railFadeDays)));
 	}
 
 	/** C-6: weight of a railway last run at {@code lastRun}, with {@code road} as the floor it fades to. */
 	public static double railWeight(double road, long lastRun, long now) {
 		TradeExpansionConfig.Route c = TradeExpansionConfig.get().route;
-		return com.akf.tradeexpansion.core.RailMath.weight(c.railWeight, road, ageDays(lastRun, now), c.railFadeDays, c.railExpireDays);
+		return RailMath.weight(c.railWeight, road, ageDays(lastRun, now), c.railFadeDays, c.railExpireDays);
 	}
 
 	/** C-6: game days since {@code lastRun} (market clock). */
 	public static double ageDays(long lastRun, long now) {
-		return (now - lastRun) / (double) com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY;
+		return (now - lastRun) / (double) PriceModel.TICKS_PER_DAY;
 	}
 
 	// ---- signpost blocks
@@ -180,7 +187,7 @@ public final class TradeRoutes {
 			if (before.contains(r)) continue;
 			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.route.opened", pair(registry, r),
 					percent(roadWeight(registry, r))).withStyle(ChatFormatting.GREEN));
-			com.akf.tradeexpansion.advancement.TradeAdvancements.onRoute(player, registry, registry.get(r.a()), registry.get(r.b()), false); // R (v1.06)
+			TradeAdvancements.onRoute(player, registry, registry.get(r.a()), registry.get(r.b()), false); // R (v1.06)
 			opened = true;
 		}
 		if (!opened) describe(player, level, pos);
@@ -307,14 +314,14 @@ public final class TradeRoutes {
 			if (!r.has(market.id())) continue;
 			any = true;
 			double age = ageDays(e.getValue(), now);
-			int left = com.akf.tradeexpansion.core.RailMath.daysLeft(age, config.route.railExpireDays);
+			int left = RailMath.daysLeft(age, config.route.railExpireDays);
 			if (!result.rail(r.a(), r.b())) {
 				lines.add(Component.translatable("message.ak_trade_expansion.station.blocked", pair(registry, r), maxRoutes(market))
 						.withStyle(ChatFormatting.RED));
 				continue;
 			}
 			Market other = registry.get(r.other(market.id()));
-			boolean fading = com.akf.tradeexpansion.core.RailMath.fading(age, config.route.railFadeDays);
+			boolean fading = RailMath.fading(age, config.route.railFadeDays);
 			lines.add(Component.translatable(fading ? "message.ak_trade_expansion.station.railway_fading" : "message.ak_trade_expansion.station.railway",
 					pair(registry, r), percent(routeWeight(registry, market, other, now)), left)
 					.withStyle(fading ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
@@ -322,7 +329,7 @@ public final class TradeRoutes {
 		if (!any) {
 			lines.add(Component.translatable("message.ak_trade_expansion.station.hint").withStyle(ChatFormatting.GRAY));
 		}
-		if (com.akf.tradeexpansion.freight.CoachService.enabled() || config.freight.waybill) { // C-7 / C-8 (v1.08)
+		if (CoachService.enabled() || config.freight.waybill) { // C-7 / C-8 (v1.08)
 			lines.add(Component.translatable("message.ak_trade_expansion.station.usage").withStyle(ChatFormatting.DARK_GRAY));
 		}
 		return lines;

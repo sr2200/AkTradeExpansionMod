@@ -1,21 +1,27 @@
 package com.akf.tradeexpansion.notebook;
 
+import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.api.TradeExpansionEvents;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.LedgerMath;
+import com.akf.tradeexpansion.core.MerchantMath;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.data.Specialties;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.Reputation;
+import com.akf.tradeexpansion.market.SpecialtyPrices;
 import com.akf.tradeexpansion.network.NotebookRequestC2S;
 import com.akf.tradeexpansion.network.NotebookS2C;
+import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.registry.ModItems;
+import com.akf.tradeexpansion.staff.StaffService;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -93,7 +99,7 @@ public final class LedgerService {
 
 	/** W-1: the markets of the "trade at N markets" advancements go into the ledger too. */
 	private static boolean mergeMarkets(ServerPlayer player, Ledger.Book book) {
-		return book.markets.addAll(player.getAttachedOrElse(com.akf.tradeexpansion.advancement.TradeAdvancements.TRADED_MARKETS, List.of()));
+		return book.markets.addAll(player.getAttachedOrElse(TradeAdvancements.TRADED_MARKETS, List.of()));
 	}
 
 	/** Today's day number: days of the overworld clock (day 0 starts at the first sunrise), so a day starts in the morning. */
@@ -133,11 +139,11 @@ public final class LedgerService {
 
 	/** R (W-3): a specialty sold away from its origin, with its price multiplier for the distance. */
 	private static void specialtySold(ServerPlayer player, MinecraftServer server, long marketId, Identifier goodsId) {
-		if (!com.akf.tradeexpansion.data.Specialties.isSpecialty(goodsId)) return;
+		if (!Specialties.isSpecialty(goodsId)) return;
 		Market market = MarketRegistry.get(server).get(marketId);
-		if (market == null || !com.akf.tradeexpansion.market.SpecialtyPrices.buysOnly(market, goodsId)) return;
-		double m = com.akf.tradeexpansion.market.SpecialtyPrices.multiplier(market, goodsId);
-		com.akf.tradeexpansion.advancement.TradeAdvancements.event(player, com.akf.tradeexpansion.advancement.TradeAdvancements.SPECIALTY_SOLD,
+		if (market == null || !SpecialtyPrices.buysOnly(market, goodsId)) return;
+		double m = SpecialtyPrices.multiplier(market, goodsId);
+		TradeAdvancements.event(player, TradeAdvancements.SPECIALTY_SOLD,
 				Math.round(m * 100));
 	}
 
@@ -376,7 +382,7 @@ public final class LedgerService {
 			}
 		}
 		boolean reportOn = book == null || !book.reportOff;
-		List<com.akf.tradeexpansion.network.StaffS2C.View> staff = com.akf.tradeexpansion.staff.StaffService.views(MarketRegistry.get(server), null,
+		List<StaffS2C.View> staff = StaffService.views(MarketRegistry.get(server), null,
 				player.getUUID()); // v0.83: the staff page
 		if (book != null && mergeMarkets(player, book)) ledger.setDirty(); // W-1
 		ServerPlayNetworking.send(player, new NotebookS2C(open, reportOn, config().dailyReport, today, days, notes, staff, fromLectern,
@@ -385,11 +391,11 @@ public final class LedgerService {
 
 	/** W-1: the rank page. */
 	private static NotebookS2C.RankView rankView(Ledger.Book book) {
-		com.akf.tradeexpansion.core.MerchantMath.Progress done = MerchantRanks.progress(book);
+		MerchantMath.Progress done = MerchantRanks.progress(book);
 		List<NotebookS2C.Figures> requirements = new ArrayList<>();
 		List<Component> perks = new ArrayList<>();
-		for (int r = 0; r < com.akf.tradeexpansion.core.MerchantMath.RANKS; r++) {
-			com.akf.tradeexpansion.core.MerchantMath.Progress need = MerchantRanks.requirement(r);
+		for (int r = 0; r < MerchantMath.RANKS; r++) {
+			MerchantMath.Progress need = MerchantRanks.requirement(r);
 			requirements.add(new NotebookS2C.Figures(need.volume(), need.requests(), need.markets(), need.goods()));
 			perks.add(MerchantRanks.perk(r));
 		}

@@ -12,6 +12,7 @@ import com.akf.tradeexpansion.data.MarketProfile;
 import com.akf.tradeexpansion.data.MarketProfiles;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.trade.InventoryUtil;
 import com.akf.tradeexpansion.trade.TradeResult;
@@ -275,7 +276,7 @@ final class ServerCommandCases {
 			that(r == TradeResult.PRICE_CHANGED, "selling a used %s for the price of a new one gave %s", good, r);
 			double[] ratios = InventoryUtil.sellRatios(player, GoodsCatalog.match(good), menu.sellSlot(), 1);
 			that(ratios != null && ratios.length == 1 && ratios[0] < 0.75, "remaining durability of the used tool: %s", java.util.Arrays.toString(ratios));
-			GoodParams params = com.akf.tradeexpansion.market.Reputation.params(market, player.getUUID(), good, c.now());
+			GoodParams params = Reputation.params(market, player.getUUID(), good, c.now());
 			long reduced = PriceModel.sumSell(params, market.good(good).pressure(), ratios);
 			that(reduced < full, "the used tool sells for %dc, a new one %dc", reduced, full);
 			long money = c.balance(player);

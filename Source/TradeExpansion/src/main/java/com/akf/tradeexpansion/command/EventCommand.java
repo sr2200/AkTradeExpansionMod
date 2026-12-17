@@ -9,6 +9,7 @@ import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.trade.TradeService;
+import com.akf.tradeexpansion.weather.WeatherService;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -58,7 +59,7 @@ final class EventCommand {
 		Market center = registry.get(e.market());
 		return Component.translatable(e.startDay() > today ? "command.ak_trade_expansion.events.line.forecast" : "command.ak_trade_expansion.events.line",
 				e.id(), MarketEvents.name(e.event()), EventService.goodsNames(e), center == null ? Component.literal("#" + e.market()) : MarketNames.name(center),
-				com.akf.tradeexpansion.weather.WeatherService.multiplier(e.multiplier()), e.startDay(), e.endDay() - 1, e.daysLeft(today));
+				WeatherService.multiplier(e.multiplier()), e.startDay(), e.endDay() - 1, e.daysLeft(today));
 	}
 
 	private static int start(CommandContext<CommandSourceStack> context, Identifier eventId) throws CommandSyntaxException {

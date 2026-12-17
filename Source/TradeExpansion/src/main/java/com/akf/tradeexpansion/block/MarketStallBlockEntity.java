@@ -7,6 +7,7 @@ import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.registry.ModBlockEntities;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import com.akf.tradeexpansion.entity.TraderEntity;
+import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -139,7 +140,7 @@ public class MarketStallBlockEntity extends BlockEntity implements ExtendedMenuP
 		Market market = level instanceof ServerLevel serverLevel && marketId != UNASSIGNED
 				? MarketRegistry.get(serverLevel.getServer()).get(marketId) : null;
 		if (market == null) return Component.translatable("container.ak_trade_expansion.market", marketId);
-		return com.akf.tradeexpansion.market.MarketNames.title(market);
+		return MarketNames.title(market);
 	}
 
 	/** "Hamlet" .. "City" (D-4). */

@@ -1,16 +1,21 @@
 package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.client.MarketScreen;
+import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.item.CoinItem;
-import com.akf.tradeexpansion.villager.VillagerCoins;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.network.BoardS2C;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
+import com.akf.tradeexpansion.villager.VillagerCoins;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.advancements.AdvancementHolder;
@@ -227,6 +232,8 @@ final class ClientScreenCases {
 		double midY = bar.y() + bar.h() / 2.0;
 		// The texts of the rows (with the mouse away) stop before the bar.
 		mouseAway(context);
+		// An advancement toast (the goods given for the test can earn one) is drawn over the list: not a text of it.
+		context.runOnClient(c -> c.gui.toastManager().clear());
 		List<TextRecorder.Text> texts = TextRecorder.capture(context).stream()
 				.filter(t -> t.y0() >= bar.y() && t.y1() <= bar.y() + bar.h() && t.x0() < bar.x() && (!sellAll || t.afterMark())).toList();
 		// The recorded area of a text is a few pixels wider than what is drawn (a text right-aligned 2 pixels before the bar
@@ -321,7 +328,7 @@ final class ClientScreenCases {
 			});
 		}
 		context.clickScreenButton("screen.ak_trade_expansion.tab.sell");
-		context.clickScreenButton("screen.ak_trade_expansion.sell_all");
+		clickVisibleButton(context, "screen.ak_trade_expansion.sell_all");
 		context.waitTicks(2);
 		check(context.computeOnClient(c -> (Boolean) get(screen, "sellAllOpen")), "the \"sell all\" box did not open");
 		if (checkBar(context, screen, "the \"sell all\" box", "sellAllScrollbar", "sellAllScroll", true)) overflowed.add("sell all");
@@ -444,7 +451,7 @@ final class ClientScreenCases {
 		s.world.getServer().runOnServer(server -> {
 			ServerPlayer player = player(server);
 			ItemEntity coin = new ItemEntity(player.level(), player.getX(), player.getY() + 0.5, player.getZ(),
-					new ItemStack(com.akf.tradeexpansion.registry.ModItems.COPPER_COIN));
+					new ItemStack(ModItems.COPPER_COIN));
 			coin.setNoPickUpDelay();
 			player.level().addFreshEntity(coin);
 		});
@@ -523,11 +530,11 @@ final class ClientScreenCases {
 		BlockPos stall = s.stall;
 		List<Identifier> added = s.world.getServer().computeOnServer(server -> {
 			Market market = market(server, stall);
-			long now = com.akf.tradeexpansion.market.MarketUpkeep.touch(server.overworld(), market);
+			long now = MarketUpkeep.touch(server.overworld(), market);
 			List<Identifier> put = new ArrayList<>();
 			for (Identifier id : newGoods) {
 				if (market.good(id) != null) continue;
-				market.addGood(id, new com.akf.tradeexpansion.core.GoodState(1.0, 0, com.akf.tradeexpansion.data.GoodsCatalog.get(id).targetStock(), now));
+				market.addGood(id, new GoodState(1.0, 0, GoodsCatalog.get(id).targetStock(), now));
 				put.add(id);
 			}
 			MarketRegistry.get(server).setDirty();
@@ -603,7 +610,7 @@ final class ClientScreenCases {
 			Market market = market(server, stall);
 			UUID id = player(server).getUUID();
 			Market.Standing before = market.standing(id);
-			market.setStanding(new Market.Standing(id, 0, com.akf.tradeexpansion.market.MarketClock.now(server.overworld())));
+			market.setStanding(new Market.Standing(id, 0, MarketClock.now(server.overworld())));
 			MarketRegistry.get(server).setDirty();
 			return before;
 		});
@@ -636,7 +643,7 @@ final class ClientScreenCases {
 			s.world.getServer().runOnServer(server -> {
 				Market market = market(server, stall);
 				UUID id = player(server).getUUID();
-				market.setStanding(new Market.Standing(id, 100_000, com.akf.tradeexpansion.market.MarketClock.now(server.overworld())));
+				market.setStanding(new Market.Standing(id, 100_000, MarketClock.now(server.overworld())));
 			});
 			MarketScreen again = reopen(s);
 			context.clickScreenButton("screen.ak_trade_expansion.tab.staff");
@@ -650,7 +657,7 @@ final class ClientScreenCases {
 				Market market = market(server, stall);
 				UUID id = player(server).getUUID();
 				if (old != null) market.setStanding(old);
-				else market.setStanding(new Market.Standing(id, 0, com.akf.tradeexpansion.market.MarketClock.now(server.overworld())));
+				else market.setStanding(new Market.Standing(id, 0, MarketClock.now(server.overworld())));
 				MarketRegistry.get(server).setDirty();
 			});
 			context.setScreen(() -> null);

@@ -1,10 +1,15 @@
 package com.akf.tradeexpansion.market;
 
+import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.block.MarketStallBlockEntity;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.development.Festival;
+import com.akf.tradeexpansion.lottery.LotteryService;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import com.akf.tradeexpansion.notebook.LedgerService;
+import com.akf.tradeexpansion.stocks.StockService;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -34,16 +39,16 @@ public final class MarketAccess {
 
 		player.openMenu(provider);
 		long now = MarketUpkeep.visit(level, market);
-		if (com.akf.tradeexpansion.development.Festival.today(market, now)) { // v0.51 festival plaza
+		if (Festival.today(market, now)) { // v0.51 festival plaza
 			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.festival.today", MarketNames.name(market),
-					formatMultiplier(com.akf.tradeexpansion.development.Festival.festivalMultiplier(market))).withStyle(ChatFormatting.LIGHT_PURPLE));
+					formatMultiplier(Festival.festivalMultiplier(market))).withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
 		ServerPlayNetworking.send(player, MarketSnapshotS2C.of(market, player, now));
-		com.akf.tradeexpansion.notebook.LedgerService.notePrices(player, market, now); // T: price notes of the notebook
+		LedgerService.notePrices(player, market, now); // T: price notes of the notebook
 		BankService.sendAccount(player);
-		com.akf.tradeexpansion.lottery.LotteryService.send(player); // X: the bank tab's lottery
-		com.akf.tradeexpansion.stocks.StockService.send(player); // Y: the bank tab's shares
-		com.akf.tradeexpansion.advancement.TradeAdvancements.checkMarket(player, market, now); // R: progress made before
-		com.akf.tradeexpansion.advancement.TradeAdvancements.checkWealth(player);
+		LotteryService.send(player); // X: the bank tab's lottery
+		StockService.send(player); // Y: the bank tab's shares
+		TradeAdvancements.checkMarket(player, market, now); // R: progress made before
+		TradeAdvancements.checkWealth(player);
 	}
 }

@@ -4,12 +4,12 @@ import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.BulkDiscount;
 import com.akf.tradeexpansion.core.ReputationMath;
+import com.akf.tradeexpansion.data.FacilityCatalog;
+import com.akf.tradeexpansion.data.FacilityDefinition;
 import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.development.Facility;
 import com.akf.tradeexpansion.development.FacilityBuilder;
 import com.akf.tradeexpansion.development.FacilityKind;
-import com.akf.tradeexpansion.data.FacilityCatalog;
-import com.akf.tradeexpansion.data.FacilityDefinition;
 import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.Reputation;
@@ -25,10 +25,22 @@ import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.market.Market;
 import net.minecraft.core.BlockPos;
+import com.akf.tradeexpansion.api.ItemValuation;
+import com.akf.tradeexpansion.core.FacilityLevelMath;
+import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.TrendMath;
+import com.akf.tradeexpansion.currency.MintService;
+import com.akf.tradeexpansion.data.GoodsGroups;
+import com.akf.tradeexpansion.development.Festival;
+import com.akf.tradeexpansion.event.EventService;
+import com.akf.tradeexpansion.event.MarketEvent;
+import com.akf.tradeexpansion.market.MarketFactory;
+import com.akf.tradeexpansion.quest.DemandService;
 import com.akf.tradeexpansion.quest.Request;
 import com.akf.tradeexpansion.rival.Campaign;
 import com.akf.tradeexpansion.rival.RivalService;
 import com.akf.tradeexpansion.trade.InventoryUtil;
+import com.akf.tradeexpansion.trade.ItemValuations;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -92,11 +104,11 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		 * valuation (S-7) and without the stacks that the other sellable goods of {@code market} take.
 		 */
 		public InventoryUtil.Match match(List<GoodView> market) {
-			com.akf.tradeexpansion.api.ItemValuation valuation = unit == 1 ? com.akf.tradeexpansion.trade.ItemValuations.get(goods) : null;
+			ItemValuation valuation = unit == 1 ? ItemValuations.get(goods) : null;
 			if (valuation == null) return match();
 			List<InventoryUtil.Match> others = new java.util.ArrayList<>();
 			for (GoodView other : market) {
-				if (!other.goods.equals(goods) && other.sell && !com.akf.tradeexpansion.trade.ItemValuations.has(other.goods)) others.add(other.match());
+				if (!other.goods.equals(goods) && other.sell && !ItemValuations.has(other.goods)) others.add(other.match());
 			}
 			return new InventoryUtil.Match(BuiltInRegistries.ITEM.getValue(item), patch, acceptDamaged, valuation, others);
 		}
@@ -215,7 +227,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			GoodsDefinition def = GoodsCatalog.get(goodsId);
 			if (def == null || def.autoAdd().isPresent()) return List.of();
 			List<TrendView> list = new ArrayList<>();
-			for (Identifier group : com.akf.tradeexpansion.data.GoodsGroups.groupsOf(goodsId)) {
+			for (Identifier group : GoodsGroups.groupsOf(goodsId)) {
 				Double m = market.trends().get(group);
 				if (m != null) list.add(new TrendView(group, Market.theater(m, market)));
 			}
@@ -329,15 +341,15 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 					Levels::new);
 
 			/** Strength of effect {@code effect} of {@code kind} at {@code level} in direction {@code branch} (1 = as at level 1). */
-			public double strength(com.akf.tradeexpansion.development.FacilityKind kind, int level, String branch, int effect) {
+			public double strength(FacilityKind kind, int level, String branch, int effect) {
 				if (!enabled) return 1.0;
-				return com.akf.tradeexpansion.core.FacilityLevelMath.strength(level, kind.role(branch, effect), steps);
+				return FacilityLevelMath.strength(level, kind.role(branch, effect), steps);
 			}
 
 			/** Multiplier of the side bonus of direction {@code branch} at {@code level} (1 = none). */
-			public double perk(com.akf.tradeexpansion.development.FacilityKind kind, int level, String branch) {
-				if (!enabled || kind.perk(branch) == com.akf.tradeexpansion.development.FacilityKind.Perk.NONE) return 1.0;
-				return com.akf.tradeexpansion.core.FacilityLevelMath.perk(level, perkBonus);
+			public double perk(FacilityKind kind, int level, String branch) {
+				if (!enabled || kind.perk(branch) == FacilityKind.Perk.NONE) return 1.0;
+				return FacilityLevelMath.perk(level, perkBonus);
 			}
 		}
 
@@ -417,24 +429,24 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		}
 
 		/** N-11: the kind, or {@code null} for an unknown one. N-12: a kind of another mod gets its levels from this view. */
-		public com.akf.tradeexpansion.development.FacilityKind facilityKind() {
-			com.akf.tradeexpansion.development.FacilityKind k = com.akf.tradeexpansion.development.FacilityKind.byName(kind);
+		public FacilityKind facilityKind() {
+			FacilityKind k = FacilityKind.byName(kind);
 			if (k == null || k.isBuiltIn()) return k;
-			com.akf.tradeexpansion.development.FacilityKind.Perk p = com.akf.tradeexpansion.development.FacilityKind.Perk.NONE;
-			for (com.akf.tradeexpansion.development.FacilityKind.Perk each : com.akf.tradeexpansion.development.FacilityKind.Perk.values()) {
+			FacilityKind.Perk p = FacilityKind.Perk.NONE;
+			for (FacilityKind.Perk each : FacilityKind.Perk.values()) {
 				if (each.getSerializedName().equals(perk)) p = each;
 			}
-			return com.akf.tradeexpansion.development.FacilityKind.define(k.id(), effects, p, k.tab());
+			return FacilityKind.define(k.id(), effects, p, k.tab());
 		}
 
 		/** N-12: language key of the kind's name ({@code .effect}, {@code .branch.a} and so on follow it). */
 		public String translationKey() {
-			return com.akf.tradeexpansion.development.FacilityKind.translationKey(kind);
+			return FacilityKind.translationKey(kind);
 		}
 
 		/** N-11: completed, not being raised and below the top level (the levels being on is checked by the caller). */
 		public boolean upgradeable() {
-			return state == COMPLETE && !upgrading && level < com.akf.tradeexpansion.core.FacilityLevelMath.MAX_LEVEL;
+			return state == COMPLETE && !upgrading && level < FacilityLevelMath.MAX_LEVEL;
 		}
 	}
 
@@ -473,14 +485,14 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			Campaign campaign = RivalService.strongest(registry, market, goodsId, gameTime);
 			Optional<RivalView> rival = campaign == null ? Optional.empty()
 					: Optional.of(new RivalView(campaign.guild(), campaign.buying(), campaign.daysLeft(RivalService.day(gameTime))));
-			com.akf.tradeexpansion.event.MarketEvent marketEvent = com.akf.tradeexpansion.event.EventService.strongest(registry, market, goodsId, gameTime);
+			MarketEvent marketEvent = EventService.strongest(registry, market, goodsId, gameTime);
 			Optional<EventView> event = marketEvent == null || market.eventMultiplierFor(goodsId) == 1.0 ? Optional.empty()
 					: Optional.of(new EventView(marketEvent.event(), market.eventMultiplierFor(goodsId),
-							marketEvent.daysLeft(com.akf.tradeexpansion.event.EventService.day(gameTime))));
+							marketEvent.daysLeft(EventService.day(gameTime))));
 			views.add(new GoodView(goodsId, def.item(), def.unit(), params, state.pressure(), state.stock(), market.sells(goodsId, def), def.sell(),
 					market.shortages().containsKey(goodsId), market.isSpecial(goodsId), GoodsCatalog.patch(goodsId), def.acceptsDamaged() && def.unit() == 1,
 					List.copyOf(state.history()), market.shortages().getOrDefault(goodsId, 1.0), TrendView.of(market, goodsId), rival,
-					com.akf.tradeexpansion.quest.DemandService.left(market, goodsId), market.rainMultiplierFor(goodsId), event));
+					DemandService.left(market, goodsId), market.rainMultiplierFor(goodsId), event));
 		});
 		List<RequestView> requests = new ArrayList<>();
 		for (Request r : market.requests()) {
@@ -520,7 +532,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 
 		/** Days until the shortages of {@code market} are rolled again. */
 		public static int shortageDays(Market market, long now) {
-			long length = com.akf.tradeexpansion.core.TrendMath.length(TradeExpansionConfig.get().demand.durationDays);
+			long length = TrendMath.length(TradeExpansionConfig.get().demand.durationDays);
 			long end = (Math.floorDiv(now, length) + 1) * length; // QuestMath.period
 			return days(end - now);
 		}
@@ -528,14 +540,14 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		/** Days until the trends of {@code market} are chosen again (each market's period is shifted, TrendService). */
 		public static int trendDays(net.minecraft.server.level.ServerLevel level, Market market, long now) {
 			double duration = TradeExpansionConfig.get().trend.durationDays;
-			long length = com.akf.tradeexpansion.core.TrendMath.length(duration);
-			long offset = com.akf.tradeexpansion.core.TrendMath.offset(com.akf.tradeexpansion.market.MarketFactory.seed(level, market.center()), duration);
+			long length = TrendMath.length(duration);
+			long offset = TrendMath.offset(MarketFactory.seed(level, market.center()), duration);
 			long end = (Math.floorDiv(now + offset, length) + 1) * length - offset;
 			return days(end - now);
 		}
 
 		private static int days(long ticks) {
-			return (int) Math.max(1, Math.ceil(ticks / (double) com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY - 1e-9));
+			return (int) Math.max(1, Math.ceil(ticks / (double) PriceModel.TICKS_PER_DAY - 1e-9));
 		}
 	}
 
@@ -553,7 +565,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		static MintView of(Market market) {
 			if (!market.hasFacility(FacilityKind.MINT)) return NONE;
 			List<MintOption> options = new ArrayList<>();
-			for (com.akf.tradeexpansion.currency.MintService.Metal m : com.akf.tradeexpansion.currency.MintService.METALS) {
+			for (MintService.Metal m : MintService.METALS) {
 				options.add(new MintOption(BuiltInRegistries.ITEM.getKey(m.block()), m.mintValue(market), m.enabled()));
 			}
 			return new MintView(true, options);
@@ -589,7 +601,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			java.util.Optional<net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate> look = f != null
 					? FacilityBuilder.template(server, def, style, f.level(), f.tall(), f.branch()) : FacilityBuilder.template(server, def, style);
 			BlockPos size = look.map(t -> new BlockPos(t.getSize().getX(), t.getSize().getY(), t.getSize().getZ())).orElse(BlockPos.ZERO);
-			boolean tallLook = FacilityBuilder.template(server, def, style, com.akf.tradeexpansion.core.FacilityLevelMath.MAX_LEVEL, true).isPresent();
+			boolean tallLook = FacilityBuilder.template(server, def, style, FacilityLevelMath.MAX_LEVEL, true).isPresent();
 			int state = f == null ? FacilityView.NONE : switch (f.state()) {
 				case CONSTRUCTING -> FacilityView.CONSTRUCTING;
 				case COMPLETE -> FacilityView.COMPLETE;
@@ -612,11 +624,11 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		facilities.sort(java.util.Comparator.comparingLong((FacilityView v) -> order.getOrDefault(v.id(), v.cost())).thenComparing(FacilityView::id));
 		int buildLevel = c.buildReputationLevel;
 		return new DevelopmentView(true, Development.points(market, now), mine == null ? 0 : mine.points(), top, market.measuredLevel(),
-				com.akf.tradeexpansion.market.MarketFactory.levelBonus(market), market.hasFacility(FacilityKind.BANK),
+				MarketFactory.levelBonus(market), market.hasFacility(FacilityKind.BANK),
 				Reputation.level(market, player.getUUID(), now) >= buildLevel, buildLevel,
 				(int) Math.max(0, c.maxConcurrentBuilds - FacilityBuilder.constructing(market)), facilities,
-				com.akf.tradeexpansion.development.Festival.daysUntil(market, now), market.vigor(), Development.vigorMultiplier(market),
-				market.shortagesFulfilled(), com.akf.tradeexpansion.config.TradeExpansionConfig.get().demand.villagersEvery,
+				Festival.daysUntil(market, now), market.vigor(), Development.vigorMultiplier(market),
+				market.shortagesFulfilled(), TradeExpansionConfig.get().demand.villagersEvery,
 				new DevelopmentView.Levels(c.upgradeEnabled, List.copyOf(c.upgradeEffectSteps), c.upgradePerkBonus));
 	}
 

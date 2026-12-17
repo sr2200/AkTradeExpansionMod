@@ -10,12 +10,14 @@ import com.akf.tradeexpansion.data.FacilityDefinition;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.development.FacilityBuilder;
+import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.event.EventService;
 import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.market.RailService;
 import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.market.TradeRoutes;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
@@ -66,13 +68,13 @@ final class ServerMoreFacilityCases {
 				"駅舎が建つと、その敷地の中のチェスト付きトロッコを駅として数え（出発の市場がその市場になる）、建つ前は数えないこと（駅舎のホームのレールを実際に走らせてはいない）",
 				ctx -> town(ctx, (c, player, market, stall) -> {
 					builder(c, player, market);
-					that(!market.hasFacility(com.akf.tradeexpansion.development.FacilityKind.STATION), "a station building before it was built");
+					that(!market.hasFacility(FacilityKind.STATION), "a station building before it was built");
 					buildAndComplete(c, player, market, STATION);
 					var f = market.facilities().get(STATION);
 					net.minecraft.core.BlockPos inside = f.box().getCenter().atY(f.box().minY() + 1);
 					var cart = ServerRouteCases.cartAt(c, net.minecraft.world.entity.EntityTypes.CHEST_MINECART, inside);
-					com.akf.tradeexpansion.market.RailService.scanBuildings(c.level(), c.registry());
-					var left = cart.getAttached(com.akf.tradeexpansion.market.RailService.DEPARTURE);
+					RailService.scanBuildings(c.level(), c.registry());
+					var left = cart.getAttached(RailService.DEPARTURE);
 					that(left != null && left.market() == market.id(), "departure of a cart in the station building: %s", left);
 					cart.discard();
 				})));

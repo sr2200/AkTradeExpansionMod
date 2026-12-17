@@ -6,6 +6,7 @@ import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.currency.CoinType;
 import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.entity.TraderEntity;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.item.WalletItem;
 import com.akf.tradeexpansion.market.Market;
@@ -13,12 +14,14 @@ import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.menu.MarketLayout;
 import com.akf.tradeexpansion.menu.MarketMenu;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.registry.ModItems;
+import com.akf.tradeexpansion.test.AutotestReport;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
+import com.akf.tradeexpansion.trade.TradeResult;
 import com.akf.tradeexpansion.trade.TradeService;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -416,7 +419,7 @@ final class ClientWindowCases {
 			resize(context, 854, 480, 0);
 		}
 		check(shrunk[0] > 0, "the screen opened large never had to shrink for a smaller window (the case means to check that too)");
-		problems.forEach(p -> com.akf.tradeexpansion.test.AutotestReport.LOGGER.info("LAYOUT {}", p));
+		problems.forEach(p -> AutotestReport.LOGGER.info("LAYOUT {}", p));
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
 	}
 
@@ -504,7 +507,7 @@ final class ClientWindowCases {
 			// v0.77: the screen closes and the chat says why (a click that still gets there is answered the same, see request_market_gone)
 			boolean closed = waitClient(context, client -> !(client.gui.screen() instanceof MarketScreen), 40);
 			check(closed, "the trade screen stayed open after market delete");
-			String goneText = net.minecraft.locale.Language.getInstance().getOrDefault(com.akf.tradeexpansion.trade.TradeResult.MARKET_GONE.translationKey());
+			String goneText = net.minecraft.locale.Language.getInstance().getOrDefault(TradeResult.MARKET_GONE.translationKey());
 			check(waitClient(context, client -> ClientScreenCases.chat(client).stream().anyMatch(m -> m.content().getString().contains(goneText)), 40),
 					"the chat does not say \"%s\" after market delete: %s", goneText,
 					context.computeOnClient(client -> ClientScreenCases.chat(client).stream().map(m -> m.content().getString()).toList()));
@@ -519,7 +522,7 @@ final class ClientWindowCases {
 				var level = server.overworld();
 				level.setBlock(stall, Blocks.AIR.defaultBlockState(), 3);
 				level.getEntitiesOfClass(Villager.class, new AABB(far).inflate(24)).forEach(v -> v.discard());
-				level.getEntitiesOfClass(com.akf.tradeexpansion.entity.TraderEntity.class, new AABB(far).inflate(24)).forEach(v -> v.discard());
+				level.getEntitiesOfClass(TraderEntity.class, new AABB(far).inflate(24)).forEach(v -> v.discard());
 				if (id[0] > 0) MarketRegistry.get(server).remove(id[0]);
 				player(server).getInventory().setItem(8, ItemStack.EMPTY);
 			});

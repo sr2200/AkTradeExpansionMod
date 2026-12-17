@@ -12,9 +12,11 @@ import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.item.WalletItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
 import com.akf.tradeexpansion.network.TradeRequestC2S;
 import com.akf.tradeexpansion.registry.ModItems;
@@ -182,7 +184,7 @@ final class ClientMoreCases {
 					Market market = market(server, stall);
 					GoodState st = market.good(sell.goods());
 					saved.put(sell.goods(), new double[] {st.pressure(), st.stock()});
-					GoodParams params = com.akf.tradeexpansion.market.Reputation.params(market, player(server).getUUID(), sell.goods(), MarketClock.now(server.overworld()));
+					GoodParams params = Reputation.params(market, player(server).getUUID(), sell.goods(), MarketClock.now(server.overworld()));
 					st.setStock(Math.max(0, params.maxStock() - 2 * m));
 					giveItems(player(server), item(sell.goods()), 2 * m + 2);
 					MarketRegistry.get(server).setDirty();
@@ -389,7 +391,7 @@ final class ClientMoreCases {
 		s.world.getServer().runOnServer(server -> {
 			ServerPlayer player = player(server);
 			ItemStack wallet = new ItemStack(ModItems.WALLET);
-			com.akf.tradeexpansion.item.WalletItem.setBalance(wallet, 100);
+			WalletItem.setBalance(wallet, 100);
 			player.getInventory().setItem(8, wallet);
 		});
 		context.waitTicks(3);
@@ -402,9 +404,9 @@ final class ClientMoreCases {
 				coins.setNoPickUpDelay();
 				server.overworld().addFreshEntity(coins);
 			});
-			boolean in = waitClient(context, c -> com.akf.tradeexpansion.item.WalletItem.balance(c.player.getInventory().getItem(8)) == 107, 60);
+			boolean in = waitClient(context, c -> WalletItem.balance(c.player.getInventory().getItem(8)) == 107, 60);
 			check(in, "the wallet's balance on the client is %d, not 107 after picking up 7c",
-					(long) context.computeOnClient(c -> com.akf.tradeexpansion.item.WalletItem.balance(c.player.getInventory().getItem(8))));
+					(long) context.computeOnClient(c -> WalletItem.balance(c.player.getInventory().getItem(8))));
 			context.waitTicks(3);
 			int coinsAfter = context.computeOnClient(c -> coins(c.player));
 			check(coinsAfter == coinsBefore, "coins showed in the inventory after picking them up into the wallet (%d -> %d)", coinsBefore, coinsAfter);
@@ -414,7 +416,7 @@ final class ClientMoreCases {
 					.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.of(c.level), c.player, net.minecraft.world.item.TooltipFlag.NORMAL)
 					.stream().map(Component::getString).toList());
 			String balance = Component.translatable("tooltip.ak_trade_expansion.wallet_balance", CoinItem.formatCopper(107),
-					CoinItem.formatCopper(com.akf.tradeexpansion.item.WalletItem.capacity())).getString();
+					CoinItem.formatCopper(WalletItem.capacity())).getString();
 			check(tip.contains(balance), "the wallet's tooltip does not say \"%s\": %s", balance, tip);
 		} finally {
 			ParticleRecorder.stop();
@@ -480,7 +482,7 @@ final class ClientMoreCases {
 				List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, new AABB(at[0], at[1], at[2], at[0], at[1], at[2]).inflate(8),
 						e -> e.getItem().is(ModItems.WALLET));
 				if (items.isEmpty()) return "no wallet was dropped";
-				if (com.akf.tradeexpansion.item.WalletItem.balance(items.getFirst().getItem()) != 3_000) return "the dropped wallet holds " + com.akf.tradeexpansion.item.WalletItem.balance(items.getFirst().getItem()) + "c";
+				if (WalletItem.balance(items.getFirst().getItem()) != 3_000) return "the dropped wallet holds " + WalletItem.balance(items.getFirst().getItem()) + "c";
 				return null;
 			});
 			check(dropped == null, "%s", dropped);

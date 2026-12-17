@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.currency;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.CoinMath;
 import com.akf.tradeexpansion.core.DevelopmentMath;
+import com.akf.tradeexpansion.development.FacilityEffects;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketRegistry;
@@ -42,7 +43,7 @@ public final class MintService {
 
 		/** Copper value of one minting (9 blocks) at the mint of {@code market} (N-11: more with its level). */
 		public long mintValue(Market market) {
-			return DevelopmentMath.mintValue(value, com.akf.tradeexpansion.development.FacilityEffects.raise(market, FacilityKind.MINT, 0, TradeExpansionConfig.get().development.mintValueMultiplier), 1);
+			return DevelopmentMath.mintValue(value, FacilityEffects.raise(market, FacilityKind.MINT, 0, TradeExpansionConfig.get().development.mintValueMultiplier), 1);
 		}
 	}
 
@@ -62,13 +63,9 @@ public final class MintService {
 
 	private static TradeResult process(ServerPlayer player, MintRequestC2S request, long[] minted) {
 		Market market = MarketRegistry.get(player.level().getServer()).get(request.marketId());
-		if (MarketMenu.gone(player, request.marketId(), market)) return TradeResult.MARKET_GONE;
-		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != request.marketId()
-				|| request.metal() < 0 || request.metal() >= METALS.size() || request.batches() <= 0 || request.batches() > MAX_BATCHES) {
-			return TradeResult.INVALID_REQUEST;
-		}
-		if (!menu.stillValid(player)) return TradeResult.TOO_FAR;
-		if (player.isCreative() && !TradeExpansionConfig.get().trade.allowCreative) return TradeResult.CREATIVE_NOT_ALLOWED;
+		MarketMenu.Access access = MarketMenu.access(player, request.marketId(), market,
+				request.metal() >= 0 && request.metal() < METALS.size() && request.batches() > 0 && request.batches() <= MAX_BATCHES);
+		if (access != MarketMenu.Access.OK) return access.result();
 		if (!market.hasFacility(FacilityKind.MINT)) return TradeResult.NO_MINT;
 		Metal metal = METALS.get(request.metal());
 		if (!metal.enabled()) return TradeResult.MINTING_DISABLED;

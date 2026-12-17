@@ -1,12 +1,15 @@
 package com.akf.tradeexpansion.market;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DistanceModel;
+import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.RailMath;
 import com.akf.tradeexpansion.core.RouteMath;
 import com.akf.tradeexpansion.development.Facility;
 import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.freight.FreightService;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -83,7 +86,7 @@ public final class RailService {
 		MarketRegistry registry = MarketRegistry.get(server);
 		if (tick % PRUNE_INTERVAL == 0) {
 			long now = MarketClock.now(server.overworld());
-			registry.pruneRailways(now, (long) TradeExpansionConfig.get().route.railExpireDays * com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY);
+			registry.pruneRailways(now, (long) TradeExpansionConfig.get().route.railExpireDays * PriceModel.TICKS_PER_DAY);
 		}
 		if (tick % SCAN_INTERVAL != 0) return;
 		for (ServerLevel level : server.getAllLevels()) scanBuildings(level, registry);
@@ -129,7 +132,7 @@ public final class RailService {
 		if (!TradeExpansionConfig.get().route.enabled || !counted(cart)) return Outcome.IGNORED;
 		long gameTime = level.getGameTime();
 		Departure before = cart.getAttached(DEPARTURE);
-		if (cart instanceof MinecartChest) com.akf.tradeexpansion.freight.FreightService.atStation(level, cart, market, before); // C-7: waybills
+		if (cart instanceof MinecartChest) FreightService.atStation(level, cart, market, before); // C-7: waybills
 		cart.setAttached(DEPARTURE, new Departure(market.id(), gameTime));
 		if (before == null || before.market() == market.id()) {
 			if (before == null) tell(cart, Component.translatable("message.ak_trade_expansion.station.departed", MarketNames.name(market)), true);
@@ -159,7 +162,7 @@ public final class RailService {
 			return Outcome.OVER_LIMIT;
 		}
 		for (Entity passenger : cart.getPassengers()) {
-			if (passenger instanceof ServerPlayer p) com.akf.tradeexpansion.advancement.TradeAdvancements.onRoute(p, registry, from, market, true); // R (v1.06)
+			if (passenger instanceof ServerPlayer p) TradeAdvancements.onRoute(p, registry, from, market, true); // R (v1.06)
 		}
 		String percent = String.valueOf(Math.round(TradeRoutes.routeWeight(registry, from, market, now) * 100));
 		if (opened) {

@@ -17,6 +17,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import java.util.Map;
+import com.akf.tradeexpansion.core.FacilityLevelMath;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
@@ -49,17 +50,13 @@ public final class DevelopmentService {
 		Market market = registry.get(request.marketId());
 		long now = MarketClock.now(player.level());
 		DevelopmentResultS2C result;
-		if (MarketMenu.gone(player, request.marketId(), market)) {
-			result = fail(TradeResult.MARKET_GONE, request);
-		} else if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()) {
-			result = fail(TradeResult.INVALID_REQUEST, request);
-		} else if (!menu.stillValid(player)) {
-			result = fail(TradeResult.TOO_FAR, request);
+		MarketMenu.Access access = MarketMenu.access(player, request.marketId(), market, true);
+		if (access != MarketMenu.Access.OK) {
+			result = fail(access.result(), request);
 		} else if (!Development.enabled(market)) {
 			result = fail(TradeResult.NOT_AVAILABLE, request);
-		} else if (player.isCreative() && !TradeExpansionConfig.get().trade.allowCreative) {
-			result = fail(TradeResult.CREATIVE_NOT_ALLOWED, request);
 		} else {
+			MarketMenu menu = (MarketMenu) player.containerMenu;
 			result = switch (request.action()) {
 				case DONATE_COINS -> donateCoins(player, market, request, now);
 				case DONATE_ITEMS -> donateItems(player, menu, market, request, now);
@@ -94,7 +91,7 @@ public final class DevelopmentService {
 		if (def == null) return fail(TradeResult.NOT_AVAILABLE, request);
 		Facility existing = market.facilities().get(id);
 		if (!FacilityBuilder.takesMaterials(market, id)) { // N-11 (v0.86): also for the raise to the next level
-			return fail(existing != null && existing.complete() && existing.level() >= com.akf.tradeexpansion.core.FacilityLevelMath.MAX_LEVEL
+			return fail(existing != null && existing.complete() && existing.level() >= FacilityLevelMath.MAX_LEVEL
 					? TradeResult.MAX_LEVEL : TradeResult.ALREADY_BUILT, request);
 		}
 		Map<String, Integer> donated = market.donations(id);

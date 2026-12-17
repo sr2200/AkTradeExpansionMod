@@ -6,7 +6,12 @@ import com.akf.tradeexpansion.market.MarketClock;
 import net.minecraft.client.Minecraft;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.item.EmeraldCoinItem;
+import com.akf.tradeexpansion.item.LotteryTicketItem;
+import com.akf.tradeexpansion.item.MerchantNotebookItem;
+import com.akf.tradeexpansion.item.ScratchCardItem;
+import com.akf.tradeexpansion.item.SpecialtyItem;
 import com.akf.tradeexpansion.item.WalletItem;
+import com.akf.tradeexpansion.item.WaybillItem;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.network.chat.Component;
 
@@ -28,14 +33,14 @@ public final class ItemTooltips {
 				case CoinItem coin -> coin.addTooltip(stack, extra::add);
 				case EmeraldCoinItem coin -> coin.addTooltip(stack, extra::add);
 				case WalletItem wallet -> wallet.addTooltip(stack, extra::add);
-				case com.akf.tradeexpansion.item.MerchantNotebookItem notebook -> extra.add(Component.translatable(
+				case MerchantNotebookItem notebook -> extra.add(Component.translatable(
 						"tooltip.ak_trade_expansion.merchant_notebook").withStyle(net.minecraft.ChatFormatting.GRAY));
 				case BankCardItem card -> card.addTooltip(stack, extra::add);
-				case com.akf.tradeexpansion.item.WaybillItem waybill -> waybill.addTooltip(stack, extra::add);
-				case com.akf.tradeexpansion.item.LotteryTicketItem ticket -> ticket.addTooltip(stack, extra::add);
-				case com.akf.tradeexpansion.item.ScratchCardItem card -> extra.add(Component.translatable(
+				case WaybillItem waybill -> waybill.addTooltip(stack, extra::add);
+				case LotteryTicketItem ticket -> ticket.addTooltip(stack, extra::add);
+				case ScratchCardItem card -> extra.add(Component.translatable(
 						"tooltip.ak_trade_expansion.scratch_card").withStyle(net.minecraft.ChatFormatting.GRAY));
-				case com.akf.tradeexpansion.item.SpecialtyItem specialty -> specialty.addTooltip(stack, extra::add);
+				case SpecialtyItem specialty -> specialty.addTooltip(stack, extra::add);
 				case CargoCrateItem crate -> {
 					Minecraft mc = Minecraft.getInstance();
 					crate.addTooltip(stack, mc.level == null ? null : MarketClock.now(mc.level), extra::add);

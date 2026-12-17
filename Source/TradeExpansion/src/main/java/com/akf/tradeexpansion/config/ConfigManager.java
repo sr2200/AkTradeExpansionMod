@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.config;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.currency.CoinType;
+import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -109,11 +110,11 @@ public final class ConfigManager {
 		apply(config);
 	}
 
-	/** Makes {@code config} the live settings; coin ratios follow unless locked by the world (E-4, see {@code RatioLock}). */
+	/** Makes {@code config} the live settings. Coin ratios go back to the defaults until a world's are known (E-4). */
 	public static void apply(TradeExpansionConfig config) {
 		TradeExpansionConfig.set(config);
-		CoinType.setRatios(config.currency.ratioArray());
-		com.akf.tradeexpansion.data.GoodsCatalog.applyOverrides(); // D-2 / G: goods values of the config file
+		CoinType.setRatios(CoinType.DEFAULT_RATIOS);
+		GoodsCatalog.applyOverrides(); // D-2 / G: goods values of the config file
 	}
 
 	/** Deep copy through the codec (the config screen edits a copy). */

@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.core.StockMath;
+import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.network.StocksS2C;
@@ -60,7 +61,7 @@ final class ClientStockCases {
 	static void stocksTab(Session s, CaseResult.Builder result, CaseResult.Builder also) {
 		ClientGameTestContext context = s.context;
 		ClientChecklistTests.ensureStall(s);
-		s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.currency.WalletService.give(player(server), 5_000));
+		s.world.getServer().runOnServer(server -> WalletService.give(player(server), 5_000));
 		context.setScreen(() -> null);
 		context.waitTicks(2);
 		MarketScreen screen = ClientChecklistTests.openStall(s);
@@ -69,8 +70,10 @@ final class ClientStockCases {
 		try {
 			context.clickScreenButton(S + "tab.bank");
 			context.waitTicks(3);
+			ClientLotteryCases.giveCard(s, screen);
 			clickWidget(context, text(S + "bank.mode.stocks"));
 			context.waitTicks(2);
+			ClientLotteryCases.payInCash(context); // 59-9 (part): the payment switch shows on the shares page; the layout checks below include it
 			StocksS2C stocks = context.computeOnClient(c -> (StocksS2C) get(screen, "stocks"));
 			check(stocks != null && stocks.shown() && stocks.buying() && !stocks.rows().isEmpty(), "the screen has no shares: %s", stocks);
 			check(stocks.rows().size() == RivalGuilds.all().size(), "rows %d, guilds %d", stocks.rows().size(), RivalGuilds.all().size());
@@ -133,6 +136,7 @@ final class ClientStockCases {
 			resize(context, 854, 480, 0);
 			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
 			context.setScreen(() -> null);
+			ClientLotteryCases.removeCards(s);
 			context.waitTicks(2);
 		}
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));

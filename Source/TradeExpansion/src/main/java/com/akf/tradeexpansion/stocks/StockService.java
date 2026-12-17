@@ -3,11 +3,13 @@ package com.akf.tradeexpansion.stocks;
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.StockMath;
-import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.data.GoodsCatalog;
+import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
@@ -151,13 +153,12 @@ public final class StockService {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		MinecraftServer server = player.level().getServer();
 		Market market = MarketRegistry.get(server).get(request.marketId());
-		if (market == null || !(player.containerMenu instanceof MarketMenu menu) || menu.marketId() != market.id()
-				|| request.count() < 0 || request.buy() && request.count() == 0) {
-			return BankService.Result.INVALID_REQUEST;
-		}
-		if (!menu.stillValid(player)) return BankService.Result.TOO_FAR;
-		if (player.isCreative() && !config.trade.allowCreative) return BankService.Result.CREATIVE_NOT_ALLOWED;
+		BankService.Result refused = BankService.refused(MarketMenu.access(player, request.marketId(), market,
+				request.count() >= 0 && !(request.buy() && request.count() == 0)));
+		if (refused != null) return refused;
 		if (!BankService.hasBank(market)) return BankService.Result.NO_BANK;
+		boolean card = request.useCard();
+		if (card && !BankService.hasValidCard(player)) return BankService.Result.CARD_INVALID;
 		StockData data = StockData.get(server);
 		Identifier guild = request.guild();
 		TradeExpansionConfig.Stocks c = config.stocks;
@@ -169,7 +170,7 @@ public final class StockService {
 			if (request.count() > c.maxSharesPerGuild || have + request.count() > c.maxSharesPerGuild) return BankService.Result.SHARES_LIMIT;
 			long amount = Math.multiplyExact(price(data, guild), request.count());
 			long total = amount + StockMath.fee(amount, c.tradeFee);
-			if (!WalletService.pay(player, total)) return BankService.Result.INSUFFICIENT_FUNDS;
+			if (!Payments.pay(player, market, total, card)) return BankService.Result.INSUFFICIENT_FUNDS; // the card fee on top (E-8)
 			data.guild(guild);
 			StockData.Holding holding = data.holdingForChange(player.getUUID(), guild);
 			holding.shares += request.count();
@@ -187,7 +188,7 @@ public final class StockService {
 		held.shares -= count;
 		data.dropEmpty(player.getUUID());
 		data.setDirty();
-		WalletService.give(player, paid);
+		Payments.receive(player, paid, card); // into the account when paying by card (as selling goods, E-8)
 		log(player, "SELL", guild, count, paid, market);
 		TradeAdvancements.checkWealth(player);
 		return BankService.Result.SHARES_SOLD;
@@ -219,7 +220,7 @@ public final class StockService {
 			Campaign campaign = TradeExpansionConfig.get().rivals.enabled ? RivalService.active(registry, today).stream()
 					.filter(c -> c.guild().equals(id)).min(Comparator.comparingLong(Campaign::endDay)).orElse(null) : null;
 			Market center = campaign == null ? null : registry.get(campaign.market());
-			com.akf.tradeexpansion.data.GoodsDefinition def = campaign == null ? null : com.akf.tradeexpansion.data.GoodsCatalog.get(campaign.goods());
+			GoodsDefinition def = campaign == null ? null : GoodsCatalog.get(campaign.goods());
 			rows.add(new StocksS2C.Row(id, RivalGuilds.get(id) != null, price, previous, history, h == null ? 0 : h.shares(),
 					h == null ? 0 : h.cost(), def == null ? null : def.item(), campaign != null && campaign.buying(),
 					center == null ? net.minecraft.network.chat.Component.empty() : MarketNames.name(center), campaign == null ? 0 : campaign.daysLeft(today)));

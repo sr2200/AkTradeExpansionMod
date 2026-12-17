@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.lottery;
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.LotteryMath;
 import com.akf.tradeexpansion.currency.WalletService;
@@ -109,13 +110,16 @@ public final class LotteryService {
 		return result;
 	}
 
-	/** X-1: buys {@code count} tickets ({@code ticket}) or scratch cards from the bank tab (the bank checks are done). */
-	public static BankService.Result buy(ServerPlayer player, Market market, boolean ticket, int count) {
+	/**
+	 * X-1: buys {@code count} tickets ({@code ticket}) or scratch cards from the bank tab (the bank checks are done), in cash
+	 * or by card ({@code card}: from the account, with the card fee).
+	 */
+	public static BankService.Result buy(ServerPlayer player, Market market, boolean ticket, int count, boolean card) {
 		TradeExpansionConfig.Lottery c = config();
 		if (!c.enabled) return BankService.Result.LOTTERY_OFF;
 		if (count < 1 || count > MAX_PER_PURCHASE) return BankService.Result.INVALID_REQUEST;
 		long price = Math.multiplyExact(ticket ? c.ticketPrice : c.scratchPrice, count);
-		if (!WalletService.pay(player, price)) return BankService.Result.INSUFFICIENT_FUNDS;
+		if (!Payments.pay(player, market, price, card)) return BankService.Result.INSUFFICIENT_FUNDS;
 		ItemStack stack;
 		if (ticket) {
 			LotteryData data = data(player.level().getServer());

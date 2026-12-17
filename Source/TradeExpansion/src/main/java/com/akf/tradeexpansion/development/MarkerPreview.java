@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.data.FacilityDefinition;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.registry.ModBlocks;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -103,7 +104,7 @@ public final class MarkerPreview {
 		}
 		if (boxes.isEmpty()) lines.add(Component.translatable("message.ak_trade_expansion.facility.preview.none").withStyle(ChatFormatting.GRAY));
 		// Building uses the oldest stake of the market: say so when this one is not it.
-		BlockPos first = market.markers().stream().filter(p -> level.isLoaded(p) && level.getBlockState(p).is(com.akf.tradeexpansion.registry.ModBlocks.CONSTRUCTION_MARKER))
+		BlockPos first = market.markers().stream().filter(p -> level.isLoaded(p) && level.getBlockState(p).is(ModBlocks.CONSTRUCTION_MARKER))
 				.findFirst().orElse(null);
 		if (first != null && !first.equals(pos)) {
 			lines.add(Component.translatable("message.ak_trade_expansion.facility.preview.not_first", first.getX(), first.getY(), first.getZ())

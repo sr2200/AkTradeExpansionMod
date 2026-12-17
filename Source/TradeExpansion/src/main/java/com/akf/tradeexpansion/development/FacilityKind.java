@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.development;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.core.FacilityLevelMath;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import net.minecraft.resources.Identifier;
@@ -195,11 +196,11 @@ public final class FacilityKind implements StringRepresentable {
 	}
 
 	/** N-11: how direction {@code branch} ({@code a} / {@code b}, empty before level 2) treats effect {@code effect}. */
-	public com.akf.tradeexpansion.core.FacilityLevelMath.Role role(String branch, int effect) {
-		if (branch == null || branch.isEmpty() || effect >= effects) return com.akf.tradeexpansion.core.FacilityLevelMath.Role.NEUTRAL;
+	public FacilityLevelMath.Role role(String branch, int effect) {
+		if (branch == null || branch.isEmpty() || effect >= effects) return FacilityLevelMath.Role.NEUTRAL;
 		boolean a = branch.equals("a");
 		boolean strong = effect == 0 ? a : !a;
-		return strong ? com.akf.tradeexpansion.core.FacilityLevelMath.Role.STRONG : com.akf.tradeexpansion.core.FacilityLevelMath.Role.WEAK;
+		return strong ? FacilityLevelMath.Role.STRONG : FacilityLevelMath.Role.WEAK;
 	}
 
 	/** N-11: the side bonus direction {@code branch} adds, or {@link Perk#NONE}. */

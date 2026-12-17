@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.test.server;
 
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.WeatherMath;
@@ -149,7 +150,7 @@ final class ServerWeatherCases {
 						that(c.gotMessage(player, "message.ak_trade_expansion.weather.rain_start"), "no message when the rainy spell began: %s", c.messages(player));
 						c.openStall(player, stall);
 						MarketSnapshotS2C wet = c.lastSnapshot(player);
-						double m = com.akf.tradeexpansion.config.TradeExpansionConfig.get().weather.rainMultiplier;
+						double m = TradeExpansionConfig.get().weather.rainMultiplier;
 						near(m, view(wet, crop).rainMultiplier(), "rain multiplier of " + crop);
 						that(Math.abs(view(wet, crop).params().basePrice() - crop0 * m) < 1e-6, "B of %s: %.4f, expected %.4f", crop,
 								view(wet, crop).params().basePrice(), crop0 * m);
@@ -198,7 +199,7 @@ final class ServerWeatherCases {
 						c.forget(player);
 						QuestService.deliverCargo(player, new CargoDeliverC2S(b.id(), false));
 						that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "delivering in the storm gave %s", ServerChapterCases.questResult(c, player));
-						long reward = (long) Math.ceil(cargo.reward() * com.akf.tradeexpansion.config.TradeExpansionConfig.get().weather.stormRewardMultiplier - 1e-9);
+						long reward = (long) Math.ceil(cargo.reward() * TradeExpansionConfig.get().weather.stormRewardMultiplier - 1e-9);
 						equal(money + reward + cargo.deposit(), c.balance(player), "money after delivering in a thunderstorm (reward " + cargo.reward() + ")");
 						that(c.gotMessage(player, "message.ak_trade_expansion.weather.storm_bonus"), "no storm bonus line: %s", c.messages(player));
 					} finally {

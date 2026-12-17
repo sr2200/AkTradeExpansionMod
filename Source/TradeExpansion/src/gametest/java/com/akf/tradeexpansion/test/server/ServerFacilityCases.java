@@ -1,11 +1,15 @@
 package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.board.BoardService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.QuestMath;
+import com.akf.tradeexpansion.core.StaffMath;
 import com.akf.tradeexpansion.core.TrendMath;
+import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsGroups;
+import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.development.DevelopmentService;
 import com.akf.tradeexpansion.development.Facility;
@@ -26,9 +30,9 @@ import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.quest.Request;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.rival.Campaign;
-import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.rival.RivalService;
 import com.akf.tradeexpansion.staff.Employee;
+import com.akf.tradeexpansion.staff.StaffService;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -283,7 +287,7 @@ final class ServerFacilityCases {
 						Employee e = c.registry().employees().stream().filter(x -> x.id() == view.id()).findFirst().orElseThrow();
 						double distance = MarketRegistry.linkedDistance(a, b);
 						var staff = TradeExpansionConfig.get().staff;
-						double chance = com.akf.tradeexpansion.core.StaffMath.accidentChance(distance, staff.accidentBase, staff.accidentPerThousandBlocks, staff.accidentMax);
+						double chance = StaffMath.accidentChance(distance, staff.accidentBase, staff.accidentPerThousandBlocks, staff.accidentMax);
 						Identifier good = ServerChapterCases.shared(c, a, 1, 0, b);
 						int without = accidents(c, e, distance, 0);
 						buildAndComplete(c, player, a, WATCHTOWER);
@@ -346,7 +350,7 @@ final class ServerFacilityCases {
 					market.trends().put(down, 0.8);
 					int checked = 0;
 					for (Identifier g : market.regularGoods()) {
-						var def = com.akf.tradeexpansion.data.GoodsCatalog.get(g);
+						var def = GoodsCatalog.get(g);
 						if (def == null || def.autoAdd().isPresent() || market.isSpecial(g)) continue; // no trends (P)
 						double expected = 1;
 						for (Identifier group : GoodsGroups.groupsOf(g)) {
@@ -445,7 +449,7 @@ final class ServerFacilityCases {
 							c.command(player, "aktradeex staff hurry"); // buys and sets out
 							e = ServerChapterCases.only(c, player, a);
 							equal(Employee.Phase.OUTBOUND.ordinal(), e.phase(), "phase after setting out from a harbor village");
-							long plain = com.akf.tradeexpansion.core.StaffMath.travelTicks(MarketRegistry.linkedDistance(a, b), TradeExpansionConfig.get().staff.carrierBlocksPerDay);
+							long plain = StaffMath.travelTicks(MarketRegistry.linkedDistance(a, b), TradeExpansionConfig.get().staff.carrierBlocksPerDay);
 							long expected = Math.round(plain * Development.config().harborTravelMultiplier);
 							equal(expected, e.nextTime() - e.phaseStart(), "ticks of the trip from a harbor village (" + plain + " without a harbor)");
 							// The carriers move every 20 ticks: 200 ticks before the end it is still on the road, 200 after it arrived.
@@ -654,7 +658,7 @@ final class ServerFacilityCases {
 		Class<?> changes = Class.forName("com.akf.tradeexpansion.staff.StaffService$Changes");
 		java.lang.reflect.Constructor<?> newChanges = changes.getDeclaredConstructor();
 		newChanges.setAccessible(true);
-		java.lang.reflect.Method roll = com.akf.tradeexpansion.staff.StaffService.class.getDeclaredMethod("accident", net.minecraft.server.MinecraftServer.class,
+		java.lang.reflect.Method roll = StaffService.class.getDeclaredMethod("accident", net.minecraft.server.MinecraftServer.class,
 				MarketRegistry.class, Employee.class, double.class, long.class, changes);
 		roll.setAccessible(true);
 		java.lang.reflect.Field stock = Employee.class.getDeclaredField("stock");
@@ -726,7 +730,7 @@ final class ServerFacilityCases {
 
 	private static BoardS2C board(ServerCtx c, ServerPlayer player, Market market) {
 		c.forget(player);
-		com.akf.tradeexpansion.board.BoardService.handle(player, new BoardRequestC2S(market.id()));
+		BoardService.handle(player, new BoardRequestC2S(market.id()));
 		List<BoardS2C> list = c.payloads(player, BoardS2C.class);
 		that(!list.isEmpty(), "no board was sent");
 		return list.getLast();

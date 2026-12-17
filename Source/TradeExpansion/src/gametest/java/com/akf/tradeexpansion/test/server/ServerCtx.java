@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.test.server;
 
+import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodState;
@@ -13,8 +14,11 @@ import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.menu.MarketMenu;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.TradeRequestC2S;
+import com.akf.tradeexpansion.network.TradeResultS2C;
 import com.akf.tradeexpansion.registry.ModBlocks;
+import com.akf.tradeexpansion.trade.TradeResult;
 import com.akf.tradeexpansion.trade.TradeService;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -292,14 +296,14 @@ public final class ServerCtx {
 	}
 
 	/** The result of the last trade request answered to {@code player}, or {@code null}. */
-	public com.akf.tradeexpansion.trade.TradeResult lastTradeResult(ServerPlayer player) {
-		List<com.akf.tradeexpansion.network.TradeResultS2C> results = payloads(player, com.akf.tradeexpansion.network.TradeResultS2C.class);
+	public TradeResult lastTradeResult(ServerPlayer player) {
+		List<TradeResultS2C> results = payloads(player, TradeResultS2C.class);
 		return results.isEmpty() ? null : results.getLast().result();
 	}
 
 	/** The last market snapshot sent to {@code player} (what its trade screen shows), or {@code null}. */
-	public com.akf.tradeexpansion.network.MarketSnapshotS2C lastSnapshot(ServerPlayer player) {
-		var list = payloads(player, com.akf.tradeexpansion.network.MarketSnapshotS2C.class);
+	public MarketSnapshotS2C lastSnapshot(ServerPlayer player) {
+		var list = payloads(player, MarketSnapshotS2C.class);
 		return list.isEmpty() ? null : list.getLast();
 	}
 
@@ -313,7 +317,7 @@ public final class ServerCtx {
 		for (Market m : registry().all()) MarketUpkeep.touch(levelOf(m), m);
 		StringBuilder sb = new StringBuilder();
 		sb.append("money=").append(balance(player));
-		sb.append(" bank=").append(com.akf.tradeexpansion.bank.BankService.accounts(player).balance(player.getUUID()));
+		sb.append(" bank=").append(BankService.accounts(player).balance(player.getUUID()));
 		sb.append(" inv=[");
 		var inv = player.getInventory();
 		for (int i = 0; i < inv.getContainerSize(); i++) {
@@ -464,7 +468,7 @@ public final class ServerCtx {
 	}
 
 	/** Sends a trade request exactly as given (for invalid and edge-case requests); returns the answer. */
-	public com.akf.tradeexpansion.trade.TradeResult tradeRaw(ServerPlayer player, long marketId, Identifier goodsId, boolean buy, int qty,
+	public TradeResult tradeRaw(ServerPlayer player, long marketId, Identifier goodsId, boolean buy, int qty,
 			long expected, boolean card, boolean all) {
 		forget(player);
 		TradeService.handle(player, new TradeRequestC2S(marketId, goodsId, buy, qty, expected, card, all));

@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.test.server;
 
+import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.core.PriceModel;
@@ -13,8 +14,8 @@ import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.network.CargoDeliverC2S;
-import com.akf.tradeexpansion.network.QuestAcceptC2S;
 import com.akf.tradeexpansion.network.DevelopmentRequestC2S;
+import com.akf.tradeexpansion.network.QuestAcceptC2S;
 import com.akf.tradeexpansion.network.QuestDeliverC2S;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.quest.QuestService;
@@ -219,7 +220,7 @@ final class ServerAdvancementCases {
 			ServerDevelopmentCases.builder(c, player, market);
 			c.giveMoney(player, 1_000);
 			ServerDevelopmentCases.donate(c, player, market, 100, false);
-			ServerDevelopmentCases.buildAndComplete(c, player, market, com.akf.tradeexpansion.TradeExpansion.id("warehouse"));
+			ServerDevelopmentCases.buildAndComplete(c, player, market, TradeExpansion.id("warehouse"));
 			c.command(player, "aktradeex reputation set 400");
 			BankService.accounts(player).add(player.getUUID(), 10_000);
 			player.closeContainer();

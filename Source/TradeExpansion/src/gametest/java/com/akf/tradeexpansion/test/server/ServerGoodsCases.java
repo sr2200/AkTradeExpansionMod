@@ -8,6 +8,7 @@ import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.data.MarketProfile;
 import com.akf.tradeexpansion.data.MarketProfiles;
 import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
@@ -198,7 +199,7 @@ final class ServerGoodsCases {
 				c.emptyInventory(player);
 				c.giveMoney(player, 10_000);
 				c.trade(player, market, HEALING, true, 1);
-				that(c.lastTradeResult(player) == com.akf.tradeexpansion.trade.TradeResult.SUCCESS, "buying the potion of healing gave %s", c.lastTradeResult(player));
+				that(c.lastTradeResult(player) == TradeResult.SUCCESS, "buying the potion of healing gave %s", c.lastTradeResult(player));
 				net.minecraft.world.item.ItemStack bought = findPotion(player);
 				that(!bought.isEmpty(), "no potion after buying the good with components");
 				var contents = bought.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
@@ -208,13 +209,13 @@ final class ServerGoodsCases {
 						net.minecraft.world.item.alchemy.Potions.WATER));
 				bought.shrink(1);
 				c.trade(player, market, HEALING, false, 1);
-				that(c.lastTradeResult(player) == com.akf.tradeexpansion.trade.TradeResult.INSUFFICIENT_ITEMS, "selling a water bottle as the potion of healing gave %s",
+				that(c.lastTradeResult(player) == TradeResult.INSUFFICIENT_ITEMS, "selling a water bottle as the potion of healing gave %s",
 						c.lastTradeResult(player));
 				player.getInventory().add(net.minecraft.world.item.alchemy.PotionContents.createItemStack(net.minecraft.world.item.Items.POTION,
 						net.minecraft.world.item.alchemy.Potions.HEALING));
 				long money = c.balance(player);
 				c.trade(player, market, HEALING, false, 1);
-				that(c.lastTradeResult(player) == com.akf.tradeexpansion.trade.TradeResult.SUCCESS, "selling the potion of healing gave %s", c.lastTradeResult(player));
+				that(c.lastTradeResult(player) == TradeResult.SUCCESS, "selling the potion of healing gave %s", c.lastTradeResult(player));
 				that(c.balance(player) > money, "selling the potion of healing paid nothing");
 				that(!findPotion(player).isEmpty() && findPotion(player).get(net.minecraft.core.component.DataComponents.POTION_CONTENTS).is(net.minecraft.world.item.alchemy.Potions.WATER),
 						"the water bottle was taken instead of the potion of healing");

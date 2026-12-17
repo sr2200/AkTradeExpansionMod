@@ -1,8 +1,17 @@
 package com.akf.tradeexpansion.test.client;
 
+import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.data.FacilityCatalog;
+import com.akf.tradeexpansion.development.Facility;
+import com.akf.tradeexpansion.development.FacilityBuilder;
+import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -47,19 +56,19 @@ final class ClientParticleCases {
 			var p = player(server);
 			return new double[] {p.getX(), p.getY(), p.getZ()};
 		});
-		java.nio.file.Path config = com.akf.tradeexpansion.config.ConfigManager.path();
+		java.nio.file.Path config = ConfigManager.path();
 		byte[] file = java.nio.file.Files.readAllBytes(config);
 		// An inn an earlier case made comes back afterwards.
-		com.akf.tradeexpansion.development.Facility before = s.world.getServer().computeOnServer(server -> market(server, stall).facilities().get(id));
+		Facility before = s.world.getServer().computeOnServer(server -> market(server, stall).facilities().get(id));
 		try {
 			s.world.getServer().runOnServer(server -> {
 				Market market = market(server, stall);
-				long now = com.akf.tradeexpansion.market.MarketClock.now(server.overworld());
-				com.akf.tradeexpansion.development.Facility f = new com.akf.tradeexpansion.development.Facility(id,
-						com.akf.tradeexpansion.development.FacilityKind.INN);
+				long now = MarketClock.now(server.overworld());
+				Facility f = new Facility(id,
+						FacilityKind.INN);
 				BlockPos origin = new BlockPos(box.minX(), box.minY(), box.minZ());
 				f.start(origin, net.minecraft.world.level.block.Rotation.NONE, origin, box, "plains", now,
-						now + 2 * com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY);
+						now + 2 * PriceModel.TICKS_PER_DAY);
 				market.facilities().put(id, f);
 				MarketRegistry.get(server).setDirty();
 			});
@@ -111,9 +120,9 @@ final class ClientParticleCases {
 			teleport(s, home[0], home[1], home[2]);
 
 			// constructionEffects off in the file and /aktradeex reload.
-			TradeExpansionConfig off = com.akf.tradeexpansion.config.ConfigManager.read(config);
+			TradeExpansionConfig off = ConfigManager.read(config);
 			off.development.constructionEffects = false;
-			com.akf.tradeexpansion.config.ConfigManager.write(config, off);
+			ConfigManager.write(config, off);
 			s.world.getServer().runCommand("aktradeex reload");
 			context.waitTicks(3);
 			nothingFor(context, box, 40, "after development.constructionEffects false and reload");
@@ -159,11 +168,11 @@ final class ClientParticleCases {
 		context.setScreen(() -> null);
 		BlockPos stall = s.stall;
 		BlockPos stake = s.world.getServer().computeOnServer(server -> ground(server, stall.getX() + 3, stall.getZ()));
-		Map<Identifier, com.akf.tradeexpansion.development.Facility> saved = s.world.getServer().computeOnServer(server -> {
+		Map<Identifier, Facility> saved = s.world.getServer().computeOnServer(server -> {
 			Market market = market(server, stall);
-			Map<Identifier, com.akf.tradeexpansion.development.Facility> copy = new java.util.LinkedHashMap<>(market.facilities());
+			Map<Identifier, Facility> copy = new java.util.LinkedHashMap<>(market.facilities());
 			market.facilities().clear();
-			server.overworld().setBlock(stake, com.akf.tradeexpansion.registry.ModBlocks.CONSTRUCTION_MARKER.defaultBlockState()
+			server.overworld().setBlock(stake, ModBlocks.CONSTRUCTION_MARKER.defaultBlockState()
 					.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.WEST), 3);
 			return copy;
 		});
@@ -189,7 +198,7 @@ final class ClientParticleCases {
 						var t = (net.minecraft.network.chat.contents.TranslatableContents) x;
 						return new Object[] {t.getKey().endsWith(".ok"), String.valueOf(t.getArgs()[1]), t.getArgs()[0] instanceof net.minecraft.network.chat.Component n ? n.getString() : String.valueOf(t.getArgs()[0])};
 					}).toList());
-			int buildings = s.world.getServer().computeOnServer(server -> com.akf.tradeexpansion.data.FacilityCatalog.all().size());
+			int buildings = s.world.getServer().computeOnServer(server -> FacilityCatalog.all().size());
 			check(lines.size() == buildings, "the chat lists %d buildings, not all %d: %s", lines.size(), buildings,
 					lines.stream().map(l -> l[2] + " " + l[1]).toList());
 			List<String> sizes = lines.stream().map(l -> (String) l[1]).toList();
@@ -261,26 +270,26 @@ final class ClientParticleCases {
 		ClientChecklistTests.ensureStall(s);
 		context.setScreen(() -> null);
 		BlockPos stall = s.stall;
-		Identifier builtId = com.akf.tradeexpansion.TradeExpansion.id("quest_hall");
+		Identifier builtId = TradeExpansion.id("quest_hall");
 		BlockPos[] stakes = s.world.getServer().computeOnServer(server -> new BlockPos[] {ground(server, stall.getX() + 3, stall.getZ()),
 				ground(server, stall.getX() - 4, stall.getZ() + 3)});
-		Map<Identifier, com.akf.tradeexpansion.development.Facility> saved = s.world.getServer().computeOnServer(server -> {
+		Map<Identifier, Facility> saved = s.world.getServer().computeOnServer(server -> {
 			Market market = market(server, stall);
-			Map<Identifier, com.akf.tradeexpansion.development.Facility> copy = new java.util.LinkedHashMap<>(market.facilities());
+			Map<Identifier, Facility> copy = new java.util.LinkedHashMap<>(market.facilities());
 			market.facilities().clear();
 			market.markers().clear();
 			// A completed quest hall far off (made on the server, without its blocks).
-			var built = new com.akf.tradeexpansion.development.Facility(builtId, com.akf.tradeexpansion.development.FacilityKind.QUEST_HALL);
+			var built = new Facility(builtId, FacilityKind.QUEST_HALL);
 			BlockPos o = stall.offset(200, 0, 200);
-			long now = com.akf.tradeexpansion.market.MarketClock.now(server.overworld());
+			long now = MarketClock.now(server.overworld());
 			built.start(o, net.minecraft.world.level.block.Rotation.NONE, o, BoundingBox.fromCorners(o, o.offset(4, 6, 4)), "plains", now, now);
 			built.complete(o);
 			market.facilities().put(builtId, built);
 			MarketRegistry.get(server).setDirty();
 			return copy;
 		});
-		String builtName = s.world.getServer().computeOnServer(server -> com.akf.tradeexpansion.development.FacilityBuilder
-				.name(com.akf.tradeexpansion.development.FacilityKind.QUEST_HALL).getString());
+		String builtName = s.world.getServer().computeOnServer(server -> FacilityBuilder
+				.name(FacilityKind.QUEST_HALL).getString());
 		try {
 			context.runOnClient(c -> c.gui.hud.getChat().clearMessages(false));
 			ParticleRecorder.start();
@@ -296,7 +305,7 @@ final class ClientParticleCases {
 			check(chat.stream().anyMatch(t -> t.getKey().endsWith(".facility.preview.header")), "the right-click on the stake did not list the buildings: %s", keys(chat));
 			List<TranslatableContents> lines = chat.stream()
 					.filter(t -> t.getKey().endsWith(".facility.preview.ok") || t.getKey().endsWith(".facility.preview.blocked")).toList();
-			int buildings = s.world.getServer().computeOnServer(server -> com.akf.tradeexpansion.data.FacilityCatalog.all().size());
+			int buildings = s.world.getServer().computeOnServer(server -> FacilityCatalog.all().size());
 			check(lines.size() == buildings - 1, "the right-click on the stake listed %d buildings, not the %d not built yet", lines.size(), buildings - 1);
 			check(lines.stream().noneMatch(t -> t.getArgs()[0] instanceof net.minecraft.network.chat.Component n && n.getString().equals(builtName)),
 					"the completed %s is listed for the stake", builtName);
@@ -341,11 +350,11 @@ final class ClientParticleCases {
 		boolean placed = s.world.getServer().computeOnServer(server -> {
 			var player = player(server);
 			player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(
-					com.akf.tradeexpansion.registry.ModBlocks.CONSTRUCTION_MARKER.asItem()));
+					ModBlocks.CONSTRUCTION_MARKER.asItem()));
 			var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos.below()).add(0, 0.5, 0),
 					net.minecraft.core.Direction.UP, pos.below(), false);
 			player.gameMode.useItemOn(player, server.overworld(), player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-			return server.overworld().getBlockState(pos).is(com.akf.tradeexpansion.registry.ModBlocks.CONSTRUCTION_MARKER);
+			return server.overworld().getBlockState(pos).is(ModBlocks.CONSTRUCTION_MARKER);
 		});
 		check(placed, "the stake was not placed at %s", pos.toShortString());
 	}

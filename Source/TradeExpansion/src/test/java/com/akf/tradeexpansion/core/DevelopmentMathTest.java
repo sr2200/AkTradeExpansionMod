@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.core;
 
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -52,7 +53,7 @@ class DevelopmentMathTest {
 	@Test
 	void defaultSearchLimitCoversTheLargestRadius() {
 		assertEquals(DevelopmentMath.siteOffsets(64, 2, Integer.MAX_VALUE).size(),
-				DevelopmentMath.siteOffsets(64, 2, new com.akf.tradeexpansion.config.TradeExpansionConfig.Development().siteSearchLimit).size());
+				DevelopmentMath.siteOffsets(64, 2, new TradeExpansionConfig.Development().siteSearchLimit).size());
 	}
 
 	@Test

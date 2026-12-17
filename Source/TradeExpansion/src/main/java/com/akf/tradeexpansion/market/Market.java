@@ -1,16 +1,22 @@
 package com.akf.tradeexpansion.market;
 
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.DemandMath;
+import com.akf.tradeexpansion.core.EventMath;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.MarketLevel;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.TrendMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.data.GoodsGroups;
 import com.akf.tradeexpansion.data.MarketProfile;
 import com.akf.tradeexpansion.data.MarketProfiles;
+import com.akf.tradeexpansion.data.RainGoods;
 import com.akf.tradeexpansion.development.Facility;
+import com.akf.tradeexpansion.development.FacilityBonuses;
+import com.akf.tradeexpansion.development.FacilityEffects;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.quest.Request;
 import com.mojang.datafixers.util.Pair;
@@ -76,7 +82,7 @@ public final class Market {
 	private record Growth(double vigor, int fulfilled, long lastVisit, double rainMultiplier, long vigorTime, List<EventEffect> events,
 			List<BlockPos> stations) {
 		static final MapCodec<Growth> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-				Codec.DOUBLE.optionalFieldOf("vigor", com.akf.tradeexpansion.core.DemandMath.VIGOR_MAX).forGetter(Growth::vigor),
+				Codec.DOUBLE.optionalFieldOf("vigor", DemandMath.VIGOR_MAX).forGetter(Growth::vigor),
 				Codec.INT.optionalFieldOf("shortages_fulfilled", 0).forGetter(Growth::fulfilled),
 				Codec.LONG.optionalFieldOf("last_visit", Long.MIN_VALUE).forGetter(Growth::lastVisit),
 				Codec.DOUBLE.optionalFieldOf("rain_multiplier", 1.0).forGetter(Growth::rainMultiplier),
@@ -191,7 +197,7 @@ public final class Market {
 		Market m = pair.getFirst();
 		Assortment a = pair.getSecond().getFirst();
 		Growth growth = pair.getSecond().getSecond();
-		m.vigor = Math.clamp(growth.vigor(), 0, com.akf.tradeexpansion.core.DemandMath.VIGOR_MAX);
+		m.vigor = Math.clamp(growth.vigor(), 0, DemandMath.VIGOR_MAX);
 		m.shortagesFulfilled = Math.max(0, growth.fulfilled());
 		m.lastVisit = growth.lastVisit();
 		m.vigorTime = growth.vigorTime();
@@ -242,7 +248,7 @@ public final class Market {
 	private long shortagePeriod;
 	/** K-2 (v0.78): units sold to each current shortage in its period, the village's vigor and the shortages fulfilled. */
 	private final Map<Identifier, Integer> shortageSold = new LinkedHashMap<>();
-	private double vigor = com.akf.tradeexpansion.core.DemandMath.VIGOR_MAX;
+	private double vigor = DemandMath.VIGOR_MAX;
 	private int shortagesFulfilled;
 	/** K-2 (v0.90): market-clock time the vigor's recovery was last applied; {@link Long#MIN_VALUE} = not yet. */
 	private long vigorTime = Long.MIN_VALUE;
@@ -419,7 +425,7 @@ public final class Market {
 
 	/** U: the rain multiplier that applies to one good (1 for goods that are not rain goods, specials and auto_add goods). */
 	public double rainMultiplierFor(Identifier goodsId) {
-		if (rainMultiplier == 1.0 || specials.contains(goodsId) || !com.akf.tradeexpansion.data.RainGoods.contains(goodsId)) return 1.0;
+		if (rainMultiplier == 1.0 || specials.contains(goodsId) || !RainGoods.contains(goodsId)) return 1.0;
 		return rainMultiplier;
 	}
 
@@ -481,7 +487,7 @@ public final class Market {
 	 */
 	public static double theater(double m, Market market) {
 		if (market == null || !market.hasFacility(FacilityKind.THEATER)) return m;
-		return com.akf.tradeexpansion.core.TrendMath.theater(m, com.akf.tradeexpansion.development.FacilityEffects.raise(market, FacilityKind.THEATER, 0,
+		return TrendMath.theater(m, FacilityEffects.raise(market, FacilityKind.THEATER, 0,
 				TradeExpansionConfig.get().development.theaterTrendMultiplier)); // N-11: stronger with its level
 	}
 
@@ -737,7 +743,7 @@ public final class Market {
 		events *= eventMultiplierFor(goodsId); // V: market events
 		if (specials.contains(goodsId)) events *= specialPriceMultiplier(); // D-5
 		// V-4: what happens at the market moves B by ×0.4..×2.5 at most, on top of the profile's multiplier
-		double multiplier = profileMultiplier(goodsId, def) * com.akf.tradeexpansion.core.EventMath.clampCombined(events)
+		double multiplier = profileMultiplier(goodsId, def) * EventMath.clampCombined(events)
 				* SpecialtyPrices.multiplier(this, goodsId); // W-3: a specialty far from its origin
 		GoodParams params = SpecialtyPrices.apply(this, goodsId, def.params(state.priceFactor(), multiplier, TradeExpansionConfig.get()));
 		if (hasFacility(FacilityKind.WAREHOUSE)) params = warehouse(params);
@@ -758,8 +764,8 @@ public final class Market {
 
 	/** v0.51: a clock tower shortens the recovery half-life H of every good. */
 	private GoodParams clockTower(GoodParams p) {
-		double k = com.akf.tradeexpansion.development.FacilityEffects.raise(this, FacilityKind.CLOCK_TOWER, 0,
-				Math.clamp(TradeExpansionConfig.get().development.clockTowerRecoveryMultiplier, 0.1, 1.0)); // N-11: stronger with its level
+		double k = FacilityEffects.raise(this, FacilityKind.CLOCK_TOWER, 0,
+				TradeExpansionConfig.get().development.clockTowerRecoveryMultiplier); // N-11: stronger with its level
 		return new GoodParams(p.basePrice(), p.elasticity(), p.spread(), p.targetStock(), p.maxStock(), p.restockPerDay(),
 				p.minMultiplier(), p.maxMultiplier(), p.consumePerDay(), p.halfLifeDays() * k);
 	}
@@ -768,8 +774,8 @@ public final class Market {
 	private GoodParams warehouse(GoodParams p) {
 		TradeExpansionConfig.Development c = TradeExpansionConfig.get().development;
 		// N-11 (v0.86): both grow with the level; the direction chosen at level 2 favours one
-		double stock = com.akf.tradeexpansion.development.FacilityEffects.raise(this, FacilityKind.WAREHOUSE, 0, c.warehouseStockMultiplier);
-		double restock = com.akf.tradeexpansion.development.FacilityEffects.raise(this, FacilityKind.WAREHOUSE, 1, c.warehouseRestockMultiplier);
+		double stock = FacilityEffects.raise(this, FacilityKind.WAREHOUSE, 0, c.warehouseStockMultiplier);
+		double restock = FacilityEffects.raise(this, FacilityKind.WAREHOUSE, 1, c.warehouseRestockMultiplier);
 		double cap = p.maxStock() >= 1e9 ? p.maxStock() : Math.max(p.targetStock(), Math.floor(p.maxStock() * stock));
 		return new GoodParams(p.basePrice(), p.elasticity(), p.spread(), p.targetStock(), cap, p.restockPerDay() * restock,
 				p.minMultiplier(), p.maxMultiplier(), p.consumePerDay(), p.halfLifeDays());
@@ -779,7 +785,7 @@ public final class Market {
 	private double profileMultiplier(Identifier goodsId, GoodsDefinition def) {
 		MarketProfile profile = MarketProfiles.get(profileId);
 		double m = profile == null ? 1.0 : profile.multiplier(goodsId, def.item());
-		return m * com.akf.tradeexpansion.development.FacilityBonuses.priceMultiplier(this, goodsId, def.item());
+		return m * FacilityBonuses.priceMultiplier(this, goodsId, def.item());
 	}
 
 	/**

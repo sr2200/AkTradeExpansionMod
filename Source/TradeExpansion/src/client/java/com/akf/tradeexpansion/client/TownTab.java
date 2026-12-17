@@ -1,0 +1,624 @@
+package com.akf.tradeexpansion.client;
+
+import com.akf.tradeexpansion.block.MarketStallBlockEntity;
+import com.akf.tradeexpansion.core.FacilityLevelMath;
+import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.development.FacilityLooks;
+import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.network.DevelopmentRequestC2S;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.function.Function;
+
+import static com.akf.tradeexpansion.client.MarketScreen.*;
+
+/**
+ * The development tab of the trade screen (design N-6): the village's points and level, one row per facility, the
+ * contributors; in the right panel the coin donations and the stake, or the selected facility with its materials and
+ * its build / raise / donate buttons. Split out of {@link MarketScreen} (as {@link StaffTab}).
+ */
+final class TownTab {
+	private static final long[] DONATIONS = {100, 1_000, 10_000};
+
+	private final MarketScreen screen;
+	/** First facility row shown (v0.51: more buildings than rows). */
+	private int townScroll;
+	/** N-6 (v0.38): selected facility id, or {@code null}. */
+	private String selectedFacility;
+	/** N (v0.36): coin donations, shown while no facility is selected. */
+	private final List<Button> townWidgets = new ArrayList<>();
+	private Button buildButton;
+	private Button markerButton;
+	private Button donateItemsButton;
+	private Button branchAButton;
+	private Button branchBButton;
+
+	TownTab(MarketScreen screen) {
+		this.screen = screen;
+	}
+
+	/** Adds the tab's buttons (the screen's {@code init}). */
+	void init(Function<Button, Button> add, int x, int y, int panelX) {
+		townWidgets.clear();
+		for (int i = 0; i < DONATIONS.length; i++) {
+			long amount = DONATIONS[i];
+			townWidgets.add(add.apply(Button.builder(Component.literal(CoinItem.formatCopper(amount)), b -> donate(amount))
+					.bounds(x + panelX, y + 50 + i * 16, PANEL_W, 14).build()));
+		}
+		markerButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.town.marker"),
+				b -> townRequest(DevelopmentRequestC2S.Action.MARKER, "")).bounds(x + panelX, y + 104, PANEL_W, 14).build());
+		buildButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.town.build"),
+				b -> buildOrRaise()).bounds(x + panelX, y + 122, PANEL_W, 16).build());
+		donateItemsButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.town.donate_items"),
+				b -> townRequest(DevelopmentRequestC2S.Action.DONATE_ITEMS, selectedFacility)).bounds(x + panelX, y + 139, PANEL_W, 14).build());
+		// N-11 (v0.86): raising a building to level 2 chooses one of two directions; to level 3 uses the build button
+		int half = (PANEL_W - 2) / 2;
+		branchAButton = add.apply(FittedButton.createWrapping(Component.empty(), b -> upgradeRequest(0), x + panelX, y + 122, half, 16));
+		branchBButton = add.apply(FittedButton.createWrapping(Component.empty(), b -> upgradeRequest(1), x + panelX + PANEL_W - half, y + 122, half, 16));
+	}
+
+	/** Another tab was chosen: back to the donations and the top of the list. */
+	void reset() {
+		selectedFacility = null;
+		townScroll = 0;
+	}
+
+	/** Hides every button of the tab (the "sell all" box is open). */
+	void hide() {
+		for (Button b : townWidgets) b.setVisible(false);
+		buildButton.setVisible(false);
+		branchAButton.setVisible(false);
+		branchBButton.setVisible(false);
+		donateItemsButton.setVisible(false);
+		markerButton.setVisible(false);
+	}
+
+	/** Shows and enables the buttons; {@code visible}: the tab is open. */
+	void updateButtons(boolean visible) {
+		MarketSnapshotS2C.FacilityView facility = visible ? selectedFacilityView() : null;
+		for (Button b : townWidgets) {
+			b.setVisible(visible && facility == null);
+			b.active = !screen.pending;
+		}
+		markerButton.setVisible(visible && facility == null);
+		markerButton.active = !screen.pending;
+		boolean open = facility != null && (facility.state() == MarketSnapshotS2C.FacilityView.NONE || facility.state() == MarketSnapshotS2C.FacilityView.DESTROYED);
+		boolean raise = raisable(facility); // N-11 (v0.86)
+		boolean choose = raise && facility.level() == 1;
+		buildButton.setVisible(open || raise && !choose);
+		branchAButton.setVisible(choose);
+		branchBButton.setVisible(choose);
+		donateItemsButton.setVisible((open || raise) && !facility.wanted().isEmpty());
+		buildButton.setMessage(raise ? Component.translatable("screen.ak_trade_expansion.town.upgrade", facility.level() + 1)
+				: Component.translatable("screen.ak_trade_expansion.town.build"));
+		if (open || raise) {
+			MarketSnapshotS2C.DevelopmentView d = screen.snapshot().development();
+			Component reason = buildReason(d, facility);
+			buildButton.active = !screen.pending && reason == null;
+			buildButton.setTooltip(reason == null ? null : net.minecraft.client.gui.components.Tooltip.create(reason));
+			if (open && reason == null) buildButton.setTooltip(lookTooltip()); // N-13 (v1.13): a blueprint in hand
+			if (raise && !choose) {
+				List<Component> lines = new ArrayList<>(strengthLines(facility, facility.level() + 1, facility.branch()));
+				if (facility.level() + 1 == FacilityLevelMath.MAX_LEVEL && facility.tallLook()) {
+					lines.add(Component.translatable("screen.ak_trade_expansion.town.upgrade.tall").withStyle(net.minecraft.ChatFormatting.GRAY));
+				}
+				if (reason != null) lines.add(reason.copy().withStyle(net.minecraft.ChatFormatting.RED));
+				buildButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(joinLines(lines)));
+			}
+			for (int b = 0; b < 2 && choose; b++) {
+				String branch = b == 0 ? "a" : "b";
+				Button button = b == 0 ? branchAButton : branchBButton;
+				button.setMessage(Component.translatable(facility.translationKey() + ".branch." + branch));
+				button.active = !screen.pending && reason == null;
+				button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(joinLines(branchLines(facility, branch, reason))));
+			}
+			int donatable = donatable(facility);
+			donateItemsButton.active = !screen.pending && donatable > 0;
+			donateItemsButton.setMessage(Component.translatable("screen.ak_trade_expansion.town.donate_items", donatable));
+		}
+	}
+
+	/** A click on the facility list (screen coordinates relative to the screen's corner): selects or unselects a row. */
+	boolean click(double mx, double my) {
+		if (screen.snapshot() == null || mx < LIST_X || mx >= LIST_X + screen.listW || my < LIST_Y + TOWN_HEADER_H) return false;
+		List<MarketSnapshotS2C.FacilityView> facilities = screen.snapshot().development().facilities();
+		int row = (int) ((my - LIST_Y - TOWN_HEADER_H) / townRowH(facilities.size()));
+		int index = row + townScroll;
+		if (row >= townVisible(facilities.size()) || index >= facilities.size()) return false;
+		String id = facilities.get(index).id();
+		selectedFacility = id.equals(selectedFacility) ? null : id; // a second click goes back to the donations
+		screen.refreshButtons();
+		return true;
+	}
+
+	/** The mouse wheel over the facility list; false when the list does not scroll. */
+	boolean scroll(double scrollY) {
+		if (screen.snapshot() == null) return false;
+		int count = screen.snapshot().development().facilities().size();
+		int maxTown = Math.max(0, count - townVisible(count));
+		if (maxTown <= 0) return false;
+		townScroll = Math.clamp(townScroll - (int) Math.signum(scrollY), 0, maxTown);
+		return true;
+	}
+
+	private void townRequest(DevelopmentRequestC2S.Action action, String facility) {
+		if (screen.pending || facility == null) return;
+		screen.pending = true;
+		ClientPlayNetworking.send(new DevelopmentRequestC2S(screen.marketId(), action, 0, facility, screen.payingByCard()));
+		screen.refreshButtons();
+	}
+
+	/**
+	 * The build button: builds the selected facility, or raises it when it is a completed building above level 1 (the
+	 * button then reads "Lv3 に上げる"; the server keeps the direction chosen at level 2).
+	 */
+	private void buildOrRaise() {
+		MarketSnapshotS2C.FacilityView facility = selectedFacilityView();
+		if (facility != null && raisable(facility)) {
+			upgradeRequest(0);
+		} else {
+			townRequest(DevelopmentRequestC2S.Action.BUILD, selectedFacility);
+		}
+	}
+
+	/** N-11 (v0.86): raise the selected building to the next level; {@code branch} chooses the direction at level 1. */
+	private void upgradeRequest(int branch) {
+		if (screen.pending || selectedFacility == null) return;
+		screen.pending = true;
+		ClientPlayNetworking.send(new DevelopmentRequestC2S(screen.marketId(), DevelopmentRequestC2S.Action.UPGRADE, branch, selectedFacility, screen.payingByCard()));
+		screen.refreshButtons();
+	}
+
+	/** N-13 (v1.13): the build button tells which look the held item gives, or how to give one (when a mod has looks). */
+	private net.minecraft.client.gui.components.Tooltip lookTooltip() {
+		if (Minecraft.getInstance().player == null || !FacilityLooks.any()) return null;
+		net.minecraft.world.item.ItemStack held = Minecraft.getInstance().player.getMainHandItem();
+		if (FacilityLooks.accepts(held)) {
+			return net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.town.build.look", held.getHoverName()));
+		}
+		return net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.town.build.look_hint")
+				.withStyle(net.minecraft.ChatFormatting.GRAY));
+	}
+
+	/** N-11: the selected building can be raised now (the levels are on and it is completed, below the top, not being raised). */
+	private boolean raisable(MarketSnapshotS2C.FacilityView f) {
+		return f != null && screen.snapshot() != null && screen.snapshot().development().levels().enabled() && f.upgradeable() && f.facilityKind() != null;
+	}
+
+	/** Why the selected facility cannot be built or raised now, or {@code null}. */
+	private Component buildReason(MarketSnapshotS2C.DevelopmentView d, MarketSnapshotS2C.FacilityView facility) {
+		return !d.canChoose() ? Component.translatable("screen.ak_trade_expansion.town.reason.reputation", reputationName(d.buildLevel()))
+				: d.freeBuilds() <= 0 ? Component.translatable("screen.ak_trade_expansion.town.reason.limit")
+				: !facility.materialsReady() ? missingReason(facility)
+				: d.points() + 1e-9 < facility.cost() ? Component.translatable("screen.ak_trade_expansion.town.reason.points", points(facility.cost() - d.points()))
+				: null;
+	}
+
+	/** N-11: the tooltip of a direction's button: what it does and how strong the effects get at level 2. */
+	private List<Component> branchLines(MarketSnapshotS2C.FacilityView f, String branch, Component reason) {
+		List<Component> lines = new ArrayList<>();
+		String key = f.translationKey() + ".branch." + branch;
+		lines.add(Component.translatable(key));
+		lines.add(Component.translatable(key + ".desc").withStyle(net.minecraft.ChatFormatting.GRAY));
+		lines.addAll(strengthLines(f, f.level() + 1, branch));
+		if (reason != null) lines.add(reason.copy().withStyle(net.minecraft.ChatFormatting.RED));
+		return lines;
+	}
+
+	/** N-11: how strong each effect of the building is at {@code level} in direction {@code branch} (100% = as at level 1). */
+	private List<Component> strengthLines(MarketSnapshotS2C.FacilityView f, int level, String branch) {
+		List<Component> lines = new ArrayList<>();
+		FacilityKind kind = f.facilityKind();
+		if (kind == null || screen.snapshot() == null) return lines;
+		MarketSnapshotS2C.DevelopmentView.Levels levels = screen.snapshot().development().levels();
+		for (int i = 0; i < kind.effects(); i++) {
+			long percent = Math.round(levels.strength(kind, level, branch, i) * 100);
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.strength",
+					Component.translatable(f.translationKey() + ".effect." + i), percent).withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+		FacilityKind.Perk perk = kind.perk(branch);
+		if (perk != FacilityKind.Perk.NONE) {
+			long percent = Math.round((levels.perk(kind, level, branch) - 1) * 100);
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.perk." + perk.name().toLowerCase(Locale.ROOT), percent)
+					.withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+		return lines;
+	}
+
+	/** Lines of a button's tooltip as one text (line breaks between them). */
+	private static Component joinLines(List<Component> lines) {
+		net.minecraft.network.chat.MutableComponent text = Component.empty();
+		for (int i = 0; i < lines.size(); i++) {
+			if (i > 0) text.append("\n");
+			text.append(lines.get(i));
+		}
+		return text;
+	}
+
+	/** N-11: "Lv2", with the direction's name after level 1 ("Lv2 · Big rooms"). */
+	private static Component levelName(MarketSnapshotS2C.FacilityView f) {
+		if (f.branch().isEmpty()) return Component.translatable("screen.ak_trade_expansion.town.level_short", f.level());
+		return Component.translatable("screen.ak_trade_expansion.town.level_branch", f.level(),
+				Component.translatable(f.translationKey() + ".branch." + f.branch()));
+	}
+
+	private MarketSnapshotS2C.FacilityView selectedFacilityView() {
+		if (screen.snapshot() == null || selectedFacility == null) return null;
+		for (MarketSnapshotS2C.FacilityView f : screen.snapshot().development().facilities()) {
+			if (f.id().equals(selectedFacility)) return f;
+		}
+		return null;
+	}
+
+	/** Wanted materials of a facility the player carries (inventory and sell slot), up to what it still wants. */
+	private int donatable(MarketSnapshotS2C.FacilityView f) {
+		Player player = screen.player();
+		if (player == null) return 0;
+		int total = 0;
+		for (MarketSnapshotS2C.WantedView w : f.wanted()) {
+			int held = 0;
+			for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) held += wantedCount(w, player.getInventory().getItem(slot));
+			held += wantedCount(w, screen.sellSlotItem());
+			total += Math.min(held, Math.max(0, w.required() - w.donated()));
+		}
+		return total;
+	}
+
+	/** v0.42: materials still to donate before the facility can be built. */
+	private static int missing(MarketSnapshotS2C.FacilityView f) {
+		int total = 0;
+		for (MarketSnapshotS2C.WantedView w : f.wanted()) total += Math.max(0, w.required() - w.donated());
+		return total;
+	}
+
+	/** "N more materials needed", then one line per material still wanted ("Glass Pane: 64 more"). */
+	private static Component missingReason(MarketSnapshotS2C.FacilityView f) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.reason.materials", missing(f)));
+		for (MarketSnapshotS2C.WantedView w : f.wanted()) {
+			int left = Math.max(0, w.required() - w.donated());
+			if (left == 0) continue;
+			Component name = new ItemStack(BuiltInRegistries.ITEM.getValue(w.item())).getHoverName();
+			if (!w.tag().isEmpty()) name = Component.translatable("screen.ak_trade_expansion.town.wanted.tag", name);
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.reason.materials.item", name, left));
+		}
+		return joinLines(lines);
+	}
+
+	private static int wantedCount(MarketSnapshotS2C.WantedView w, ItemStack stack) {
+		if (stack.isEmpty() || !stack.getComponentsPatch().isEmpty()) return 0;
+		boolean match = w.tag().isEmpty()
+				? BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(w.item())
+				: stack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, Identifier.parse(w.tag())));
+		return match ? stack.getCount() : 0;
+	}
+
+	private void donate(long amount) {
+		if (screen.pending) return;
+		screen.pending = true;
+		ClientPlayNetworking.send(new DevelopmentRequestC2S(screen.marketId(), DevelopmentRequestC2S.Action.DONATE_COINS, amount, "", screen.payingByCard()));
+		screen.refreshButtons();
+	}
+
+	/** Height of the development tab's header line (points and level). */
+	static final int TOWN_HEADER_H = 10;
+	/** Height kept under the facility list for the contributors line. */
+	private static final int TOWN_FOOTER_H = 14;
+
+	/** Height of a facility row: smaller than the goods rows when they would not all fit (six buildings at the base size). */
+	int townRowH(int count) {
+		int room = screen.rows * ROW_H - TOWN_HEADER_H - TOWN_FOOTER_H;
+		return count <= 0 ? ROW_H : Math.clamp(room / count, 12, ROW_H);
+	}
+
+	/** Facility rows that fit; the rest is reached with the mouse wheel. */
+	int townVisible(int count) {
+		return Math.max(1, (screen.rows * ROW_H - TOWN_HEADER_H - TOWN_FOOTER_H) / townRowH(count));
+	}
+
+	/**
+	 * N-6: header (points, level breakdown), one row per facility, the contributors; in the right panel the coin
+	 * donations and the stake, or the selected facility with its materials and buttons.
+	 */
+	void extract(GuiGraphicsExtractor g, int tx, int ty, int px, int y, int mouseX, int mouseY) {
+		if (screen.snapshot() == null) return;
+		MarketSnapshotS2C.DevelopmentView d = screen.snapshot().development();
+		g.fill(tx, ty, tx + screen.listW, ty + TOWN_HEADER_H, COLOR_DARK);
+		Component pointsText = Component.translatable("screen.ak_trade_expansion.town.points", points(d.points()));
+		g.text(screen.screenFont(), pointsText, tx + 4, ty + 1, COLOR_GOLD);
+		String level = Component.translatable("screen.ak_trade_expansion.town.level", MarketStallBlockEntity.levelName(screen.snapshot().level()), screen.snapshot().level()).getString();
+		int levelX = tx + screen.listW - 4 - screen.screenFont().width(level);
+		g.text(screen.screenFont(), level, levelX, ty + 1, COLOR_WHITE);
+		// K-2 (v0.78): the village's vigor, between the points and the level when it fits (always in the tooltip)
+		String vigor = Component.translatable("screen.ak_trade_expansion.town.vigor", (long) Math.floor(d.vigor())).getString();
+		int vigorX = tx + 4 + screen.screenFont().width(pointsText) + 8;
+		if (vigorX + screen.screenFont().width(vigor) <= levelX - 6) g.text(screen.screenFont(), vigor, vigorX, ty + 1, vigorColor(d.vigor()));
+		boolean overHeader = mouseX >= tx && mouseX < tx + screen.listW && mouseY >= ty && mouseY < ty + TOWN_HEADER_H;
+
+		List<MarketSnapshotS2C.FacilityView> facilities = d.facilities();
+		if (facilities.isEmpty()) {
+			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.town.no_facilities"), tx + 4, ty + TOWN_HEADER_H + 4, screen.listW - 8, COLOR_WHITE, false);
+		}
+		MarketSnapshotS2C.FacilityView hovered = null;
+		int rowH = townRowH(facilities.size());
+		float iconScale = Math.min(1f, (rowH - 2) / 16f);
+		int textDy = (rowH - 8) / 2;
+		int visible = townVisible(facilities.size());
+		townScroll = Math.clamp(townScroll, 0, Math.max(0, facilities.size() - visible));
+		if (facilities.size() > visible) { // scroll bar
+			int barH = visible * rowH;
+			int knobH = Math.max(6, barH * visible / facilities.size());
+			int knobY = ty + TOWN_HEADER_H + (barH - knobH) * townScroll / (facilities.size() - visible);
+			g.fill(tx + screen.listW - 3, ty + TOWN_HEADER_H, tx + screen.listW, ty + TOWN_HEADER_H + barH, COLOR_DARK);
+			g.fill(tx + screen.listW - 3, knobY, tx + screen.listW, knobY + knobH, COLOR_LIGHT);
+		}
+		for (int i = townScroll; i < facilities.size() && i < townScroll + visible; i++) {
+			MarketSnapshotS2C.FacilityView f = facilities.get(i);
+			int rowY = ty + TOWN_HEADER_H + (i - townScroll) * rowH;
+			boolean over = mouseX >= tx && mouseX < tx + screen.listW && mouseY >= rowY && mouseY < rowY + rowH;
+			if (f.id().equals(selectedFacility)) g.fill(tx, rowY, tx + screen.listW, rowY + rowH, 0xFF6F6F9F);
+			else if (over) g.fill(tx, rowY, tx + screen.listW, rowY + rowH, 0xFF9B9B9B);
+			if (over) hovered = f;
+			g.pose().pushMatrix();
+			g.pose().translate(tx + 2 + (16 - 16 * iconScale) / 2, rowY + (rowH - 16 * iconScale) / 2);
+			g.pose().scale(iconScale, iconScale);
+			g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(f.icon())), 0, 0);
+			g.pose().popMatrix();
+			String status;
+			int color;
+			switch (f.state()) {
+				case MarketSnapshotS2C.FacilityView.CONSTRUCTING -> {
+					status = Component.translatable("screen.ak_trade_expansion.town.state.constructing", minutesUntil(f.due())).getString();
+					color = COLOR_ORANGE;
+				}
+				case MarketSnapshotS2C.FacilityView.COMPLETE -> {
+					// N-11 (v0.86): the level when the levels are on; a raise under way shows how long it still takes
+					status = (d.levels().enabled() && f.level() > 1 ? Component.translatable("screen.ak_trade_expansion.town.state.complete_level", f.level())
+							: Component.translatable("screen.ak_trade_expansion.town.state.complete")).getString();
+					if (f.kind().equals("festival") && d.festivalIn() >= 0) { // v0.51
+						status = (d.festivalIn() == 0 ? Component.translatable("screen.ak_trade_expansion.town.state.festival_today")
+								: Component.translatable("screen.ak_trade_expansion.town.state.festival_in", d.festivalIn())).getString();
+					}
+					color = COLOR_GREEN;
+					if (f.upgrading()) {
+						status = Component.translatable("screen.ak_trade_expansion.town.state.upgrading", f.level() + 1, minutesUntil(f.due())).getString();
+						color = COLOR_ORANGE;
+					}
+				}
+				case MarketSnapshotS2C.FacilityView.DESTROYED -> {
+					status = Component.translatable("screen.ak_trade_expansion.town.state.destroyed", points(f.cost())).getString();
+					color = COLOR_RED;
+				}
+				default -> {
+					status = Component.translatable("screen.ak_trade_expansion.town.state.cost", points(f.cost())).getString();
+					color = d.points() + 1e-9 >= f.cost() ? COLOR_GOLD : COLOR_GRAY;
+				}
+			}
+			g.text(screen.screenFont(), status, tx + screen.listW - 6 - screen.screenFont().width(status), rowY + textDy, color);
+			screen.fit(g, facilityName(f).getString(), tx + 20, rowY + textDy, screen.listW - 32 - screen.screenFont().width(status), COLOR_WHITE, true);
+		}
+		// Contributors: the first one and the player; the top five on hover.
+		int bottom = ty + screen.rows * ROW_H;
+		List<MarketSnapshotS2C.ContributorView> top = d.top();
+		String first = top.isEmpty() ? Component.translatable("screen.ak_trade_expansion.town.contributors.none").getString()
+				: "1. " + top.getFirst().name() + " " + points(top.getFirst().points());
+		String mine = Component.translatable("screen.ak_trade_expansion.town.mine", points(d.mine())).getString();
+		g.text(screen.screenFont(), mine, tx + screen.listW - 4 - screen.screenFont().width(mine), bottom - 10, COLOR_WHITE);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.town.contributors").getString() + " " + first, tx + 4, bottom - 10,
+				screen.listW - 16 - screen.screenFont().width(mine), COLOR_GRAY, true);
+		boolean overContributors = mouseX >= tx && mouseX < tx + screen.listW && mouseY >= bottom - 12 && mouseY < bottom;
+
+		MarketSnapshotS2C.FacilityView facility = selectedFacilityView();
+		if (facility == null) {
+			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.town.donate"), px, y + 38, PANEL_W, COLOR_TEXT, false);
+		} else {
+			extractFacilityPanel(g, facility, px, y, mouseX, mouseY);
+		}
+
+		if (hovered != null) g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(facilityTooltip(hovered)), Optional.empty(), mouseX, tooltipY(mouseY));
+		else if (overHeader) g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(levelTooltip(d)), Optional.empty(), mouseX, tooltipY(mouseY));
+		else if (overContributors) g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(contributorsTooltip(d)), Optional.empty(), mouseX, tooltipY(mouseY));
+	}
+
+	/** N-6: the selected facility: name, effect, cost, wanted materials (still wanted / required). */
+	private void extractFacilityPanel(GuiGraphicsExtractor g, MarketSnapshotS2C.FacilityView f, int px, int y, int mouseX, int mouseY) {
+		g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(f.icon())), px, y + 36);
+		// v0.58: the size (width x depth x height) under the name, beside the icon; the full wording on hover.
+		// A name too long for one line takes both lines instead, and the size is shown only on hover.
+		String size = f.size().getX() > 0 ? Component.translatable("screen.ak_trade_expansion.town.size.short", f.size().getX(), f.size().getZ(), f.size().getY()).getString() : "";
+		// N-11 (v0.86): the level of a built (or destroyed, rebuilt at it) building before the size
+		boolean levels = screen.snapshot() != null && screen.snapshot().development().levels().enabled();
+		if (levels && f.state() != MarketSnapshotS2C.FacilityView.NONE && f.level() > 1) {
+			size = Component.translatable("screen.ak_trade_expansion.town.level_short", f.level()).getString() + (size.isEmpty() ? "" : " " + size);
+		}
+		String name = facilityName(f).getString();
+		int nx = px + 18;
+		int nameW = PANEL_W - 18;
+		if (screen.screenFont().width(name) <= nameW) {
+			if (size.isEmpty()) {
+				g.text(screen.screenFont(), name, nx, y + 40, COLOR_TEXT, false);
+			} else {
+				g.text(screen.screenFont(), name, nx, y + 36, COLOR_TEXT, false);
+				screen.fit(g, size, nx, y + 45, nameW, COLOR_DARK, false);
+			}
+		} else {
+			List<FormattedCharSequence> nameLines = screen.screenFont().split(Component.literal(name), nameW);
+			if (nameLines.size() <= 2) {
+				for (int i = 0; i < nameLines.size(); i++) g.text(screen.screenFont(), nameLines.get(i), nx, y + 36 + i * 9, COLOR_TEXT, false);
+			} else {
+				screen.fit(g, name, nx, y + 40, nameW, COLOR_TEXT, false);
+			}
+		}
+		if (!size.isEmpty() && mouseX >= nx && mouseX < px + PANEL_W && mouseY >= y + 36 && mouseY < y + 54) {
+			List<Component> lines = new ArrayList<>();
+			if (levels && f.state() != MarketSnapshotS2C.FacilityView.NONE) {
+				lines.add(levelName(f));
+				if (f.state() == MarketSnapshotS2C.FacilityView.COMPLETE) lines.addAll(strengthLines(f, f.level(), f.branch()));
+			}
+			if (f.size().getX() > 0) lines.add(sizeLine(f));
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+		// The effect: three lines above the cost (y + 83); while building there is no cost, materials or button, so down
+		// to where the lower button ends (y + 153). A longer one ends its last line with "…" and is shown whole on hover.
+		Component effectText = Component.translatable(f.translationKey() + ".effect");
+		int maxLines = f.state() == MarketSnapshotS2C.FacilityView.CONSTRUCTING ? 11 : 3;
+		List<FormattedCharSequence> effect = screen.screenFont().split(effectText, PANEL_W);
+		boolean cut = effect.size() > maxLines;
+		int shownLines = Math.min(maxLines, effect.size());
+		for (int i = 0; i < shownLines; i++) {
+			if (cut && i == shownLines - 1) {
+				List<FormattedText> parts = screen.screenFont().getSplitter().splitLines(effectText, PANEL_W, Style.EMPTY);
+				StringBuilder rest = new StringBuilder();
+				for (int j = i; j < parts.size(); j++) parts.get(j).visitUnbounded((style, s) -> {
+					rest.append(s);
+					return Optional.empty();
+				}, Style.EMPTY);
+				String last = screen.screenFont().plainSubstrByWidth(rest.toString(), PANEL_W - screen.screenFont().width("…")) + "…";
+				g.text(screen.screenFont(), last, px, y + 54 + i * 9, COLOR_DARK, false);
+			} else {
+				g.text(screen.screenFont(), effect.get(i), px, y + 54 + i * 9, COLOR_DARK, false);
+			}
+		}
+		if (cut && mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 54 && mouseY < y + 54 + shownLines * 9) {
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(effectText)), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+		if (f.state() == MarketSnapshotS2C.FacilityView.CONSTRUCTING) return;
+		if (f.state() == MarketSnapshotS2C.FacilityView.COMPLETE) {
+			// N-11 (v0.86): a raise under way, the top level, or what the next level costs (its materials below, as for building)
+			if (!levels) return;
+			if (f.upgrading()) {
+				screen.fit(g, Component.translatable("screen.ak_trade_expansion.town.upgrading", f.level() + 1, minutesUntil(f.due())).getString(), px, y + 83,
+						PANEL_W, COLOR_TEXT, false);
+				return;
+			}
+			if (f.level() >= FacilityLevelMath.MAX_LEVEL) {
+				screen.fit(g, Component.translatable("screen.ak_trade_expansion.town.max_level").getString(), px, y + 83, PANEL_W, COLOR_TEXT, false);
+				return;
+			}
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.town.upgrade_cost", f.level() + 1, points(f.cost())).getString(), px, y + 83,
+					PANEL_W, COLOR_TEXT, false);
+		} else {
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.town.cost", points(f.cost())).getString(), px, y + 83, PANEL_W, COLOR_TEXT, false);
+		}
+		// Wanted materials: icon and the number still wanted (green when done). All of them: up to three 26 apart, more
+		// (e.g. a building another mod adds) squeezed into the panel's width with the number under the icon.
+		int count = f.wanted().size();
+		int step = count <= 3 ? 26 : (PANEL_W - 16) / (count - 1);
+		for (int i = 0; i < count; i++) {
+			MarketSnapshotS2C.WantedView w = f.wanted().get(i);
+			int ix = px + i * step;
+			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(w.item()));
+			g.item(stack, ix, y + 94);
+			int left = Math.max(0, w.required() - w.donated());
+			String text = left == 0 ? "✔" : String.valueOf(left);
+			int color = left == 0 ? 0xFF207020 : COLOR_TEXT;
+			if (count <= 3) {
+				g.text(screen.screenFont(), text, ix + 17 - screen.screenFont().width(text) / 2, y + 112, color, false);
+			} else {
+				// Squeezed: the number centred under its icon, made smaller so neighbours keep a gap.
+				float scale = Math.min(1f, (step - 6f) / Math.max(1, screen.screenFont().width(text)));
+				g.pose().pushMatrix();
+				g.pose().translate(ix + 8 - screen.screenFont().width(text) * scale / 2, y + 112 + screen.screenFont().lineHeight * (1 - scale) / 2);
+				g.pose().scale(scale, scale);
+				g.text(screen.screenFont(), text, 0, 0, color, false);
+				g.pose().popMatrix();
+			}
+			int hoverW = Math.min(16, step);
+			if (mouseX >= ix && mouseX < ix + hoverW && mouseY >= y + 94 && mouseY < y + 110) {
+				List<Component> lines = new ArrayList<>();
+				lines.add(w.tag().isEmpty() ? stack.getHoverName() : Component.translatable("screen.ak_trade_expansion.town.wanted.tag", stack.getHoverName()));
+				lines.add(Component.translatable("screen.ak_trade_expansion.town.wanted.count", w.donated(), w.required()));
+				g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+			}
+		}
+	}
+
+	/** v0.58: "Size: W wide × D deep × H high". */
+	private static Component sizeLine(MarketSnapshotS2C.FacilityView f) {
+		return Component.translatable("screen.ak_trade_expansion.town.size", f.size().getX(), f.size().getZ(), f.size().getY());
+	}
+
+	private static Component facilityName(MarketSnapshotS2C.FacilityView f) {
+		return Component.translatable(f.translationKey());
+	}
+
+	private int minutesUntil(long time) {
+		if (Minecraft.getInstance().level == null) return 0;
+		return minutes(Math.max(0, time - MarketClock.now(Minecraft.getInstance().level)) / (double) PriceModel.TICKS_PER_DAY);
+	}
+
+	private List<Component> facilityTooltip(MarketSnapshotS2C.FacilityView f) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(facilityName(f));
+		lines.add(Component.translatable(f.translationKey() + ".effect").withStyle(net.minecraft.ChatFormatting.GRAY));
+		if (screen.snapshot() != null && screen.snapshot().development().levels().enabled() && f.state() == MarketSnapshotS2C.FacilityView.COMPLETE) { // N-11
+			lines.add(levelName(f).copy().withStyle(net.minecraft.ChatFormatting.GREEN));
+			lines.addAll(strengthLines(f, f.level(), f.branch()));
+		}
+		if (f.size().getX() > 0) lines.add(sizeLine(f).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+		for (MarketSnapshotS2C.WantedView w : f.wanted()) {
+			Component name = new ItemStack(BuiltInRegistries.ITEM.getValue(w.item())).getHoverName();
+			if (!w.tag().isEmpty()) name = Component.translatable("screen.ak_trade_expansion.town.wanted.tag", name);
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.wanted.line", name, w.donated(), w.required()).withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.select_hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+		return lines;
+	}
+
+	/** N-3: level from beds and villagers + bonus from completed facilities. */
+	private List<Component> levelTooltip(MarketSnapshotS2C.DevelopmentView d) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.level.measured", MarketStallBlockEntity.levelName(d.measuredLevel()), d.measuredLevel()));
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.level.bonus", d.bonus()));
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.level.total", MarketStallBlockEntity.levelName(screen.snapshot().level()), screen.snapshot().level()));
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.how").withStyle(net.minecraft.ChatFormatting.GRAY));
+		// K-2 (v0.78): vigor, its effect on the points and the shortages fulfilled
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.vigor", (long) Math.floor(d.vigor())).withColor(vigorColor(d.vigor())));
+		if (d.vigorMultiplier() < 1 - 1e-9) {
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.vigor.low", multiplier(d.vigorMultiplier())).withColor(COLOR_ORANGE));
+		}
+		if (d.villagersEvery() > 0) {
+			int next = d.villagersEvery() - d.shortagesFulfilled() % d.villagersEvery();
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.vigor.fulfilled", d.shortagesFulfilled(), next).withStyle(net.minecraft.ChatFormatting.GRAY));
+		} else {
+			lines.add(Component.translatable("screen.ak_trade_expansion.town.vigor.fulfilled_only", d.shortagesFulfilled()).withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.vigor.how").withStyle(net.minecraft.ChatFormatting.GRAY));
+		return lines;
+	}
+
+	/** K-2: green from 50 up, yellow from 25, red below. */
+	private static int vigorColor(double vigor) {
+		return vigor >= 50 ? COLOR_GREEN : vigor >= 25 ? COLOR_GOLD : COLOR_RED;
+	}
+
+	private List<Component> contributorsTooltip(MarketSnapshotS2C.DevelopmentView d) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.contributors.title"));
+		if (d.top().isEmpty()) lines.add(Component.translatable("screen.ak_trade_expansion.town.contributors.none").withStyle(net.minecraft.ChatFormatting.GRAY));
+		for (int i = 0; i < d.top().size(); i++) {
+			MarketSnapshotS2C.ContributorView c = d.top().get(i);
+			lines.add(Component.literal((i + 1) + ". " + c.name() + "  " + points(c.points())));
+		}
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.mine", points(d.mine())).withStyle(net.minecraft.ChatFormatting.GOLD));
+		return lines;
+	}
+}
