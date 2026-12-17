@@ -23,6 +23,7 @@ public final class ModPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(TradeResultS2C.TYPE, TradeResultS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ConfigSyncS2C.TYPE, ConfigSyncS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AccountS2C.TYPE, AccountS2C.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(LotteryS2C.TYPE, LotteryS2C.CODEC); // X
 		PayloadTypeRegistry.clientboundPlay().register(BoardS2C.TYPE, BoardS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(VillagerPricesS2C.TYPE, VillagerPricesS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ExchangeResultS2C.TYPE, ExchangeResultS2C.CODEC);

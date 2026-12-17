@@ -64,10 +64,12 @@ public final class TradeExpansionConfig {
 	public Freight freight = new Freight();
 	/** W: the merchant's rank, the goods encyclopedia and the regional specialties. */
 	public Merchant merchant = new Merchant();
+	/** X: the lottery (drawn tickets and scratch cards). */
+	public Lottery lottery = new Lottery();
 
 	public TradeExpansionConfig(Currency currency, Price price, Recovery recovery, Distance distance, Market market, Wallet wallet,
 			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client, Freight freight,
-			Merchant merchant) {
+			Merchant merchant, Lottery lottery) {
 		this.currency = currency;
 		this.price = price;
 		this.recovery = recovery;
@@ -83,12 +85,13 @@ public final class TradeExpansionConfig {
 		this.client = client;
 		this.freight = freight;
 		this.merchant = merchant;
+		this.lottery = lottery;
 	}
 
 	public static TradeExpansionConfig defaults() {
 		return new TradeExpansionConfig(new Currency(), new Price(), new Recovery(), new Distance(), new Market(), new Wallet(),
 				new Bank(), new Trade(), new Worldgen(), new Log(), new Command(), new Vanilla(), new Client(), new Freight(),
-				new Merchant());
+				new Merchant(), new Lottery());
 	}
 
 	private static <T> MapCodec<T> section(String name, Codec<T> codec, T defaults) {
@@ -112,7 +115,8 @@ public final class TradeExpansionConfig {
 			section("vanilla", Vanilla.CODEC, new Vanilla()).forGetter(c -> c.vanilla),
 			section("client", Client.CODEC, new Client()).forGetter(c -> c.client),
 			section("freight", Freight.CODEC, new Freight()).forGetter(c -> c.freight),
-			section("merchant", Merchant.CODEC, new Merchant()).forGetter(c -> c.merchant)
+			section("merchant", Merchant.CODEC, new Merchant()).forGetter(c -> c.merchant),
+			section("lottery", Lottery.CODEC, new Lottery()).forGetter(c -> c.lottery)
 	).apply(i, TradeExpansionConfig::new));
 
 	/** Sections of stages 10 / 13 / 14 (design A-5, I, J, K, H). */
@@ -899,6 +903,46 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("specialtyBonusPer1000").orElse(d.specialtyBonusPer1000).forGetter(c -> c.specialtyBonusPer1000),
 					Codec.DOUBLE.fieldOf("specialtyMaxMultiplier").orElse(d.specialtyMaxMultiplier).forGetter(c -> c.specialtyMaxMultiplier)
 			).apply(i, Merchant::new);
+		});
+	}
+
+	/** X: the lottery. */
+	public static final class Lottery {
+		/** The bank tab sells tickets and scratch cards (tickets held can be cashed and cards scratched anyway). */
+		public boolean enabled = true;
+		/** X-2: price of a drawn lottery ticket (copper). */
+		public long ticketPrice = 100;
+		/** X-3: price of a scratch card (copper). */
+		public long scratchPrice = 100;
+		/** X: share of the takings paid back as prizes. */
+		public double payoutRate = 0.5;
+		/** X-2: days between draws. */
+		public int drawIntervalDays = 7;
+		/** X-2: the jackpot a round starts from after a win (and in the first round). */
+		public long jackpotSeed = 10_000;
+
+		public Lottery() {
+		}
+
+		Lottery(boolean enabled, long ticketPrice, long scratchPrice, double payoutRate, int drawIntervalDays, long jackpotSeed) {
+			this.enabled = enabled;
+			this.ticketPrice = ticketPrice;
+			this.scratchPrice = scratchPrice;
+			this.payoutRate = payoutRate;
+			this.drawIntervalDays = drawIntervalDays;
+			this.jackpotSeed = jackpotSeed;
+		}
+
+		static final Codec<Lottery> CODEC = RecordCodecBuilder.create(i -> {
+			Lottery d = new Lottery();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.LONG.fieldOf("ticketPrice").orElse(d.ticketPrice).forGetter(c -> c.ticketPrice),
+					Codec.LONG.fieldOf("scratchPrice").orElse(d.scratchPrice).forGetter(c -> c.scratchPrice),
+					Codec.DOUBLE.fieldOf("payoutRate").orElse(d.payoutRate).forGetter(c -> c.payoutRate),
+					Codec.INT.fieldOf("drawIntervalDays").orElse(d.drawIntervalDays).forGetter(c -> c.drawIntervalDays),
+					Codec.LONG.fieldOf("jackpotSeed").orElse(d.jackpotSeed).forGetter(c -> c.jackpotSeed)
+			).apply(i, Lottery::new);
 		});
 	}
 

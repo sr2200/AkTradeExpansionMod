@@ -191,7 +191,14 @@ public final class ConfigScreen {
 				.option(longField("bank.cardFee", d.bank.cardFee, () -> edit.bank.cardFee, v -> edit.bank.cardFee = v, 0, 1_000_000L))
 				.option(doubleField("bank.cardTransactionFee", d.bank.cardTransactionFee, () -> edit.bank.cardTransactionFee, v -> edit.bank.cardTransactionFee = v, 0, 0.1))
 				.option(doubleField("bank.interestRatePerDay", d.bank.interestRatePerDay, () -> edit.bank.interestRatePerDay, v -> edit.bank.interestRatePerDay = v, 0, 0.01))
-				.option(longField("bank.interestMaxBalance", d.bank.interestMaxBalance, () -> edit.bank.interestMaxBalance, v -> edit.bank.interestMaxBalance = v, 0, 1_000_000_000_000L));
+				.option(longField("bank.interestMaxBalance", d.bank.interestMaxBalance, () -> edit.bank.interestMaxBalance, v -> edit.bank.interestMaxBalance = v, 0, 1_000_000_000_000L))
+				// X: the lottery
+				.option(bool("lottery.enabled", d.lottery.enabled, () -> edit.lottery.enabled, v -> edit.lottery.enabled = v))
+				.option(longField("lottery.ticketPrice", d.lottery.ticketPrice, () -> edit.lottery.ticketPrice, v -> edit.lottery.ticketPrice = v, 1, 1_000_000L))
+				.option(longField("lottery.scratchPrice", d.lottery.scratchPrice, () -> edit.lottery.scratchPrice, v -> edit.lottery.scratchPrice = v, 1, 1_000_000L))
+				.option(doubleField("lottery.payoutRate", d.lottery.payoutRate, () -> edit.lottery.payoutRate, v -> edit.lottery.payoutRate = v, 0.05, 1))
+				.option(intField("lottery.drawIntervalDays", d.lottery.drawIntervalDays, () -> edit.lottery.drawIntervalDays, v -> edit.lottery.drawIntervalDays = v, 1, 100))
+				.option(longField("lottery.jackpotSeed", d.lottery.jackpotSeed, () -> edit.lottery.jackpotSeed, v -> edit.lottery.jackpotSeed = v, 0, 100_000_000L));
 
 		ConfigCategory.Builder tradeCat = category("trade")
 				.option(doubleField("trade.maxDistance", d.trade.maxDistance, () -> trade.maxDistance, v -> trade.maxDistance = v, 2, 32))

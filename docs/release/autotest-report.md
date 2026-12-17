@@ -2,15 +2,15 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 0.6.1-dev.15+26.4、2026-12-16 18:40、253 件中 0 件失敗
-- クライアント：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:41、164 件中 2 件失敗
+- サーバー：バージョン 0.6.1-dev.23+26.4、2026-12-17 11:13、255 件中 0 件失敗
+- クライアント：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:41、166 件中 2 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
 - クライアント（JEI）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:27、8 件中 0 件失敗
 - クライアント（Xaero's Minimap）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 0.3.17、2026-11-23 16:05、2 件中 0 件失敗
-- チェックリスト 498 項目のうち、今回 自動で完了 220・一部を確認 235・失敗 3
+- チェックリスト 508 項目のうち、今回 自動で完了 221・一部を確認 244・失敗 3
 
 ## 失敗した項目
 
@@ -113,7 +113,7 @@
 | 12-14 | `villager_card_payment` | サーバー | ✔ | 現金が無くカードがある時に村人から買え、口座から代金と手数料が減り、現金が足りる時は現金から払い、Shift でまとめて買うと口座が足りなくなるまで買え、カードが無いと品が出ないこと（「代金（カード・口座）」の表示は見ていない） |
 | 12-8 | `villager_bread_above_market` | サーバー | ✔ | パン6個の代金が、市場の売値と基準価格×1.4 より安くないこと（農民の本物の取引表は見ていない） |
 | 12-10・12-11 | `coin_trade_switches` | サーバー | ✔ | 全部 |
-| 57-1・57-2・57-3・57-4 | `villager_emerald_payment` | サーバー | ✔ | 市場の商品でない品（ベル）は、取引を選ぶとエメラルドが支払い欄に入り、取るとエメラルドが減って所持金は減らず、エメラルドが足りないと入らずにコインで払い、パンはエメラルドが入らず置いても使われず、acceptEmeralds を OFF にするとエメラルドが入らないこと（「エメラルド◯個で払う」の表示は見ていない） |
+| 57-1・57-2・57-3・57-4・57-6 | `villager_emerald_payment` | サーバー | ✔ | 市場の商品でない品（ベル）は、エメラルドの数がバニラの emeraldMultiplier 倍で、取引を選ぶとエメラルド（1スタックを超える時はエメラルドブロック）が支払い欄に入り、取るとエメラルドが減って所持金は減らず、ブロックのお釣りがエメラルドで戻り、エメラルドが足りないと入らずにコインで払い、パンはエメラルドが入らず置いても使われず、acceptEmeralds を OFF にするとエメラルドが入らないこと（「エメラルド◯個で払う」の表示は見ていない） |
 | 12-12 | `villager_discount_lowers_coins` | サーバー | ✔ | 村の英雄の効果で村人が値引きすると、コインの代金も安くなること（評判を上げる・ゾンビ村人を治すは見ていない） |
 | 16-1b | `reputation_decays` | サーバー | ✔ | 全部 |
 | 16-2 | `reputation_from_trades` | サーバー | ✔ | 全部 |
@@ -255,6 +255,8 @@
 | 51-1・51-2・51-3・51-4・51-5・51-7 | `coach` | サーバー | ✔ | 鉄道でつながった2つの市場（600ブロック）に駅を置き、Aの駅を右クリックすると乗合馬車の画面にB（鉄道・運賃 40c）が出て、しゃがんで右クリックするとチャットに鉄道の説明が出て、「乗る」でお金が 40c 減ってBの駅の横に着き、チャットに「着きました」が出て、すぐにもう一度乗ろうとすると「少し待って」になり、商品を持つと運賃が上がって前の運賃では「値段が変わった」になり、シュルカーボックスの中の荷箱でも乗れず、駅から離れると「遠い」、お金が足りないと乗れず、保存データを書き出して読み直しても駅の位置が残り、Bの駅のブロックを壊すとBが行き先から消え、鉄道がなくなると行き先がなくなり、freight.coach を OFF にすると右クリックで鉄道の説明が出ること |
 | 52-2・52-3・52-4 | `specialty` | サーバー | ✔ | 2つの市場（1,000ブロック）のAを砂漠の村にすると、どちらの市場にも香辛料が並び、Aでは在庫があって買え、Bは在庫を持たず（目標在庫と入荷が0）買えず、Bの基準値段がAからの距離の分（1,000ブロックで約1.3倍）高く、Bで香辛料を売るとお金が増えて図鑑に記録され、売った分をBで買い戻せず、設定 merchant.specialtyBonusPer1000 を 0 にするとBの倍率が1になること（Aの種類は試験のために書き換えた） |
 | 53-1・53-2・53-4・54-1・54-2・54-3・54-5・54-6 | `encyclopedia_and_rank` | サーバー | ✔ | 新しいプレイヤーが品を1つ買うと図鑑に記録されてチャットに「図鑑に記録」が出て、同じ品をもう一度買っても出ず、手帳のデータの図鑑でその品が記録済み、取引高・市場・図鑑を行商人の条件ちょうどにして依頼を1つ納めると位が「行商人」に上がってチャットに出て、荷箱の報酬が1割増え、商人で雇い人の上限が1人増え、豪商で納品依頼の報酬が1割増え、大商人で利息の上限が1.5倍になり、条件を0に戻しても位が下がらず、帳簿を書き出して読み直しても位・取引高・依頼・市場・図鑑が残り、v1.08 の帳簿（図鑑と取引高がない）を読むと、持っている品と日ごとの記録から図鑑と取引高が始まり、merchant.ranks を OFF にすると位が0として扱われて特典がなくなること（条件の数字は試験のために帳簿を書き換えた） |
+| 58-2・58-3・58-4・58-5・58-7・58-9 | `lottery_tickets` | サーバー | ✔ | 銀行タブの要求で定期くじを1枚・10枚買うと現金が減って番号1つ・10個の券が入り、積み立てが1枚 14c ずつ増え、お金が足りない時と11枚の時は断られ、抽選の前に券を使うと「あと N 日」が出て券が残り、1枚目の番号で抽選すると全員に当選番号のチャットが出て1等の賞金が積み立ての等分になり、積み立てが最初の額から始め直し、券を使うと賞金が財布に入って券が消え、10枚の券は等級どおりの合計が入り、売れていない回は抽選されず回の番号もそのまま、1等が出ない回は積み立てが繰り越され、保存データを書き出して読み直しても回・積み立て・抽選の結果が残ること（抽選は日の時計を進めず、当選番号を決めて直接行った） |
+| 58-6・58-8 | `lottery_scratch_and_off` | サーバー | ✔ | スクラッチを10枚買うと現金が減って10枚入り、1枚使うと1枚減って画面の下に結果が出て、しゃがんで使うと全部削ってチャットに合計が出て、賞金が財布に入り、値段を 1,000c にすると銀行タブの1等の賞金が 100,000c になり、宝くじを OFF にすると銀行タブに出ず（enabled が false）買えず、持っている券は使えること（当たりの確率は単体テストで見ている） |
 | 40-1 | `notebook_recipe` | サーバー | ✔ | 全部 |
 | 40-2 | `notebook_opens` | サーバー | ✔ | 手帳を使うと、サーバーから「画面を開く」の印のついた手帳の中身が届くこと（画面とタブの表示は見ていない） |
 | 40-3 | `notebook_profit` | サーバー | ✔ | 市場で4個買って、自分で集めた2個と合わせて6個売ると、手帳の「今日」の売上・仕入れが取引の額になり、利益が「売った額 − 買った4個の値段」（集めた2個は仕入れ0）になり、よく儲かった品にその品が6個で出ること（画面の表示は見ていない） |
@@ -437,6 +439,8 @@
 | 6-1・6-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの世界で、スポーンの近くの村（最大7つ）のどれかに生成された屋台の建物があり、交易所のまわりに樽・干し草・ランタン・柵があり、建物の床（7×7）の上に草や花が無いこと。交易所の正面が建物の入口に向き、交易所と入口の間に通れないブロックが無く、入口の外に村の道（土の道）があること（村の種類ごとには見ていない。建物が道や家と自然につながって見えるかは画像で確認） |
 | 53-3・54-4 | `notebook_rank_encyclopedia` | クライアント | ✔ | 行商人で図鑑にいくつか（長い名前の品と建材のすべて）記録した手帳の「位」に「商人の位：行商人」と取引高が、「図鑑」に「図鑑 N／M」が出て、2つのタブとも文字が重ならず、ボタンに重ならず、手帳の紙からはみ出さないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。ツールチップは見ていない |
 | 22-21b | `town_effect_text` | クライアント | ✔ | 全部 |
+| 58-1 | `lottery_tab` | クライアント | ✔ | 全部 |
+| 58-2 | `lottery_tab` | クライアント | ✔ | 銀行タブの宝くじの「1枚」で 100c 減って券が1枚入ること（10枚・ツールチップ・お金が足りない時は見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -782,6 +786,11 @@
 - 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_encyclopedia_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_encyclopedia_en_us_854x480_GUI_auto.png)
 - 22-21b `town_effect_text`：[22-21b_effect_cut.png](../../Source/TradeExpansion/build/autotest/screenshots/22-21b_effect_cut.png)
 - 22-21b `town_effect_text`：[22-21b_effect_constructing.png](../../Source/TradeExpansion/build/autotest/screenshots/22-21b_effect_constructing.png)
+- 58-1 `lottery_tab`：[58-1_lottery.png](../../Source/TradeExpansion/build/autotest/screenshots/58-1_lottery.png)
+- 58-1 `lottery_tab`：[layout_lottery_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_ja_jp_854x480_GUI_auto.png)
+- 58-1 `lottery_tab`：[layout_lottery_ja_jp_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_ja_jp_854x480_GUI_4.png)
+- 58-1 `lottery_tab`：[layout_lottery_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_en_us_854x480_GUI_auto.png)
+- 58-1 `lottery_tab`：[layout_lottery_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_en_us_854x480_GUI_4.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

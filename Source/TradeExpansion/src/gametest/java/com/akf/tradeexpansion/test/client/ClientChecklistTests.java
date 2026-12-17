@@ -200,6 +200,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientBankQuestCases::bankTab, List.of("16-13"), "銀行タブの利息の行「利息：1日 0.03%（100,000c まで）」（利息が付くことは見ていない）"));
 		cases.add(new ClientCase("trade_refused_messages", List.of("2-18"), null, true, ClientRefusalCases::trades));
 		cases.add(new ClientCase("bank_refused_messages", List.of("7-11"), null, true, ClientRefusalCases::bank));
+		cases.add(new ClientCase("lottery_tab", List.of("58-1"), null, true, ClientLotteryCases::lotteryTab, // X
+				List.of("58-2"), "銀行タブの宝くじの「1枚」で 100c 減って券が1枚入ること（10枚・ツールチップ・お金が足りない時は見ていない）"));
 		cases.add(new ClientCase("exchange_refused_and_fee", List.of("8-7"), null, true, ClientRefusalCases::exchange));
 		cases.add(new ClientCase("exchange_fee_from_server", List.of("35-1"),
 				"自分の設定の手数料が 0% の時に、サーバーから手数料 30% の設定（ConfigSyncS2C）が届くと、両替タブの「手数料 ◯%」が 30% になること（テストのサーバーとクライアントは同じプロセスで設定を共有するので、サーバーの設定ファイルを自分と違えた時は見ていない）",

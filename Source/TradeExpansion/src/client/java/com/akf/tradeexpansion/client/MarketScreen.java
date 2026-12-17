@@ -96,6 +96,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private static final int COLOR_RED = 0xFFFF5555;
 	private static final int COLOR_GREEN = 0xFF55FF55;
 	private static final int COLOR_GOLD = 0xFFFFD700;
+	/** X: the prize lines of the lottery (lighter than COLOR_GRAY, which is hard to read on the list). */
+	private static final int COLOR_LIGHT_GRAY = 0xFFDDDDDD;
 	private static final int COLOR_ORANGE = 0xFFFFAA33;
 	private static final int COLOR_RAIN = 0xFF66BBFF;
 	private static final int COLOR_WARNING = 0xFFA02020;
@@ -143,6 +145,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** Latest bank balance / card validity from the server (E-7 / E-8); {@code null} until received. */
 	private AccountS2C account;
 	private boolean payByCard = true;
+	/** X: the lottery from the server ({@code null} until received), and whether the bank tab shows it instead of the account. */
+	private com.akf.tradeexpansion.network.LotteryS2C lottery;
+	private boolean lotteryMode;
 	/** Bulletin board (I): data and the market whose goods are shown ({@code -1} = market list). */
 	private BoardS2C board;
 	private long boardMarket = -1;
@@ -179,6 +184,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private Button boardBackButton;
 	private final List<Button> tradeWidgets = new ArrayList<>();
 	private final List<Button> bankWidgets = new ArrayList<>();
+	/** X: the bank tab's "account" / "lottery" switch (right panel) and the lottery's buy buttons (ticket ×1, ×10, card ×1, ×10). */
+	private Button bankAccountButton;
+	private Button bankLotteryButton;
+	private final List<Button> lotteryWidgets = new ArrayList<>();
 	private final List<Button> exchangeWidgets = new ArrayList<>();
 	/** N-4 mint: per metal of the snapshot's MintView, "9 blocks" and "all" (exchange tab, right panel). */
 	private final List<Button[]> mintButtons = new ArrayList<>();
@@ -270,6 +279,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		tabButtons.clear();
 		tradeWidgets.clear();
 		bankWidgets.clear();
+		lotteryWidgets.clear();
 		exchangeWidgets.clear();
 		mintButtons.clear();
 		townWidgets.clear();
@@ -311,6 +321,21 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		bankWidgets.add(addRenderableWidget(Button.builder(Component.empty(), b -> bank(BankRequestC2S.Action.ISSUE_CARD, 0))
 				.bounds(x + LIST_X + 4, y + LIST_Y + 92, 192, 14).build()));
+		// X: the lottery on the bank tab
+		bankAccountButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.account"), b -> {
+			lotteryMode = false;
+			updateButtons();
+		}).bounds(x + panelX, y + LIST_Y, PANEL_W, 14).build());
+		bankLotteryButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.lottery"), b -> {
+			lotteryMode = true;
+			updateButtons();
+		}).bounds(x + panelX, y + LIST_Y + 16, PANEL_W, 14).build());
+		for (int i = 0; i < 4; i++) {
+			BankRequestC2S.Action action = i < 2 ? BankRequestC2S.Action.BUY_TICKET : BankRequestC2S.Action.BUY_SCRATCH;
+			int count = i % 2 == 0 ? 1 : 10;
+			lotteryWidgets.add(addRenderableWidget(Button.builder(Component.empty(), b -> bank(action, count))
+					.bounds(x + LIST_X + 4 + (i % 2) * 98, y + LIST_Y + (i < 2 ? 33 : 71), 96, 14).build()));
+		}
 
 		// Exchange tab (E-3): per tier above copper, break one tier down or make it from the tier below.
 		CoinType[] coins = CoinType.values();
@@ -488,8 +513,14 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		account = newAccount;
 		if (newAccount.result() >= 0) {
 			BankService.Result result = BankService.Result.values()[newAccount.result()];
-			setStatus(Component.translatable("bank.ak_trade_expansion.result." + result.name().toLowerCase(Locale.ROOT)), result == BankService.Result.SUCCESS);
+			setStatus(Component.translatable("bank.ak_trade_expansion.result." + result.name().toLowerCase(Locale.ROOT)), result.success());
 		}
+		updateButtons();
+	}
+
+	/** X: the lottery shown on the bank tab. */
+	public void onLottery(com.akf.tradeexpansion.network.LotteryS2C newLottery) {
+		lottery = newLottery;
 		updateButtons();
 	}
 
@@ -986,7 +1017,26 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		paymentButton.setVisible((tradeTab() || tab == Tab.QUEST || tab == Tab.TOWN || tab == Tab.STAFF) && account != null && account.validCard());
 		paymentButton.setMessage(Component.translatable(payByCard ? "screen.ak_trade_expansion.pay.card" : "screen.ak_trade_expansion.pay.cash"));
 		for (Button b : tradeWidgets) b.setVisible(tradeTab());
-		for (Button b : bankWidgets) b.setVisible(tab == Tab.BANK);
+		boolean lotteryOn = lottery != null && lottery.enabled(); // X
+		if (!lotteryOn) lotteryMode = false;
+		for (Button b : bankWidgets) b.setVisible(tab == Tab.BANK && !lotteryMode);
+		bankAccountButton.setVisible(tab == Tab.BANK && lotteryOn);
+		bankLotteryButton.setVisible(tab == Tab.BANK && lotteryOn);
+		bankAccountButton.active = lotteryMode;
+		bankLotteryButton.active = !lotteryMode;
+		Player buyer = player();
+		long cash = buyer == null ? 0 : WalletService.balance(buyer);
+		for (int i = 0; i < lotteryWidgets.size(); i++) {
+			Button b = lotteryWidgets.get(i);
+			b.setVisible(tab == Tab.BANK && lotteryMode);
+			if (lottery == null) continue;
+			int count = i % 2 == 0 ? 1 : 10;
+			long price = (i < 2 ? lottery.ticketPrice() : lottery.scratchPrice()) * count;
+			b.setMessage(Component.translatable("screen.ak_trade_expansion.lottery.buy", count, CoinItem.formatCopper(price)));
+			b.active = !pending && cash >= price;
+			b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(i < 2
+					? "screen.ak_trade_expansion.lottery.ticket.usage" : "screen.ak_trade_expansion.lottery.scratch.usage")));
+		}
 		for (Button b : exchangeWidgets) b.setVisible(tab == Tab.EXCHANGE);
 		updateMintButtons();
 		MarketSnapshotS2C.FacilityView facility = tab == Tab.TOWN ? selectedFacilityView() : null;
@@ -1364,7 +1414,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int lx = x + LIST_X;
 		int ly = y + LIST_Y;
 		switch (tab) {
-			case BANK -> extractBank(g, lx, ly);
+			case BANK -> {
+				if (lotteryMode && lottery != null) extractLottery(g, lx, ly);
+				else extractBank(g, lx, ly);
+			}
 			case EXCHANGE -> extractExchange(g, lx, ly);
 			case TOWN -> extractTown(g, lx, ly, x + panelX, y, mouseX, mouseY);
 			case QUEST -> {
@@ -1844,6 +1897,29 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		g.text(font, Component.translatable("screen.ak_trade_expansion.bank.deposit"), bx + 4, by + 34, COLOR_WHITE);
 		g.text(font, Component.translatable("screen.ak_trade_expansion.bank.withdraw"), bx + 4, by + 64, COLOR_WHITE);
+	}
+
+	/** X: the drawn lottery and the scratch card (the buy buttons are widgets). */
+	private void extractLottery(GuiGraphicsExtractor g, int bx, int by) {
+		com.akf.tradeexpansion.network.LotteryS2C l = lottery;
+		int w = listW - 8;
+		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.ticket.title", l.round(), l.daysLeft()).getString(), bx + 4, by + 3, w, COLOR_GOLD, true);
+		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.ticket.jackpot", CoinItem.formatCopper(l.jackpot())).getString(), bx + 4, by + 13, w, COLOR_WHITE, true);
+		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.ticket.prizes", CoinItem.formatCopper(l.prize2()), CoinItem.formatCopper(l.prize3()),
+				CoinItem.formatCopper(l.ticketPrice())).getString(), bx + 4, by + 23, w, COLOR_LIGHT_GRAY, true);
+		long[] p = l.scratchPrizes();
+		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.scratch.title", CoinItem.formatCopper(l.scratchPrice())).getString(), bx + 4, by + 51, w, COLOR_GOLD, true);
+		if (p.length >= 4) {
+			fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.scratch.prizes", CoinItem.formatCopper(p[0]), CoinItem.formatCopper(p[1]),
+					CoinItem.formatCopper(p[2]), CoinItem.formatCopper(p[3])).getString(), bx + 4, by + 61, w, COLOR_LIGHT_GRAY, true);
+		}
+		if (l.lastRound() > 0) {
+			String number = com.akf.tradeexpansion.lottery.LotteryTicket.format(l.lastNumber());
+			Component last = l.lastWinners() > 0
+					? Component.translatable("screen.ak_trade_expansion.lottery.last", l.lastRound(), number, CoinItem.formatCopper(l.lastPrize1()), l.lastWinners())
+					: Component.translatable("screen.ak_trade_expansion.lottery.last.carried", l.lastRound(), number);
+			fitText(g, last.getString(), bx + 4, by + 91, w, COLOR_LIGHT_GRAY, true);
+		}
 	}
 
 	/** Height of the development tab's header line (points and level). */
