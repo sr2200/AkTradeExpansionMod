@@ -98,7 +98,14 @@ final class ClientUtil {
 		}
 	}
 
+	/** A static int of {@code owner}, or of one of its tab classes (a field typed "...Tab") when the owner has none. */
 	static int constant(Class<?> owner, String field) {
+		if (!declares(owner, field, false)) {
+			for (Field f : owner.getDeclaredFields()) {
+				Class<?> type = f.getType();
+				if (!type.isEnum() && type.getSimpleName().endsWith("Tab") && declares(type, field, false)) return (Integer) get(null, type, field);
+			}
+		}
 		return (Integer) get(null, owner, field);
 	}
 

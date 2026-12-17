@@ -1,59 +1,39 @@
 package com.akf.tradeexpansion.client;
 
 import com.akf.tradeexpansion.bank.BankService;
-import com.akf.tradeexpansion.block.MarketStallBlockEntity;
-import com.akf.tradeexpansion.client.map.MapWaypoints;
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DevelopmentMath;
-import com.akf.tradeexpansion.core.FacilityLevelMath;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
-import com.akf.tradeexpansion.core.StockMath;
 import com.akf.tradeexpansion.currency.CoinType;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsGroups;
 import com.akf.tradeexpansion.data.MarketEvents;
 import com.akf.tradeexpansion.data.RivalGuilds;
-import com.akf.tradeexpansion.development.FacilityKind;
-import com.akf.tradeexpansion.development.FacilityLooks;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.item.WalletItem;
-import com.akf.tradeexpansion.lottery.LotteryTicket;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.menu.MarketLayout;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.mixin.client.AbstractContainerScreenAccessor;
 import com.akf.tradeexpansion.network.AccountS2C;
-import com.akf.tradeexpansion.network.BankRequestC2S;
-import com.akf.tradeexpansion.network.BoardRequestC2S;
 import com.akf.tradeexpansion.network.BoardS2C;
-import com.akf.tradeexpansion.network.CargoDeliverC2S;
-import com.akf.tradeexpansion.network.DevelopmentRequestC2S;
 import com.akf.tradeexpansion.network.DevelopmentResultS2C;
 import com.akf.tradeexpansion.network.ExchangeRequestC2S;
 import com.akf.tradeexpansion.network.ExchangeResultS2C;
 import com.akf.tradeexpansion.network.LotteryS2C;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C.RequestView;
-import com.akf.tradeexpansion.network.MarketSnapshotS2C.TransportView;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.MintRequestC2S;
 import com.akf.tradeexpansion.network.MintResultS2C;
-import com.akf.tradeexpansion.network.QuestAcceptC2S;
-import com.akf.tradeexpansion.network.QuestDeliverC2S;
 import com.akf.tradeexpansion.network.QuestResultS2C;
 import com.akf.tradeexpansion.network.SellAllC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
-import com.akf.tradeexpansion.network.StockRequestC2S;
 import com.akf.tradeexpansion.network.StocksS2C;
 import com.akf.tradeexpansion.network.TradeRequestC2S;
 import com.akf.tradeexpansion.network.TradeResultS2C;
-import com.akf.tradeexpansion.quest.Cargo;
-import com.akf.tradeexpansion.quest.Request;
-import com.akf.tradeexpansion.quest.RequestProviders;
-import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.trade.InventoryUtil;
 import com.akf.tradeexpansion.trade.TradeResult;
@@ -99,8 +79,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private static final int MINT_ROW_H = 38;
 	private static final int MINT_MAX_BATCHES = 64;
 	/** Notes and warnings on the light right panel. */
-	private static final int COLOR_PANEL_NOTE = 0xFF606060;
-	private static final int COLOR_PANEL_WARN = 0xFFA02020;
+	static final int COLOR_PANEL_NOTE = 0xFF606060;
+	static final int COLOR_PANEL_WARN = 0xFFA02020;
 	private static final int TAB_W = 32;
 
 	private static final int COLOR_BG = 0xFFC6C6C6;
@@ -114,25 +94,21 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	static final int COLOR_GREEN = 0xFF55FF55;
 	static final int COLOR_GOLD = 0xFFFFD700;
 	/** X: the prize lines of the lottery (lighter than COLOR_GRAY, which is hard to read on the list). */
-	private static final int COLOR_LIGHT_GRAY = 0xFFDDDDDD;
+	static final int COLOR_LIGHT_GRAY = 0xFFDDDDDD;
 	static final int COLOR_ORANGE = 0xFFFFAA33;
 	private static final int COLOR_RAIN = 0xFF66BBFF;
-	private static final int COLOR_WARNING = 0xFFA02020;
+	static final int COLOR_WARNING = 0xFFA02020;
 	private static final int COLOR_UNAVAILABLE_ROW = 0xFF7E6A6A;
 	private static final int COLOR_SPECIAL = 0xFF8FE3FF;
-	/** Height of the header line above a market's goods on the board tab. */
-	private static final int BOARD_HEADER_H = 10;
 	/** Width kept free at the right end of the title row (other mods may put buttons there, A-4). */
 	private static final int TITLE_RIGHT_RESERVE = 24;
 	/** "Sell all" confirmation: over the list and the right panel (A-4, v0.32). */
-	private static final int SCROLLBAR_W = 6;
+	static final int SCROLLBAR_W = 6;
 	private static final int COLOR_SCROLL_TRACK = 0xFF2B2B2B;
 	private static final int COLOR_SCROLL_THUMB = 0xFFC6C6C6;
 	private static final int SELL_ALL_X = 8;
 	private static final int SELL_ALL_Y = 18;
 
-
-	private static final long[] BANK_AMOUNTS = {100, 1_000, 10_000, -1}; // -1 = everything
 	/** N-6: coin donations of the development tab. */
 
 	private enum Tab {
@@ -149,7 +125,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private Tab tab = Tab.BUY;
 	private Identifier selected;
 	private int quantity = 1;
-	private int scroll;
+	int scroll;
 	boolean pending;
 	private Component status = Component.empty();
 	private int statusColor = COLOR_TEXT;
@@ -157,34 +133,14 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private final Map<Identifier, Long> baselineBuy = new HashMap<>();
 	private final Map<Identifier, Long> baselineSell = new HashMap<>();
 	/** Latest bank balance / card validity from the server (E-7 / E-8); {@code null} until received. */
-	private AccountS2C account;
+	AccountS2C account;
 	private boolean payByCard = true;
-	/** X: the lottery from the server ({@code null} until received), and whether the bank tab shows it instead of the account. */
-	private LotteryS2C lottery;
-	/** X / Y: what the bank tab shows: 0 the account, 1 the lottery, 2 the guild shares. */
-	private int bankMode;
-	/** Y: the guild shares from the server ({@code null} until received) and the guild chosen in the list. */
-	private StocksS2C stocks;
-	private Identifier selectedGuild;
-	/** Bulletin board (I): data and the market whose goods are shown ({@code -1} = market list). */
-	private BoardS2C board;
-	private long boardMarket = -1;
-	/** Request tab (J): selected request id. */
-	private int selectedRequest = -1;
 	/** Sell slot (A-4 操作2): last item seen there, to auto-select its good once. */
 	private ItemStack lastSellSlot = ItemStack.EMPTY;
 
 	private final Map<Tab, Button> tabButtons = new HashMap<>();
 	private Button paymentButton;
 	private Button confirmButton;
-	private Button deliverButton;
-	private Button acceptButton;
-	/** J-2 (v0.35): delivers the cargo crates for this market. */
-	private Button cargoButton;
-	/** I (v0.34): adds the market shown on the board to the map (JourneyMap) or writes its coordinates to the chat. */
-	private Button mapButton;
-	/** I (v0.40): adds the market of this screen itself to the map (the board's market list). */
-	private Button mapHereButton;
 	private Button sellAllButton;
 	private Button sellAllConfirmButton;
 	private Button sellAllCancelButton;
@@ -199,22 +155,16 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private enum Drag { NONE, LIST, SELL_ALL }
 	private Drag dragging = Drag.NONE;
 	private double dragOffset;
-	private Button boardBackButton;
 	private final List<Button> tradeWidgets = new ArrayList<>();
-	private final List<Button> bankWidgets = new ArrayList<>();
-	/** X: the bank tab's "account" / "lottery" switch (right panel) and the lottery's buy buttons (ticket ×1, ×10, card ×1, ×10). */
-	private Button bankAccountButton;
-	private Button bankLotteryButton;
-	private final List<Button> lotteryWidgets = new ArrayList<>();
-	/** Y: the bank tab's "株" switch and the share buttons (buy 1, buy 10, sell 1, sell all). */
-	private Button bankStocksButton;
-	private final List<Button> stockWidgets = new ArrayList<>();
 	private final List<Button> exchangeWidgets = new ArrayList<>();
 	/** N-4 mint: per metal of the snapshot's MintView, "9 blocks" and "all" (exchange tab, right panel). */
 	private final List<Button[]> mintButtons = new ArrayList<>();
 	/** Q (v0.48): the staff tab (its own widgets and drawing). */
 	private final StaffTab staffTab = new StaffTab(this);
 	private final TownTab townTab = new TownTab(this);
+	private final BankTab bankTab = new BankTab(this);
+	private final BoardTab boardTab = new BoardTab(this);
+	private final QuestTab questTab = new QuestTab(this);
 
 	/**
 	 * A-4 (v0.33): sizes from the layout the menu was made with (fits the window when the screen opened). v0.77: made
@@ -223,9 +173,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private MarketLayout layout;
 	int listW;
 	int rows;
-	private int panelX;
+	int panelX;
 	/** Extra width of the list over the base 200: added to the name columns. */
-	private int wide;
+	int wide;
 	private int sellAllW;
 	private int sellAllH;
 	private int sellAllRows;
@@ -290,11 +240,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int y = topPos;
 		tabButtons.clear();
 		tradeWidgets.clear();
-		bankWidgets.clear();
-		lotteryWidgets.clear();
-		stockWidgets.clear();
 		exchangeWidgets.clear();
 		mintButtons.clear();
+		bankTab.init(b -> addRenderableWidget(b), x, y, panelX); // E-7, X, Y
 
 		Tab[] tabs = Tab.values();
 		// The tabs fit above the list; each is as wide as its label needs (Q, v0.48: eight tabs).
@@ -322,46 +270,6 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		confirmButton = addRenderableWidget(Button.builder(Component.empty(), b -> confirm()).bounds(x + panelX, y + 122, PANEL_W, 16).build());
 		tradeWidgets.add(confirmButton);
 
-		// Bank tab (E-7)
-		for (int i = 0; i < BANK_AMOUNTS.length; i++) {
-			long amount = BANK_AMOUNTS[i];
-			Component label = amount < 0 ? Component.translatable("screen.ak_trade_expansion.bank.all") : Component.literal(CoinItem.formatCopper(amount));
-			bankWidgets.add(addRenderableWidget(Button.builder(label, b -> bank(BankRequestC2S.Action.DEPOSIT, amount))
-					.bounds(x + LIST_X + 4 + i * 49, y + LIST_Y + 44, 47, 14).build()));
-			bankWidgets.add(addRenderableWidget(Button.builder(label, b -> bank(BankRequestC2S.Action.WITHDRAW, amount))
-					.bounds(x + LIST_X + 4 + i * 49, y + LIST_Y + 74, 47, 14).build()));
-		}
-		bankWidgets.add(addRenderableWidget(Button.builder(Component.empty(), b -> bank(BankRequestC2S.Action.ISSUE_CARD, 0))
-				.bounds(x + LIST_X + 4, y + LIST_Y + 92, 192, 14).build()));
-		// X: the lottery on the bank tab
-		bankAccountButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.account"), b -> {
-			bankMode = 0;
-			updateButtons();
-		}).bounds(x + panelX, y + LIST_Y, PANEL_W, 14).build());
-		bankLotteryButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.lottery"), b -> {
-			bankMode = 1;
-			updateButtons();
-		}).bounds(x + panelX, y + LIST_Y + 16, PANEL_W, 14).build());
-		// Y: guild shares on the bank tab
-		bankStocksButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.stocks"), b -> {
-			bankMode = 2;
-			updateButtons();
-		}).bounds(x + panelX, y + LIST_Y + 32, PANEL_W, 14).build());
-		int stockW = (listW - 8 - 6) / 4;
-		String[] stockLabels = {"buy1", "buy10", "sell1", "sell_all"};
-		for (int i = 0; i < 4; i++) {
-			boolean buy = i < 2;
-			int count = i == 0 || i == 2 ? 1 : i == 1 ? 10 : 0;
-			stockWidgets.add(addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.stocks." + stockLabels[i]), b -> trade(buy, count))
-					.bounds(x + LIST_X + 4 + i * (stockW + 2), y + LIST_Y + rows * ROW_H - 16, stockW, 14).build()));
-		}
-		for (int i = 0; i < 4; i++) {
-			BankRequestC2S.Action action = i < 2 ? BankRequestC2S.Action.BUY_TICKET : BankRequestC2S.Action.BUY_SCRATCH;
-			int count = i % 2 == 0 ? 1 : 10;
-			lotteryWidgets.add(addRenderableWidget(Button.builder(Component.empty(), b -> bank(action, count))
-					.bounds(x + LIST_X + 4 + (i % 2) * 98, y + LIST_Y + (i < 2 ? 33 : 71), 96, 14).build()));
-		}
-
 		// Exchange tab (E-3): per tier above copper, break one tier down or make it from the tier below.
 		CoinType[] coins = CoinType.values();
 		for (int t = 1; t < coins.length; t++) {
@@ -386,9 +294,6 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 		townTab.init(b -> addRenderableWidget(b), x, y, panelX); // N-6
 
-		// Request tab (J) and board (I)
-		deliverButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.deliver"), b -> deliver())
-				.bounds(x + panelX, y + 122, PANEL_W, 16).build());
 		// A-4 (v0.32): sell everything the market takes from the main inventory (not the hotbar) and the sell slot.
 		sellAllButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.sell_all"), b -> openSellAll())
 				.bounds(x + panelX, y + 139, PANEL_W, 14).build());
@@ -396,21 +301,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				.bounds(x + SELL_ALL_X + sellAllW - 108, y + SELL_ALL_Y + sellAllH - 18, 52, 14).build());
 		sellAllCancelButton = addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> closeSellAll())
 				.bounds(x + SELL_ALL_X + sellAllW - 54, y + SELL_ALL_Y + sellAllH - 18, 50, 14).build());
-		// M (v0.29): accepting a request gives more reputation when delivered, and costs some if it expires.
-		acceptButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.accept"), b -> accept())
-				.bounds(x + panelX, y + 102, PANEL_W, 14).build());
-		cargoButton = addRenderableWidget(Button.builder(Component.empty(), b -> deliverCargo())
-				.bounds(x + panelX, y + 139, PANEL_W, 14).build());
-		mapButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.board.map"), b -> addToMap())
-				.bounds(x + panelX, y + BOARD_MAP_BUTTON_Y, PANEL_W, 14).build());
-		mapHereButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.board.map.here"), b -> addHereToMap())
-				.bounds(x + panelX, y + 139, PANEL_W, 14).build());
+		questTab.init(b -> addRenderableWidget(b), x, y, panelX); // J
+		boardTab.init(b -> addRenderableWidget(b), x, y, panelX); // I
 		staffTab.init(b -> addRenderableWidget(b), x, y, panelX);
-		boardBackButton = addRenderableWidget(Button.builder(Component.translatable("screen.ak_trade_expansion.board.back"), b -> {
-			boardMarket = -1;
-			scroll = 0;
-			updateButtons();
-		}).bounds(x + panelX, y + 122, PANEL_W, 16).build());
 		updateButtons();
 	}
 
@@ -448,6 +341,14 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	net.minecraft.world.Container sellSlot() {
 		return menu.sellSlot();
+	}
+
+	int left() {
+		return leftPos;
+	}
+
+	int top() {
+		return topPos;
 	}
 
 	void status(Component text, boolean success) {
@@ -534,48 +435,23 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	/** Y: the guild shares shown on the bank tab. */
 	public void onStocks(StocksS2C newStocks) {
-		stocks = newStocks;
-		updateButtons();
-	}
-
-	/** Y-1: buys or sells shares of the chosen guild ({@code count} 0 when selling = all). */
-	private void trade(boolean buy, int count) {
-		if (selectedGuild == null) return;
-		ClientPlayNetworking.send(new StockRequestC2S(menu.marketId(), selectedGuild, buy, count, useCard()));
-	}
-
-	/** Y: the chosen guild's row, or {@code null}. */
-	private StocksS2C.Row selectedStock() {
-		if (stocks == null || selectedGuild == null) return null;
-		for (var row : stocks.rows()) if (row.guild().equals(selectedGuild)) return row;
-		return null;
+		bankTab.onStocks(newStocks);
 	}
 
 	/** X: the lottery shown on the bank tab. */
 	public void onLottery(LotteryS2C newLottery) {
-		lottery = newLottery;
-		updateButtons();
+		bankTab.onLottery(newLottery);
 	}
 
 	public void onBoard(BoardS2C newBoard) {
 		if (newBoard.marketId() != menu.marketId()) return;
-		board = newBoard;
+		boardTab.onBoard(newBoard);
 		updateButtons();
 	}
 
 	public void onQuestResult(QuestResultS2C result) {
 		pending = false;
-		if (result.result() == TradeResult.SUCCESS) {
-			String amount = CoinItem.formatCopper(result.amount());
-			setStatus(switch (result.kind()) {
-				case DELIVER -> Component.translatable("screen.ak_trade_expansion.quest.delivered", amount);
-				case TAKE_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.taken", amount);
-				case DELIVER_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.delivered", result.count(), amount);
-			}, true);
-			if (result.kind() == QuestResultS2C.Kind.DELIVER) selectedRequest = -1;
-		} else {
-			setStatus(Component.translatable(result.result().translationKey()), false);
-		}
+		questTab.onResult(result);
 		updateButtons();
 	}
 
@@ -639,7 +515,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	 * Whether the chosen payment covers {@code amount}: the cash, or the account with the card fee (none at a market with
 	 * a bank building), as the server's {@code Payments} checks (E-8, N-4).
 	 */
-	private boolean canAfford(long amount) {
+	boolean canAfford(long amount) {
 		Player player = player();
 		if (player == null) return false;
 		if (!useCard()) return WalletService.balance(player) >= amount;
@@ -651,27 +527,15 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		tab = newTab;
 		scroll = 0;
 		selected = null;
-		selectedRequest = -1;
+		questTab.reset();
 		townTab.reset();
 		quantity = 1;
-		if (newTab == Tab.BOARD) {
-			boardMarket = -1;
-			ClientPlayNetworking.send(new BoardRequestC2S(menu.marketId()));
-		}
+		if (newTab == Tab.BOARD) boardTab.open();
 		if (newTab == Tab.STAFF) {
 			staffOpened = true;
 			staffTab.open();
 		}
 		updateButtons();
-	}
-
-	private void bank(BankRequestC2S.Action action, long amount) {
-		Player player = player();
-		if (player == null) return;
-		long value = amount;
-		if (amount < 0) value = action == BankRequestC2S.Action.DEPOSIT ? WalletService.balance(player) : account == null ? 0 : account.bankBalance();
-		boolean lottery = action == BankRequestC2S.Action.BUY_TICKET || action == BankRequestC2S.Action.BUY_SCRATCH;
-		ClientPlayNetworking.send(new BankRequestC2S(menu.marketId(), action, value, lottery && useCard())); // X: tickets by card
 	}
 
 	/** N-4: mint {@code batches} times 9 blocks of {@code metal} (-1 = as many as held, at most 64 times). */
@@ -748,26 +612,13 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		return null;
 	}
 
-	private RequestView selectedRequestView() {
-		if (snapshot == null) return null;
-		for (RequestView r : snapshot.requests()) {
-			if (r.request().id() == selectedRequest) return r;
-		}
-		return null;
-	}
-
-	private BoardS2C.Entry boardEntry() {
-		if (board == null || boardMarket < 0) return null;
-		return board.markets().stream().filter(e -> e.id() == boardMarket).findFirst().orElse(null);
-	}
-
 	/** Number of rows of the current list (for scrolling). */
 	private int rowCount() {
 		return switch (tab) {
 			case BUY, SELL -> visibleGoods().size();
 			case QUEST -> snapshot == null ? 0 : snapshot.requests().size();
 			// A market's goods list has a header line, so one row fewer fits: count it as one more row.
-			case BOARD -> board == null ? 0 : boardEntry() != null ? boardEntry().goods().size() + 1 : board.newsCount() + board.markets().size();
+			case BOARD -> boardTab.rowCount();
 			case STAFF -> staffTab.rowCount();
 			default -> 0;
 		};
@@ -846,48 +697,6 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		updateButtons();
 	}
 
-	/** I (v0.34): the selected board market as a JourneyMap waypoint, or its coordinates in the chat. */
-	private void addToMap() {
-		BoardS2C.Entry entry = boardEntry();
-		if (entry == null || minecraft == null || minecraft.level == null) return;
-		boolean journeyMap = MapWaypoints.register(entry.id(), entry.title(), entry.center(), minecraft.level.dimension());
-		setStatus(Component.translatable(journeyMap ? "screen.ak_trade_expansion.board.map.added" : "screen.ak_trade_expansion.board.map.chat",
-				entry.title()), true);
-	}
-
-	/** I (v0.40): this market as a JourneyMap waypoint, or its coordinates in the chat. */
-	private void addHereToMap() {
-		if (snapshot == null || minecraft == null || minecraft.level == null) return;
-		boolean journeyMap = MapWaypoints.register(menu.marketId(), title, snapshot.center(), minecraft.level.dimension());
-		setStatus(Component.translatable(journeyMap ? "screen.ak_trade_expansion.board.map.added" : "screen.ak_trade_expansion.board.map.chat",
-				title), true);
-	}
-
-	private void accept() {
-		RequestView r = selectedRequestView();
-		if (r == null || r.accepted() || pending) return;
-		// J-2: taking a cargo crate is answered with a result; plain accepting is not.
-		if (r.transport().isPresent()) pending = true;
-		ClientPlayNetworking.send(new QuestAcceptC2S(menu.marketId(), r.request().id(), useCard()));
-		updateButtons();
-	}
-
-	/** J-2: delivers every cargo crate for this market. */
-	private void deliverCargo() {
-		if (pending) return;
-		pending = true;
-		ClientPlayNetworking.send(new CargoDeliverC2S(menu.marketId(), useCard()));
-		updateButtons();
-	}
-
-	private void deliver() {
-		RequestView r = selectedRequestView();
-		if (r == null || pending) return;
-		pending = true;
-		ClientPlayNetworking.send(new QuestDeliverC2S(menu.marketId(), r.request().id(), useCard()));
-		updateButtons();
-	}
-
 	private void updateButtons() {
 		if (confirmButton == null) return;
 		// v0.83: opened on the staff tab, it waits for the first snapshot before deciding the tab is not there
@@ -900,63 +709,19 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		tabButtons.get(Tab.BANK).setVisible(bankAvailable());
 		tabButtons.get(Tab.TOWN).setVisible(townAvailable());
 		tabButtons.get(Tab.STAFF).setVisible(staffAvailable());
-		paymentButton.setVisible((tradeTab() || tab == Tab.QUEST || tab == Tab.TOWN || tab == Tab.STAFF || tab == Tab.BANK && bankMode != 0) // X / Y: lottery, shares
+		paymentButton.setVisible((tradeTab() || tab == Tab.QUEST || tab == Tab.TOWN || tab == Tab.STAFF || tab == Tab.BANK && bankTab.mode() != 0) // X / Y: lottery, shares
 				&& account != null && account.validCard());
 		paymentButton.setMessage(Component.translatable(payByCard ? "screen.ak_trade_expansion.pay.card" : "screen.ak_trade_expansion.pay.cash"));
 		for (Button b : tradeWidgets) b.setVisible(tradeTab());
-		boolean lotteryOn = lottery != null && lottery.enabled(); // X
-		boolean stocksOn = stocks != null && stocks.shown(); // Y
-		if (bankMode == 1 && !lotteryOn || bankMode == 2 && !stocksOn) bankMode = 0;
-		for (Button b : bankWidgets) b.setVisible(tab == Tab.BANK && bankMode == 0);
-		bankAccountButton.setVisible(tab == Tab.BANK && (lotteryOn || stocksOn));
-		bankLotteryButton.setVisible(tab == Tab.BANK && lotteryOn);
-		bankStocksButton.setVisible(tab == Tab.BANK && stocksOn);
-		bankStocksButton.setY(topPos + LIST_Y + (lotteryOn ? 32 : 16));
-		bankAccountButton.active = bankMode != 0;
-		bankLotteryButton.active = bankMode != 1;
-		bankStocksButton.active = bankMode != 2;
-		updateStockButtons();
-		for (int i = 0; i < lotteryWidgets.size(); i++) {
-			Button b = lotteryWidgets.get(i);
-			b.setVisible(tab == Tab.BANK && bankMode == 1);
-			if (lottery == null) continue;
-			int count = i % 2 == 0 ? 1 : 10;
-			long price = (i < 2 ? lottery.ticketPrice() : lottery.scratchPrice()) * count;
-			b.setMessage(Component.translatable("screen.ak_trade_expansion.lottery.buy", count, CoinItem.formatCopper(price)));
-			b.active = !pending && canAfford(price);
-			b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(i < 2
-					? "screen.ak_trade_expansion.lottery.ticket.usage" : "screen.ak_trade_expansion.lottery.scratch.usage")));
-		}
+		bankTab.updateButtons(tab == Tab.BANK);
 		for (Button b : exchangeWidgets) b.setVisible(tab == Tab.EXCHANGE);
 		updateMintButtons();
 		townTab.updateButtons(tab == Tab.TOWN);
-		bankWidgets.getLast().setMessage(Component.translatable("screen.ak_trade_expansion.bank.issue_card",
-				CoinItem.formatCopper(TradeExpansionConfig.get().bank.cardFee)));
 		confirmButton.setMessage(Component.translatable(tab == Tab.BUY ? "screen.ak_trade_expansion.confirm.buy" : "screen.ak_trade_expansion.confirm.sell"));
 		confirmButton.active = !pending && selectedView() != null && (shiftAll() ? maxQuantity(true) > 0 : quantity <= maxQuantity(false));
 
-		RequestView r = selectedRequestView();
-		Player player = player();
-		boolean transport = r != null && r.transport().isPresent();
-		deliverButton.setVisible(tab == Tab.QUEST && !transport);
-		deliverButton.active = !pending && r != null && player != null && !r.locked()
-				&& InventoryUtil.count(player, requestMatch(r), menu.sellSlot()) >= r.request().quantity();
-		// J-2: on a transport request the button takes the cargo crate (unless another player already took it).
-		acceptButton.setVisible(tab == Tab.QUEST && r != null && !r.locked()
-				&& (transport ? !r.request().taken() || r.accepted() : snapshot != null && snapshot.reputation().enabled()));
-		acceptButton.active = r != null && !r.accepted() && !pending;
-		acceptButton.setMessage(Component.translatable(transport
-				? (r.accepted() ? "screen.ak_trade_expansion.quest.cargo.took" : "screen.ak_trade_expansion.quest.cargo.take")
-				: (r != null && r.accepted() ? "screen.ak_trade_expansion.quest.accepted" : "screen.ak_trade_expansion.quest.accept")));
-		int crates = player == null ? 0 : Cargo.slotsFor(player, menu.marketId()).size();
-		cargoButton.setVisible(tab == Tab.QUEST && crates > 0);
-		cargoButton.active = !pending;
-		cargoButton.setMessage(Component.translatable("screen.ak_trade_expansion.quest.cargo.deliver", crates));
-		boardBackButton.setVisible(tab == Tab.BOARD && boardMarket >= 0);
-		mapButton.setVisible(tab == Tab.BOARD && boardMarket >= 0);
-		mapButton.setMessage(Component.translatable(MapWaypoints.journeyMapReady() ? "screen.ak_trade_expansion.board.map.journeymap" : "screen.ak_trade_expansion.board.map"));
-		mapHereButton.setVisible(tab == Tab.BOARD && boardMarket < 0 && snapshot != null);
-		mapHereButton.setMessage(Component.translatable(MapWaypoints.journeyMapReady() ? "screen.ak_trade_expansion.board.map.here.journeymap" : "screen.ak_trade_expansion.board.map.here"));
+		questTab.updateButtons(tab == Tab.QUEST);
+		boardTab.updateButtons(tab == Tab.BOARD);
 		sellAllButton.setVisible(tab == Tab.SELL && !sellAllOpen);
 		sellAllButton.active = !pending && snapshot != null;
 		if (sellAllOpen) {
@@ -964,7 +729,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			for (Button b : tradeWidgets) b.setVisible(false);
 			tabButtons.values().forEach(b -> b.setVisible(false));
 			paymentButton.setVisible(false);
-			mapHereButton.setVisible(false);
+			boardTab.hide();
 			townTab.hide();
 		} else {
 			tabButtons.values().forEach(b -> b.setVisible(true));
@@ -1157,15 +922,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 		double mx = event.x() - leftPos;
 		double my = event.y() - topPos;
-		if (tab == Tab.BANK && bankMode == 2 && stocks != null && mx >= LIST_X && mx < LIST_X + listW) { // Y: choose a guild
-			int index = stockRowAt(my);
-			if (index >= 0) {
-				Identifier guild = stocks.rows().get(index).guild();
-				selectedGuild = guild.equals(selectedGuild) ? null : guild;
-				updateButtons();
-				return true;
-			}
-		}
+		if (tab == Tab.BANK && bankTab.click(mx, my)) return true;
 		if (tab == Tab.TOWN && townTab.click(mx, my)) return true;
 		if (mx >= LIST_X && mx < LIST_X + listW - SCROLLBAR_W && my >= LIST_Y && my < LIST_Y + rows * ROW_H
 				&& (tradeTab() || tab == Tab.QUEST || tab == Tab.BOARD || tab == Tab.STAFF && staffTab.scrollable())) {
@@ -1178,23 +935,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 						quantity = 1;
 					}
 				}
-				case QUEST -> {
-					if (snapshot != null && index < snapshot.requests().size()) selectedRequest = snapshot.requests().get(index).request().id();
-				}
+				case QUEST -> questTab.clickRow(index);
 				case STAFF -> staffTab.clickRow(index);
-				case BOARD -> {
-					if (board != null && boardMarket < 0) {
-						// O-5 / V-5: news rows come first; a news row opens its center market when it is listed.
-						long id = -1;
-						if (index < board.newsCount()) id = board.newsMarket(index);
-						else if (index - board.newsCount() < board.markets().size()) id = board.markets().get(index - board.newsCount()).id();
-						long chosen = id;
-						if (id >= 0 && board.markets().stream().anyMatch(e -> e.id() == chosen)) {
-							boardMarket = id;
-							scroll = 0;
-						}
-					}
-				}
+				case BOARD -> boardTab.clickRow(index);
 				default -> {
 				}
 			}
@@ -1254,20 +997,11 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int lx = x + LIST_X;
 		int ly = y + LIST_Y;
 		switch (tab) {
-			case BANK -> {
-				if (bankMode == 1 && lottery != null) extractLottery(g, lx, ly);
-				else if (bankMode == 2 && stocks != null) {
-					extractStocks(g, lx, ly, mouseX, mouseY);
-					extractStockPanel(g, x + panelX, y);
-				} else extractBank(g, lx, ly);
-			}
+			case BANK -> bankTab.extract(g, lx, ly, x + panelX, y, mouseX, mouseY);
 			case EXCHANGE -> extractExchange(g, lx, ly);
 			case TOWN -> townTab.extract(g, lx, ly, x + panelX, y, mouseX, mouseY);
-			case QUEST -> {
-				extractRequests(g, lx, ly, mouseX, mouseY);
-				extractRequestPanel(g, x + panelX, y);
-			}
-			case BOARD -> extractBoard(g, lx, ly, mouseX, mouseY);
+			case QUEST -> questTab.extract(g, lx, ly, x + panelX, y, mouseX, mouseY);
+			case BOARD -> boardTab.extract(g, lx, ly, mouseX, mouseY);
 			case STAFF -> staffTab.extract(g, lx, ly, listW, rows, scroll, x + panelX, y, mouseX, mouseY);
 			default -> {
 				if (snapshot == null) {
@@ -1488,7 +1222,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	}
 
 	/** P: "食料が人気（基準価格 ×1.22）" (thisMarket: "この村では今…"). */
-	private static Component trendLine(MarketSnapshotS2C.TrendView t, boolean thisMarket) {
+	static Component trendLine(MarketSnapshotS2C.TrendView t, boolean thisMarket) {
 		boolean popular = t.multiplier() >= 1;
 		String key = "screen.ak_trade_expansion.trend." + (popular ? "popular" : "unpopular") + (thisMarket ? ".here" : "");
 		return Component.translatable(key, GoodsGroups.name(t.group()), multiplier(t.multiplier()))
@@ -1496,12 +1230,12 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	}
 
 	/** O-5: "鉄槌商会が買い集め中：値上がりしています（あと2日）". */
-	private static Component rivalLine(Identifier guild, boolean buying, int daysLeft) {
+	static Component rivalLine(Identifier guild, boolean buying, int daysLeft) {
 		return Component.translatable(buying ? "screen.ak_trade_expansion.rival.buying" : "screen.ak_trade_expansion.rival.selling",
 				RivalGuilds.name(guild), daysLeftText(daysLeft)).withColor(buying ? COLOR_RED : COLOR_GREEN);
 	}
 
-	private static Component daysLeftText(int daysLeft) {
+	static Component daysLeftText(int daysLeft) {
 		return daysLeft <= 0 ? Component.translatable("screen.ak_trade_expansion.rival.today")
 				: Component.translatable("screen.ak_trade_expansion.rival.days_left", daysLeft);
 	}
@@ -1718,219 +1452,6 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 	}
 
-	/** E-7: balances, deposit / withdraw buttons, card issue. */
-	private void extractBank(GuiGraphicsExtractor g, int bx, int by) {
-		Player player = player();
-		long bank = account == null ? 0 : account.bankBalance();
-		g.text(font, Component.translatable("screen.ak_trade_expansion.bank.balance", CoinItem.formatCopper(bank)), bx + 4, by + 4, COLOR_GOLD);
-		if (player != null) {
-			g.text(font, Component.translatable("screen.ak_trade_expansion.bank.cash", CoinItem.formatCopper(WalletService.balance(player))), bx + 4, by + 16, COLOR_WHITE);
-		}
-		TradeExpansionConfig.Bank bankConfig = TradeExpansionConfig.get().bank;
-		if (bankConfig.interestRatePerDay > 0) {
-			// E-7: interest rate (and the balance it is paid on)
-			String rate = String.valueOf(Math.round(bankConfig.interestRatePerDay * 100_000) / 1000.0).replaceAll("\\.?0+$", "");
-			long cap = account == null ? bankConfig.interestMaxBalance : account.interestCap(); // N-4: higher with a bank building
-			Component text = cap > 0
-					? (account != null && !account.bankName().isEmpty()
-							? Component.translatable("screen.ak_trade_expansion.bank.interest.registered", rate, CoinItem.formatCopper(cap), account.bankName())
-							: Component.translatable("screen.ak_trade_expansion.bank.interest", rate, CoinItem.formatCopper(cap)))
-					: Component.translatable("screen.ak_trade_expansion.bank.interest.no_cap", rate);
-			fitText(g, text.getString(), bx + 4, by + 25, listW - 8, COLOR_GRAY, true);
-		}
-		g.text(font, Component.translatable("screen.ak_trade_expansion.bank.deposit"), bx + 4, by + 34, COLOR_WHITE);
-		g.text(font, Component.translatable("screen.ak_trade_expansion.bank.withdraw"), bx + 4, by + 64, COLOR_WHITE);
-	}
-
-	/** Y: top of the first guild row, under the header line. */
-	private static final int STOCK_HEADER_H = 13;
-	/** Y: dark green of a gain on the light right panel. */
-	private static final int COLOR_PANEL_GAIN = 0xFF207020;
-
-	/** Y: height of a guild row: lower when more guilds than fit (the buttons stay at the bottom). */
-	private int stockRowH(int count) {
-		int room = rows * ROW_H - STOCK_HEADER_H - 18;
-		return count <= 0 ? ROW_H : Math.clamp(room / count, 9, ROW_H); // 9: the eight guilds fit the smallest screen (O-2, v1.20)
-	}
-
-	/** Y: index of the guild row at {@code my} (relative to the screen's top), or -1. */
-	private int stockRowAt(double my) {
-		if (stocks == null) return -1;
-		int n = Math.min(stocks.rows().size(), (rows * ROW_H - STOCK_HEADER_H - 18) / stockRowH(stocks.rows().size()));
-		double rel = my - LIST_Y - STOCK_HEADER_H;
-		if (rel < 0) return -1;
-		int index = (int) (rel / stockRowH(stocks.rows().size()));
-		return index < n ? index : -1;
-	}
-
-	/** Y: the share buttons: shown on the shares page, active when the chosen guild can be bought or sold. */
-	private void updateStockButtons() {
-		var row = selectedStock();
-		for (int i = 0; i < stockWidgets.size(); i++) {
-			Button b = stockWidgets.get(i);
-			b.setVisible(tab == Tab.BANK && bankMode == 2);
-			if (stocks == null || row == null) {
-				b.active = false;
-				b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.stocks.select")));
-				continue;
-			}
-			boolean buy = i < 2;
-			int count = i == 0 || i == 2 ? 1 : i == 1 ? 10 : row.shares();
-			long amount = row.price() * Math.max(1, count);
-			long fee = StockMath.fee(amount, stocks.fee());
-			Component tip;
-			if (buy) {
-				boolean limit = row.shares() + count > stocks.maxShares();
-				b.active = !pending && stocks.buying() && row.known() && !limit && canAfford(amount + fee);
-				tip = !stocks.buying() || !row.known() ? Component.translatable("screen.ak_trade_expansion.stocks.off")
-						: limit ? Component.translatable("screen.ak_trade_expansion.stocks.limit", stocks.maxShares())
-						: Component.translatable("screen.ak_trade_expansion.stocks.buy.tip", CoinItem.formatCopper(amount), CoinItem.formatCopper(fee),
-								CoinItem.formatCopper(amount + fee));
-			} else {
-				b.active = !pending && row.shares() >= Math.max(1, count);
-				tip = Component.translatable("screen.ak_trade_expansion.stocks.sell.tip", CoinItem.formatCopper(amount), CoinItem.formatCopper(fee),
-						CoinItem.formatCopper(Math.max(0, amount - fee)));
-			}
-			b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(tip));
-		}
-	}
-
-	/** Y: "▲1.2%" / "▼0.8%" / "±0%" from the previous day's price. */
-	private static String stockChange(long price, long previous) {
-		if (previous <= 0 || price == previous) return "±0%";
-		double pct = (price - previous) * 100.0 / previous;
-		return (pct > 0 ? "▲" : "▼") + String.format(Locale.ROOT, "%.1f%%", Math.abs(pct));
-	}
-
-	/** Y: the guild rows (name, price, change, shares held, chart of the last days) and the header line. */
-	private void extractStocks(GuiGraphicsExtractor g, int bx, int by, int mouseX, int mouseY) {
-		var s = stocks;
-		String header = Component.translatable("screen.ak_trade_expansion.stocks.header",
-				String.valueOf(Math.round(s.fee() * 1000) / 10.0).replaceAll("\\.0$", ""), s.maxShares()).getString();
-		fitText(g, header, bx + 4, by + 3, listW - 8, COLOR_LIGHT_GRAY, true);
-		int n = s.rows().size();
-		int rowH = stockRowH(n);
-		int shown = Math.min(n, (rows * ROW_H - STOCK_HEADER_H - 18) / rowH);
-		int extra = listW - 200;
-		var hovered = (StocksS2C.Row) null;
-		for (int i = 0; i < shown; i++) {
-			var row = s.rows().get(i);
-			int ry = by + STOCK_HEADER_H + i * rowH;
-			boolean selected = row.guild().equals(selectedGuild);
-			boolean over = mouseX >= bx && mouseX < bx + listW && mouseY >= ry && mouseY < ry + rowH;
-			if (selected) g.fill(bx + 1, ry, bx + listW - 1, ry + rowH, 0x60FFFFFF);
-			else if (over) g.fill(bx + 1, ry, bx + listW - 1, ry + rowH, 0x30FFFFFF);
-			if (over) hovered = row;
-			int ty = ry + (rowH - font.lineHeight) / 2 + 1;
-			Component name = row.known() ? RivalGuilds.name(row.guild())
-					: Component.translatable("screen.ak_trade_expansion.stocks.unknown", row.guild().toString());
-			fitText(g, name.getString(), bx + 4, ty, 52 + extra, row.item() != null ? COLOR_GOLD : COLOR_WHITE, true);
-			String price = CoinItem.formatCopper(row.price());
-			int priceRight = bx + 100 + extra;
-			g.text(font, price, priceRight - font.width(price), ty, COLOR_WHITE);
-			String change = stockChange(row.price(), row.previous());
-			g.text(font, change, priceRight + 4, ty, row.price() > row.previous() ? COLOR_GREEN : row.price() < row.previous() ? COLOR_RED : COLOR_LIGHT_GRAY);
-			int chartX = bx + listW - 38;
-			if (row.shares() > 0) {
-				String held = Component.translatable("screen.ak_trade_expansion.stocks.shares", row.shares()).getString();
-				int room = chartX - 4 - (priceRight + 4 + font.width(change) + 3);
-				int w = Math.min(font.width(held), Math.max(8, room));
-				fitText(g, held, chartX - 4 - w, ty, w, COLOR_ORANGE, true);
-			}
-			extractStockChart(g, row.history(), chartX, ry + 2, 34, rowH - 4);
-		}
-		if (hovered != null) g.setTooltipForNextFrame(font, wrap(stockTooltip(hovered)), Optional.empty(), mouseX, tooltipY(mouseY));
-	}
-
-	/** Y: a small line chart of the daily prices (green when up over the days shown, red when down). */
-	private void extractStockChart(GuiGraphicsExtractor g, List<Long> history, int x, int y, int w, int h) {
-		if (history.size() < 2 || h < 3) return;
-		long min = Long.MAX_VALUE, max = Long.MIN_VALUE;
-		for (long p : history) {
-			min = Math.min(min, p);
-			max = Math.max(max, p);
-		}
-		int color = history.getLast() >= history.getFirst() ? COLOR_GREEN : COLOR_RED;
-		int count = history.size();
-		int prevY = -1;
-		for (int i = 0; i < count; i++) {
-			int px = x + (int) Math.round(i * (w - 1) / (double) (count - 1));
-			int py = max == min ? y + h / 2 : y + (int) Math.round((max - history.get(i)) * (h - 1) / (double) (max - min));
-			if (prevY < 0) g.fill(px, py, px + 1, py + 1, color);
-			else {
-				int prevX = x + (int) Math.round((i - 1) * (w - 1) / (double) (count - 1));
-				g.fill(prevX + 1, Math.min(prevY, py), px + 1, Math.max(prevY, py) + 1, color);
-			}
-			prevY = py;
-		}
-	}
-
-	/** Y: the tooltip of a guild row: its running campaign, the shares held, and how the price moves. */
-	private List<Component> stockTooltip(StocksS2C.Row row) {
-		List<Component> lines = new ArrayList<>();
-		lines.add(row.known() ? RivalGuilds.name(row.guild()).copy().withStyle(net.minecraft.ChatFormatting.GOLD)
-				: Component.translatable("screen.ak_trade_expansion.stocks.unknown", row.guild().toString()));
-		if (row.item() != null) {
-			Component item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(row.item()).getDefaultInstance().getHoverName();
-			lines.add(Component.translatable(row.campaignBuying() ? "screen.ak_trade_expansion.stocks.campaign.buying" : "screen.ak_trade_expansion.stocks.campaign.selling",
-					item, row.center(), row.daysLeft()).withStyle(row.campaignBuying() ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.GREEN));
-		} else {
-			lines.add(Component.translatable("screen.ak_trade_expansion.stocks.campaign.none").withStyle(net.minecraft.ChatFormatting.GRAY));
-		}
-		if (row.shares() > 0) {
-			lines.add(Component.translatable("screen.ak_trade_expansion.stocks.tooltip.value", row.shares(), CoinItem.formatCopper(row.price() * row.shares()),
-					CoinItem.formatCopper(row.cost())));
-		}
-		lines.add(Component.translatable("screen.ak_trade_expansion.stocks.tooltip.how").withStyle(net.minecraft.ChatFormatting.GRAY));
-		return lines;
-	}
-
-	/** Y: the chosen guild in the right panel: price, shares held, average cost and the gain or loss. */
-	private void extractStockPanel(GuiGraphicsExtractor g, int px, int y) {
-		var row = selectedStock();
-		int top = y + LIST_Y + 50;
-		if (row == null) {
-			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.stocks.select"), px, top, PANEL_W, COLOR_PANEL_NOTE, false);
-			return;
-		}
-		Component name = row.known() ? RivalGuilds.name(row.guild())
-				: Component.translatable("screen.ak_trade_expansion.stocks.unknown", row.guild().toString());
-		fitText(g, name.getString(), px, top, PANEL_W, COLOR_TEXT, false);
-		fitText(g, Component.translatable("screen.ak_trade_expansion.stocks.price", CoinItem.formatCopper(row.price())).getString(), px, top + 11, PANEL_W, COLOR_TEXT, false);
-		fitText(g, Component.translatable("screen.ak_trade_expansion.stocks.held", row.shares()).getString(), px, top + 21, PANEL_W, COLOR_TEXT, false);
-		if (row.shares() > 0) {
-			long average = Math.round(row.cost() / (double) row.shares());
-			fitText(g, Component.translatable("screen.ak_trade_expansion.stocks.average", CoinItem.formatCopper(average)).getString(), px, top + 31, PANEL_W, COLOR_TEXT, false);
-			long gain = row.price() * row.shares() - row.cost();
-			String sign = gain > 0 ? "+" : gain < 0 ? "-" : "";
-			fitText(g, Component.translatable("screen.ak_trade_expansion.stocks.profit", sign + CoinItem.formatCopper(Math.abs(gain))).getString(), px, top + 41, PANEL_W,
-					gain > 0 ? COLOR_PANEL_GAIN : gain < 0 ? COLOR_PANEL_WARN : COLOR_TEXT, false);
-		}
-	}
-
-	/** X: the drawn lottery and the scratch card (the buy buttons are widgets). */
-	private void extractLottery(GuiGraphicsExtractor g, int bx, int by) {
-		LotteryS2C l = lottery;
-		int w = listW - 8;
-		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.ticket.title", l.round(), l.daysLeft()).getString(), bx + 4, by + 3, w, COLOR_GOLD, true);
-		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.ticket.jackpot", CoinItem.formatCopper(l.jackpot())).getString(), bx + 4, by + 13, w, COLOR_WHITE, true);
-		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.ticket.prizes", CoinItem.formatCopper(l.prize2()), CoinItem.formatCopper(l.prize3()),
-				CoinItem.formatCopper(l.ticketPrice())).getString(), bx + 4, by + 23, w, COLOR_LIGHT_GRAY, true);
-		long[] p = l.scratchPrizes();
-		fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.scratch.title", CoinItem.formatCopper(l.scratchPrice())).getString(), bx + 4, by + 51, w, COLOR_GOLD, true);
-		if (p.length >= 4) {
-			fitText(g, Component.translatable("screen.ak_trade_expansion.lottery.scratch.prizes", CoinItem.formatCopper(p[0]), CoinItem.formatCopper(p[1]),
-					CoinItem.formatCopper(p[2]), CoinItem.formatCopper(p[3])).getString(), bx + 4, by + 61, w, COLOR_LIGHT_GRAY, true);
-		}
-		if (l.lastRound() > 0) {
-			String number = LotteryTicket.format(l.lastNumber());
-			Component last = l.lastWinners() > 0
-					? Component.translatable("screen.ak_trade_expansion.lottery.last", l.lastRound(), number, CoinItem.formatCopper(l.lastPrize1()), l.lastWinners())
-					: Component.translatable("screen.ak_trade_expansion.lottery.last.carried", l.lastRound(), number);
-			fitText(g, last.getString(), bx + 4, by + 91, w, COLOR_LIGHT_GRAY, true);
-		}
-	}
-
 	/** E-3: loose coins per tier and the exchange buttons. */
 	private void extractExchange(GuiGraphicsExtractor g, int ex, int ey) {
 		Player player = player();
@@ -1969,400 +1490,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		}
 	}
 
-	/** J: request list. */
-	private void extractRequests(GuiGraphicsExtractor g, int rx, int ry, int mouseX, int mouseY) {
-		if (snapshot == null || snapshot.requests().isEmpty()) {
-			g.text(font, Component.translatable("screen.ak_trade_expansion.quest.none"), rx + 4, ry + 4, COLOR_WHITE);
-			return;
-		}
-		List<RequestView> requests = snapshot.requests();
-		for (int row = 0; row < rows && scroll + row < requests.size(); row++) {
-			RequestView r = requests.get(scroll + row);
-			int y = ry + row * ROW_H;
-			if (r.request().id() == selectedRequest) g.fill(rx, y, rx + listW, y + ROW_H, 0xFF6F6F9F);
-			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.item()));
-			g.item(stack, rx + 2, y + 1);
-			String label = requestName(r, stack) + " ×" + r.request().quantity();
-			if (r.transport().isPresent()) label += " → " + r.transport().get().destinationName().getString(); // J-2
-			boolean othersCargo = r.request().taken() && !r.accepted(); // J-2: another player carries it
-			String reward = othersCargo ? Component.translatable("screen.ak_trade_expansion.quest.cargo.carrying").getString()
-					: CoinItem.formatCopper(r.request().reward());
-			int rewardX = rx + listW - 8 - font.width(reward);
-			g.text(font, reward, rewardX, y + 5, othersCargo ? COLOR_GRAY : COLOR_GOLD);
-			// Stars and ✔ stay left of the reward, so that a large reward ("25,200c") does not run into them.
-			String stars = "★".repeat(r.request().difficulty());
-			int starsX = Math.min(rx + 132 + wide, rewardX - 3 - font.width(stars));
-			g.text(font, stars, starsX, y + 5, r.locked() ? COLOR_GRAY : COLOR_GOLD);
-			if (r.accepted()) g.text(font, "✔", starsX - 8, y + 5, COLOR_GREEN);
-			// V-6 (v1.06): a request for a good a market event makes short is orange, with the event under the mouse
-			int labelColor = othersCargo ? COLOR_GRAY : r.request().event().isPresent() ? COLOR_ORANGE : COLOR_WHITE;
-			fitText(g, label, rx + 20, y + 5, Math.min(100 + wide, starsX - 8 - 4 - (rx + 20)), labelColor, true);
-			if (mouseX >= rx + 2 && mouseX < rx + 18 && mouseY >= y && mouseY < y + ROW_H) {
-				if (r.request().isCustom()) g.setTooltipForNextFrame(font, r.request().custom().get().title(), mouseX, mouseY);
-				else g.setTooltipForNextFrame(font, stack, mouseX, mouseY);
-			} else if (r.request().event().isPresent() && mouseX >= rx + 18 && mouseX < rx + listW - SCROLLBAR_W && mouseY >= y && mouseY < y + ROW_H) {
-				g.setTooltipForNextFrame(font, wrap(List.of(requestEventLine(r.request()))), Optional.empty(), mouseX, tooltipY(mouseY));
-			}
-		}
-	}
-
-	/** V-6 (v1.06): "【鉱山の事故】で品不足": the market event a request was posted for. */
-	private static Component requestEventLine(Request request) {
-		return Component.translatable("screen.ak_trade_expansion.quest.event",
-				request.event().map(MarketEvents::name).orElse(Component.empty())).withColor(COLOR_ORANGE);
-	}
-
-	/** The name of what a request asks for: the item, or the title of another mod's request kind (S-8). */
-	private static String requestName(RequestView r, ItemStack stack) {
-		return r.request().isCustom() ? r.request().custom().get().title().getString() : stack.getHoverName().getString();
-	}
-
-	/** Which items count for the request: the plain item, or what another mod's request kind accepts (S-8). */
-	private static InventoryUtil.Match requestMatch(RequestView r) {
-		return r.request().isCustom() ? RequestProviders.match(r.request())
-				: InventoryUtil.Match.plain(BuiltInRegistries.ITEM.getValue(r.item()));
-	}
-
-	private void extractRequestPanel(GuiGraphicsExtractor g, int px, int y) {
-		RequestView r = selectedRequestView();
-		if (r == null) {
-			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.quest.select"), px, y + 38, PANEL_W, COLOR_TEXT, false);
-			return;
-		}
-		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.item()));
-		g.item(stack, px, y + 36);
-		if (r.request().isCustom()) { // S-8: what another mod's kind wants, next to its icon
-			fitText(g, r.request().custom().get().title().getString() + " ×" + r.request().quantity(), px + 18, y + 40, PANEL_W - 18, COLOR_TEXT, false);
-		} else {
-			g.text(font, "×" + r.request().quantity(), px + 18, y + 40, COLOR_TEXT, false);
-		}
-		if (r.request().event().isPresent()) { // V-6 (v1.06)
-			fitText(g, Component.translatable("screen.ak_trade_expansion.quest.event", MarketEvents.name(r.request().event().get())).getString(),
-					px, y + 50, PANEL_W, 0xFFA05000, false);
-		}
-		if (r.transport().isPresent()) {
-			extractTransportPanel(g, px, y, r, r.transport().get());
-			return;
-		}
-		g.text(font, Component.translatable("screen.ak_trade_expansion.quest.reward", CoinItem.formatCopper(r.request().reward())), px, y + 60, COLOR_TEXT, false);
-		long minutes = 0;
-		if (minecraft != null && minecraft.level != null) {
-			long left = r.request().deadline() - MarketClock.now(minecraft.level);
-			minutes = Math.max(0, (long) Math.ceil(left / (double) PriceModel.TICKS_PER_DAY * 20));
-		}
-		g.text(font, Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes), px, y + 72, COLOR_TEXT, false);
-		Player player = player();
-		int held = player == null ? 0 : InventoryUtil.count(player, requestMatch(r), menu.sellSlot());
-		g.text(font, Component.translatable("screen.ak_trade_expansion.quest.held", held), px, y + 84, held >= r.request().quantity() ? 0xFF207020 : 0xFFA02020, false);
-		if (r.locked() && snapshot != null) {
-			// M: 3-star requests need reputation.hardQuestLevel.
-			int needed = snapshot.reputation().hardQuestLevel();
-			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.locked", reputationName(needed)).getString(), px, y + 103, PANEL_W, COLOR_WARNING);
-		}
-	}
-
-	/** Wraps text onto up to two lines (the second is shrunk if still too long), instead of shrinking it all onto one. */
-	private void twoLineText(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color) {
-		if (font.width(text) <= maxWidth) {
-			g.text(font, text, x, y, color, false);
-			return;
-		}
-		String first = font.plainSubstrByWidth(text, maxWidth);
-		// Prefer breaking after a closing bracket or a space when one is near the end of the first line.
-		int cut = Math.max(first.lastIndexOf('」'), first.lastIndexOf(' '));
-		if (cut > first.length() / 2) first = first.substring(0, cut + 1);
-		g.text(font, first.stripTrailing(), x, y, color, false);
-		fitText(g, text.substring(first.length()).stripLeading(), x, y + 9, maxWidth, color, false);
-	}
-
-	/** J-2 (v0.35): destination, direction / distance, reward, deposit and time left of a transport request. */
-	private void extractTransportPanel(GuiGraphicsExtractor g, int px, int y, RequestView r, TransportView t) {
-		fitText(g, "→ " + t.destinationName().getString(), px, y + 53, PANEL_W, COLOR_TEXT, false);
-		fitText(g, Component.translatable("screen.ak_trade_expansion.quest.cargo.where", direction(t.dx(), t.dz()), t.distance()).getString(),
-				px, y + 63, PANEL_W, COLOR_TEXT, false);
-		fitText(g, Component.translatable("screen.ak_trade_expansion.quest.reward", CoinItem.formatCopper(r.request().reward())).getString(),
-				px, y + 73, PANEL_W, COLOR_TEXT, false);
-		fitText(g, Component.translatable("screen.ak_trade_expansion.quest.cargo.deposit", CoinItem.formatCopper(t.deposit())).getString(),
-				px, y + 83, PANEL_W, COLOR_TEXT, false);
-		long minutes = 0;
-		if (minecraft != null && minecraft.level != null) {
-			long left = r.request().deadline() - MarketClock.now(minecraft.level);
-			minutes = Math.max(0, (long) Math.ceil(left / (double) PriceModel.TICKS_PER_DAY * 20));
-		}
-		g.text(font, Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes), px, y + 93, COLOR_TEXT, false);
-		if (r.locked() && snapshot != null) {
-			int needed = snapshot.reputation().hardQuestLevel();
-			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.locked", reputationName(needed)).getString(), px, y + 103, PANEL_W, COLOR_WARNING);
-		} else if (r.request().taken() && !r.accepted()) {
-			fitText(g, Component.translatable("screen.ak_trade_expansion.quest.cargo.carrying").getString(), px, y + 104, PANEL_W, COLOR_GRAY, false);
-		}
-	}
-
-	private static final int COLOR_DEAL_BUY = 0xFF55FFFF;
-	private static final int COLOR_DEAL_SELL = 0xFFFF88FF;
-
-	/** I: nearby markets (with their deals, v0.24), or the goods of the chosen one. */
-	private void extractBoard(GuiGraphicsExtractor g, int bx, int by, int mouseX, int mouseY) {
-		if (board == null) {
-			g.text(font, Component.translatable("screen.ak_trade_expansion.loading"), bx + 4, by + 4, COLOR_WHITE);
-			return;
-		}
-		BoardS2C.Entry entry = boardEntry();
-		if (entry == null) {
-			if (board.markets().isEmpty() && board.newsCount() == 0) {
-				g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.board.none", board.radius()),
-						bx + 4, by + 4, listW - 8, COLOR_WHITE, false);
-				return;
-			}
-			BoardS2C.Entry hovered = null;
-			int newsCount = board.newsCount();
-			int eventCount = board.events().size();
-			for (int row = 0; row < rows && scroll + row < newsCount + board.markets().size(); row++) {
-				int rowY = by + row * ROW_H;
-				boolean over = mouseX >= bx && mouseX < bx + listW && mouseY >= rowY && mouseY < rowY + ROW_H;
-				if (scroll + row < newsCount) {
-					if (scroll + row < eventCount) extractEventNews(g, board.events().get(scroll + row), bx, rowY, over, mouseX, mouseY);
-					else extractNews(g, board.news().get(scroll + row - eventCount), bx, rowY, over, mouseX, mouseY);
-					continue;
-				}
-				BoardS2C.Entry e = board.markets().get(scroll + row - newsCount);
-				if (over) {
-					hovered = e;
-					g.fill(bx, rowY, bx + listW, rowY + ROW_H, 0xFF9B9B9B);
-					if ((!e.trends().isEmpty() || e.route().isPresent()) && mouseX < bx + listW - SCROLLBAR_W) {
-						List<Component> lines = new ArrayList<>();
-						lines.add(e.title());
-						e.route().ifPresent(r -> lines.add(routeLine(r)));
-						for (MarketSnapshotS2C.TrendView t : e.trends()) lines.add(trendLine(t, false));
-						g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
-					}
-				}
-				// C-5 / C-6 (v1.06): a market on a trade route with this one: a signpost (road) or a rail (railway)
-				int titleX = bx + 4;
-				if (e.route().isPresent()) {
-					g.item(new ItemStack(e.route().get().rail() ? net.minecraft.world.item.Items.RAIL
-							: ModBlocks.SIGNPOST.asItem()), bx + 2, rowY + 1);
-					titleX = bx + 20;
-				}
-				int y = rowY + 5;
-				String where = Component.translatable("screen.ak_trade_expansion.board.where", direction(e.dx(), e.dz()),
-						(int) Math.round(Math.sqrt((double) e.dx() * e.dx() + (double) e.dz() * e.dz()))).getString();
-				int right = bx + listW - 8 - font.width(where);
-				g.text(font, where, right, y, COLOR_GOLD);
-				// Deal counts: cheaper to buy than here (cyan) / pays more than here (pink).
-				long buyDeals = e.goods().stream().filter(gd -> gd.buyDeal() > 0).count();
-				long sellDeals = e.goods().stream().filter(gd -> gd.sellDeal() > 0).count();
-				int x = right - 4;
-				if (sellDeals > 0) {
-					String text = Component.translatable("screen.ak_trade_expansion.board.deal_sell_count", sellDeals).getString();
-					x -= font.width(text);
-					g.text(font, text, x, y, COLOR_DEAL_SELL);
-					x -= 3;
-				}
-				if (buyDeals > 0) {
-					String text = Component.translatable("screen.ak_trade_expansion.board.deal_buy_count", buyDeals).getString();
-					x -= font.width(text);
-					g.text(font, text, x, y, COLOR_DEAL_BUY);
-					x -= 3;
-				}
-				g.text(font, font.plainSubstrByWidth(e.title().getString(), x - titleX), titleX, y, COLOR_WHITE);
-			}
-			extractDeals(g, hovered);
-			return;
-		}
-		// The market's title in at most 2 lines: a third one would run into the legend below (long English titles such as
-		// "... Village (Hamlet)"). What does not fit ends with "…".
-		List<net.minecraft.util.FormattedCharSequence> titleLines = font.split(entry.title(), PANEL_W);
-		for (int i = 0; i < Math.min(2, titleLines.size()); i++) {
-			int lineY = topPos + 38 + i * font.lineHeight;
-			if (i == 1 && titleLines.size() > 2) {
-				StringBuilder first = new StringBuilder();
-				titleLines.getFirst().accept((index, style, codePoint) -> {
-					first.appendCodePoint(codePoint);
-					return true;
-				});
-				String full = entry.title().getString();
-				String rest = full.substring(Math.min(full.length(), first.length())).trim();
-				g.text(font, font.plainSubstrByWidth(rest, PANEL_W - font.width("…")) + "…", leftPos + panelX, lineY, COLOR_TEXT, false);
-			} else {
-				g.text(font, titleLines.get(i), leftPos + panelX, lineY, COLOR_TEXT, false);
-			}
-		}
-		extractBoardLegend(g, mouseX, mouseY);
-		// Header line: goods / buy price (the player pays) / sell price (the player gets).
-		g.fill(bx, by, bx + listW, by + BOARD_HEADER_H, COLOR_DARK);
-		int headerY = by + 1;
-		String buyHeader = Component.translatable("screen.ak_trade_expansion.board.header.buy").getString();
-		String sellHeader = Component.translatable("screen.ak_trade_expansion.board.header.sell").getString();
-		g.text(font, Component.translatable("screen.ak_trade_expansion.board.header.goods"), bx + 20, headerY, COLOR_WHITE);
-		g.text(font, buyHeader, bx + 130 + wide - font.width(buyHeader), headerY, COLOR_GOLD);
-		g.text(font, sellHeader, bx + listW - 8 - font.width(sellHeader), headerY, COLOR_GREEN);
-		if (mouseX >= bx && mouseX < bx + listW && mouseY >= by && mouseY < by + BOARD_HEADER_H) {
-			g.setTooltipForNextFrame(font, wrap(List.of(Component.translatable("screen.ak_trade_expansion.board.header.buy.tooltip"),
-					Component.translatable("screen.ak_trade_expansion.board.header.sell.tooltip"))), Optional.empty(), mouseX, tooltipY(mouseY));
-		}
-		List<BoardS2C.Good> goods = entry.goods();
-		int goodsRows = (rows * ROW_H - BOARD_HEADER_H) / ROW_H;
-		for (int row = 0; row < goodsRows && scroll + row < goods.size(); row++) {
-			BoardS2C.Good good = goods.get(scroll + row);
-			int y = by + BOARD_HEADER_H + row * ROW_H;
-			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(good.item()));
-			g.item(stack, bx + 2, y + 1);
-			fitText(g, stack.getHoverName().getString(), bx + 20, y + 5, 64 + wide, good.shortage() ? COLOR_ORANGE : COLOR_WHITE, true);
-			String buy = good.buy() < 0 ? "-" : (good.buyDeal() > 0 ? "\u2193" : "") + CoinItem.formatCopper(good.buy());
-			String sell = good.sell() < 0 ? "-" : (good.sellDeal() > 0 ? "\u2191" : "") + CoinItem.formatCopper(good.sell());
-			g.text(font, buy, bx + 130 + wide - font.width(buy), y + 5, good.buyDeal() > 0 ? COLOR_DEAL_BUY : COLOR_GOLD);
-			g.text(font, sell, bx + listW - 8 - font.width(sell), y + 5, good.sellDeal() > 0 ? COLOR_DEAL_SELL : COLOR_GREEN);
-			if (mouseX >= bx && mouseX < bx + listW && mouseY >= y && mouseY < y + ROW_H && (good.buyDeal() > 0 || good.sellDeal() > 0)) {
-				List<Component> lines = new ArrayList<>();
-				lines.add(stack.getHoverName());
-				if (good.buyDeal() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.board.deal_buy", good.buyDeal()));
-				if (good.sellDeal() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.board.deal_sell", good.sellDeal()));
-				g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
-			}
-		}
-	}
-
-	/** C-5 / C-6 (v1.06): the tooltip line of a market on a trade route with this one. */
-	private static Component routeLine(BoardS2C.RouteView r) {
-		if (!r.rail()) return Component.translatable("screen.ak_trade_expansion.board.route.road", r.percent()).withColor(COLOR_GREEN);
-		return Component.translatable(r.fading() ? "screen.ak_trade_expansion.board.route.rail_fading" : "screen.ak_trade_expansion.board.route.rail",
-				r.percent(), r.daysLeft()).withColor(r.fading() ? 0xFFFFFF55 : COLOR_GREEN);
-	}
-
-	/** Top of the board's legend and of the map button below it (relative to the panel). */
-	private static final int BOARD_LEGEND_Y = 57;
-	private static final int BOARD_MAP_BUTTON_Y = 104;
-
-	/**
-	 * The legend of the board's colors, in the lines above the map button: what does not fit (a narrow font, a long
-	 * translation) ends with "…" and shows whole under the mouse.
-	 */
-	private void extractBoardLegend(GuiGraphicsExtractor g, int mouseX, int mouseY) {
-		Component legend = Component.translatable("screen.ak_trade_expansion.board.columns");
-		List<net.minecraft.util.FormattedCharSequence> lines = font.split(legend, PANEL_W);
-		int maxLines = Math.max(1, (BOARD_MAP_BUTTON_Y - 2 - BOARD_LEGEND_Y) / font.lineHeight);
-		int x = leftPos + panelX;
-		int y = topPos + BOARD_LEGEND_Y;
-		if (lines.size() <= maxLines) {
-			for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), x, y + i * font.lineHeight, COLOR_DARK, false);
-			return;
-		}
-		String rest = legend.getString();
-		for (int i = 0; i < maxLines - 1; i++) {
-			StringBuilder line = new StringBuilder();
-			lines.get(i).accept((index, style, codePoint) -> {
-				line.appendCodePoint(codePoint);
-				return true;
-			});
-			g.text(font, lines.get(i), x, y + i * font.lineHeight, COLOR_DARK, false);
-			int at = rest.indexOf(line.toString().strip());
-			if (at >= 0) rest = rest.substring(at + line.toString().strip().length()).strip();
-		}
-		g.text(font, font.plainSubstrByWidth(rest, PANEL_W - font.width("…")) + "…", x, y + (maxLines - 1) * font.lineHeight, COLOR_DARK, false);
-		if (mouseX >= x && mouseX < x + PANEL_W && mouseY >= y && mouseY < y + maxLines * font.lineHeight) {
-			g.setTooltipForNextFrame(font, wrap(List.of(legend)), Optional.empty(), mouseX, tooltipY(mouseY));
-		}
-	}
-
-	private static final int COLOR_NEWS_BG = 0xFF4A4A5A;
-
-	/** V-5: one news row of the board (a market event, running or forecast). */
-	private void extractEventNews(GuiGraphicsExtractor g, BoardS2C.EventNews n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
-		g.fill(bx, rowY, bx + listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
-		if (!n.items().isEmpty()) g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(n.items().getFirst())), bx + 2, rowY + 1);
-		int y = rowY + 5;
-		String where = n.dx() == 0 && n.dz() == 0 ? Component.translatable("screen.ak_trade_expansion.board.news.here").getString()
-				: Component.translatable("screen.ak_trade_expansion.board.where", direction(n.dx(), n.dz()),
-						(int) Math.round(Math.sqrt((double) n.dx() * n.dx() + (double) n.dz() * n.dz()))).getString();
-		Component when = n.forecast() ? Component.translatable("screen.ak_trade_expansion.board.event.tomorrow") : daysLeftText(n.daysLeft());
-		String right = where + " " + when.getString();
-		int rx = bx + listW - 8 - font.width(right);
-		g.text(font, right, rx, y, COLOR_GOLD);
-		String key = "screen.ak_trade_expansion.board.event." + (n.forecast() ? "forecast." : "") + (n.raises() ? "up" : "down");
-		Component text = Component.translatable(key, MarketEvents.name(n.event()), n.goods());
-		fitText(g, text.getString(), bx + 20, y, rx - bx - 24, n.raises() ? 0xFFFF8080 : 0xFF80FF80, true);
-		if (over && mouseX < bx + listW - SCROLLBAR_W) {
-			String eventKey = MarketEvents.key(n.event());
-			List<Component> lines = new ArrayList<>();
-			lines.add(MarketEvents.name(n.event()).copy().withColor(n.raises() ? COLOR_RED : COLOR_GREEN));
-			lines.add(Component.translatable(eventKey + (n.forecast() ? ".forecast" : ".desc"), n.market()));
-			lines.add(n.forecast() ? Component.translatable("screen.ak_trade_expansion.board.event.tooltip.forecast", n.daysLeft(), multiplier(n.multiplier()))
-					: Component.translatable("screen.ak_trade_expansion.board.event.tooltip.multiplier", multiplier(n.multiplier()), daysLeftText(n.daysLeft())));
-			lines.add(Component.translatable("screen.ak_trade_expansion.board.event.tooltip.ramp").withColor(COLOR_GRAY));
-			if (n.felt()) lines.add(Component.translatable(n.forecast() ? "screen.ak_trade_expansion.board.event.felt_forecast"
-					: "screen.ak_trade_expansion.board.event.felt").withColor(COLOR_GOLD));
-			if (board.markets().stream().anyMatch(e -> e.id() == n.marketId())) {
-				lines.add(Component.translatable("screen.ak_trade_expansion.board.news.open").withColor(COLOR_GRAY));
-			}
-			g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
-		}
-	}
-
-	/** O-5: one news row of the board (a rival campaign). */
-	private void extractNews(GuiGraphicsExtractor g, BoardS2C.News n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
-		g.fill(bx, rowY, bx + listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
-		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(n.item()));
-		g.item(stack, bx + 2, rowY + 1);
-		int y = rowY + 5;
-		String where = n.dx() == 0 && n.dz() == 0 ? Component.translatable("screen.ak_trade_expansion.board.news.here").getString()
-				: Component.translatable("screen.ak_trade_expansion.board.where", direction(n.dx(), n.dz()),
-						(int) Math.round(Math.sqrt((double) n.dx() * n.dx() + (double) n.dz() * n.dz()))).getString();
-		String right = where + " " + daysLeftText(n.daysLeft()).getString();
-		int rx = bx + listW - 8 - font.width(right);
-		g.text(font, right, rx, y, COLOR_GOLD);
-		Component text = Component.translatable(n.buying() ? "screen.ak_trade_expansion.board.news.buying" : "screen.ak_trade_expansion.board.news.selling",
-				RivalGuilds.name(n.guild()), stack.getHoverName());
-		fitText(g, text.getString(), bx + 20, y, rx - bx - 24, n.buying() ? 0xFFFF8080 : 0xFF80FF80, true);
-		if (over && mouseX < bx + listW - SCROLLBAR_W) {
-			List<Component> lines = new ArrayList<>();
-			lines.add(Component.translatable(n.buying() ? "screen.ak_trade_expansion.board.news.tooltip.buying" : "screen.ak_trade_expansion.board.news.tooltip.selling",
-					RivalGuilds.name(n.guild()), n.market(), stack.getHoverName(), daysLeftText(n.daysLeft())));
-			if (n.felt()) lines.add(Component.translatable("screen.ak_trade_expansion.board.news.felt").withColor(COLOR_GOLD));
-			if (board.markets().stream().anyMatch(e -> e.id() == n.marketId())) {
-				lines.add(Component.translatable("screen.ak_trade_expansion.board.news.open").withColor(COLOR_GRAY));
-			}
-			g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
-		}
-	}
-
-	/** I (v0.24): the best deals (2 each) of the market under the mouse, in the right panel. */
-	private void extractDeals(GuiGraphicsExtractor g, BoardS2C.Entry entry) {
-		int px = leftPos + panelX;
-		int y = topPos + 38;
-		if (entry == null) {
-			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.board.deal_hint"), px, y, PANEL_W, COLOR_DARK, false);
-			return;
-		}
-		List<BoardS2C.Good> cheap = entry.goods().stream().filter(gd -> gd.buyDeal() > 0)
-				.sorted(java.util.Comparator.comparingInt(BoardS2C.Good::buyDeal).reversed()).limit(2).toList();
-		List<BoardS2C.Good> dear = entry.goods().stream().filter(gd -> gd.sellDeal() > 0)
-				.sorted(java.util.Comparator.comparingInt(BoardS2C.Good::sellDeal).reversed()).limit(2).toList();
-		if (cheap.isEmpty() && dear.isEmpty()) {
-			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.board.deal_none"), px, y, PANEL_W, COLOR_DARK, false);
-			return;
-		}
-		g.text(font, Component.translatable("screen.ak_trade_expansion.board.deal_buy_title"), px, y, 0xFF1F6F7F, false);
-		y = extractDealLines(g, cheap, true, px, y + 10);
-		g.text(font, Component.translatable("screen.ak_trade_expansion.board.deal_sell_title"), px, y + 2, 0xFF8F2F7F, false);
-		extractDealLines(g, dear, false, px, y + 12);
-	}
-
-	private int extractDealLines(GuiGraphicsExtractor g, List<BoardS2C.Good> goods, boolean buy, int px, int y) {
-		if (goods.isEmpty()) {
-			g.text(font, "-", px + 2, y + 4, COLOR_DARK, false);
-			return y + 16;
-		}
-		for (BoardS2C.Good good : goods) {
-			g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(good.item())), px, y);
-			String text = buy ? "-" + good.buyDeal() + "%" : "+" + good.sellDeal() + "%";
-			g.text(font, text, px + 18, y + 4, buy ? 0xFF1F6F7F : 0xFF8F2F7F, false);
-			y += 16;
-		}
-		return y;
-	}
-
-	private static String direction(int dx, int dz) {
+	static String direction(int dx, int dz) {
 		return Directions.of(dx, dz);
 	}
 

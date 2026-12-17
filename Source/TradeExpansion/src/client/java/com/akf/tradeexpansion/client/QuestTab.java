@@ -1,0 +1,274 @@
+package com.akf.tradeexpansion.client;
+
+import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.data.MarketEvents;
+import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.network.CargoDeliverC2S;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C.RequestView;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C.TransportView;
+import com.akf.tradeexpansion.network.QuestAcceptC2S;
+import com.akf.tradeexpansion.network.QuestDeliverC2S;
+import com.akf.tradeexpansion.network.QuestResultS2C;
+import com.akf.tradeexpansion.quest.Cargo;
+import com.akf.tradeexpansion.quest.Request;
+import com.akf.tradeexpansion.quest.RequestProviders;
+import com.akf.tradeexpansion.trade.InventoryUtil;
+import com.akf.tradeexpansion.trade.TradeResult;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+
+import static com.akf.tradeexpansion.client.MarketScreen.*;
+
+/**
+ * The request tab of the trade screen (design J): the requests of the market with the selected one in the right
+ * panel, accepting (M), delivering, and the cargo crates of transport requests (J-2). Split out of
+ * {@link MarketScreen} (as {@link StaffTab}). The list scrolls with the screen's {@code scroll}.
+ */
+final class QuestTab {
+	private final MarketScreen screen;
+	/** The selected request id. */
+	private int selectedRequest = -1;
+	private Button deliverButton;
+	private Button acceptButton;
+	/** J-2 (v0.35): delivers the cargo crates for this market. */
+	private Button cargoButton;
+
+	QuestTab(MarketScreen screen) {
+		this.screen = screen;
+	}
+
+	/** Adds the tab's buttons (the screen's {@code init}). */
+	void init(Function<Button, Button> add, int x, int y, int panelX) {
+		deliverButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.deliver"), b -> deliver())
+				.bounds(x + panelX, y + 122, PANEL_W, 16).build());
+		// M (v0.29): accepting a request gives more reputation when delivered, and costs some if it expires.
+		acceptButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.accept"), b -> accept())
+				.bounds(x + panelX, y + 102, PANEL_W, 14).build());
+		cargoButton = add.apply(Button.builder(Component.empty(), b -> deliverCargo())
+				.bounds(x + panelX, y + 139, PANEL_W, 14).build());
+	}
+
+	/** Another tab was chosen: no request selected. */
+	void reset() {
+		selectedRequest = -1;
+	}
+
+	/** Shows and enables the buttons; {@code visible}: the tab is open. */
+	void updateButtons(boolean visible) {
+	RequestView r = selectedRequestView();
+	Player player = screen.player();
+	boolean transport = r != null && r.transport().isPresent();
+	deliverButton.setVisible(visible && !transport);
+	deliverButton.active = !screen.pending && r != null && player != null && !r.locked()
+			&& InventoryUtil.count(player, requestMatch(r), screen.sellSlot()) >= r.request().quantity();
+	// J-2: on a transport request the button takes the cargo crate (unless another player already took it).
+	acceptButton.setVisible(visible && r != null && !r.locked()
+			&& (transport ? !r.request().taken() || r.accepted() : screen.snapshot() != null && screen.snapshot().reputation().enabled()));
+	acceptButton.active = r != null && !r.accepted() && !screen.pending;
+	acceptButton.setMessage(Component.translatable(transport
+			? (r.accepted() ? "screen.ak_trade_expansion.quest.cargo.took" : "screen.ak_trade_expansion.quest.cargo.take")
+			: (r != null && r.accepted() ? "screen.ak_trade_expansion.quest.accepted" : "screen.ak_trade_expansion.quest.accept")));
+	int crates = player == null ? 0 : Cargo.slotsFor(player, screen.marketId()).size();
+	cargoButton.setVisible(visible && crates > 0);
+	cargoButton.active = !screen.pending;
+	cargoButton.setMessage(Component.translatable("screen.ak_trade_expansion.quest.cargo.deliver", crates));
+	}
+
+	/** A click on row {@code index} of the list selects that request. */
+	void clickRow(int index) {
+		if (screen.snapshot() != null && index < screen.snapshot().requests().size()) selectedRequest = screen.snapshot().requests().get(index).request().id();
+	}
+
+	/** Draws the list and the right panel. */
+	void extract(GuiGraphicsExtractor g, int lx, int ly, int px, int y, int mouseX, int mouseY) {
+		extractList(g, lx, ly, mouseX, mouseY);
+		extractRequestPanel(g, px, y);
+	}
+
+	/** J: the outcome of a delivery or a cargo crate. */
+	void onResult(QuestResultS2C result) {
+		if (result.result() == TradeResult.SUCCESS) {
+			String amount = CoinItem.formatCopper(result.amount());
+			screen.status(switch (result.kind()) {
+				case DELIVER -> Component.translatable("screen.ak_trade_expansion.quest.delivered", amount);
+				case TAKE_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.taken", amount);
+				case DELIVER_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.delivered", result.count(), amount);
+			}, true);
+			if (result.kind() == QuestResultS2C.Kind.DELIVER) selectedRequest = -1;
+		} else {
+			screen.status(Component.translatable(result.result().translationKey()), false);
+		}
+	}
+
+	private RequestView selectedRequestView() {
+		if (screen.snapshot() == null) return null;
+		for (RequestView r : screen.snapshot().requests()) {
+			if (r.request().id() == selectedRequest) return r;
+		}
+		return null;
+	}
+
+	private void accept() {
+		RequestView r = selectedRequestView();
+		if (r == null || r.accepted() || screen.pending) return;
+		// J-2: taking a cargo crate is answered with a result; plain accepting is not.
+		if (r.transport().isPresent()) screen.pending = true;
+		ClientPlayNetworking.send(new QuestAcceptC2S(screen.marketId(), r.request().id(), screen.payingByCard()));
+		screen.refreshButtons();
+	}
+
+	/** J-2: delivers every cargo crate for this market. */
+	private void deliverCargo() {
+		if (screen.pending) return;
+		screen.pending = true;
+		ClientPlayNetworking.send(new CargoDeliverC2S(screen.marketId(), screen.payingByCard()));
+		screen.refreshButtons();
+	}
+
+	private void deliver() {
+		RequestView r = selectedRequestView();
+		if (r == null || screen.pending) return;
+		screen.pending = true;
+		ClientPlayNetworking.send(new QuestDeliverC2S(screen.marketId(), r.request().id(), screen.payingByCard()));
+		screen.refreshButtons();
+	}
+
+	/** J: request list. */
+	private void extractList(GuiGraphicsExtractor g, int rx, int ry, int mouseX, int mouseY) {
+		if (screen.snapshot() == null || screen.snapshot().requests().isEmpty()) {
+			g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.none"), rx + 4, ry + 4, COLOR_WHITE);
+			return;
+		}
+		List<RequestView> requests = screen.snapshot().requests();
+		for (int row = 0; row < screen.rows && screen.scroll + row < requests.size(); row++) {
+			RequestView r = requests.get(screen.scroll + row);
+			int y = ry + row * ROW_H;
+			if (r.request().id() == selectedRequest) g.fill(rx, y, rx + screen.listW, y + ROW_H, 0xFF6F6F9F);
+			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.item()));
+			g.item(stack, rx + 2, y + 1);
+			String label = requestName(r, stack) + " ×" + r.request().quantity();
+			if (r.transport().isPresent()) label += " → " + r.transport().get().destinationName().getString(); // J-2
+			boolean othersCargo = r.request().taken() && !r.accepted(); // J-2: another player carries it
+			String reward = othersCargo ? Component.translatable("screen.ak_trade_expansion.quest.cargo.carrying").getString()
+					: CoinItem.formatCopper(r.request().reward());
+			int rewardX = rx + screen.listW - 8 - screen.screenFont().width(reward);
+			g.text(screen.screenFont(), reward, rewardX, y + 5, othersCargo ? COLOR_GRAY : COLOR_GOLD);
+			// Stars and ✔ stay left of the reward, so that a large reward ("25,200c") does not run into them.
+			String stars = "★".repeat(r.request().difficulty());
+			int starsX = Math.min(rx + 132 + screen.wide, rewardX - 3 - screen.screenFont().width(stars));
+			g.text(screen.screenFont(), stars, starsX, y + 5, r.locked() ? COLOR_GRAY : COLOR_GOLD);
+			if (r.accepted()) g.text(screen.screenFont(), "✔", starsX - 8, y + 5, COLOR_GREEN);
+			// V-6 (v1.06): a request for a good a market event makes short is orange, with the event under the mouse
+			int labelColor = othersCargo ? COLOR_GRAY : r.request().event().isPresent() ? COLOR_ORANGE : COLOR_WHITE;
+			screen.fit(g, label, rx + 20, y + 5, Math.min(100 + screen.wide, starsX - 8 - 4 - (rx + 20)), labelColor, true);
+			if (mouseX >= rx + 2 && mouseX < rx + 18 && mouseY >= y && mouseY < y + ROW_H) {
+				if (r.request().isCustom()) g.setTooltipForNextFrame(screen.screenFont(), r.request().custom().get().title(), mouseX, mouseY);
+				else g.setTooltipForNextFrame(screen.screenFont(), stack, mouseX, mouseY);
+			} else if (r.request().event().isPresent() && mouseX >= rx + 18 && mouseX < rx + screen.listW - SCROLLBAR_W && mouseY >= y && mouseY < y + ROW_H) {
+				g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(requestEventLine(r.request()))), Optional.empty(), mouseX, tooltipY(mouseY));
+			}
+		}
+	}
+
+	/** V-6 (v1.06): "【鉱山の事故】で品不足": the market event a request was posted for. */
+	private static Component requestEventLine(Request request) {
+		return Component.translatable("screen.ak_trade_expansion.quest.event",
+				request.event().map(MarketEvents::name).orElse(Component.empty())).withColor(COLOR_ORANGE);
+	}
+
+	/** The name of what a request asks for: the item, or the title of another mod's request kind (S-8). */
+	private static String requestName(RequestView r, ItemStack stack) {
+		return r.request().isCustom() ? r.request().custom().get().title().getString() : stack.getHoverName().getString();
+	}
+
+	/** Which items count for the request: the plain item, or what another mod's request kind accepts (S-8). */
+	private static InventoryUtil.Match requestMatch(RequestView r) {
+		return r.request().isCustom() ? RequestProviders.match(r.request())
+				: InventoryUtil.Match.plain(BuiltInRegistries.ITEM.getValue(r.item()));
+	}
+
+	private void extractRequestPanel(GuiGraphicsExtractor g, int px, int y) {
+		RequestView r = selectedRequestView();
+		if (r == null) {
+			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.select"), px, y + 38, PANEL_W, COLOR_TEXT, false);
+			return;
+		}
+		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.item()));
+		g.item(stack, px, y + 36);
+		if (r.request().isCustom()) { // S-8: what another mod's kind wants, next to its icon
+			screen.fit(g, r.request().custom().get().title().getString() + " ×" + r.request().quantity(), px + 18, y + 40, PANEL_W - 18, COLOR_TEXT, false);
+		} else {
+			g.text(screen.screenFont(), "×" + r.request().quantity(), px + 18, y + 40, COLOR_TEXT, false);
+		}
+		if (r.request().event().isPresent()) { // V-6 (v1.06)
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.event", MarketEvents.name(r.request().event().get())).getString(),
+					px, y + 50, PANEL_W, 0xFFA05000, false);
+		}
+		if (r.transport().isPresent()) {
+			extractTransportPanel(g, px, y, r, r.transport().get());
+			return;
+		}
+		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.reward", CoinItem.formatCopper(r.request().reward())), px, y + 60, COLOR_TEXT, false);
+		long minutes = 0;
+		if (Minecraft.getInstance() != null && Minecraft.getInstance().level != null) {
+			long left = r.request().deadline() - MarketClock.now(Minecraft.getInstance().level);
+			minutes = Math.max(0, (long) Math.ceil(left / (double) PriceModel.TICKS_PER_DAY * 20));
+		}
+		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes), px, y + 72, COLOR_TEXT, false);
+		Player player = screen.player();
+		int held = player == null ? 0 : InventoryUtil.count(player, requestMatch(r), screen.sellSlot());
+		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.held", held), px, y + 84, held >= r.request().quantity() ? 0xFF207020 : 0xFFA02020, false);
+		if (r.locked() && screen.snapshot() != null) {
+			// M: 3-star requests need reputation.hardQuestLevel.
+			int needed = screen.snapshot().reputation().hardQuestLevel();
+			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.locked", reputationName(needed)).getString(), px, y + 103, PANEL_W, COLOR_WARNING);
+		}
+	}
+
+	/** Wraps text onto up to two lines (the second is shrunk if still too long), instead of shrinking it all onto one. */
+	private void twoLineText(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color) {
+		if (screen.screenFont().width(text) <= maxWidth) {
+			g.text(screen.screenFont(), text, x, y, color, false);
+			return;
+		}
+		String first = screen.screenFont().plainSubstrByWidth(text, maxWidth);
+		// Prefer breaking after a closing bracket or a space when one is near the end of the first line.
+		int cut = Math.max(first.lastIndexOf('」'), first.lastIndexOf(' '));
+		if (cut > first.length() / 2) first = first.substring(0, cut + 1);
+		g.text(screen.screenFont(), first.stripTrailing(), x, y, color, false);
+		screen.fit(g, text.substring(first.length()).stripLeading(), x, y + 9, maxWidth, color, false);
+	}
+
+	/** J-2 (v0.35): destination, direction / distance, reward, deposit and time left of a transport request. */
+	private void extractTransportPanel(GuiGraphicsExtractor g, int px, int y, RequestView r, TransportView t) {
+		screen.fit(g, "→ " + t.destinationName().getString(), px, y + 53, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.cargo.where", direction(t.dx(), t.dz()), t.distance()).getString(),
+				px, y + 63, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.reward", CoinItem.formatCopper(r.request().reward())).getString(),
+				px, y + 73, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.cargo.deposit", CoinItem.formatCopper(t.deposit())).getString(),
+				px, y + 83, PANEL_W, COLOR_TEXT, false);
+		long minutes = 0;
+		if (Minecraft.getInstance() != null && Minecraft.getInstance().level != null) {
+			long left = r.request().deadline() - MarketClock.now(Minecraft.getInstance().level);
+			minutes = Math.max(0, (long) Math.ceil(left / (double) PriceModel.TICKS_PER_DAY * 20));
+		}
+		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes), px, y + 93, COLOR_TEXT, false);
+		if (r.locked() && screen.snapshot() != null) {
+			int needed = screen.snapshot().reputation().hardQuestLevel();
+			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.locked", reputationName(needed)).getString(), px, y + 103, PANEL_W, COLOR_WARNING);
+		} else if (r.request().taken() && !r.accepted()) {
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.cargo.carrying").getString(), px, y + 104, PANEL_W, COLOR_GRAY, false);
+		}
+	}
+}
