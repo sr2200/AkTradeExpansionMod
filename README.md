@@ -13,14 +13,15 @@ Minecraft Java Edition 26.4 向けの Fabric Mod です。コインと屋台で�
 - 村ごとの**評判**、みんなで村に建物を建てる**村の発展**、留守の間も商売をする**雇い人**
 - **商人の手帳**で毎日の売上・利益と、訪れた市場の値段のメモを見られます。朝には前の日の**日報**がチャットに届きます
 - 取引高・依頼・訪れた市場・図鑑で上がる**商人の位**（特典つき）と、売り買いした品を集める**品物の図鑑**
-- 村人・行商人から買う時の代金も**コイン**になります
+- 村人・行商人から買う時の代金も**コイン**になります（クレジットカードやエメラルドでも払えます）
+- 銀行で**宝くじ**（7日ごとの定期くじとスクラッチ）と、8つの**商会の株**を買えます
 - 専用の進捗タブ「**商いの始まり**」（43個）
 - 値段や仕組みは、設定ファイル・ゲーム内の設定画面・データパックで調整できます
 
 | 項目 | 内容 |
 |---|---|
 | Mod ID | `ak_trade_expansion`（表示名「AK Trade Expansion」） |
-| バージョン | 0.5.0+26.4（最後に公開した版。`Source/TradeExpansion/gradle.properties` の `version` と Minecraft の版。変わったことは [更新内容](docs/release/CHANGES.md)） |
+| バージョン | 0.6.0+26.4（最後に公開した版。`Source/TradeExpansion/gradle.properties` の `version` と Minecraft の版。変わったことは [更新内容](docs/release/CHANGES.md)） |
 | 対応 | Minecraft Java Edition 26.4 / Fabric Loader 0.20.1 以上 / Fabric API（必須） / Java 25 以上 |
 | 動作環境 | シングルプレイ・マルチプレイ（サーバーとクライアントの両方に入れます） |
 | 任意の連携 | Mod Menu＋YACL、JourneyMap、Xaero's Minimap、JEI か REI（「[他の Mod との連携](#他の-mod-との連携)」） |
@@ -1347,13 +1348,15 @@ JSON の中は、下の表の「キー」の `.` の前がカテゴリ、後ろ�
 
 ソースコード（Gradle プロジェクト）は [Source/TradeExpansion](Source/TradeExpansion) にあります。必要なものは JDK 25 以上と、Fabric の Loom を使う Gradle プロジェクトが開ける IDE（IntelliJ IDEA など）です。仕様は[設計書](docs/trade-mod-design.md)と[商品・品揃え設計書](docs/goods-design.md)にまとめています。
 
+Gradle は JDK 25 で動かします。JDK の場所はパソコンごとに違うので、リポジトリではなく自分の `~/.gradle/gradle.properties`（Windows では `%USERPROFILE%\.gradle\gradle.properties`）に `org.gradle.java.home=<JDK 25 のフォルダ>` と書きます（Windows のパスは `C:/Program Files/...` のように `/` で区切るか、`\\` と書きます）。
+
 `Source/TradeExpansion` で実行します：
 
 | コマンド | 内容 |
 |---|---|
 | `build.bat` | 普段のビルド。テストと jar（`build/libs/ak_trade_expansion-<version>.jar`）を作る。版は上げない（開発中の版 `0.4.1-dev.3+26.4` のような形が自動で付く） |
 | `release.bat patch` / `minor` / `major` | 公開用のビルド。版を上げて（直しだけなら patch、機能を足したら minor、ワールドや設定の形が変わるなら major）、jar と配布用 zip（`build/distributions/AKTradeExpansion-<version>.zip`：jar・導入方法の README.txt・LICENSE）を作る。続けて、配布ページのサムネイル・下書き（`docs/release/post-draft.md` のバージョンと数）・スクリーンショット（`shots.bat`）も作り直す |
-| `autotest.bat` | ゲーム内の自動テスト（サーバー・クライアント・Mod Menu と YACL なしのクライアント）を実行し、結果を `docs/release/ingame-checklist.md` と `autotest-report.md` に書き込む。クライアントのテストはゲームのウィンドウが数分開く（操作しない）。`autotest.bat server` / `client` / `minimal` でそれだけ。`build.bat gametest` でもサーバーのテストを実行する |
+| `autotest.bat` | ゲーム内の自動テスト（サーバー・クライアント・Mod Menu と YACL を外したクライアント3つ（両方なし・Mod Menu だけ・YACL だけ）・JEI・REI・JourneyMap・Xaero's Minimap をそれぞれ入れたクライアント4つ）を実行し、結果を `docs/release/ingame-checklist.md` と `autotest-report.md` に書き込む。クライアントのテストはゲームのウィンドウが数分開く（操作しない）。`autotest.bat server` / `client` / `minimal` / `variants` / `mods` でそれだけ。`build.bat gametest` でもサーバーのテストを実行する |
 | `shots.bat` | 配布ページ用のスクリーンショット4枚（交易画面・村の屋台と商人・掲示板・村の建物）を `docs/release/Screenshot/auto/` に撮る（ゲームのウィンドウが約5分開く） |
 | `./gradlew test` | 単体テストだけを実行する（ゲームは起動しない） |
 | `./gradlew runClient` / `runServer` | 開発用のクライアント／サーバーを起動する（Mod Menu と YACL も読み込まれる） |
@@ -1364,9 +1367,9 @@ JSON の中は、下の表の「キー」の `.` の前がカテゴリ、後ろ�
 
 | 場所（`Source/TradeExpansion/` から） | 内容 |
 |---|---|
-| `src/main/java/.../core/` | Minecraft に依存しない計算（価格・距離・コイン・市場レベル・商品の抽選・評判・利息・依頼・発展度・商会・流行・雇い人）。単体テストの大半はここが対象 |
+| `src/main/java/.../core/` | Minecraft に依存しない計算（価格・距離・コイン・市場レベル・商品の抽選・評判・利息・依頼・発展度・商会・流行・雇い人など）。単体テストの大半はここが対象 |
 | `src/main/java/.../api/` | 他の Mod 向けの API（下の「他の Mod から使う」） |
-| `src/main/java/...` のほかのパッケージ | 市場と保存データ（`market`）、取引（`trade`）、お金（`currency`・`bank`）、依頼と掲示板（`quest`・`board`）、商会（`rival`）、村の発展（`development`）、雇い人（`staff`）、進捗（`advancement`）、村人交易（`villager`）、村の屋台（`worldgen`）、商人（`entity`）、通信（`network`）、設定（`config`）、コマンド（`command`）、データパックの読み込み（`data`） |
+| `src/main/java/...` のほかのパッケージ | 市場と保存データ（`market`）、取引（`trade`）、お金（`currency`・`bank`）、宝くじ（`lottery`）、商会の株（`stocks`）、依頼と掲示板（`quest`・`board`）、商会（`rival`）、送り状と乗合馬車（`freight`）、天気と相場（`weather`）、商人の手帳（`notebook`）、村の発展（`development`）、雇い人（`staff`）、進捗（`advancement`）、村人交易（`villager`）、村の屋台（`worldgen`）、商人（`entity`）、通信（`network`）、設定（`config`）、コマンド（`command`）、データパックの読み込み（`data`） |
 | `src/client/java/...` | 交易画面などクライアント専用のコードと、他の Mod との連携（`compat/`） |
 | `src/main/resources/data/ak_trade_expansion/` | 同梱のデータパック（商品・プロファイル・建物・商品グループ・商会・構造物・進捗・レシピ） |
 | `src/test/java/...` | 単体テスト |
