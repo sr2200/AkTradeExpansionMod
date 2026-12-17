@@ -538,9 +538,13 @@ final class ServerReputationCases {
 				MarketSnapshotS2C snap = c.lastSnapshot(player);
 				var v = ServerCases.view(snap, good);
 				long shown = PriceModel.sumBuy(v.params(), v.pressure(), 1, v.unit(), snap.bulkDiscount());
-				addDays(c, player, 1);
-				long now = c.previewTotal(player, market, good, true, 1);
-				that(now != shown, "the price did not change over the day (%dc)", shown);
+				// A cheap good can round to the same price after one day: go on for up to the campaign's 3 days.
+				long now = shown;
+				for (int day = 0; day < 3 && now == shown; day++) {
+					addDays(c, player, 1);
+					now = c.previewTotal(player, market, good, true, 1);
+				}
+				that(now != shown, "the price did not change over 3 days (%dc)", shown);
 				long money = c.balance(player);
 				int items = c.count(player, c.item(good));
 				var result = c.tradeRaw(player, market.id(), good, true, 1, shown, false, false);

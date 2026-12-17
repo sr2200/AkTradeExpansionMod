@@ -2,8 +2,8 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 0.6.1-dev.38+26.4、2026-12-17 15:26、259 件中 0 件失敗
-- クライアント：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:41、169 件中 0 件失敗
+- サーバー：バージョン 0.6.1-dev.39+26.4、2026-12-17 15:40、259 件中 0 件失敗
+- クライアント：バージョン 0.6.1-dev.39+26.4、2026-12-17 15:37、169 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
@@ -282,7 +282,6 @@
 | 1-5 | `item_tooltips` | クライアント | ✔ | 全部 |
 | 21-2 | `cargo_tooltip` | クライアント | ✔ | 荷箱の説明に中身・届け先・場所（ネザーなら「（ネザー）」）・報酬と保証金・依頼元・残り時間が出ること |
 | 21-8 | `cargo_tooltip` | クライアント | ✔ | 期限を過ぎた荷箱の説明が赤い「期限切れ（届けられません）」になり、残り時間が消えること |
-| 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
 | 3-10 | `buy_with_screen_buttons` | クライアント | ✔ | 全部 |
 | 2-9・2-10 | `buy_with_screen_buttons` | クライアント | ✔ | 交易画面のボタン（数量 1・8＋・64、購入する）で、合計が数量で変わり、表示どおりの額で買えること（「最大」・財布へのお釣りは見ていない） |
 | 3-1 | `price_arrows` | クライアント | ✔ | 全部 |
@@ -327,8 +326,6 @@
 | 18-2・18-3 | `sell_all_tools_and_sale` | クライアント | ✔ | 全部 |
 | 18-4・18-5 | `sell_all_limits_and_other_player` | クライアント | ✔ | 全部 |
 | 31-1 | `goods_order` | クライアント | ✔ | 全部 |
-| 22-20・22-21・31-3 | `town_tab` | クライアント | ✔ | 全部 |
-| 28-1・29-1・34-1・34-2 | `town_tab` | クライアント | ✔ | 噴水広場・公園を含む23種類の建物が出て、入りきらない時はホイールでスクロールでき、スクロールした後もクリックで正しい建物が選ばれること。行のツールチップに大きさ、選んだ建物の名前の右に大きさが出て、マウスで詳しい大きさが出ること（倉庫で。砂漠と平原の高さの違い・行の見え方は画像で見る） |
 | 8-6 | `exchange_tab` | クライアント | ✔ | 全部 |
 | 7-4 | `wallet_screen` | クライアント | ✔ | 全部 |
 | 7-12 | `wallet_offhand_and_limits` | クライアント | ✔ | 全部 |
@@ -344,8 +341,6 @@
 | 7-8・7-9 | `bank_card_buttons` | クライアント | ✔ | 全部 |
 | 19-1・19-2 | `screen_size_by_gui_scale` | クライアント | ✔ | 全部 |
 | 19-5 | `resize_open_screen` | クライアント | ✔ | 全部 |
-| 19-6 | `long_names_big_numbers` | クライアント | ✔ | 全部 |
-| 3-6・19-1・19-2・19-3・22-1・26-1 | `layout_market_screen_ja` | クライアント | ✔ | 交易画面の各タブ（掲示板で市場を選んだ状態・依頼と輸送依頼を選んだ状態・発展タブで建物を選んだ状態・「まとめて売る」の枠・カードを持っていて支払いのボタンがある状態も）の文字が重ならず、画面と枠からはみ出さず、翻訳キーがそのまま出ないこと（日本語、854×480 と 1920×1080、GUIの大きさ 1〜4）。一覧の行数・スクロールバーは見ていない |
 | 26-1 | `layout_market_screen_en` | クライアント | ✔ | 英語でも交易画面の各タブ（日本語と同じ状態）の文字が重ならず、はみ出さず、翻訳キーがそのまま出ないこと |
 | 33-3 | `special_settings` | クライアント | ✔ | 設定画面の「市場」タブに2つの設定があり、変えて保存するとすぐ設定とファイルに入ること（次の日の掘り出し物は見ていない） |
 | 1-3 | `layout_goods_manager` | クライアント | ✔ | 「追加の商品と消耗品」画面（3つのモード）の文字が重ならず、画面からはみ出さず、翻訳キーがそのまま出ないこと（ワールドの中で開く。日本語と英語、854×480 と 1920×1080） |
@@ -365,24 +360,8 @@
 | 21-1・21-5・21-7 | `transport_request` | クライアント | ✔ | 全部 |
 | 21-2 | `transport_request` | クライアント | ✔ | 「荷箱を受け取る」で保証金が引かれて荷箱が手に入り、ボタンが「受け取り済み」になること（荷箱の説明は見ていない） |
 | 21-4 | `transport_taken_by_other` | クライアント | ✔ | ほかの人が受け取った輸送依頼（受けた人をサーバーで足したもの）が一覧で灰色の「運送中」になり、受け取るボタンが出ないこと（本物の2人では見ていない） |
-| 22-2・22-3・22-4 | `town_donations` | クライアント | ✔ | 全部 |
-| 28-8 | `town_donations` | クライアント | ✔ | 全部 |
-| 22-10 | `town_other_player_donates` | クライアント | ✔ | サーバーに足した2人目のプレイヤー（同じ屋台の画面を開いている）が寄付すると、開いたままの発展タブの発展度と、寄付した人の名前の並び（多い順）がすぐ変わること（本物の2人では見ていない） |
-| 22-22・22-25 | `town_build_reasons` | クライアント | ✔ | 全部 |
-| 22-23b | `town_build_reasons` | クライアント | ✔ | 資材が足りない時に「建てる」のツールチップが「資材があと N 個必要です」になり、development.requireMaterials を OFF にすると押せること（資材の数の倍率は見ていない） |
-| 22-23 | `town_materials_and_stake` | クライアント | ✔ | 「資材を寄付（N）」の数が持っている資材の数で、押すと資材が減り、発展度が増え、残りの数が減ること（上限まで寄付した後は見ていない） |
-| 22-35 | `town_materials_and_stake` | クライアント | ✔ | 「杭をもらう」で杭が手に入り、持っている時はもらえないこと（置いた時は見ていない） |
-| 22-23 | `town_material_cap` | クライアント | ✔ | 全部 |
-| 22-23b | `town_material_cap` | クライアント | ✔ | 全部 |
-| 22-24・22-26・22-33・29-13 | `town_row_states` | クライアント | ✔ | 発展タブの行の「建設中 約N分」「✔ 完成」「壊れた（建て直しの発展度）」「✔ 今日は祭り／祭りまでN日」（建物はサーバーで直接作る。建設・完成・壊す流れは見ていない） |
-| 34-2 | `town_size_by_style` | クライアント | ✔ | 全部 |
-| 44-1・44-8 | `town_levels` | クライアント | ✔ | 全部 |
-| 44-4 | `town_levels` | クライアント | ✔ | Lv2 の宿屋で「Lv3 に上げる」を押すと段階上げの工事が始まること（以前は「その建物はもうあります」で断られていた） |
-| 22-32 | `facility_sign_opens_tab` | クライアント | ✔ | 全部 |
 | 37-2 | `mint_panel` | クライアント | ✔ | 鋳造所の看板で両替タブが開き、右に鋳造所（銅ブロックの数・「9個→96c」・鉄は「設定で無効」）が重ならずに出て、「9個」で銅ブロックが9個減り 96c 増えること（建物はサーバーで直接作る。「全部」は見ていない） |
 | 37-1 | `mint_panel` | クライアント | ✔ | 鋳造所の看板を右クリックすると両替タブが開くこと（建物の見た目・建てる流れは見ていない） |
-| 26-20 | `tabs_turned_off` | クライアント | ✔ | 全部 |
-| 22-9・24-7 | `tabs_turned_off` | クライアント | ✔ | 設定を OFF にすると画面を開き直した時に「発展」タブが消えること。流行の数を 0 にすると次の期間に「流行」が出ないこと（取引しても発展度が増えないことは見ていない） |
 | 26-4 | `staff_hire_carrier` | クライアント | ✔ | 全部 |
 | 26-3 | `staff_hire_carrier` | クライアント | ✔ | 品の一覧の先頭が「おまかせ（売れる品を何種類も）」で、各行に「見込み +○c/往復」か「今は利益なし」が出て見込みの大きい順に並び、ツールチップにおすすめの行き先と数が出ること（宝箱のアイコンは画像で見る） |
 | 26-9 | `staff_carrier_trip` | クライアント | ✔ | 全部 |
@@ -399,7 +378,6 @@
 | 26-8・26-27 | `staff_auto_carrier` | クライアント | ✔ | 全部 |
 | 26-28 | `staff_auto_carrier` | クライアント | ✔ | 売れ残りと帰り荷を持って戻った運び屋の「引取」で、荷と帰り荷の品が種類ごとに数どおり手元に戻ること（「変更」「解雇する」は staff_carrier_change で見る） |
 | 35-3 | `staff_harbor_watchtower` | クライアント | ✔ | 港のある村では行き先のツールチップと設定の画面の「片道 約◯分」が harborTravelMultiplier の分だけ短く、雇った運び屋の出発時に決まる着く時刻もその時間になること。見張り塔のある村では行き先のツールチップの「事故の確率」が watchtowerAccidentMultiplier 倍になること（建物はサーバーで直接作る。着いたところまでは見ていない） |
-| 13-10 | `clock_advance_staff_and_town` | クライアント | ✔ | 交易画面を開いたまま clock advance すると、雇い人タブの運び屋の「→運送 N分」と発展タブの「建設中 約N分」が開き直さずにすぐ減ること（建物はサーバーで直接作る） |
 | 26-26 | `staff_backhaul_hint` | クライアント | ✔ | 全部 |
 | 26-30 | `staff_backhaul_hint` | クライアント | ✔ | staff.carrierBackhaul を OFF にすると、雇う画面の行き先の見込みに帰り荷の分が入らず、ツールチップと設定の画面に帰り荷の説明が出ないこと（帰り荷を仕入れない・空荷で出かけないはサーバーのテストで見ている） |
 | 26-29 | `staff_empty_trip` | クライアント | ✔ | 全部 |
@@ -410,8 +388,6 @@
 | 26-6 | `staff_accident` | クライアント | ✔ | 行き先で高く売れない時に運び屋の行が「利益なし」になり、仕入れずに出かけないこと |
 | 2-20 | `market_gone_while_open` | クライアント | ✔ | 全部 |
 | 4-3 | `reopen_world_keeps_market` | クライアント | ✔ | 全部 |
-| 22-11・22-40・23-8・24-8 | `reopen_world_keeps_town_and_staff` | クライアント | ✔ | 全部 |
-| 26-18 | `reopen_world_keeps_town_and_staff` | クライアント | ✔ | 運び屋（運送中）と、おまかせの運び屋（2種類の荷と帰り荷、休止中）の所持金・荷（種類ごと）・様子・ログが保存データでも雇い人タブでも同じで、運送中の運び屋が続きから行き先に着くこと（番頭は見ていない） |
 | 11-2 | `where_show_lines` | クライアント | ✔ | where show で、黄（同じ市場の範囲）・赤（新しい市場を作れない範囲）・青（数える範囲）の点がそれぞれの円の上に、地面（いちばん上のブロック＋0.3）に届き、where hide と30秒で止まること（緑の村の範囲は where_show_natural_village で見る。見やすさは画像で確認） |
 | 22-24b | `construction_effects` | クライアント | ✔ | 建設中の場所（サーバーで直接作った 7×7 の建物）に、床の高さのオレンジの点が枠の上に、木くず（オークの板）が範囲の中に、工事の音が範囲の中で届き、音の字幕が「工事の音」であること。48 ブロックより離れた時・constructionEffects を OFF にして reload した時・完成した後は届かないこと（見え方と、字幕が画面に出るところは見ていない） |
 | 2-6 | `stall_facing_and_shape` | クライアント | ✔ | 使うキーでプレイヤーの東西南北に置いた交易所が、それぞれプレイヤーの方を向くこと（見た目は画像で確認） |
@@ -433,7 +409,6 @@
 | 11-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認） |
 | 6-1・6-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの世界で、スポーンの近くの村（最大7つ）のどれかに生成された屋台の建物があり、交易所のまわりに樽・干し草・ランタン・柵があり、建物の床（7×7）の上に草や花が無いこと。交易所の正面が建物の入口に向き、交易所と入口の間に通れないブロックが無く、入口の外に村の道（土の道）があること（村の種類ごとには見ていない。建物が道や家と自然につながって見えるかは画像で確認） |
 | 53-3・54-4 | `notebook_rank_encyclopedia` | クライアント | ✔ | 行商人で図鑑にいくつか（長い名前の品と建材のすべて）記録した手帳の「位」に「商人の位：行商人」と取引高が、「図鑑」に「図鑑 N／M」が出て、2つのタブとも文字が重ならず、ボタンに重ならず、手帳の紙からはみ出さないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。ツールチップは見ていない |
-| 22-21b | `town_effect_text` | クライアント | ✔ | 全部 |
 | 58-1 | `lottery_tab` | クライアント | ✔ | 全部 |
 | 58-2 | `lottery_tab` | クライアント | ✔ | 銀行タブの宝くじの「1枚」で 100c 減って券が1枚入ること（10枚・ツールチップ・お金が足りない時は見ていない） |
 | 59-1・59-8 | `stocks_tab` | クライアント | ✔ | 全部 |
@@ -443,6 +418,31 @@
 | 14-6 | `version_mismatch` | クライアント | ✔ | 専用サーバー（このプロセスの中で起動）に、通信の版を1つ上にして答えるクライアントで接続すると、入る前に切断され、切断の画面にサーバーの版とクライアントの版が出ること（本当に別の版の jar で入るところ・Mod が入っていないクライアントは見ていない） |
 | 1-3 | `config_screen_tabs` | クライアント | ✔ | 設定画面が開き、各タブに切り替えられることのみ（表示は画像で確認） |
 | 13-1 | `config_save_applies` | クライアント | ✔ | 全部 |
+| 22-20・22-21・31-3 | `town_tab` | クライアント | ✔ | 全部 |
+| 28-1・29-1・34-1・34-2 | `town_tab` | クライアント | ✔ | 噴水広場・公園を含む23種類の建物が出て、入りきらない時はホイールでスクロールでき、スクロールした後もクリックで正しい建物が選ばれること。行のツールチップに大きさ、選んだ建物の名前の右に大きさが出て、マウスで詳しい大きさが出ること（倉庫で。砂漠と平原の高さの違い・行の見え方は画像で見る） |
+| 22-21b | `town_effect_text` | クライアント | ✔ | 全部 |
+| 22-22・22-25 | `town_build_reasons` | クライアント | ✔ | 全部 |
+| 22-23b | `town_build_reasons` | クライアント | ✔ | 資材が足りない時に「建てる」のツールチップが「資材があと N 個必要です」になり（資材が4種類の建物でも、右の欄に4つとも数が出て、ツールチップに足りない資材ごとの数が出る）、development.requireMaterials を OFF にすると押せること（資材の数の倍率は見ていない） |
+| 22-23 | `town_materials_and_stake` | クライアント | ✔ | 「資材を寄付（N）」の数が持っている資材の数で、押すと資材が減り、発展度が増え、残りの数が減ること（上限まで寄付した後は見ていない） |
+| 22-35 | `town_materials_and_stake` | クライアント | ✔ | 「杭をもらう」で杭が手に入り、持っている時はもらえないこと（置いた時は見ていない） |
+| 22-23 | `town_material_cap` | クライアント | ✔ | 全部 |
+| 22-23b | `town_material_cap` | クライアント | ✔ | 全部 |
+| 22-24・22-26・22-33・29-13 | `town_row_states` | クライアント | ✔ | 発展タブの行の「建設中 約N分」「✔ 完成」「壊れた（建て直しの発展度）」「✔ 今日は祭り／祭りまでN日」（建物はサーバーで直接作る。建設・完成・壊す流れは見ていない） |
+| 34-2 | `town_size_by_style` | クライアント | ✔ | 全部 |
+| 44-1・44-8 | `town_levels` | クライアント | ✔ | 全部 |
+| 44-4 | `town_levels` | クライアント | ✔ | Lv2 の宿屋で「Lv3 に上げる」を押すと段階上げの工事が始まること（以前は「その建物はもうあります」で断られていた） |
+| 22-32 | `facility_sign_opens_tab` | クライアント | ✔ | 全部 |
+| 26-20 | `tabs_turned_off` | クライアント | ✔ | 全部 |
+| 22-9・24-7 | `tabs_turned_off` | クライアント | ✔ | 設定を OFF にすると画面を開き直した時に「発展」タブが消えること。流行の数を 0 にすると次の期間に「流行」が出ないこと（取引しても発展度が増えないことは見ていない） |
+| 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
+| 19-6 | `long_names_big_numbers` | クライアント | ✔ | 全部 |
+| 3-6・19-1・19-2・19-3・22-1・26-1 | `layout_market_screen_ja` | クライアント | ✔ | 交易画面の各タブ（掲示板で市場を選んだ状態・依頼と輸送依頼を選んだ状態・発展タブで建物を選んだ状態・「まとめて売る」の枠・カードを持っていて支払いのボタンがある状態も）の文字が重ならず、画面と枠からはみ出さず、翻訳キーがそのまま出ないこと（日本語、854×480 と 1920×1080、GUIの大きさ 1〜4）。一覧の行数・スクロールバーは見ていない |
+| 22-2・22-3・22-4 | `town_donations` | クライアント | ✔ | 全部 |
+| 28-8 | `town_donations` | クライアント | ✔ | 全部 |
+| 22-10 | `town_other_player_donates` | クライアント | ✔ | サーバーに足した2人目のプレイヤー（同じ屋台の画面を開いている）が寄付すると、開いたままの発展タブの発展度と、寄付した人の名前の並び（多い順）がすぐ変わること（本物の2人では見ていない） |
+| 13-10 | `clock_advance_staff_and_town` | クライアント | ✔ | 交易画面を開いたまま clock advance すると、雇い人タブの運び屋の「→運送 N分」と発展タブの「建設中 約N分」が開き直さずにすぐ減ること（建物はサーバーで直接作る） |
+| 22-11・22-40・23-8・24-8 | `reopen_world_keeps_town_and_staff` | クライアント | ✔ | 全部 |
+| 26-18 | `reopen_world_keeps_town_and_staff` | クライアント | ✔ | 運び屋（運送中）と、おまかせの運び屋（2種類の荷と帰り荷、休止中）の所持金・荷（種類ごと）・様子・ログが保存データでも雇い人タブでも同じで、運送中の運び屋が続きから行き先に着くこと（番頭は見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -478,9 +478,6 @@
 - 1-5 `item_tooltips`：[1-5_card.png](../../Source/TradeExpansion/build/autotest/screenshots/1-5_card.png)
 - 21-2 `cargo_tooltip`：[21-2_cargo_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/21-2_cargo_tooltip.png)
 - 21-8 `cargo_tooltip`：[21-8_cargo_expired.png](../../Source/TradeExpansion/build/autotest/screenshots/21-8_cargo_expired.png)
-- 2-2 `placement_hint`：[2-2_hint_join.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_join.png)
-- 2-2 `placement_hint`：[2-2_hint_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_refused.png)
-- 2-2 `placement_hint`：[2-2_hint_new.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_new.png)
 - 3-10 `buy_with_screen_buttons`：[3-10_bulk_64.png](../../Source/TradeExpansion/build/autotest/screenshots/3-10_bulk_64.png)
 - 3-1 `price_arrows`：[3-1_price_up.png](../../Source/TradeExpansion/build/autotest/screenshots/3-1_price_up.png)
 - 3-1 `price_arrows`：[3-1_price_down.png](../../Source/TradeExpansion/build/autotest/screenshots/3-1_price_down.png)
@@ -560,9 +557,6 @@
 - 18-4・18-5 `sell_all_limits_and_other_player`：[18-5_box_updated.png](../../Source/TradeExpansion/build/autotest/screenshots/18-5_box_updated.png)
 - 18-4・18-5 `sell_all_limits_and_other_player`：[18-5_price_changed.png](../../Source/TradeExpansion/build/autotest/screenshots/18-5_price_changed.png)
 - 31-1 `goods_order`：[31-1_sell_order.png](../../Source/TradeExpansion/build/autotest/screenshots/31-1_sell_order.png)
-- 22-20・22-21・31-3 `town_tab`：[22-20_town_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/22-20_town_tab.png)
-- 22-20・22-21・31-3 `town_tab`：[29-1_town_scrolled.png](../../Source/TradeExpansion/build/autotest/screenshots/29-1_town_scrolled.png)
-- 22-20・22-21・31-3 `town_tab`：[22-21_warehouse_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/22-21_warehouse_selected.png)
 - 8-6 `exchange_tab`：[8-6_exchange_down.png](../../Source/TradeExpansion/build/autotest/screenshots/8-6_exchange_down.png)
 - 7-4 `wallet_screen`：[7-4_wallet_screen.png](../../Source/TradeExpansion/build/autotest/screenshots/7-4_wallet_screen.png)
 - 7-12 `wallet_offhand_and_limits`：[7-12_wallet_offhand.png](../../Source/TradeExpansion/build/autotest/screenshots/7-12_wallet_offhand.png)
@@ -595,6 +589,172 @@
 - 19-1・19-2 `screen_size_by_gui_scale`：[19-1_gui_854x480_scale_2.png](../../Source/TradeExpansion/build/autotest/screenshots/19-1_gui_854x480_scale_2.png)
 - 19-5 `resize_open_screen`：[19-5_back_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/19-5_back_854x480.png)
 - 19-5 `resize_open_screen`：[19-5_back_1920x1080.png](../../Source/TradeExpansion/build/autotest/screenshots/19-5_back_1920x1080.png)
+- 33-3 `special_settings`：[33-3_market_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/33-3_market_tab.png)
+- 13-6・13-8・13-9 `goods_manager`：[13-6_goods_added.png](../../Source/TradeExpansion/build/autotest/screenshots/13-6_goods_added.png)
+- 13-6・13-8・13-9 `goods_manager`：[13-9_already_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/13-9_already_goods.png)
+- 13-6・13-8・13-9 `goods_manager`：[13-8_consumable_remove.png](../../Source/TradeExpansion/build/autotest/screenshots/13-8_consumable_remove.png)
+- 5-4 `bank_tab_by_level`：[5-4_level2_no_bank.png](../../Source/TradeExpansion/build/autotest/screenshots/5-4_level2_no_bank.png)
+- 5-4 `bank_tab_by_level`：[5-4_level3_bank.png](../../Source/TradeExpansion/build/autotest/screenshots/5-4_level3_bank.png)
+- 22-30 `bank_tab_by_level`：[22-30_bank_building.png](../../Source/TradeExpansion/build/autotest/screenshots/22-30_bank_building.png)
+- 7-7 `bank_tab`：[7-7_bank_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/7-7_bank_tab.png)
+- 7-7 `bank_tab`：[7-7_bank_after.png](../../Source/TradeExpansion/build/autotest/screenshots/7-7_bank_after.png)
+- 2-18 `trade_refused_messages`：[2-18_insufficient_funds.png](../../Source/TradeExpansion/build/autotest/screenshots/2-18_insufficient_funds.png)
+- 2-18 `trade_refused_messages`：[2-18_stock_full.png](../../Source/TradeExpansion/build/autotest/screenshots/2-18_stock_full.png)
+- 7-11 `bank_refused_messages`：[7-11_withdraw_too_much.png](../../Source/TradeExpansion/build/autotest/screenshots/7-11_withdraw_too_much.png)
+- 7-11 `bank_refused_messages`：[7-11_deposit_too_much.png](../../Source/TradeExpansion/build/autotest/screenshots/7-11_deposit_too_much.png)
+- 8-7 `exchange_refused_and_fee`：[8-7_exchange_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/8-7_exchange_refused.png)
+- 8-7 `exchange_refused_and_fee`：[8-7_exchange_fee.png](../../Source/TradeExpansion/build/autotest/screenshots/8-7_exchange_fee.png)
+- 35-1 `exchange_fee_from_server`：[35-1_server_exchange_fee.png](../../Source/TradeExpansion/build/autotest/screenshots/35-1_server_exchange_fee.png)
+- 9-2 `quest_tab`：[9-2_request_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/9-2_request_selected.png)
+- 9-2 `quest_tab`：[9-2_delivered.png](../../Source/TradeExpansion/build/autotest/screenshots/9-2_delivered.png)
+- 16-5 `quest_tab`：[16-5_accepted.png](../../Source/TradeExpansion/build/autotest/screenshots/16-5_accepted.png)
+- 16-5 `quest_tab`：[16-5_reputation_after_delivery.png](../../Source/TradeExpansion/build/autotest/screenshots/16-5_reputation_after_delivery.png)
+- 16-4 `quest_locked`：[16-4_locked.png](../../Source/TradeExpansion/build/autotest/screenshots/16-4_locked.png)
+- 16-7 `quest_locked`：[16-7_reward_level3.png](../../Source/TradeExpansion/build/autotest/screenshots/16-7_reward_level3.png)
+- 21-1・21-5・21-7 `transport_request`：[21-1_transport_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/21-1_transport_selected.png)
+- 21-1・21-5・21-7 `transport_request`：[21-5_deliver_button.png](../../Source/TradeExpansion/build/autotest/screenshots/21-5_deliver_button.png)
+- 21-2 `transport_request`：[21-2_crate_taken.png](../../Source/TradeExpansion/build/autotest/screenshots/21-2_crate_taken.png)
+- 21-4 `transport_taken_by_other`：[21-4_taken_by_other.png](../../Source/TradeExpansion/build/autotest/screenshots/21-4_taken_by_other.png)
+- 37-2 `mint_panel`：[layout_mint_exchange.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_mint_exchange.png)
+- 37-2 `mint_panel`：[37-2_mint.png](../../Source/TradeExpansion/build/autotest/screenshots/37-2_mint.png)
+- 26-4 `staff_hire_carrier`：[26-3_carrier_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/26-3_carrier_goods.png)
+- 26-4 `staff_hire_carrier`：[26-4_destinations.png](../../Source/TradeExpansion/build/autotest/screenshots/26-4_destinations.png)
+- 26-4 `staff_hire_carrier`：[26-4_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-4_setup.png)
+- 26-4 `staff_hire_carrier`：[26-4_hired.png](../../Source/TradeExpansion/build/autotest/screenshots/26-4_hired.png)
+- 26-9 `staff_carrier_trip`：[26-6_wait_funds.png](../../Source/TradeExpansion/build/autotest/screenshots/26-6_wait_funds.png)
+- 26-9 `staff_carrier_trip`：[26-6_outbound.png](../../Source/TradeExpansion/build/autotest/screenshots/26-6_outbound.png)
+- 26-9 `staff_carrier_trip`：[26-7_returning.png](../../Source/TradeExpansion/build/autotest/screenshots/26-7_returning.png)
+- 26-9 `staff_carrier_trip`：[26-7_back_paused.png](../../Source/TradeExpansion/build/autotest/screenshots/26-7_back_paused.png)
+- 26-9 `staff_carrier_trip`：[26-9_wait_price.png](../../Source/TradeExpansion/build/autotest/screenshots/26-9_wait_price.png)
+- 26-13 `staff_clerk`：[26-11_clerk_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/26-11_clerk_goods.png)
+- 26-13 `staff_clerk`：[26-13_unpaid.png](../../Source/TradeExpansion/build/autotest/screenshots/26-13_unpaid.png)
+- 26-15・26-17 `staff_limit_and_other_market`：[26-5_auto_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-5_auto_setup.png)
+- 26-15・26-17 `staff_limit_and_other_market`：[26-17_limit.png](../../Source/TradeExpansion/build/autotest/screenshots/26-17_limit.png)
+- 26-15・26-17 `staff_limit_and_other_market`：[26-15_other_market.png](../../Source/TradeExpansion/build/autotest/screenshots/26-15_other_market.png)
+- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__-1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__-1.png)
+- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__2.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__2.png)
+- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__3.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__3.png)
+- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__4.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__4.png)
+- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__-1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__-1.png)
+- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__2.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__2.png)
+- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__3.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__3.png)
+- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__4.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__4.png)
+- 26-23 `staff_carrier_change`：[26-27_return_cargo.png](../../Source/TradeExpansion/build/autotest/screenshots/26-27_return_cargo.png)
+- 26-23 `staff_carrier_change`：[26-23_change_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-23_change_setup.png)
+- 26-23 `staff_carrier_change`：[26-23_changed.png](../../Source/TradeExpansion/build/autotest/screenshots/26-23_changed.png)
+- 26-24・26-12 `staff_clerk_change`：[26-24_change_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-24_change_setup.png)
+- 26-24・26-12 `staff_clerk_change`：[26-12_sold_out.png](../../Source/TradeExpansion/build/autotest/screenshots/26-12_sold_out.png)
+- 26-8・26-27 `staff_auto_carrier`：[26-8_auto_outbound.png](../../Source/TradeExpansion/build/autotest/screenshots/26-8_auto_outbound.png)
+- 26-8・26-27 `staff_auto_carrier`：[26-27_auto_back.png](../../Source/TradeExpansion/build/autotest/screenshots/26-27_auto_back.png)
+- 26-8・26-27 `staff_auto_carrier`：[26-28_before_withdraw.png](../../Source/TradeExpansion/build/autotest/screenshots/26-28_before_withdraw.png)
+- 26-8・26-27 `staff_auto_carrier`：[26-12_withdrawn.png](../../Source/TradeExpansion/build/autotest/screenshots/26-12_withdrawn.png)
+- 35-3 `staff_harbor_watchtower`：[35-3_harbor_destination.png](../../Source/TradeExpansion/build/autotest/screenshots/35-3_harbor_destination.png)
+- 35-3 `staff_harbor_watchtower`：[35-3_watchtower_destination.png](../../Source/TradeExpansion/build/autotest/screenshots/35-3_watchtower_destination.png)
+- 26-26 `staff_backhaul_hint`：[26-26_return_cargo_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_return_cargo_tooltip.png)
+- 26-26 `staff_backhaul_hint`：[26-26_return_cargo_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_return_cargo_setup.png)
+- 26-26 `staff_backhaul_hint`：[26-26_setup_scrolled.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_setup_scrolled.png)
+- 26-29 `staff_empty_trip`：[26-29_empty_trip_return_cargo.png](../../Source/TradeExpansion/build/autotest/screenshots/26-29_empty_trip_return_cargo.png)
+- 26-22 `staff_carrier_moves_price`：[26-22_carrier_moved_price.png](../../Source/TradeExpansion/build/autotest/screenshots/26-22_carrier_moved_price.png)
+- 43-1 `staff_roam_and_auto`：[43-1_roam_row.png](../../Source/TradeExpansion/build/autotest/screenshots/43-1_roam_row.png)
+- 43-1 `staff_roam_and_auto`：[43-1_roam_hired.png](../../Source/TradeExpansion/build/autotest/screenshots/43-1_roam_hired.png)
+- 43-3・43-7・43-9 `staff_roam_and_auto`：[43-3_to_auto_button.png](../../Source/TradeExpansion/build/autotest/screenshots/43-3_to_auto_button.png)
+- 43-3・43-7・43-9 `staff_roam_and_auto`：[43-7_talk_opens_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/43-7_talk_opens_staff.png)
+- 43-3・43-7・43-9 `staff_roam_and_auto`：[43-9_notebook_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/43-9_notebook_staff.png)
+- 26-10 `staff_accident`：[26-6_no_margin.png](../../Source/TradeExpansion/build/autotest/screenshots/26-6_no_margin.png)
+- 26-10 `staff_accident`：[26-10_resting.png](../../Source/TradeExpansion/build/autotest/screenshots/26-10_resting.png)
+- 26-10 `staff_accident`：[26-10_quit.png](../../Source/TradeExpansion/build/autotest/screenshots/26-10_quit.png)
+- 2-20 `market_gone_while_open`：[2-20_good_left.png](../../Source/TradeExpansion/build/autotest/screenshots/2-20_good_left.png)
+- 2-20 `market_gone_while_open`：[2-20_market_deleted.png](../../Source/TradeExpansion/build/autotest/screenshots/2-20_market_deleted.png)
+- 4-3 `reopen_world_keeps_market`：[4-3_reopened.png](../../Source/TradeExpansion/build/autotest/screenshots/4-3_reopened.png)
+- 11-2 `where_show_lines`：[11-2_where_show_at_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_at_stall.png)
+- 11-2 `where_show_lines`：[11-2_where_show_red.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_red.png)
+- 22-24b `construction_effects`：[22-24b_site_under_construction.png](../../Source/TradeExpansion/build/autotest/screenshots/22-24b_site_under_construction.png)
+- 2-6 `stall_facing_and_shape`：[2-6_stall_facing_north.png](../../Source/TradeExpansion/build/autotest/screenshots/2-6_stall_facing_north.png)
+- 2-6 `stall_facing_and_shape`：[2-6_stall_facing_east.png](../../Source/TradeExpansion/build/autotest/screenshots/2-6_stall_facing_east.png)
+- 2-6 `stall_facing_and_shape`：[2-6_stall_facing_south.png](../../Source/TradeExpansion/build/autotest/screenshots/2-6_stall_facing_south.png)
+- 2-6 `stall_facing_and_shape`：[2-6_stall_facing_west.png](../../Source/TradeExpansion/build/autotest/screenshots/2-6_stall_facing_west.png)
+- 6-10b `trader_robe_colours`：[6-10b_robe_colours.png](../../Source/TradeExpansion/build/autotest/screenshots/6-10b_robe_colours.png)
+- 6-10b `trader_robe_colours`：[6-10b_robe_colours_after_reload.png](../../Source/TradeExpansion/build/autotest/screenshots/6-10b_robe_colours_after_reload.png)
+- 6-10 `trader_name_tag_and_eggs`：[6-10_spawn_eggs_and_name.png](../../Source/TradeExpansion/build/autotest/screenshots/6-10_spawn_eggs_and_name.png)
+- 22-36b `stake_outlines`：[22-36b_stake_outlines.png](../../Source/TradeExpansion/build/autotest/screenshots/22-36b_stake_outlines.png)
+- 22-36b `stake_placed`：[22-36b_stake_placed.png](../../Source/TradeExpansion/build/autotest/screenshots/22-36b_stake_placed.png)
+- 2-11 `sold_out_and_not_buying`：[2-11_price_rose.png](../../Source/TradeExpansion/build/autotest/screenshots/2-11_price_rose.png)
+- 2-11 `sold_out_and_not_buying`：[2-11_sold_out.png](../../Source/TradeExpansion/build/autotest/screenshots/2-11_sold_out.png)
+- 2-12 `sold_out_and_not_buying`：[2-12_price_fell.png](../../Source/TradeExpansion/build/autotest/screenshots/2-12_price_fell.png)
+- 2-12 `sold_out_and_not_buying`：[2-12_not_buying.png](../../Source/TradeExpansion/build/autotest/screenshots/2-12_not_buying.png)
+- 22-27 `debug_tooltip_warehouse_and_consumables`：[22-27_warehouse_stock_limit.png](../../Source/TradeExpansion/build/autotest/screenshots/22-27_warehouse_stock_limit.png)
+- 30-7・32-2 `debug_tooltip_warehouse_and_consumables`：[30-7_consumable_debug_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/30-7_consumable_debug_tooltip.png)
+- 7-6 `died_with_wallet`：[7-6_cash_before_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-6_cash_before_dying.png)
+- 7-6 `died_with_wallet`：[7-6_cash_after_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-6_cash_after_dying.png)
+- 7-7 `died_with_wallet`：[7-7_bank_after_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-7_bank_after_dying.png)
+- 11-2 `where_show_natural_village`：[11-2_where_show_village.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_village.png)
+- 6-1・6-2 `where_show_natural_village`：[6-1_generated_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/6-1_generated_stall.png)
+- 53-3・54-4 `notebook_rank_encyclopedia`：[54-4_notebook_rank.png](../../Source/TradeExpansion/build/autotest/screenshots/54-4_notebook_rank.png)
+- 53-3・54-4 `notebook_rank_encyclopedia`：[53-3_notebook_encyclopedia.png](../../Source/TradeExpansion/build/autotest/screenshots/53-3_notebook_encyclopedia.png)
+- 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_rank_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_rank_ja_jp_854x480_GUI_auto.png)
+- 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_encyclopedia_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_encyclopedia_ja_jp_854x480_GUI_auto.png)
+- 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_rank_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_rank_en_us_854x480_GUI_auto.png)
+- 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_encyclopedia_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_encyclopedia_en_us_854x480_GUI_auto.png)
+- 58-1 `lottery_tab`：[58-1_lottery.png](../../Source/TradeExpansion/build/autotest/screenshots/58-1_lottery.png)
+- 58-1 `lottery_tab`：[layout_lottery_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_ja_jp_854x480_GUI_auto.png)
+- 58-1 `lottery_tab`：[layout_lottery_ja_jp_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_ja_jp_854x480_GUI_4.png)
+- 58-1 `lottery_tab`：[layout_lottery_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_en_us_854x480_GUI_auto.png)
+- 58-1 `lottery_tab`：[layout_lottery_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_en_us_854x480_GUI_4.png)
+- 59-1・59-8 `stocks_tab`：[59-1_stocks.png](../../Source/TradeExpansion/build/autotest/screenshots/59-1_stocks.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_ja_jp_854x480_GUI_auto.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_ja_jp_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_ja_jp_854x480_GUI_4.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_auto.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_4.png)
+- 14-1・14-5 `dedicated_server_one_player`：[14-1_dedicated_trade_screen.png](../../Source/TradeExpansion/build/autotest/screenshots/14-1_dedicated_trade_screen.png)
+- 13-2 `dedicated_server_one_player`：[13-2_settings_on_server.png](../../Source/TradeExpansion/build/autotest/screenshots/13-2_settings_on_server.png)
+- 14-6 `version_mismatch`：[14-6_version_mismatch.png](../../Source/TradeExpansion/build/autotest/screenshots/14-6_version_mismatch.png)
+- 1-3 `config_screen_tabs`：[1-3_config_01.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_01.png)
+- 1-3 `config_screen_tabs`：[1-3_config_02.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_02.png)
+- 1-3 `config_screen_tabs`：[1-3_config_03.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_03.png)
+- 1-3 `config_screen_tabs`：[1-3_config_04.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_04.png)
+- 1-3 `config_screen_tabs`：[1-3_config_05.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_05.png)
+- 1-3 `config_screen_tabs`：[1-3_config_06.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_06.png)
+- 1-3 `config_screen_tabs`：[1-3_config_07.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_07.png)
+- 1-3 `config_screen_tabs`：[1-3_config_08.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_08.png)
+- 1-3 `config_screen_tabs`：[1-3_config_09.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_09.png)
+- 1-3 `config_screen_tabs`：[1-3_config_10.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_10.png)
+- 1-3 `config_screen_tabs`：[1-3_config_11.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_11.png)
+- 1-3 `config_screen_tabs`：[1-3_config_12.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_12.png)
+- 1-3 `config_screen_tabs`：[1-3_config_13.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_13.png)
+- 1-3 `config_screen_tabs`：[1-3_config_14.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_14.png)
+- 1-3 `config_screen_tabs`：[1-3_config_15.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_15.png)
+- 1-3 `config_screen_tabs`：[1-3_config_16.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_16.png)
+- 13-1 `config_save_applies`：[13-1_max_per_transaction_48.png](../../Source/TradeExpansion/build/autotest/screenshots/13-1_max_per_transaction_48.png)
+- 22-20・22-21・31-3 `town_tab`：[22-20_town_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/22-20_town_tab.png)
+- 22-20・22-21・31-3 `town_tab`：[29-1_town_scrolled.png](../../Source/TradeExpansion/build/autotest/screenshots/29-1_town_scrolled.png)
+- 22-20・22-21・31-3 `town_tab`：[22-21_warehouse_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/22-21_warehouse_selected.png)
+- 22-21b `town_effect_text`：[22-21b_effect_cut.png](../../Source/TradeExpansion/build/autotest/screenshots/22-21b_effect_cut.png)
+- 22-21b `town_effect_text`：[22-21b_effect_constructing.png](../../Source/TradeExpansion/build/autotest/screenshots/22-21b_effect_constructing.png)
+- 22-22・22-25 `town_build_reasons`：[22-22_reputation.png](../../Source/TradeExpansion/build/autotest/screenshots/22-22_reputation.png)
+- 22-22・22-25 `town_build_reasons`：[22-23b_materials.png](../../Source/TradeExpansion/build/autotest/screenshots/22-23b_materials.png)
+- 22-22・22-25 `town_build_reasons`：[22-23b_four_materials.png](../../Source/TradeExpansion/build/autotest/screenshots/22-23b_four_materials.png)
+- 22-22・22-25 `town_build_reasons`：[22-25_limit.png](../../Source/TradeExpansion/build/autotest/screenshots/22-25_limit.png)
+- 22-23 `town_materials_and_stake`：[22-23_materials_donated.png](../../Source/TradeExpansion/build/autotest/screenshots/22-23_materials_donated.png)
+- 22-35 `town_materials_and_stake`：[22-35_stake.png](../../Source/TradeExpansion/build/autotest/screenshots/22-35_stake.png)
+- 22-23 `town_material_cap`：[22-23_material_cap.png](../../Source/TradeExpansion/build/autotest/screenshots/22-23_material_cap.png)
+- 22-23b `town_material_cap`：[22-23b_multiplier_2.png](../../Source/TradeExpansion/build/autotest/screenshots/22-23b_multiplier_2.png)
+- 22-23b `town_material_cap`：[22-23b_all_donated.png](../../Source/TradeExpansion/build/autotest/screenshots/22-23b_all_donated.png)
+- 22-24・22-26・22-33・29-13 `town_row_states`：[22-24_rows.png](../../Source/TradeExpansion/build/autotest/screenshots/22-24_rows.png)
+- 34-2 `town_size_by_style`：[34-2_desert_sizes.png](../../Source/TradeExpansion/build/autotest/screenshots/34-2_desert_sizes.png)
+- 44-1・44-8 `town_levels`：[layout_ja_jp_854x480_GUI_auto_level1.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_level1.png)
+- 44-1・44-8 `town_levels`：[44-1_directions.png](../../Source/TradeExpansion/build/autotest/screenshots/44-1_directions.png)
+- 44-1・44-8 `town_levels`：[layout_ja_jp_854x480_GUI_auto_level2.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_level2.png)
+- 22-32 `facility_sign_opens_tab`：[22-32_sign_quest_hall.png](../../Source/TradeExpansion/build/autotest/screenshots/22-32_sign_quest_hall.png)
+- 22-32 `facility_sign_opens_tab`：[22-32_sign_bank.png](../../Source/TradeExpansion/build/autotest/screenshots/22-32_sign_bank.png)
+- 22-32 `facility_sign_opens_tab`：[22-32_sign_warehouse.png](../../Source/TradeExpansion/build/autotest/screenshots/22-32_sign_warehouse.png)
+- 22-32 `facility_sign_opens_tab`：[22-32_sign_inn.png](../../Source/TradeExpansion/build/autotest/screenshots/22-32_sign_inn.png)
+- 26-20 `tabs_turned_off`：[22-9_no_town_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/22-9_no_town_tab.png)
+- 26-20 `tabs_turned_off`：[26-20_staff_tab_kept.png](../../Source/TradeExpansion/build/autotest/screenshots/26-20_staff_tab_kept.png)
+- 26-20 `tabs_turned_off`：[26-20_staff_tab_gone.png](../../Source/TradeExpansion/build/autotest/screenshots/26-20_staff_tab_gone.png)
+- 26-20 `tabs_turned_off`：[24-7_no_trends.png](../../Source/TradeExpansion/build/autotest/screenshots/24-7_no_trends.png)
+- 2-2 `placement_hint`：[2-2_hint_join.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_join.png)
+- 2-2 `placement_hint`：[2-2_hint_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_refused.png)
+- 2-2 `placement_hint`：[2-2_hint_new.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_new.png)
 - 19-6 `long_names_big_numbers`：[layout_long_ja_jp_854x480_GUI_auto_buy.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_ja_jp_854x480_GUI_auto_buy.png)
 - 19-6 `long_names_big_numbers`：[layout_long_ja_jp_854x480_GUI_auto_sell.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_ja_jp_854x480_GUI_auto_sell.png)
 - 19-6 `long_names_big_numbers`：[layout_long_ja_jp_854x480_GUI_auto_bank.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_ja_jp_854x480_GUI_auto_bank.png)
@@ -630,175 +790,16 @@
 - 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_town.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_town.png)
 - 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_town_building_.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_town_building_.png)
 - 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_staff.png)
-- 33-3 `special_settings`：[33-3_market_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/33-3_market_tab.png)
-- 13-6・13-8・13-9 `goods_manager`：[13-6_goods_added.png](../../Source/TradeExpansion/build/autotest/screenshots/13-6_goods_added.png)
-- 13-6・13-8・13-9 `goods_manager`：[13-9_already_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/13-9_already_goods.png)
-- 13-6・13-8・13-9 `goods_manager`：[13-8_consumable_remove.png](../../Source/TradeExpansion/build/autotest/screenshots/13-8_consumable_remove.png)
-- 5-4 `bank_tab_by_level`：[5-4_level2_no_bank.png](../../Source/TradeExpansion/build/autotest/screenshots/5-4_level2_no_bank.png)
-- 5-4 `bank_tab_by_level`：[5-4_level3_bank.png](../../Source/TradeExpansion/build/autotest/screenshots/5-4_level3_bank.png)
-- 22-30 `bank_tab_by_level`：[22-30_bank_building.png](../../Source/TradeExpansion/build/autotest/screenshots/22-30_bank_building.png)
-- 7-7 `bank_tab`：[7-7_bank_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/7-7_bank_tab.png)
-- 7-7 `bank_tab`：[7-7_bank_after.png](../../Source/TradeExpansion/build/autotest/screenshots/7-7_bank_after.png)
-- 2-18 `trade_refused_messages`：[2-18_insufficient_funds.png](../../Source/TradeExpansion/build/autotest/screenshots/2-18_insufficient_funds.png)
-- 2-18 `trade_refused_messages`：[2-18_stock_full.png](../../Source/TradeExpansion/build/autotest/screenshots/2-18_stock_full.png)
-- 7-11 `bank_refused_messages`：[7-11_withdraw_too_much.png](../../Source/TradeExpansion/build/autotest/screenshots/7-11_withdraw_too_much.png)
-- 7-11 `bank_refused_messages`：[7-11_deposit_too_much.png](../../Source/TradeExpansion/build/autotest/screenshots/7-11_deposit_too_much.png)
-- 8-7 `exchange_refused_and_fee`：[8-7_exchange_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/8-7_exchange_refused.png)
-- 8-7 `exchange_refused_and_fee`：[8-7_exchange_fee.png](../../Source/TradeExpansion/build/autotest/screenshots/8-7_exchange_fee.png)
-- 35-1 `exchange_fee_from_server`：[35-1_server_exchange_fee.png](../../Source/TradeExpansion/build/autotest/screenshots/35-1_server_exchange_fee.png)
-- 9-2 `quest_tab`：[9-2_request_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/9-2_request_selected.png)
-- 9-2 `quest_tab`：[9-2_delivered.png](../../Source/TradeExpansion/build/autotest/screenshots/9-2_delivered.png)
-- 16-5 `quest_tab`：[16-5_accepted.png](../../Source/TradeExpansion/build/autotest/screenshots/16-5_accepted.png)
-- 16-5 `quest_tab`：[16-5_reputation_after_delivery.png](../../Source/TradeExpansion/build/autotest/screenshots/16-5_reputation_after_delivery.png)
-- 16-4 `quest_locked`：[16-4_locked.png](../../Source/TradeExpansion/build/autotest/screenshots/16-4_locked.png)
-- 16-7 `quest_locked`：[16-7_reward_level3.png](../../Source/TradeExpansion/build/autotest/screenshots/16-7_reward_level3.png)
-- 21-1・21-5・21-7 `transport_request`：[21-1_transport_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/21-1_transport_selected.png)
-- 21-1・21-5・21-7 `transport_request`：[21-5_deliver_button.png](../../Source/TradeExpansion/build/autotest/screenshots/21-5_deliver_button.png)
-- 21-2 `transport_request`：[21-2_crate_taken.png](../../Source/TradeExpansion/build/autotest/screenshots/21-2_crate_taken.png)
-- 21-4 `transport_taken_by_other`：[21-4_taken_by_other.png](../../Source/TradeExpansion/build/autotest/screenshots/21-4_taken_by_other.png)
 - 22-2・22-3・22-4 `town_donations`：[22-2_town_donations.png](../../Source/TradeExpansion/build/autotest/screenshots/22-2_town_donations.png)
 - 22-2・22-3・22-4 `town_donations`：[22-3_donated.png](../../Source/TradeExpansion/build/autotest/screenshots/22-3_donated.png)
 - 22-2・22-3・22-4 `town_donations`：[22-4_not_enough.png](../../Source/TradeExpansion/build/autotest/screenshots/22-4_not_enough.png)
 - 28-8 `town_donations`：[28-8_park_donation.png](../../Source/TradeExpansion/build/autotest/screenshots/28-8_park_donation.png)
 - 22-10 `town_other_player_donates`：[22-10_other_player_donated.png](../../Source/TradeExpansion/build/autotest/screenshots/22-10_other_player_donated.png)
-- 22-22・22-25 `town_build_reasons`：[22-22_reputation.png](../../Source/TradeExpansion/build/autotest/screenshots/22-22_reputation.png)
-- 22-22・22-25 `town_build_reasons`：[22-23b_materials.png](../../Source/TradeExpansion/build/autotest/screenshots/22-23b_materials.png)
-- 22-22・22-25 `town_build_reasons`：[22-25_limit.png](../../Source/TradeExpansion/build/autotest/screenshots/22-25_limit.png)
-- 22-23 `town_materials_and_stake`：[22-23_materials_donated.png](../../Source/TradeExpansion/build/autotest/screenshots/22-23_materials_donated.png)
-- 22-35 `town_materials_and_stake`：[22-35_stake.png](../../Source/TradeExpansion/build/autotest/screenshots/22-35_stake.png)
-- 22-23 `town_material_cap`：[22-23_material_cap.png](../../Source/TradeExpansion/build/autotest/screenshots/22-23_material_cap.png)
-- 22-23b `town_material_cap`：[22-23b_multiplier_2.png](../../Source/TradeExpansion/build/autotest/screenshots/22-23b_multiplier_2.png)
-- 22-23b `town_material_cap`：[22-23b_all_donated.png](../../Source/TradeExpansion/build/autotest/screenshots/22-23b_all_donated.png)
-- 22-24・22-26・22-33・29-13 `town_row_states`：[22-24_rows.png](../../Source/TradeExpansion/build/autotest/screenshots/22-24_rows.png)
-- 34-2 `town_size_by_style`：[34-2_desert_sizes.png](../../Source/TradeExpansion/build/autotest/screenshots/34-2_desert_sizes.png)
-- 44-1・44-8 `town_levels`：[layout_ja_jp_854x480_GUI_auto_level1.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_level1.png)
-- 44-1・44-8 `town_levels`：[44-1_directions.png](../../Source/TradeExpansion/build/autotest/screenshots/44-1_directions.png)
-- 44-1・44-8 `town_levels`：[layout_ja_jp_854x480_GUI_auto_level2.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_level2.png)
-- 22-32 `facility_sign_opens_tab`：[22-32_sign_quest_hall.png](../../Source/TradeExpansion/build/autotest/screenshots/22-32_sign_quest_hall.png)
-- 22-32 `facility_sign_opens_tab`：[22-32_sign_bank.png](../../Source/TradeExpansion/build/autotest/screenshots/22-32_sign_bank.png)
-- 22-32 `facility_sign_opens_tab`：[22-32_sign_warehouse.png](../../Source/TradeExpansion/build/autotest/screenshots/22-32_sign_warehouse.png)
-- 22-32 `facility_sign_opens_tab`：[22-32_sign_inn.png](../../Source/TradeExpansion/build/autotest/screenshots/22-32_sign_inn.png)
-- 37-2 `mint_panel`：[layout_mint_exchange.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_mint_exchange.png)
-- 37-2 `mint_panel`：[37-2_mint.png](../../Source/TradeExpansion/build/autotest/screenshots/37-2_mint.png)
-- 26-20 `tabs_turned_off`：[22-9_no_town_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/22-9_no_town_tab.png)
-- 26-20 `tabs_turned_off`：[26-20_staff_tab_kept.png](../../Source/TradeExpansion/build/autotest/screenshots/26-20_staff_tab_kept.png)
-- 26-20 `tabs_turned_off`：[26-20_staff_tab_gone.png](../../Source/TradeExpansion/build/autotest/screenshots/26-20_staff_tab_gone.png)
-- 26-20 `tabs_turned_off`：[24-7_no_trends.png](../../Source/TradeExpansion/build/autotest/screenshots/24-7_no_trends.png)
-- 26-4 `staff_hire_carrier`：[26-3_carrier_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/26-3_carrier_goods.png)
-- 26-4 `staff_hire_carrier`：[26-4_destinations.png](../../Source/TradeExpansion/build/autotest/screenshots/26-4_destinations.png)
-- 26-4 `staff_hire_carrier`：[26-4_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-4_setup.png)
-- 26-4 `staff_hire_carrier`：[26-4_hired.png](../../Source/TradeExpansion/build/autotest/screenshots/26-4_hired.png)
-- 26-9 `staff_carrier_trip`：[26-6_wait_funds.png](../../Source/TradeExpansion/build/autotest/screenshots/26-6_wait_funds.png)
-- 26-9 `staff_carrier_trip`：[26-6_outbound.png](../../Source/TradeExpansion/build/autotest/screenshots/26-6_outbound.png)
-- 26-9 `staff_carrier_trip`：[26-7_returning.png](../../Source/TradeExpansion/build/autotest/screenshots/26-7_returning.png)
-- 26-9 `staff_carrier_trip`：[26-7_back_paused.png](../../Source/TradeExpansion/build/autotest/screenshots/26-7_back_paused.png)
-- 26-9 `staff_carrier_trip`：[26-9_wait_price.png](../../Source/TradeExpansion/build/autotest/screenshots/26-9_wait_price.png)
-- 26-13 `staff_clerk`：[26-11_clerk_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/26-11_clerk_goods.png)
-- 26-13 `staff_clerk`：[26-13_unpaid.png](../../Source/TradeExpansion/build/autotest/screenshots/26-13_unpaid.png)
-- 26-15・26-17 `staff_limit_and_other_market`：[26-5_auto_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-5_auto_setup.png)
-- 26-15・26-17 `staff_limit_and_other_market`：[26-17_limit.png](../../Source/TradeExpansion/build/autotest/screenshots/26-17_limit.png)
-- 26-15・26-17 `staff_limit_and_other_market`：[26-15_other_market.png](../../Source/TradeExpansion/build/autotest/screenshots/26-15_other_market.png)
-- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__-1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__-1.png)
-- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__2.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__2.png)
-- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__3.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__3.png)
-- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__4.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__4.png)
-- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__-1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__-1.png)
-- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__2.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__2.png)
-- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__3.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__3.png)
-- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__4.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__4.png)
-- 26-23 `staff_carrier_change`：[26-27_return_cargo.png](../../Source/TradeExpansion/build/autotest/screenshots/26-27_return_cargo.png)
-- 26-23 `staff_carrier_change`：[26-23_change_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-23_change_setup.png)
-- 26-23 `staff_carrier_change`：[26-23_changed.png](../../Source/TradeExpansion/build/autotest/screenshots/26-23_changed.png)
-- 26-24・26-12 `staff_clerk_change`：[26-24_change_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-24_change_setup.png)
-- 26-24・26-12 `staff_clerk_change`：[26-12_sold_out.png](../../Source/TradeExpansion/build/autotest/screenshots/26-12_sold_out.png)
-- 26-8・26-27 `staff_auto_carrier`：[26-8_auto_outbound.png](../../Source/TradeExpansion/build/autotest/screenshots/26-8_auto_outbound.png)
-- 26-8・26-27 `staff_auto_carrier`：[26-27_auto_back.png](../../Source/TradeExpansion/build/autotest/screenshots/26-27_auto_back.png)
-- 26-8・26-27 `staff_auto_carrier`：[26-28_before_withdraw.png](../../Source/TradeExpansion/build/autotest/screenshots/26-28_before_withdraw.png)
-- 26-8・26-27 `staff_auto_carrier`：[26-12_withdrawn.png](../../Source/TradeExpansion/build/autotest/screenshots/26-12_withdrawn.png)
-- 35-3 `staff_harbor_watchtower`：[35-3_harbor_destination.png](../../Source/TradeExpansion/build/autotest/screenshots/35-3_harbor_destination.png)
-- 35-3 `staff_harbor_watchtower`：[35-3_watchtower_destination.png](../../Source/TradeExpansion/build/autotest/screenshots/35-3_watchtower_destination.png)
 - 13-10 `clock_advance_staff_and_town`：[13-10_staff_after_clock_advance.png](../../Source/TradeExpansion/build/autotest/screenshots/13-10_staff_after_clock_advance.png)
 - 13-10 `clock_advance_staff_and_town`：[13-10_town_after_clock_advance.png](../../Source/TradeExpansion/build/autotest/screenshots/13-10_town_after_clock_advance.png)
-- 26-26 `staff_backhaul_hint`：[26-26_return_cargo_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_return_cargo_tooltip.png)
-- 26-26 `staff_backhaul_hint`：[26-26_return_cargo_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_return_cargo_setup.png)
-- 26-26 `staff_backhaul_hint`：[26-26_setup_scrolled.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_setup_scrolled.png)
-- 26-29 `staff_empty_trip`：[26-29_empty_trip_return_cargo.png](../../Source/TradeExpansion/build/autotest/screenshots/26-29_empty_trip_return_cargo.png)
-- 26-22 `staff_carrier_moves_price`：[26-22_carrier_moved_price.png](../../Source/TradeExpansion/build/autotest/screenshots/26-22_carrier_moved_price.png)
-- 43-1 `staff_roam_and_auto`：[43-1_roam_row.png](../../Source/TradeExpansion/build/autotest/screenshots/43-1_roam_row.png)
-- 43-1 `staff_roam_and_auto`：[43-1_roam_hired.png](../../Source/TradeExpansion/build/autotest/screenshots/43-1_roam_hired.png)
-- 43-3・43-7・43-9 `staff_roam_and_auto`：[43-3_to_auto_button.png](../../Source/TradeExpansion/build/autotest/screenshots/43-3_to_auto_button.png)
-- 43-3・43-7・43-9 `staff_roam_and_auto`：[43-7_talk_opens_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/43-7_talk_opens_staff.png)
-- 43-3・43-7・43-9 `staff_roam_and_auto`：[43-9_notebook_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/43-9_notebook_staff.png)
-- 26-10 `staff_accident`：[26-6_no_margin.png](../../Source/TradeExpansion/build/autotest/screenshots/26-6_no_margin.png)
-- 26-10 `staff_accident`：[26-10_resting.png](../../Source/TradeExpansion/build/autotest/screenshots/26-10_resting.png)
-- 26-10 `staff_accident`：[26-10_quit.png](../../Source/TradeExpansion/build/autotest/screenshots/26-10_quit.png)
-- 2-20 `market_gone_while_open`：[2-20_good_left.png](../../Source/TradeExpansion/build/autotest/screenshots/2-20_good_left.png)
-- 2-20 `market_gone_while_open`：[2-20_market_deleted.png](../../Source/TradeExpansion/build/autotest/screenshots/2-20_market_deleted.png)
-- 4-3 `reopen_world_keeps_market`：[4-3_reopened.png](../../Source/TradeExpansion/build/autotest/screenshots/4-3_reopened.png)
 - 22-11・22-40・23-8・24-8 `reopen_world_keeps_town_and_staff`：[22-40_reopened_town.png](../../Source/TradeExpansion/build/autotest/screenshots/22-40_reopened_town.png)
 - 22-11・22-40・23-8・24-8 `reopen_world_keeps_town_and_staff`：[26-18_reopened_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/26-18_reopened_staff.png)
 - 22-11・22-40・23-8・24-8 `reopen_world_keeps_town_and_staff`：[22-40_completed_after_reopen.png](../../Source/TradeExpansion/build/autotest/screenshots/22-40_completed_after_reopen.png)
-- 11-2 `where_show_lines`：[11-2_where_show_at_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_at_stall.png)
-- 11-2 `where_show_lines`：[11-2_where_show_red.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_red.png)
-- 22-24b `construction_effects`：[22-24b_site_under_construction.png](../../Source/TradeExpansion/build/autotest/screenshots/22-24b_site_under_construction.png)
-- 2-6 `stall_facing_and_shape`：[2-6_stall_facing_north.png](../../Source/TradeExpansion/build/autotest/screenshots/2-6_stall_facing_north.png)
-- 2-6 `stall_facing_and_shape`：[2-6_stall_facing_east.png](../../Source/TradeExpansion/build/autotest/screenshots/2-6_stall_facing_east.png)
-- 2-6 `stall_facing_and_shape`：[2-6_stall_facing_south.png](../../Source/TradeExpansion/build/autotest/screenshots/2-6_stall_facing_south.png)
-- 2-6 `stall_facing_and_shape`：[2-6_stall_facing_west.png](../../Source/TradeExpansion/build/autotest/screenshots/2-6_stall_facing_west.png)
-- 6-10b `trader_robe_colours`：[6-10b_robe_colours.png](../../Source/TradeExpansion/build/autotest/screenshots/6-10b_robe_colours.png)
-- 6-10b `trader_robe_colours`：[6-10b_robe_colours_after_reload.png](../../Source/TradeExpansion/build/autotest/screenshots/6-10b_robe_colours_after_reload.png)
-- 6-10 `trader_name_tag_and_eggs`：[6-10_spawn_eggs_and_name.png](../../Source/TradeExpansion/build/autotest/screenshots/6-10_spawn_eggs_and_name.png)
-- 22-36b `stake_outlines`：[22-36b_stake_outlines.png](../../Source/TradeExpansion/build/autotest/screenshots/22-36b_stake_outlines.png)
-- 22-36b `stake_placed`：[22-36b_stake_placed.png](../../Source/TradeExpansion/build/autotest/screenshots/22-36b_stake_placed.png)
-- 2-11 `sold_out_and_not_buying`：[2-11_price_rose.png](../../Source/TradeExpansion/build/autotest/screenshots/2-11_price_rose.png)
-- 2-11 `sold_out_and_not_buying`：[2-11_sold_out.png](../../Source/TradeExpansion/build/autotest/screenshots/2-11_sold_out.png)
-- 2-12 `sold_out_and_not_buying`：[2-12_price_fell.png](../../Source/TradeExpansion/build/autotest/screenshots/2-12_price_fell.png)
-- 2-12 `sold_out_and_not_buying`：[2-12_not_buying.png](../../Source/TradeExpansion/build/autotest/screenshots/2-12_not_buying.png)
-- 22-27 `debug_tooltip_warehouse_and_consumables`：[22-27_warehouse_stock_limit.png](../../Source/TradeExpansion/build/autotest/screenshots/22-27_warehouse_stock_limit.png)
-- 30-7・32-2 `debug_tooltip_warehouse_and_consumables`：[30-7_consumable_debug_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/30-7_consumable_debug_tooltip.png)
-- 7-6 `died_with_wallet`：[7-6_cash_before_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-6_cash_before_dying.png)
-- 7-6 `died_with_wallet`：[7-6_cash_after_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-6_cash_after_dying.png)
-- 7-7 `died_with_wallet`：[7-7_bank_after_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-7_bank_after_dying.png)
-- 11-2 `where_show_natural_village`：[11-2_where_show_village.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_village.png)
-- 6-1・6-2 `where_show_natural_village`：[6-1_generated_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/6-1_generated_stall.png)
-- 53-3・54-4 `notebook_rank_encyclopedia`：[54-4_notebook_rank.png](../../Source/TradeExpansion/build/autotest/screenshots/54-4_notebook_rank.png)
-- 53-3・54-4 `notebook_rank_encyclopedia`：[53-3_notebook_encyclopedia.png](../../Source/TradeExpansion/build/autotest/screenshots/53-3_notebook_encyclopedia.png)
-- 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_rank_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_rank_ja_jp_854x480_GUI_auto.png)
-- 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_encyclopedia_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_encyclopedia_ja_jp_854x480_GUI_auto.png)
-- 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_rank_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_rank_en_us_854x480_GUI_auto.png)
-- 53-3・54-4 `notebook_rank_encyclopedia`：[layout_notebook_encyclopedia_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_encyclopedia_en_us_854x480_GUI_auto.png)
-- 22-21b `town_effect_text`：[22-21b_effect_cut.png](../../Source/TradeExpansion/build/autotest/screenshots/22-21b_effect_cut.png)
-- 22-21b `town_effect_text`：[22-21b_effect_constructing.png](../../Source/TradeExpansion/build/autotest/screenshots/22-21b_effect_constructing.png)
-- 58-1 `lottery_tab`：[58-1_lottery.png](../../Source/TradeExpansion/build/autotest/screenshots/58-1_lottery.png)
-- 58-1 `lottery_tab`：[layout_lottery_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_ja_jp_854x480_GUI_auto.png)
-- 58-1 `lottery_tab`：[layout_lottery_ja_jp_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_ja_jp_854x480_GUI_4.png)
-- 58-1 `lottery_tab`：[layout_lottery_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_en_us_854x480_GUI_auto.png)
-- 58-1 `lottery_tab`：[layout_lottery_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_en_us_854x480_GUI_4.png)
-- 59-1・59-8 `stocks_tab`：[59-1_stocks.png](../../Source/TradeExpansion/build/autotest/screenshots/59-1_stocks.png)
-- 59-1・59-8 `stocks_tab`：[layout_stocks_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_ja_jp_854x480_GUI_auto.png)
-- 59-1・59-8 `stocks_tab`：[layout_stocks_ja_jp_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_ja_jp_854x480_GUI_4.png)
-- 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_auto.png)
-- 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_4.png)
-- 14-1・14-5 `dedicated_server_one_player`：[14-1_dedicated_trade_screen.png](../../Source/TradeExpansion/build/autotest/screenshots/14-1_dedicated_trade_screen.png)
-- 13-2 `dedicated_server_one_player`：[13-2_settings_on_server.png](../../Source/TradeExpansion/build/autotest/screenshots/13-2_settings_on_server.png)
-- 14-6 `version_mismatch`：[14-6_version_mismatch.png](../../Source/TradeExpansion/build/autotest/screenshots/14-6_version_mismatch.png)
-- 1-3 `config_screen_tabs`：[1-3_config_01.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_01.png)
-- 1-3 `config_screen_tabs`：[1-3_config_02.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_02.png)
-- 1-3 `config_screen_tabs`：[1-3_config_03.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_03.png)
-- 1-3 `config_screen_tabs`：[1-3_config_04.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_04.png)
-- 1-3 `config_screen_tabs`：[1-3_config_05.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_05.png)
-- 1-3 `config_screen_tabs`：[1-3_config_06.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_06.png)
-- 1-3 `config_screen_tabs`：[1-3_config_07.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_07.png)
-- 1-3 `config_screen_tabs`：[1-3_config_08.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_08.png)
-- 1-3 `config_screen_tabs`：[1-3_config_09.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_09.png)
-- 1-3 `config_screen_tabs`：[1-3_config_10.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_10.png)
-- 1-3 `config_screen_tabs`：[1-3_config_11.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_11.png)
-- 1-3 `config_screen_tabs`：[1-3_config_12.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_12.png)
-- 1-3 `config_screen_tabs`：[1-3_config_13.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_13.png)
-- 1-3 `config_screen_tabs`：[1-3_config_14.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_14.png)
-- 1-3 `config_screen_tabs`：[1-3_config_15.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_15.png)
-- 1-3 `config_screen_tabs`：[1-3_config_16.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_16.png)
-- 13-1 `config_save_applies`：[13-1_max_per_transaction_48.png](../../Source/TradeExpansion/build/autotest/screenshots/13-1_max_per_transaction_48.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

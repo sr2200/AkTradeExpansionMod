@@ -58,7 +58,34 @@ final class ClientUtil {
 	}
 
 	static Object get(Object target, String field) {
-		return get(target, target.getClass(), field);
+		Object owner = holder(target, field, false);
+		return get(owner, owner.getClass(), field);
+	}
+
+	/**
+	 * The object that declares {@code name}: {@code target}, or one of its tab objects (fields of a type named "...Tab",
+	 * not the enum: the trade screen's StaffTab, TownTab and so on, split out of MarketScreen), so that tests keep
+	 * naming a tab's fields and methods on the screen.
+	 */
+	static Object holder(Object target, String name, boolean method) {
+		if (declares(target.getClass(), name, method)) return target;
+		for (Field f : target.getClass().getDeclaredFields()) {
+			Class<?> type = f.getType();
+			if (type.isEnum() || !type.getSimpleName().endsWith("Tab") || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+			try {
+				f.setAccessible(true);
+				Object tab = f.get(target);
+				if (tab != null && declares(tab.getClass(), name, method)) return tab;
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError("cannot read " + target.getClass().getSimpleName() + "." + f.getName(), e);
+			}
+		}
+		return target;
+	}
+
+	private static boolean declares(Class<?> type, String name, boolean method) {
+		if (method) return java.util.Arrays.stream(type.getDeclaredMethods()).anyMatch(m -> m.getName().equals(name));
+		return java.util.Arrays.stream(type.getDeclaredFields()).anyMatch(f -> f.getName().equals(name));
 	}
 
 	static Object get(Object target, Class<?> owner, String field) {
@@ -76,6 +103,7 @@ final class ClientUtil {
 	}
 
 	static void set(Object target, String field, Object value) {
+		target = holder(target, field, false);
 		try {
 			Field f = target.getClass().getDeclaredField(field);
 			f.setAccessible(true);
@@ -86,6 +114,7 @@ final class ClientUtil {
 	}
 
 	static Object call(Object target, String method, Object... args) {
+		target = holder(target, method, true);
 		for (Method m : target.getClass().getDeclaredMethods()) {
 			if (!m.getName().equals(method) || m.getParameterCount() != args.length) continue;
 			try {
