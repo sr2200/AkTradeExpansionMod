@@ -1,0 +1,389 @@
+package com.akf.tradeexpansion.client;
+
+import com.akf.tradeexpansion.client.map.MapWaypoints;
+import com.akf.tradeexpansion.data.MarketEvents;
+import com.akf.tradeexpansion.data.RivalGuilds;
+import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.network.BoardRequestC2S;
+import com.akf.tradeexpansion.network.BoardS2C;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import com.akf.tradeexpansion.registry.ModBlocks;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+
+import static com.akf.tradeexpansion.client.MarketScreen.*;
+
+/**
+ * The bulletin board tab of the trade screen (design I): the news of rival guilds (O-5) and market events (V-5), the
+ * nearby markets with their deals, or the goods of a chosen market. Split out of {@link MarketScreen} (as
+ * {@link StaffTab}). The list scrolls with the screen's {@code scroll}.
+ */
+final class BoardTab {
+	/** Height of the header line above a market's goods. */
+	private static final int BOARD_HEADER_H = 10;
+
+	private final MarketScreen screen;
+	/** The board from the server ({@code null} until received) and the market whose goods are shown ({@code -1} = market list). */
+	private BoardS2C board;
+	private long boardMarket = -1;
+	/** I (v0.34): adds the market shown on the board to the map (JourneyMap) or writes its coordinates to the chat. */
+	private Button mapButton;
+	/** I (v0.40): adds the market of this screen itself to the map (the board's market list). */
+	private Button mapHereButton;
+	private Button boardBackButton;
+
+	BoardTab(MarketScreen screen) {
+		this.screen = screen;
+	}
+
+	/** Adds the tab's buttons (the screen's {@code init}). */
+	void init(Function<Button, Button> add, int x, int y, int panelX) {
+		mapButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.board.map"), b -> addToMap())
+				.bounds(x + panelX, y + BOARD_MAP_BUTTON_Y, PANEL_W, 14).build());
+		mapHereButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.board.map.here"), b -> addHereToMap())
+				.bounds(x + panelX, y + 139, PANEL_W, 14).build());
+		boardBackButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.board.back"), b -> {
+			boardMarket = -1;
+			screen.scroll = 0;
+			screen.refreshButtons();
+		}).bounds(x + panelX, y + 122, PANEL_W, 16).build());
+	}
+
+	/** The tab was chosen: back to the market list, and asks the server for the board. */
+	void open() {
+		boardMarket = -1;
+		ClientPlayNetworking.send(new BoardRequestC2S(screen.marketId()));
+	}
+
+	void onBoard(BoardS2C newBoard) {
+		board = newBoard;
+	}
+
+	/** Shows and enables the buttons; {@code visible}: the tab is open. */
+	void updateButtons(boolean visible) {
+	boardBackButton.setVisible(visible && boardMarket >= 0);
+	mapButton.setVisible(visible && boardMarket >= 0);
+	mapButton.setMessage(Component.translatable(MapWaypoints.journeyMapReady() ? "screen.ak_trade_expansion.board.map.journeymap" : "screen.ak_trade_expansion.board.map"));
+	mapHereButton.setVisible(visible && boardMarket < 0 && screen.snapshot() != null);
+	mapHereButton.setMessage(Component.translatable(MapWaypoints.journeyMapReady() ? "screen.ak_trade_expansion.board.map.here.journeymap" : "screen.ak_trade_expansion.board.map.here"));
+	}
+
+	/** Hides the buttons (the "sell all" box is open). */
+	void hide() {
+		mapHereButton.setVisible(false);
+	}
+
+	/** Number of rows of the list (for scrolling): a market's goods list has a header line, so it counts one more row. */
+	int rowCount() {
+		return board == null ? 0 : boardEntry() != null ? boardEntry().goods().size() + 1 : board.newsCount() + board.markets().size();
+	}
+
+	/** A click on row {@code index} of the market list opens that market (a news row opens its center market when it is listed). */
+	void clickRow(int index) {
+		if (board == null || boardMarket >= 0) return;
+		long id = -1;
+		if (index < board.newsCount()) id = board.newsMarket(index);
+		else if (index - board.newsCount() < board.markets().size()) id = board.markets().get(index - board.newsCount()).id();
+		long chosen = id;
+		if (id >= 0 && board.markets().stream().anyMatch(e -> e.id() == chosen)) {
+			boardMarket = id;
+			screen.scroll = 0;
+		}
+	}
+
+	private BoardS2C.Entry boardEntry() {
+		if (board == null || boardMarket < 0) return null;
+		return board.markets().stream().filter(e -> e.id() == boardMarket).findFirst().orElse(null);
+	}
+
+	/** I (v0.34): the selected board market as a JourneyMap waypoint, or its coordinates in the chat. */
+	private void addToMap() {
+		BoardS2C.Entry entry = boardEntry();
+		if (entry == null || Minecraft.getInstance().level == null) return;
+		boolean journeyMap = MapWaypoints.register(entry.id(), entry.title(), entry.center(), Minecraft.getInstance().level.dimension());
+		screen.status(Component.translatable(journeyMap ? "screen.ak_trade_expansion.board.map.added" : "screen.ak_trade_expansion.board.map.chat",
+				entry.title()), true);
+	}
+
+	/** I (v0.40): this market as a JourneyMap waypoint, or its coordinates in the chat. */
+	private void addHereToMap() {
+		if (screen.snapshot() == null || Minecraft.getInstance().level == null) return;
+		boolean journeyMap = MapWaypoints.register(screen.marketId(), screen.getTitle(), screen.snapshot().center(), Minecraft.getInstance().level.dimension());
+		screen.status(Component.translatable(journeyMap ? "screen.ak_trade_expansion.board.map.added" : "screen.ak_trade_expansion.board.map.chat",
+				screen.getTitle()), true);
+	}
+
+	private static final int COLOR_DEAL_BUY = 0xFF55FFFF;
+	private static final int COLOR_DEAL_SELL = 0xFFFF88FF;
+
+	/** I: nearby markets (with their deals, v0.24), or the goods of the chosen one. */
+	void extract(GuiGraphicsExtractor g, int bx, int by, int mouseX, int mouseY) {
+		if (board == null) {
+			g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.loading"), bx + 4, by + 4, COLOR_WHITE);
+			return;
+		}
+		BoardS2C.Entry entry = boardEntry();
+		if (entry == null) {
+			if (board.markets().isEmpty() && board.newsCount() == 0) {
+				g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.board.none", board.radius()),
+						bx + 4, by + 4, screen.listW - 8, COLOR_WHITE, false);
+				return;
+			}
+			BoardS2C.Entry hovered = null;
+			int newsCount = board.newsCount();
+			int eventCount = board.events().size();
+			for (int row = 0; row < screen.rows && screen.scroll + row < newsCount + board.markets().size(); row++) {
+				int rowY = by + row * ROW_H;
+				boolean over = mouseX >= bx && mouseX < bx + screen.listW && mouseY >= rowY && mouseY < rowY + ROW_H;
+				if (screen.scroll + row < newsCount) {
+					if (screen.scroll + row < eventCount) extractEventNews(g, board.events().get(screen.scroll + row), bx, rowY, over, mouseX, mouseY);
+					else extractNews(g, board.news().get(screen.scroll + row - eventCount), bx, rowY, over, mouseX, mouseY);
+					continue;
+				}
+				BoardS2C.Entry e = board.markets().get(screen.scroll + row - newsCount);
+				if (over) {
+					hovered = e;
+					g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, 0xFF9B9B9B);
+					if ((!e.trends().isEmpty() || e.route().isPresent()) && mouseX < bx + screen.listW - SCROLLBAR_W) {
+						List<Component> lines = new ArrayList<>();
+						lines.add(e.title());
+						e.route().ifPresent(r -> lines.add(routeLine(r)));
+						for (MarketSnapshotS2C.TrendView t : e.trends()) lines.add(trendLine(t, false));
+						g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+					}
+				}
+				// C-5 / C-6 (v1.06): a market on a trade route with this one: a signpost (road) or a rail (railway)
+				int titleX = bx + 4;
+				if (e.route().isPresent()) {
+					g.item(new ItemStack(e.route().get().rail() ? net.minecraft.world.item.Items.RAIL
+							: ModBlocks.SIGNPOST.asItem()), bx + 2, rowY + 1);
+					titleX = bx + 20;
+				}
+				int y = rowY + 5;
+				String where = Component.translatable("screen.ak_trade_expansion.board.where", direction(e.dx(), e.dz()),
+						(int) Math.round(Math.sqrt((double) e.dx() * e.dx() + (double) e.dz() * e.dz()))).getString();
+				int right = bx + screen.listW - 8 - screen.screenFont().width(where);
+				g.text(screen.screenFont(), where, right, y, COLOR_GOLD);
+				// Deal counts: cheaper to buy than here (cyan) / pays more than here (pink).
+				long buyDeals = e.goods().stream().filter(gd -> gd.buyDeal() > 0).count();
+				long sellDeals = e.goods().stream().filter(gd -> gd.sellDeal() > 0).count();
+				int x = right - 4;
+				if (sellDeals > 0) {
+					String text = Component.translatable("screen.ak_trade_expansion.board.deal_sell_count", sellDeals).getString();
+					x -= screen.screenFont().width(text);
+					g.text(screen.screenFont(), text, x, y, COLOR_DEAL_SELL);
+					x -= 3;
+				}
+				if (buyDeals > 0) {
+					String text = Component.translatable("screen.ak_trade_expansion.board.deal_buy_count", buyDeals).getString();
+					x -= screen.screenFont().width(text);
+					g.text(screen.screenFont(), text, x, y, COLOR_DEAL_BUY);
+					x -= 3;
+				}
+				g.text(screen.screenFont(), screen.screenFont().plainSubstrByWidth(e.title().getString(), x - titleX), titleX, y, COLOR_WHITE);
+			}
+			extractDeals(g, hovered);
+			return;
+		}
+		// The market's title in at most 2 lines: a third one would run into the legend below (long English titles such as
+		// "... Village (Hamlet)"). What does not fit ends with "…".
+		List<net.minecraft.util.FormattedCharSequence> titleLines = screen.screenFont().split(entry.title(), PANEL_W);
+		for (int i = 0; i < Math.min(2, titleLines.size()); i++) {
+			int lineY = screen.top() + 38 + i * screen.screenFont().lineHeight;
+			if (i == 1 && titleLines.size() > 2) {
+				StringBuilder first = new StringBuilder();
+				titleLines.getFirst().accept((index, style, codePoint) -> {
+					first.appendCodePoint(codePoint);
+					return true;
+				});
+				String full = entry.title().getString();
+				String rest = full.substring(Math.min(full.length(), first.length())).trim();
+				g.text(screen.screenFont(), screen.screenFont().plainSubstrByWidth(rest, PANEL_W - screen.screenFont().width("…")) + "…", screen.left() + screen.panelX, lineY, COLOR_TEXT, false);
+			} else {
+				g.text(screen.screenFont(), titleLines.get(i), screen.left() + screen.panelX, lineY, COLOR_TEXT, false);
+			}
+		}
+		extractBoardLegend(g, mouseX, mouseY);
+		// Header line: goods / buy price (the player pays) / sell price (the player gets).
+		g.fill(bx, by, bx + screen.listW, by + BOARD_HEADER_H, COLOR_DARK);
+		int headerY = by + 1;
+		String buyHeader = Component.translatable("screen.ak_trade_expansion.board.header.buy").getString();
+		String sellHeader = Component.translatable("screen.ak_trade_expansion.board.header.sell").getString();
+		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.board.header.goods"), bx + 20, headerY, COLOR_WHITE);
+		g.text(screen.screenFont(), buyHeader, bx + 130 + screen.wide - screen.screenFont().width(buyHeader), headerY, COLOR_GOLD);
+		g.text(screen.screenFont(), sellHeader, bx + screen.listW - 8 - screen.screenFont().width(sellHeader), headerY, COLOR_GREEN);
+		if (mouseX >= bx && mouseX < bx + screen.listW && mouseY >= by && mouseY < by + BOARD_HEADER_H) {
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(Component.translatable("screen.ak_trade_expansion.board.header.buy.tooltip"),
+					Component.translatable("screen.ak_trade_expansion.board.header.sell.tooltip"))), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+		List<BoardS2C.Good> goods = entry.goods();
+		int goodsRows = (screen.rows * ROW_H - BOARD_HEADER_H) / ROW_H;
+		for (int row = 0; row < goodsRows && screen.scroll + row < goods.size(); row++) {
+			BoardS2C.Good good = goods.get(screen.scroll + row);
+			int y = by + BOARD_HEADER_H + row * ROW_H;
+			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(good.item()));
+			g.item(stack, bx + 2, y + 1);
+			screen.fit(g, stack.getHoverName().getString(), bx + 20, y + 5, 64 + screen.wide, good.shortage() ? COLOR_ORANGE : COLOR_WHITE, true);
+			String buy = good.buy() < 0 ? "-" : (good.buyDeal() > 0 ? "\u2193" : "") + CoinItem.formatCopper(good.buy());
+			String sell = good.sell() < 0 ? "-" : (good.sellDeal() > 0 ? "\u2191" : "") + CoinItem.formatCopper(good.sell());
+			g.text(screen.screenFont(), buy, bx + 130 + screen.wide - screen.screenFont().width(buy), y + 5, good.buyDeal() > 0 ? COLOR_DEAL_BUY : COLOR_GOLD);
+			g.text(screen.screenFont(), sell, bx + screen.listW - 8 - screen.screenFont().width(sell), y + 5, good.sellDeal() > 0 ? COLOR_DEAL_SELL : COLOR_GREEN);
+			if (mouseX >= bx && mouseX < bx + screen.listW && mouseY >= y && mouseY < y + ROW_H && (good.buyDeal() > 0 || good.sellDeal() > 0)) {
+				List<Component> lines = new ArrayList<>();
+				lines.add(stack.getHoverName());
+				if (good.buyDeal() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.board.deal_buy", good.buyDeal()));
+				if (good.sellDeal() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.board.deal_sell", good.sellDeal()));
+				g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+			}
+		}
+	}
+
+	/** C-5 / C-6 (v1.06): the tooltip line of a market on a trade route with this one. */
+	private static Component routeLine(BoardS2C.RouteView r) {
+		if (!r.rail()) return Component.translatable("screen.ak_trade_expansion.board.route.road", r.percent()).withColor(COLOR_GREEN);
+		return Component.translatable(r.fading() ? "screen.ak_trade_expansion.board.route.rail_fading" : "screen.ak_trade_expansion.board.route.rail",
+				r.percent(), r.daysLeft()).withColor(r.fading() ? 0xFFFFFF55 : COLOR_GREEN);
+	}
+
+	/** Top of the board's legend and of the map button below it (relative to the panel). */
+	private static final int BOARD_LEGEND_Y = 57;
+	private static final int BOARD_MAP_BUTTON_Y = 104;
+
+	/**
+	 * The legend of the board's colors, in the lines above the map button: what does not fit (a narrow font, a long
+	 * translation) ends with "…" and shows whole under the mouse.
+	 */
+	private void extractBoardLegend(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		Component legend = Component.translatable("screen.ak_trade_expansion.board.columns");
+		List<net.minecraft.util.FormattedCharSequence> lines = screen.screenFont().split(legend, PANEL_W);
+		int maxLines = Math.max(1, (BOARD_MAP_BUTTON_Y - 2 - BOARD_LEGEND_Y) / screen.screenFont().lineHeight);
+		int x = screen.left() + screen.panelX;
+		int y = screen.top() + BOARD_LEGEND_Y;
+		if (lines.size() <= maxLines) {
+			for (int i = 0; i < lines.size(); i++) g.text(screen.screenFont(), lines.get(i), x, y + i * screen.screenFont().lineHeight, COLOR_DARK, false);
+			return;
+		}
+		String rest = legend.getString();
+		for (int i = 0; i < maxLines - 1; i++) {
+			StringBuilder line = new StringBuilder();
+			lines.get(i).accept((index, style, codePoint) -> {
+				line.appendCodePoint(codePoint);
+				return true;
+			});
+			g.text(screen.screenFont(), lines.get(i), x, y + i * screen.screenFont().lineHeight, COLOR_DARK, false);
+			int at = rest.indexOf(line.toString().strip());
+			if (at >= 0) rest = rest.substring(at + line.toString().strip().length()).strip();
+		}
+		g.text(screen.screenFont(), screen.screenFont().plainSubstrByWidth(rest, PANEL_W - screen.screenFont().width("…")) + "…", x, y + (maxLines - 1) * screen.screenFont().lineHeight, COLOR_DARK, false);
+		if (mouseX >= x && mouseX < x + PANEL_W && mouseY >= y && mouseY < y + maxLines * screen.screenFont().lineHeight) {
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(legend)), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+	}
+
+	private static final int COLOR_NEWS_BG = 0xFF4A4A5A;
+
+	/** V-5: one news row of the board (a market event, running or forecast). */
+	private void extractEventNews(GuiGraphicsExtractor g, BoardS2C.EventNews n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
+		g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
+		if (!n.items().isEmpty()) g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(n.items().getFirst())), bx + 2, rowY + 1);
+		int y = rowY + 5;
+		String where = n.dx() == 0 && n.dz() == 0 ? Component.translatable("screen.ak_trade_expansion.board.news.here").getString()
+				: Component.translatable("screen.ak_trade_expansion.board.where", direction(n.dx(), n.dz()),
+						(int) Math.round(Math.sqrt((double) n.dx() * n.dx() + (double) n.dz() * n.dz()))).getString();
+		Component when = n.forecast() ? Component.translatable("screen.ak_trade_expansion.board.event.tomorrow") : daysLeftText(n.daysLeft());
+		String right = where + " " + when.getString();
+		int rx = bx + screen.listW - 8 - screen.screenFont().width(right);
+		g.text(screen.screenFont(), right, rx, y, COLOR_GOLD);
+		String key = "screen.ak_trade_expansion.board.event." + (n.forecast() ? "forecast." : "") + (n.raises() ? "up" : "down");
+		Component text = Component.translatable(key, MarketEvents.name(n.event()), n.goods());
+		screen.fit(g, text.getString(), bx + 20, y, rx - bx - 24, n.raises() ? 0xFFFF8080 : 0xFF80FF80, true);
+		if (over && mouseX < bx + screen.listW - SCROLLBAR_W) {
+			String eventKey = MarketEvents.key(n.event());
+			List<Component> lines = new ArrayList<>();
+			lines.add(MarketEvents.name(n.event()).copy().withColor(n.raises() ? COLOR_RED : COLOR_GREEN));
+			lines.add(Component.translatable(eventKey + (n.forecast() ? ".forecast" : ".desc"), n.market()));
+			lines.add(n.forecast() ? Component.translatable("screen.ak_trade_expansion.board.event.tooltip.forecast", n.daysLeft(), multiplier(n.multiplier()))
+					: Component.translatable("screen.ak_trade_expansion.board.event.tooltip.multiplier", multiplier(n.multiplier()), daysLeftText(n.daysLeft())));
+			lines.add(Component.translatable("screen.ak_trade_expansion.board.event.tooltip.ramp").withColor(COLOR_GRAY));
+			if (n.felt()) lines.add(Component.translatable(n.forecast() ? "screen.ak_trade_expansion.board.event.felt_forecast"
+					: "screen.ak_trade_expansion.board.event.felt").withColor(COLOR_GOLD));
+			if (board.markets().stream().anyMatch(e -> e.id() == n.marketId())) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.board.news.open").withColor(COLOR_GRAY));
+			}
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+	}
+
+	/** O-5: one news row of the board (a rival campaign). */
+	private void extractNews(GuiGraphicsExtractor g, BoardS2C.News n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
+		g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
+		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(n.item()));
+		g.item(stack, bx + 2, rowY + 1);
+		int y = rowY + 5;
+		String where = n.dx() == 0 && n.dz() == 0 ? Component.translatable("screen.ak_trade_expansion.board.news.here").getString()
+				: Component.translatable("screen.ak_trade_expansion.board.where", direction(n.dx(), n.dz()),
+						(int) Math.round(Math.sqrt((double) n.dx() * n.dx() + (double) n.dz() * n.dz()))).getString();
+		String right = where + " " + daysLeftText(n.daysLeft()).getString();
+		int rx = bx + screen.listW - 8 - screen.screenFont().width(right);
+		g.text(screen.screenFont(), right, rx, y, COLOR_GOLD);
+		Component text = Component.translatable(n.buying() ? "screen.ak_trade_expansion.board.news.buying" : "screen.ak_trade_expansion.board.news.selling",
+				RivalGuilds.name(n.guild()), stack.getHoverName());
+		screen.fit(g, text.getString(), bx + 20, y, rx - bx - 24, n.buying() ? 0xFFFF8080 : 0xFF80FF80, true);
+		if (over && mouseX < bx + screen.listW - SCROLLBAR_W) {
+			List<Component> lines = new ArrayList<>();
+			lines.add(Component.translatable(n.buying() ? "screen.ak_trade_expansion.board.news.tooltip.buying" : "screen.ak_trade_expansion.board.news.tooltip.selling",
+					RivalGuilds.name(n.guild()), n.market(), stack.getHoverName(), daysLeftText(n.daysLeft())));
+			if (n.felt()) lines.add(Component.translatable("screen.ak_trade_expansion.board.news.felt").withColor(COLOR_GOLD));
+			if (board.markets().stream().anyMatch(e -> e.id() == n.marketId())) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.board.news.open").withColor(COLOR_GRAY));
+			}
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+	}
+
+	/** I (v0.24): the best deals (2 each) of the market under the mouse, in the right panel. */
+	private void extractDeals(GuiGraphicsExtractor g, BoardS2C.Entry entry) {
+		int px = screen.left() + screen.panelX;
+		int y = screen.top() + 38;
+		if (entry == null) {
+			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.board.deal_hint"), px, y, PANEL_W, COLOR_DARK, false);
+			return;
+		}
+		List<BoardS2C.Good> cheap = entry.goods().stream().filter(gd -> gd.buyDeal() > 0)
+				.sorted(java.util.Comparator.comparingInt(BoardS2C.Good::buyDeal).reversed()).limit(2).toList();
+		List<BoardS2C.Good> dear = entry.goods().stream().filter(gd -> gd.sellDeal() > 0)
+				.sorted(java.util.Comparator.comparingInt(BoardS2C.Good::sellDeal).reversed()).limit(2).toList();
+		if (cheap.isEmpty() && dear.isEmpty()) {
+			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.board.deal_none"), px, y, PANEL_W, COLOR_DARK, false);
+			return;
+		}
+		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.board.deal_buy_title"), px, y, 0xFF1F6F7F, false);
+		y = extractDealLines(g, cheap, true, px, y + 10);
+		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.board.deal_sell_title"), px, y + 2, 0xFF8F2F7F, false);
+		extractDealLines(g, dear, false, px, y + 12);
+	}
+
+	private int extractDealLines(GuiGraphicsExtractor g, List<BoardS2C.Good> goods, boolean buy, int px, int y) {
+		if (goods.isEmpty()) {
+			g.text(screen.screenFont(), "-", px + 2, y + 4, COLOR_DARK, false);
+			return y + 16;
+		}
+		for (BoardS2C.Good good : goods) {
+			g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(good.item())), px, y);
+			String text = buy ? "-" + good.buyDeal() + "%" : "+" + good.sellDeal() + "%";
+			g.text(screen.screenFont(), text, px + 18, y + 4, buy ? 0xFF1F6F7F : 0xFF8F2F7F, false);
+			y += 16;
+		}
+		return y;
+	}
+}
