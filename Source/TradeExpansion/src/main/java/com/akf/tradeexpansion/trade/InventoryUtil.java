@@ -77,21 +77,12 @@ public final class InventoryUtil {
 		}
 	}
 
-	/** Goods match only plain stacks (no name, enchantment, damage, ...: D-2). */
-	public static boolean isPlain(ItemStack stack, Item item) {
-		return Match.plain(item).exact(stack);
-	}
-
 	public static int countPlain(Player player, Item item) {
 		return count(player, Match.plain(item), null);
 	}
 
 	public static void removePlain(Player player, Item item, int qty) {
 		remove(player, Match.plain(item), null, qty);
-	}
-
-	private static List<ItemStack> stacks(Player player, Container extra) {
-		return stacks(player, extra, false);
 	}
 
 	/** @param skipHotbar leave out the 9 hotbar slots ("sell all", A-4 v0.32) */

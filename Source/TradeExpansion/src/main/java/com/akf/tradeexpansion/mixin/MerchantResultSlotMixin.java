@@ -56,14 +56,19 @@ public abstract class MerchantResultSlotMixin {
 		ci.cancel();
 		checkTakeAchievements(stack);
 		if (VillagerCoins.usesEmeralds(player, index, slots.getItem(0), slots.getItem(1))) {
-			if (!VillagerCoins.paidWithEmeralds(player, index, slots.getItem(0), slots.getItem(1))) return; // mayPickup refused it already
+			if (!VillagerCoins.paidWithEmeralds(player, index, slots.getItem(0), slots.getItem(1))) {
+				VillagerCoins.takeBack(player, stack, offer); // mayPickup refuses this already: the slot handed the item out unpaid
+				return;
+			}
 			// v1.15: the emeralds in the payment slots pay (both sides take them, as vanilla does)
 			int emeralds = VillagerCoins.emeraldPrice(player, index);
 			VillagerCoins.takeEmeralds(slots, emeralds, player);
 			VillagerCoins.logEmeraldTrade(player, emeralds, offer);
 		} else if (!VillagerCoins.charge(player, price, offer)) {
 			// Both sides: the server takes the money, the client lowers its copy of the card balance (prediction).
-			return; // money spent elsewhere in the meantime: the item was already handed out by the slot, nothing more to do
+			// mayPickup checks the same money, so this should not happen: the slot handed the item out unpaid, take it back.
+			VillagerCoins.takeBack(player, stack, offer);
+			return;
 		}
 		ItemCost other = VillagerCoins.otherItemCost(offer);
 		if (other != null) {

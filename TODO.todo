@@ -5,14 +5,14 @@
     ☐ 保存の形を固めるか決める：Market は RecordCodecBuilder の16項目の上限を避けて Assortment・Growth に継ぎ足してあり、項目は40を超える（market/Market.java の Assortment）。変えるなら移行つきで 1.0 の前に、変えないなら「このまま固める」と決める @1.0 @中
     ☐ API（api/ パッケージ）で約束するメソッドの範囲を決める（今使うのは AK Garden Breeding だけなので今なら直せる） @1.0 @小
   不具合・問題点:
-    ☐ 日付が変わる瞬間に、もう並んでいない掘り出し物を買える：TradeService.process が market.good(goodsId) で状態を取ってから MarketUpkeep.visit している（visit → refreshSpecials で昨日の掘り出し物が外れても、古い状態のまま取引が通る）。SellAllService と同じく visit を先にする @1.0 @小
-    ☐ DevelopmentRequestC2S の Action を範囲を確かめずに values()[i] で読んでいる（不正な値で送った本人が切断される）。BankRequestC2S と同じく Math.clamp する @1.0 @小
-    ☐ 村人からコインで買う時、MerchantResultSlotMixin.onTake で VillagerCoins.charge が失敗すると品を渡したまま終わる（直前の mayPickup と同じ条件なので普通は起きない）。守りとして、失敗したら品を取り戻す形にする @1.0 @小
+    ✔ 日付が変わる瞬間に、もう並んでいない掘り出し物を買える：TradeService.process が market.good(goodsId) で状態を取ってから MarketUpkeep.visit している（visit → refreshSpecials で昨日の掘り出し物が外れても、古い状態のまま取引が通る）。SellAllService と同じく visit を先にする。→ fix/1.0-bugs で直した（visit を先にした）。サーバーのテスト request_trade_special_after_new_day を足した（直す前は落ちることを確かめた） @done(26-12-17 12:01)
+    ✔ DevelopmentRequestC2S の Action を範囲を確かめずに values()[i] で読んでいる（不正な値で送った本人が切断される）。BankRequestC2S と同じく Math.clamp する。→ fix/1.0-bugs で直した @done(26-12-17 12:01)
+    ✔ 村人からコインで買う時、MerchantResultSlotMixin.onTake で VillagerCoins.charge が失敗すると品を渡したまま終わる（直前の mayPickup と同じ条件なので普通は起きない）。守りとして、失敗したら品を取り戻す形にする。→ fix/1.0-bugs で、支払いに失敗したら品を取り戻す VillagerCoins.takeBack を足した（普通は起きないので、ゲームでの確認はしていない） @done(26-12-17 12:01)
     ☐ 宝くじと株が銀行タブにあるのに現金でしか買えない（株を売ったお金も財布に入る。StockService・LotteryService の WalletService.pay）。ほかの取引・依頼・発展・雇い人・乗合馬車はカードで払える。カードでも払えるようにするか決める（下の「払い方の共通の部品」と一緒に） @1.0 @小
     ☐ 時々落ちる自動テスト4件（下の「ゲーム内の自動テスト」の 23-7・18-4/18-5・13-2・43-1/43-7）を 1.0 の前に直し、自動テストの結果を信じられるようにする @1.0 @テスト
-    ☐ fabric.mod.json を直す：説明文が初期のまま（今の機能が書かれていない）、連絡先（contact の homepage・sources・issues）が無い、fabric-api が "*"（下限の版を書く）、連携している Xaero's Minimap が suggests に無い @1.0 @小
+    ✔ fabric.mod.json を直す：説明文が初期のまま（今の機能が書かれていない）、連絡先（contact の homepage・sources・issues）が無い、fabric-api が "*"（下限の版を書く）、連携している Xaero's Minimap が suggests に無い。→ fix/1.0-bugs で直した（説明文・contact・fabric-api >=0.169.3・suggests に xaerominimap） @done(26-12-17 12:01)
     ☐ gradle.properties の org.gradle.java.home にこの PC の JDK の場所が直接書いてある（ほかの PC では失敗する）。gradle.properties の外（ユーザーの ~/.gradle/gradle.properties など）に移すか決める @1.0 @小
-    ☐ 使われていないコードを消す：InventoryUtil.isPlain。テストでしか使われていないもの：RivalMath.pressureAfter・StaffMath.buyableWithin @1.0 @小
+    ✔ 使われていないコードを消す：InventoryUtil.isPlain（と、それで使われなくなった stacks(Player, Container)）を fix/1.0-bugs で消した。RivalMath.pressureAfter は株の計算を確かめるテストの物差し、StaffMath.buyableWithin は単体テストのある小さな計算なので残した @done(26-12-17 12:01)
   仕様の重なり（減らす・まとめるか決める）:
     ☐ 値段を動かす仕組みが7つ以上ある（品不足・村の流行・商会・天気・市場イベント・本日の掘り出し物・祭り・名産品）。流行・イベント・品不足は遊ぶ人から見るとどれも「数日だけこの品が高い／安い」で、理由が分かりにくい。どれかをまとめる（例：流行をイベントに入れる）か、交易画面に「値段の内訳」のツールチップを出すかを決める @1.0 @中
     ☐ 運ぶ・つなぐ仕組みが6つある（交易路・鉄道・送り状・乗合馬車・運び屋・輸送依頼）。交易路と鉄道はどちらも相場を連動させるもので役割が重なる。まとめるか、違いを分かりやすくするかを決める @1.0 @中

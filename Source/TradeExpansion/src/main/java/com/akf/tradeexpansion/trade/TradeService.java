@@ -85,6 +85,10 @@ public final class TradeService {
 		boolean card = request.useCard();
 		if (card && !BankService.hasValidCard(player)) return fail(TradeResult.CARD_INVALID, request);
 
+		// 2. Lazy recovery, today's specials (D-5), shortages (K) and requests (J); O-3: a player trades here. Before the
+		// goods is looked up: a new day takes yesterday's specials off, and their old state must not be traded.
+		MarketUpkeep.visit(player.level(), market);
+
 		Identifier goodsId = request.goods();
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		GoodState state = market.good(goodsId);
@@ -94,8 +98,6 @@ public final class TradeService {
 			return fail(TradeResult.NOT_AVAILABLE, request);
 		}
 
-		// 2. Lazy recovery, shortages (K) and requests (J); O-3: a player trades here
-		MarketUpkeep.visit(player.level(), market);
 		GoodParams params = Reputation.params(market, player.getUUID(), goodsId, now); // M: the player's price bonus
 		int unit = def.unit();
 		int itemCount = qty * unit; // qty counts trading units (B-5)

@@ -158,6 +158,24 @@ final class ServerRequestCases {
 			that(before.equals(c.fingerprint(player)), "an out-of-range quantity changed something");
 		})));
 
+		// A trade sent just before the day changes names yesterday's special: the new day takes it off (D-5), and the
+		// trade must not go through on its old state (TradeService looked the goods up before bringing the market up to date).
+		cases.add(full("request_trade_special_after_new_day", List.of(), ctx -> twoMarkets(ctx, (c, player, a, b, stall) -> {
+			c.giveMoney(player, 100_000);
+			com.akf.tradeexpansion.market.MarketUpkeep.touch(c.levelOf(a), a);
+			Identifier special = a.specials().stream().filter(s -> !a.bonusSpecials().contains(s) && a.good(s).stock() >= 1)
+					.findFirst().orElse(null);
+			that(special != null, "market A has no special in stock today: %s", a.specials());
+			long expected = c.previewTotal(player, a, special, true, 1);
+			var old = a.good(special);
+			double oldStock = old.stock();
+			a.setSpecialDay(a.specialDay() - 1); // the next touch is a new day for the specials
+			var r = c.tradeRaw(player, a.id(), special, true, 1, expected, false, false);
+			that(old.stock() == oldStock, "the trade (%s) went through on yesterday's state of the special %s", r, special);
+			var now = a.good(special);
+			that(r != TradeResult.SUCCESS || (now != null && now != old), "the trade succeeded, but %s is no longer listed (%s)", special, now);
+		})));
+
 		cases.add(full("request_sell_all", List.of(), ctx -> twoMarkets(ctx, (c, player, a, b, stall) -> {
 			Identifier good = c.tradableGood(a, 0, 40);
 			ServerCases.giveItemsOutsideHotbar(player, c.item(good), 40);

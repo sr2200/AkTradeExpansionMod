@@ -172,6 +172,32 @@ public final class VillagerCoins {
 		}
 	}
 
+	/**
+	 * A coin trade whose payment failed after the result slot handed the item out: takes the offer's result back from the
+	 * taken stack (on the cursor when picked up), then from the cursor and the inventory (where a shift-click put it).
+	 * Should not happen ({@code mayPickup} checks the same payment); a guard against free items.
+	 */
+	public static void takeBack(Player player, ItemStack taken, MerchantOffer offer) {
+		ItemStack result = offer.getResult();
+		int need = result.getCount();
+		need -= shrinkMatching(taken, result, need);
+		if (need > 0) need -= shrinkMatching(player.containerMenu.getCarried(), result, need);
+		net.minecraft.world.entity.player.Inventory inventory = player.getInventory();
+		for (int i = 0; i < inventory.getContainerSize() && need > 0; i++) need -= shrinkMatching(inventory.getItem(i), result, need);
+		inventory.setChanged();
+		if (!player.level().isClientSide()) {
+			TradeExpansion.LOGGER.warn("{}: villager trade not paid, took back {} (missing {})", player.getGameProfile().name(),
+					BuiltInRegistries.ITEM.getKey(result.getItem()), Math.max(0, need));
+		}
+	}
+
+	private static int shrinkMatching(ItemStack stack, ItemStack like, int max) {
+		if (max <= 0 || stack.isEmpty() || !ItemStack.isSameItemSameComponents(stack, like)) return 0;
+		int n = Math.min(max, stack.getCount());
+		stack.shrink(n);
+		return n;
+	}
+
 	public static boolean active(Player player) {
 		Prices p = PRICES.get(player.getUUID());
 		return p != null && player.containerMenu != null && player.containerMenu.containerId == p.containerId();
