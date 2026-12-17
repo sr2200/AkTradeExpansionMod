@@ -2,8 +2,8 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 0.6.1-dev.39+26.4、2026-12-17 15:40、259 件中 0 件失敗
-- クライアント：バージョン 0.6.1-dev.39+26.4、2026-12-17 15:37、169 件中 0 件失敗
+- サーバー：バージョン 0.6.1-dev.40+26.4、2026-12-17 15:45、259 件中 0 件失敗
+- クライアント：バージョン 0.6.1-dev.40+26.4、2026-12-17 15:49、169 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 0.4.1-dev.14+26.4、2026-12-12 07:26、2 件中 0 件失敗
@@ -290,7 +290,6 @@
 | 3-8・3-9 | `row_states` | クライアント | ✔ | 全部 |
 | 3-7・23-11 | `row_states` | クライアント | ✔ | 全部 |
 | 3-2・3-3 | `row_meter_and_graph` | クライアント | ✔ | 全部 |
-| 23-2・24-2 | `row_rival_and_trend_tooltips` | クライアント | ✔ | 全部 |
 | 3-11 | `max_with_exact_money` | クライアント | ✔ | 全部 |
 | 2-9・2-10 | `max_and_change` | クライアント | ✔ | 全部 |
 | 2-14 | `shift_confirm_all` | クライアント | ✔ | 全部 |
@@ -304,8 +303,6 @@
 | 16-1・24-1 | `title_reputation_trends` | クライアント | ✔ | 全部 |
 | 24-1b | `trend_position_setting` | クライアント | ✔ | 全部 |
 | 16-11 | `debug_tooltip` | クライアント | ✔ | 全部 |
-| 23-3・23-4・24-4 | `board_news_and_markets` | クライアント | ✔ | 全部 |
-| 9-1 | `board_news_and_markets` | クライアント | ✔ | 市場の行に名前と方角・距離が出て、ニュースから開いた市場の商品の一覧に列の見出し（列とずれていない、マウスで説明）があり、ホイールで最後の商品まで見えること（市場一覧の並び・買値以外の説明は見ていない） |
 | 9-1b | `board_deals` | クライアント | ✔ | 全部 |
 | 20-5 | `map_coordinates_to_chat` | クライアント | ✔ | JourneyMap なしで「この市場の座標」が掲示板の市場の一覧に出て、押すとこの市場の名前と座標が自分のチャットに出る（クリックでコピー）こと。市場を選ぶと消えること（近くに市場が無い時は見ていない） |
 | 20-1 | `map_coordinates_to_chat` | クライアント | ✔ | JourneyMap なしで、選んだ市場の「座標を表示」を押すと、市場名と座標が自分のチャットに出て、クリックで座標がコピーされること（マルチの他のプレイヤーは見ていない） |
@@ -411,8 +408,6 @@
 | 53-3・54-4 | `notebook_rank_encyclopedia` | クライアント | ✔ | 行商人で図鑑にいくつか（長い名前の品と建材のすべて）記録した手帳の「位」に「商人の位：行商人」と取引高が、「図鑑」に「図鑑 N／M」が出て、2つのタブとも文字が重ならず、ボタンに重ならず、手帳の紙からはみ出さないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。ツールチップは見ていない |
 | 58-1 | `lottery_tab` | クライアント | ✔ | 全部 |
 | 58-2 | `lottery_tab` | クライアント | ✔ | 銀行タブの宝くじの「1枚」で 100c 減って券が1枚入ること（10枚・ツールチップ・お金が足りない時は見ていない） |
-| 59-1・59-8 | `stocks_tab` | クライアント | ✔ | 全部 |
-| 59-2・59-3 | `stocks_tab` | クライアント | ✔ | 銀行タブの株で商会を選んで「1株買う」と株価と手数料が減って1株持ち、「全部売る」で持ち株が無くなること（10株・上限・お金が足りない時は見ていない） |
 | 14-1・14-5 | `dedicated_server_one_player` | クライアント | ✔ | 専用サーバー（このプロセスの中で起動）に1人で接続し、村に交易所を置いて交易画面を開け、買う・売るが1往復できること。サーバーで clock advance と設定（同じプロセスなので設定は共有）を変えた後に切断すると、設定が自分の設定ファイルの値に、市場の時計のずれが 0 に戻ること（2人と、切断の後に1人用の世界に入るところは見ていない） |
 | 13-2 | `dedicated_server_one_player` | クライアント | ✔ | 全部 |
 | 14-6 | `version_mismatch` | クライアント | ✔ | 専用サーバー（このプロセスの中で起動）に、通信の版を1つ上にして答えるクライアントで接続すると、入る前に切断され、切断の画面にサーバーの版とクライアントの版が出ること（本当に別の版の jar で入るところ・Mod が入っていないクライアントは見ていない） |
@@ -434,7 +429,6 @@
 | 22-32 | `facility_sign_opens_tab` | クライアント | ✔ | 全部 |
 | 26-20 | `tabs_turned_off` | クライアント | ✔ | 全部 |
 | 22-9・24-7 | `tabs_turned_off` | クライアント | ✔ | 設定を OFF にすると画面を開き直した時に「発展」タブが消えること。流行の数を 0 にすると次の期間に「流行」が出ないこと（取引しても発展度が増えないことは見ていない） |
-| 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
 | 19-6 | `long_names_big_numbers` | クライアント | ✔ | 全部 |
 | 3-6・19-1・19-2・19-3・22-1・26-1 | `layout_market_screen_ja` | クライアント | ✔ | 交易画面の各タブ（掲示板で市場を選んだ状態・依頼と輸送依頼を選んだ状態・発展タブで建物を選んだ状態・「まとめて売る」の枠・カードを持っていて支払いのボタンがある状態も）の文字が重ならず、画面と枠からはみ出さず、翻訳キーがそのまま出ないこと（日本語、854×480 と 1920×1080、GUIの大きさ 1〜4）。一覧の行数・スクロールバーは見ていない |
 | 22-2・22-3・22-4 | `town_donations` | クライアント | ✔ | 全部 |
@@ -443,6 +437,12 @@
 | 13-10 | `clock_advance_staff_and_town` | クライアント | ✔ | 交易画面を開いたまま clock advance すると、雇い人タブの運び屋の「→運送 N分」と発展タブの「建設中 約N分」が開き直さずにすぐ減ること（建物はサーバーで直接作る） |
 | 22-11・22-40・23-8・24-8 | `reopen_world_keeps_town_and_staff` | クライアント | ✔ | 全部 |
 | 26-18 | `reopen_world_keeps_town_and_staff` | クライアント | ✔ | 運び屋（運送中）と、おまかせの運び屋（2種類の荷と帰り荷、休止中）の所持金・荷（種類ごと）・様子・ログが保存データでも雇い人タブでも同じで、運送中の運び屋が続きから行き先に着くこと（番頭は見ていない） |
+| 59-1・59-8 | `stocks_tab` | クライアント | ✔ | 全部 |
+| 59-2・59-3 | `stocks_tab` | クライアント | ✔ | 銀行タブの株で商会を選んで「1株買う」と株価と手数料が減って1株持ち、「全部売る」で持ち株が無くなること（10株・上限・お金が足りない時は見ていない） |
+| 23-2・24-2 | `row_rival_and_trend_tooltips` | クライアント | ✔ | 全部 |
+| 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
+| 23-3・23-4・24-4 | `board_news_and_markets` | クライアント | ✔ | 全部 |
+| 9-1 | `board_news_and_markets` | クライアント | ✔ | 市場の行に名前と方角・距離が出て、ニュースから開いた市場の商品の一覧に列の見出し（列とずれていない、マウスで説明）があり、ホイールで最後の商品まで見えること（市場一覧の並び・買値以外の説明は見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -492,8 +492,6 @@
 - 3-8・3-9 `row_states`：[3-9_not_buying_sell_slot.png](../../Source/TradeExpansion/build/autotest/screenshots/3-9_not_buying_sell_slot.png)
 - 3-2・3-3 `row_meter_and_graph`：[3-2_meters.png](../../Source/TradeExpansion/build/autotest/screenshots/3-2_meters.png)
 - 3-2・3-3 `row_meter_and_graph`：[3-3_price_graph_line.png](../../Source/TradeExpansion/build/autotest/screenshots/3-3_price_graph_line.png)
-- 23-2・24-2 `row_rival_and_trend_tooltips`：[23-2_rival_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/23-2_rival_tooltip.png)
-- 23-2・24-2 `row_rival_and_trend_tooltips`：[24-2_trend_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/24-2_trend_tooltip.png)
 - 3-11 `max_with_exact_money`：[3-11_max_exact_money.png](../../Source/TradeExpansion/build/autotest/screenshots/3-11_max_exact_money.png)
 - 2-9・2-10 `max_and_change`：[2-9_max.png](../../Source/TradeExpansion/build/autotest/screenshots/2-9_max.png)
 - 2-14 `shift_confirm_all`：[2-14_shift.png](../../Source/TradeExpansion/build/autotest/screenshots/2-14_shift.png)
@@ -511,10 +509,6 @@
 - 24-1b `trend_position_setting`：[24-1b_title_right.png](../../Source/TradeExpansion/build/autotest/screenshots/24-1b_title_right.png)
 - 24-1b `trend_position_setting`：[24-1b_status_row.png](../../Source/TradeExpansion/build/autotest/screenshots/24-1b_status_row.png)
 - 16-11 `debug_tooltip`：[16-11_debug_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/16-11_debug_tooltip.png)
-- 23-3・23-4・24-4 `board_news_and_markets`：[23-3_board_news.png](../../Source/TradeExpansion/build/autotest/screenshots/23-3_board_news.png)
-- 23-3・23-4・24-4 `board_news_and_markets`：[24-4_board_market_trends.png](../../Source/TradeExpansion/build/autotest/screenshots/24-4_board_market_trends.png)
-- 23-3・23-4・24-4 `board_news_and_markets`：[23-4_news_opens_market.png](../../Source/TradeExpansion/build/autotest/screenshots/23-4_news_opens_market.png)
-- 23-3・23-4・24-4 `board_news_and_markets`：[9-1_board_market_scrolled.png](../../Source/TradeExpansion/build/autotest/screenshots/9-1_board_market_scrolled.png)
 - 9-1b `board_deals`：[9-1b_board_deals.png](../../Source/TradeExpansion/build/autotest/screenshots/9-1b_board_deals.png)
 - 9-1b `board_deals`：[9-1b_board_cheap.png](../../Source/TradeExpansion/build/autotest/screenshots/9-1b_board_cheap.png)
 - 9-1b `board_deals`：[9-1b_board_dear.png](../../Source/TradeExpansion/build/autotest/screenshots/9-1b_board_dear.png)
@@ -700,11 +694,6 @@
 - 58-1 `lottery_tab`：[layout_lottery_ja_jp_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_ja_jp_854x480_GUI_4.png)
 - 58-1 `lottery_tab`：[layout_lottery_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_en_us_854x480_GUI_auto.png)
 - 58-1 `lottery_tab`：[layout_lottery_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_lottery_en_us_854x480_GUI_4.png)
-- 59-1・59-8 `stocks_tab`：[59-1_stocks.png](../../Source/TradeExpansion/build/autotest/screenshots/59-1_stocks.png)
-- 59-1・59-8 `stocks_tab`：[layout_stocks_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_ja_jp_854x480_GUI_auto.png)
-- 59-1・59-8 `stocks_tab`：[layout_stocks_ja_jp_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_ja_jp_854x480_GUI_4.png)
-- 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_auto.png)
-- 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_4.png)
 - 14-1・14-5 `dedicated_server_one_player`：[14-1_dedicated_trade_screen.png](../../Source/TradeExpansion/build/autotest/screenshots/14-1_dedicated_trade_screen.png)
 - 13-2 `dedicated_server_one_player`：[13-2_settings_on_server.png](../../Source/TradeExpansion/build/autotest/screenshots/13-2_settings_on_server.png)
 - 14-6 `version_mismatch`：[14-6_version_mismatch.png](../../Source/TradeExpansion/build/autotest/screenshots/14-6_version_mismatch.png)
@@ -752,9 +741,6 @@
 - 26-20 `tabs_turned_off`：[26-20_staff_tab_kept.png](../../Source/TradeExpansion/build/autotest/screenshots/26-20_staff_tab_kept.png)
 - 26-20 `tabs_turned_off`：[26-20_staff_tab_gone.png](../../Source/TradeExpansion/build/autotest/screenshots/26-20_staff_tab_gone.png)
 - 26-20 `tabs_turned_off`：[24-7_no_trends.png](../../Source/TradeExpansion/build/autotest/screenshots/24-7_no_trends.png)
-- 2-2 `placement_hint`：[2-2_hint_join.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_join.png)
-- 2-2 `placement_hint`：[2-2_hint_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_refused.png)
-- 2-2 `placement_hint`：[2-2_hint_new.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_new.png)
 - 19-6 `long_names_big_numbers`：[layout_long_ja_jp_854x480_GUI_auto_buy.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_ja_jp_854x480_GUI_auto_buy.png)
 - 19-6 `long_names_big_numbers`：[layout_long_ja_jp_854x480_GUI_auto_sell.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_ja_jp_854x480_GUI_auto_sell.png)
 - 19-6 `long_names_big_numbers`：[layout_long_ja_jp_854x480_GUI_auto_bank.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_ja_jp_854x480_GUI_auto_bank.png)
@@ -800,6 +786,20 @@
 - 22-11・22-40・23-8・24-8 `reopen_world_keeps_town_and_staff`：[22-40_reopened_town.png](../../Source/TradeExpansion/build/autotest/screenshots/22-40_reopened_town.png)
 - 22-11・22-40・23-8・24-8 `reopen_world_keeps_town_and_staff`：[26-18_reopened_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/26-18_reopened_staff.png)
 - 22-11・22-40・23-8・24-8 `reopen_world_keeps_town_and_staff`：[22-40_completed_after_reopen.png](../../Source/TradeExpansion/build/autotest/screenshots/22-40_completed_after_reopen.png)
+- 59-1・59-8 `stocks_tab`：[59-1_stocks.png](../../Source/TradeExpansion/build/autotest/screenshots/59-1_stocks.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_ja_jp_854x480_GUI_auto.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_ja_jp_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_ja_jp_854x480_GUI_4.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_auto.png)
+- 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_4.png)
+- 23-2・24-2 `row_rival_and_trend_tooltips`：[23-2_rival_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/23-2_rival_tooltip.png)
+- 23-2・24-2 `row_rival_and_trend_tooltips`：[24-2_trend_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/24-2_trend_tooltip.png)
+- 2-2 `placement_hint`：[2-2_hint_join.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_join.png)
+- 2-2 `placement_hint`：[2-2_hint_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_refused.png)
+- 2-2 `placement_hint`：[2-2_hint_new.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_new.png)
+- 23-3・23-4・24-4 `board_news_and_markets`：[23-3_board_news.png](../../Source/TradeExpansion/build/autotest/screenshots/23-3_board_news.png)
+- 23-3・23-4・24-4 `board_news_and_markets`：[24-4_board_market_trends.png](../../Source/TradeExpansion/build/autotest/screenshots/24-4_board_market_trends.png)
+- 23-3・23-4・24-4 `board_news_and_markets`：[23-4_news_opens_market.png](../../Source/TradeExpansion/build/autotest/screenshots/23-4_news_opens_market.png)
+- 23-3・23-4・24-4 `board_news_and_markets`：[9-1_board_market_scrolled.png](../../Source/TradeExpansion/build/autotest/screenshots/9-1_board_market_scrolled.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

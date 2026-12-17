@@ -85,6 +85,9 @@ final class ClientStockCases {
 					CoinItem.formatCopper(first.price()))) {
 				check(shown.contains(ClientStaffCases.squeeze(line)), "the shares page does not say \"%s\": %s", line, shown);
 			}
+			for (StocksS2C.Row row : stocks.rows()) { // O-2 (v1.20): all eight guilds fit
+				check(shown.contains(ClientStaffCases.squeeze(RivalGuilds.name(row.guild()).getString())), "the shares page does not show %s: %s", row.guild(), shown);
+			}
 			check(!shown.contains(ClientStaffCases.squeeze(text(S + "bank.deposit"))), "the shares page still shows the account: %s", shown);
 			check(!context.computeOnClient(c -> stockButton(context, screen, 0).active), "\"1株買う\" is active before a guild is chosen");
 

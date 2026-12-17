@@ -1,7 +1,6 @@
 {
   "groups": [
-    "ak_trade_expansion:nether",
-    "ak_trade_expansion:end"
+    "ak_trade_expansion:nether"
   ],
   "weight": 1
 }

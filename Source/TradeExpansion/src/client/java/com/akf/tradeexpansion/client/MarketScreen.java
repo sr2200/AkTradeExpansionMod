@@ -1750,7 +1750,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** Y: height of a guild row: lower when more guilds than fit (the buttons stay at the bottom). */
 	private int stockRowH(int count) {
 		int room = rows * ROW_H - STOCK_HEADER_H - 18;
-		return count <= 0 ? ROW_H : Math.clamp(room / count, 10, ROW_H);
+		return count <= 0 ? ROW_H : Math.clamp(room / count, 9, ROW_H); // 9: the eight guilds fit the smallest screen (O-2, v1.20)
 	}
 
 	/** Y: index of the guild row at {@code my} (relative to the screen's top), or -1. */
