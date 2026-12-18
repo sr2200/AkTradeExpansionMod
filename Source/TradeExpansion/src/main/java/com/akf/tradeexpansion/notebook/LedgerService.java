@@ -31,6 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -245,30 +246,52 @@ public final class LedgerService {
 			LedgerMath.Day sum = new LedgerMath.Day(range[0]);
 			for (LedgerMath.Day d : book.days.subMap(range[0], true, range[1], true).values()) sum.add(d);
 			if (!sum.active()) continue;
-			report(player, sum, range[1] - range[0] + 1).forEach(player::sendSystemMessage);
+			report(player, sum, range[0], range[1]).forEach(player::sendSystemMessage);
 		}
 	}
 
-	/** The lines of a morning report covering {@code days} days. */
-	public static List<Component> report(ServerPlayer player, LedgerMath.Day sum, long days) {
+	/**
+	 * The lines of a morning report covering the days {@code from}..{@code to} (0-based, shown from 1). The profit comes
+	 * first on its own line; the other figures follow with grey labels and white values, one short line each so that
+	 * they do not wrap in a default-width chat.
+	 */
+	public static List<Component> report(ServerPlayer player, LedgerMath.Day sum, long from, long to) {
 		List<Component> lines = new ArrayList<>();
-		lines.add(days <= 1
-				? Component.translatable("notebook.ak_trade_expansion.report.header").withStyle(ChatFormatting.GOLD)
-				: Component.translatable("notebook.ak_trade_expansion.report.header_days", days).withStyle(ChatFormatting.GOLD));
-		lines.add(Component.translatable("notebook.ak_trade_expansion.report.totals", CoinItem.formatCopper(sum.sales()),
-				CoinItem.formatCopper(sum.purchases()), signed(sum.totalProfit())));
+		lines.add((from >= to
+				? Component.translatable("notebook.ak_trade_expansion.report.header", to + 1)
+				: Component.translatable("notebook.ak_trade_expansion.report.header_days", from + 1, to + 1, to - from + 1))
+				.withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+		// Profit is not sales minus purchases (the cost of the goods sold is taken, plus requests and staff): say so on hover.
+		lines.add(Component.translatable("notebook.ak_trade_expansion.report.profit", signed(sum.totalProfit()).withStyle(ChatFormatting.BOLD))
+				.withStyle(style -> style.withColor(ChatFormatting.WHITE)
+						.withHoverEvent(new HoverEvent.ShowText(Component.translatable("screen.ak_trade_expansion.notebook.profit.tooltip")))));
+		lines.add(Component.translatable("notebook.ak_trade_expansion.report.totals", value(sum.sales()), value(sum.purchases()))
+				.withStyle(ChatFormatting.GRAY));
+		List<Component> extras = new ArrayList<>();
+		if (sum.quests() != 0) extras.add(Component.translatable("notebook.ak_trade_expansion.report.quests", value(sum.quests())));
+		if (sum.staff() != 0) extras.add(Component.translatable("notebook.ak_trade_expansion.report.staff", signed(sum.staff())));
+		if (extras.size() == 2) {
+			lines.add(Component.translatable("notebook.ak_trade_expansion.report.extras", extras.get(0), extras.get(1)).withStyle(ChatFormatting.GRAY));
+		} else if (extras.size() == 1) {
+			lines.add(Component.translatable("notebook.ak_trade_expansion.report.extras_one", extras.getFirst()).withStyle(ChatFormatting.GRAY));
+		}
 		List<LedgerMath.GoodsLine> top = LedgerMath.top(sum.goods(), 1);
 		if (!top.isEmpty()) {
 			LedgerMath.GoodsLine best = top.getFirst();
-			lines.add(Component.translatable("notebook.ak_trade_expansion.report.best", goodsName(Identifier.parse(best.goods())),
-					signed(best.profit()), best.items()));
+			MutableComponent name = goodsName(Identifier.parse(best.goods())).copy().withStyle(ChatFormatting.WHITE);
+			lines.add(Component.translatable("notebook.ak_trade_expansion.report.best", name,
+					Component.literal(String.valueOf(best.items())).withStyle(ChatFormatting.WHITE), signed(best.profit()))
+					.withStyle(ChatFormatting.GRAY));
 		}
-		if (sum.staff() != 0) lines.add(Component.translatable("notebook.ak_trade_expansion.report.staff", signed(sum.staff())));
-		if (sum.quests() != 0) lines.add(Component.translatable("notebook.ak_trade_expansion.report.quests", CoinItem.formatCopper(sum.quests())));
 		if (!player.getInventory().contains(new ItemStack(ModItems.MERCHANT_NOTEBOOK))) {
 			lines.add(Component.translatable("notebook.ak_trade_expansion.report.hint").withStyle(ChatFormatting.DARK_GRAY));
 		}
 		return lines;
+	}
+
+	/** An amount in white, "1,234c". */
+	private static MutableComponent value(long amount) {
+		return Component.literal(CoinItem.formatCopper(amount)).withStyle(ChatFormatting.WHITE);
 	}
 
 	/** "+1,234c" / "-56c", green or red. */
