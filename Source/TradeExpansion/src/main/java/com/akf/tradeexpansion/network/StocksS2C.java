@@ -30,9 +30,23 @@ public record StocksS2C(boolean buying, boolean shown, double fee, int maxShares
 	 * @param item       the item of the good of the guild's running campaign, or {@code null}
 	 * @param center     name of that campaign's center market
 	 * @param daysLeft   days left of that campaign
+	 * @param events     v1.24 (Y-4): market events moving the guild's shares
+	 * @param volume     v1.24 (Y-5): copper traded in the guild's goods today (sales of event goods twice)
+	 * @param usualVolume v1.24 (Y-5): the usual daily volume
 	 */
 	public record Row(Identifier guild, boolean known, long price, long previous, List<Long> history, int shares, long cost,
-			Identifier item, boolean campaignBuying, Component center, int daysLeft) {
+			Identifier item, boolean campaignBuying, Component center, int daysLeft, List<EventLine> events, long volume, long usualVolume) {
+	}
+
+	/**
+	 * Y-4: a market event moving a guild's shares.
+	 *
+	 * @param event    the event definition's id (its name is {@code market_event.<ns>.<path>})
+	 * @param up       it pushes the shares up
+	 * @param forecast it starts tomorrow
+	 * @param daysLeft days left after today
+	 */
+	public record EventLine(Identifier event, boolean up, boolean forecast, int daysLeft) {
 	}
 
 	private void write(RegistryFriendlyByteBuf buf) {
@@ -57,6 +71,15 @@ public record StocksS2C(boolean buying, boolean shown, double fee, int maxShares
 				ComponentSerialization.STREAM_CODEC.encode(buf, r.center());
 				buf.writeVarInt(r.daysLeft());
 			}
+			buf.writeVarInt(r.events().size());
+			for (EventLine e : r.events()) {
+				buf.writeIdentifier(e.event());
+				buf.writeBoolean(e.up());
+				buf.writeBoolean(e.forecast());
+				buf.writeVarInt(e.daysLeft());
+			}
+			buf.writeVarLong(r.volume());
+			buf.writeVarLong(r.usualVolume());
 		}
 	}
 
@@ -87,7 +110,12 @@ public record StocksS2C(boolean buying, boolean shown, double fee, int maxShares
 				center = ComponentSerialization.STREAM_CODEC.decode(buf);
 				daysLeft = buf.readVarInt();
 			}
-			rows.add(new Row(guild, known, price, previous, history, shares, cost, item, campaignBuying, center, daysLeft));
+			int ne = buf.readVarInt();
+			List<EventLine> events = new ArrayList<>();
+			for (int k = 0; k < ne; k++) events.add(new EventLine(buf.readIdentifier(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt()));
+			long volume = buf.readVarLong();
+			long usualVolume = buf.readVarLong();
+			rows.add(new Row(guild, known, price, previous, history, shares, cost, item, campaignBuying, center, daysLeft, events, volume, usualVolume));
 		}
 		return new StocksS2C(buying, shown, fee, maxShares, rows);
 	}

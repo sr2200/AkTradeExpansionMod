@@ -10,5 +10,11 @@
   "weight": 2,
   "dimensions": [
     "minecraft:the_nether"
+  ],
+  "stocks": [
+    {
+      "guild": "ak_trade_expansion:twilight",
+      "move": -0.06
+    }
   ]
 }

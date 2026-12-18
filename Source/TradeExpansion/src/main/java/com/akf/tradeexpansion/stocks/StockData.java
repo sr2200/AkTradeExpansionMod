@@ -18,16 +18,35 @@ import java.util.UUID;
 
 /**
  * Guild shares of the server (design Y-3: {@code ak_trade_expansion:stocks}): the price of every guild, the campaigns
- * being scored and the shares of every player.
+ * being scored, the market events already given to the prices (Y-4), the trading volume of every guild (Y-5) and the
+ * shares of every player.
  */
 public final class StockData extends SavedData {
 	/** Y-1: daily prices kept for the screen's small chart. */
 	public static final int HISTORY = 14;
 
-	/** A guild's log share price and its last daily prices (oldest first). */
+	/** A guild's log share price, its last daily prices (oldest first) and its trading volume (Y-5). */
 	public static final class Guild {
 		double log;
 		final List<Long> history = new ArrayList<>();
+		/** Y-5: copper traded in the guild's goods since the last move. */
+		long volume;
+		/** Y-5: the usual daily volume (a moving average). */
+		double usualVolume;
+
+		public long volume() {
+			return volume;
+		}
+
+		public double usualVolume() {
+			return usualVolume;
+		}
+
+		/** Sets the volumes (tests). */
+		public void setVolume(long volume, double usualVolume) {
+			this.volume = volume;
+			this.usualVolume = usualVolume;
+		}
 
 		public double log() {
 			return log;
@@ -57,12 +76,21 @@ public final class StockData extends SavedData {
 		}
 	}
 
-	private record GuildEntry(Identifier id, double log, List<Long> history) {
+	private record GuildEntry(Identifier id, double log, List<Long> history, long volume, double usualVolume) {
 		static final Codec<GuildEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Identifier.CODEC.fieldOf("id").forGetter(GuildEntry::id),
 				Codec.DOUBLE.optionalFieldOf("log_price", 0.0).forGetter(GuildEntry::log),
-				Codec.LONG.listOf().optionalFieldOf("history", List.of()).forGetter(GuildEntry::history)
+				Codec.LONG.listOf().optionalFieldOf("history", List.of()).forGetter(GuildEntry::history),
+				Codec.LONG.optionalFieldOf("volume", 0L).forGetter(GuildEntry::volume),
+				Codec.DOUBLE.optionalFieldOf("volume_average", 0.0).forGetter(GuildEntry::usualVolume)
 		).apply(i, GuildEntry::new));
+	}
+
+	private record EventEntry(int event, double applied) {
+		static final Codec<EventEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.INT.fieldOf("event").forGetter(EventEntry::event),
+				Codec.DOUBLE.optionalFieldOf("applied", 0.0).forGetter(EventEntry::applied)
+		).apply(i, EventEntry::new));
 	}
 
 	private record Tracked(int campaign, double score) {
@@ -87,12 +115,13 @@ public final class StockData extends SavedData {
 		).apply(i, Holder::new));
 	}
 
-	private record Stored(long day, List<GuildEntry> guilds, List<Tracked> tracked, List<Integer> done, List<Holder> holders) {
+	private record Stored(long day, List<GuildEntry> guilds, List<Tracked> tracked, List<Integer> done, List<EventEntry> events, List<Holder> holders) {
 		static final Codec<Stored> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.LONG.optionalFieldOf("day", Long.MIN_VALUE).forGetter(Stored::day),
 				GuildEntry.CODEC.listOf().optionalFieldOf("guilds", List.of()).forGetter(Stored::guilds),
 				Tracked.CODEC.listOf().optionalFieldOf("tracked", List.of()).forGetter(Stored::tracked),
 				Codec.INT.listOf().optionalFieldOf("done", List.of()).forGetter(Stored::done),
+				EventEntry.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(Stored::events),
 				Holder.CODEC.listOf().optionalFieldOf("holders", List.of()).forGetter(Stored::holders)
 		).apply(i, Stored::new));
 	}
@@ -108,6 +137,8 @@ public final class StockData extends SavedData {
 	final Map<Integer, Double> tracked = new HashMap<>();
 	/** Campaigns scored for the last time (dropped when the campaign itself is dropped). */
 	final java.util.Set<Integer> done = new java.util.TreeSet<>();
+	/** Y-4: market event id → the share of its stock move already given. */
+	final Map<Integer, Double> events = new java.util.TreeMap<>();
 	final Map<UUID, Map<Identifier, Holding>> holders = new LinkedHashMap<>();
 
 	private StockData() {
@@ -119,10 +150,13 @@ public final class StockData extends SavedData {
 			Guild guild = new Guild();
 			guild.log = g.log();
 			guild.history.addAll(g.history());
+			guild.volume = g.volume();
+			guild.usualVolume = g.usualVolume();
 			guilds.put(g.id(), guild);
 		}
 		s.tracked().forEach(t -> tracked.put(t.campaign(), t.score()));
 		done.addAll(s.done());
+		s.events().forEach(e -> events.put(e.event(), e.applied()));
 		for (Holder h : s.holders()) {
 			Map<Identifier, Holding> map = new LinkedHashMap<>();
 			for (HoldingEntry e : h.holdings()) {
@@ -138,7 +172,7 @@ public final class StockData extends SavedData {
 
 	private Stored stored() {
 		List<GuildEntry> g = new ArrayList<>();
-		guilds.forEach((id, guild) -> g.add(new GuildEntry(id, guild.log, List.copyOf(guild.history))));
+		guilds.forEach((id, guild) -> g.add(new GuildEntry(id, guild.log, List.copyOf(guild.history), guild.volume, guild.usualVolume)));
 		List<Tracked> t = new ArrayList<>();
 		tracked.forEach((id, score) -> t.add(new Tracked(id, score)));
 		List<Holder> h = new ArrayList<>();
@@ -147,7 +181,9 @@ public final class StockData extends SavedData {
 			map.forEach((guild, holding) -> list.add(new HoldingEntry(guild, holding.shares, holding.cost)));
 			h.add(new Holder(uuid, list));
 		});
-		return new Stored(day, g, t, new ArrayList<>(done), h);
+		List<EventEntry> e = new ArrayList<>();
+		events.forEach((id, applied) -> e.add(new EventEntry(id, applied)));
+		return new Stored(day, g, t, new ArrayList<>(done), e, h);
 	}
 
 	public static StockData get(MinecraftServer server) {
@@ -206,5 +242,10 @@ public final class StockData extends SavedData {
 
 	public boolean isDone(int campaign) {
 		return done.contains(campaign);
+	}
+
+	/** Y-4: the share of the market event's stock move already given to the prices (0 for one not seen yet). */
+	public double appliedEvent(int event) {
+		return events.getOrDefault(event, 0.0);
 	}
 }

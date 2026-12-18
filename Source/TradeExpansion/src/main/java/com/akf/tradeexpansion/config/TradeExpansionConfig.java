@@ -916,12 +916,16 @@ public final class TradeExpansionConfig {
 		public double maxCampaignMove = 0.3;
 		/** Y-2: standard deviation of the daily drift of the log price. */
 		public double dailyVolatility = 0.02;
+		/** Y-4 (v1.24): how strongly the {@code stocks} of the market event definitions move the price. */
+		public double eventSensitivity = 1.0;
+		/** Y-5 (v1.24): the largest daily log move from trading more or less than usual. */
+		public double volumeSensitivity = 0.05;
 
 		public Stocks() {
 		}
 
 		Stocks(boolean enabled, long initialPrice, double tradeFee, int maxSharesPerGuild, double campaignSensitivity,
-				double maxCampaignMove, double dailyVolatility) {
+				double maxCampaignMove, double dailyVolatility, double eventSensitivity, double volumeSensitivity) {
 			this.enabled = enabled;
 			this.initialPrice = initialPrice;
 			this.tradeFee = tradeFee;
@@ -929,6 +933,8 @@ public final class TradeExpansionConfig {
 			this.campaignSensitivity = campaignSensitivity;
 			this.maxCampaignMove = maxCampaignMove;
 			this.dailyVolatility = dailyVolatility;
+			this.eventSensitivity = eventSensitivity;
+			this.volumeSensitivity = volumeSensitivity;
 		}
 
 		static final Codec<Stocks> CODEC = RecordCodecBuilder.create(i -> {
@@ -940,7 +946,9 @@ public final class TradeExpansionConfig {
 					Codec.INT.fieldOf("maxSharesPerGuild").orElse(d.maxSharesPerGuild).forGetter(c -> c.maxSharesPerGuild),
 					Codec.DOUBLE.fieldOf("campaignSensitivity").orElse(d.campaignSensitivity).forGetter(c -> c.campaignSensitivity),
 					Codec.DOUBLE.fieldOf("maxCampaignMove").orElse(d.maxCampaignMove).forGetter(c -> c.maxCampaignMove),
-					Codec.DOUBLE.fieldOf("dailyVolatility").orElse(d.dailyVolatility).forGetter(c -> c.dailyVolatility)
+					Codec.DOUBLE.fieldOf("dailyVolatility").orElse(d.dailyVolatility).forGetter(c -> c.dailyVolatility),
+					Codec.DOUBLE.fieldOf("eventSensitivity").orElse(d.eventSensitivity).forGetter(c -> c.eventSensitivity),
+					Codec.DOUBLE.fieldOf("volumeSensitivity").orElse(d.volumeSensitivity).forGetter(c -> c.volumeSensitivity)
 			).apply(i, Stocks::new);
 		});
 	}
