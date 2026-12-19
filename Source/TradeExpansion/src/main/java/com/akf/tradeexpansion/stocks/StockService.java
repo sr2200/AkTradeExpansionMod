@@ -127,9 +127,13 @@ public final class StockService {
 		Set<Identifier> guilds = new LinkedHashSet<>(RivalGuilds.all().keySet());
 		for (Identifier id : guilds) {
 			StockData.Guild g = data.guild(id);
-			// Y-5: the volume since the last move against the usual daily volume
+			// Y-5: the volume level since the last move against the usual level
 			double perDay = g.volume / (double) days;
-			double volumeMove = StockMath.volumeMove(perDay, g.usualVolume, StockMath.VOLUME_FLOOR_PRICES * (double) c.initialPrice, c.volumeSensitivity);
+			double floor = StockMath.VOLUME_FLOOR_PRICES * (double) c.initialPrice;
+			if (!Double.isFinite(g.usualLevel)) g.usualLevel = StockMath.volumeLevel(g.usualVolume, floor); // saved before v1.26
+			double level = StockMath.volumeLevel(perDay, floor);
+			double volumeMove = StockMath.volumeMove(level, g.usualLevel, c.volumeSensitivity);
+			g.usualLevel = StockMath.nextUsualLevel(g.usualLevel, level, days);
 			g.usualVolume = StockMath.nextUsualVolume(g.usualVolume, perDay, days);
 			g.volume = 0;
 			g.log = StockMath.nextLog(g.log, days, change.getOrDefault(id, 0.0), c.campaignSensitivity, extra.getOrDefault(id, 0.0) + volumeMove,
@@ -165,7 +169,10 @@ public final class StockService {
 			GoodState state = center == null ? null : center.good(c.goods());
 			GoodParams p = center == null ? null : center.params(c.goods());
 			if (state != null && p != null) {
-				double expected = StockMath.expectedPressure(p.elasticity(), p.halfLifeDays(), expectedImpact, c.startDay(), c.endDay(), now);
+				// v1.26: what the center can feel: weakened by its watchtower, and no further than the pressure limit
+				double expected = StockMath.reachablePressure(
+						StockMath.expectedPressure(p.elasticity(), p.halfLifeDays(), expectedImpact, c.startDay(), c.endDay(), now),
+						RivalService.weight(registry, center, c), c.buying() ? -p.minPressure() : p.maxPressure());
 				double s = StockMath.score(c.buying(), state.pressure(), p.elasticity(), expected, cap);
 				change.merge(c.guild(), s - data.trackedScore(c.id()), Double::sum);
 				data.tracked.put(c.id(), s);

@@ -31,8 +31,10 @@ public final class StockData extends SavedData {
 		final List<Long> history = new ArrayList<>();
 		/** Y-5: copper traded in the guild's goods since the last move. */
 		long volume;
-		/** Y-5: the usual daily volume (a moving average). */
+		/** Y-5: the usual daily volume (a moving average, shown on the screen). */
 		double usualVolume;
+		/** Y-5 (v1.26): the usual volume level that the daily level is measured against (NaN: not yet known, from {@link #usualVolume}). */
+		double usualLevel = Double.NaN;
 
 		public long volume() {
 			return volume;
@@ -42,10 +44,16 @@ public final class StockData extends SavedData {
 			return usualVolume;
 		}
 
-		/** Sets the volumes (tests). */
+		/** Y-5 (v1.26): the usual volume level (NaN until the first move after it was saved without one). */
+		public double usualLevel() {
+			return usualLevel;
+		}
+
+		/** Sets the volumes (tests); the usual level is worked out again from {@code usualVolume}. */
 		public void setVolume(long volume, double usualVolume) {
 			this.volume = volume;
 			this.usualVolume = usualVolume;
+			this.usualLevel = Double.NaN;
 		}
 
 		public double log() {
@@ -76,13 +84,14 @@ public final class StockData extends SavedData {
 		}
 	}
 
-	private record GuildEntry(Identifier id, double log, List<Long> history, long volume, double usualVolume) {
+	private record GuildEntry(Identifier id, double log, List<Long> history, long volume, double usualVolume, java.util.Optional<Double> usualLevel) {
 		static final Codec<GuildEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Identifier.CODEC.fieldOf("id").forGetter(GuildEntry::id),
 				Codec.DOUBLE.optionalFieldOf("log_price", 0.0).forGetter(GuildEntry::log),
 				Codec.LONG.listOf().optionalFieldOf("history", List.of()).forGetter(GuildEntry::history),
 				Codec.LONG.optionalFieldOf("volume", 0L).forGetter(GuildEntry::volume),
-				Codec.DOUBLE.optionalFieldOf("volume_average", 0.0).forGetter(GuildEntry::usualVolume)
+				Codec.DOUBLE.optionalFieldOf("volume_average", 0.0).forGetter(GuildEntry::usualVolume),
+				Codec.DOUBLE.optionalFieldOf("volume_level_average").forGetter(GuildEntry::usualLevel)
 		).apply(i, GuildEntry::new));
 	}
 
@@ -152,6 +161,7 @@ public final class StockData extends SavedData {
 			guild.history.addAll(g.history());
 			guild.volume = g.volume();
 			guild.usualVolume = g.usualVolume();
+			guild.usualLevel = g.usualLevel().orElse(Double.NaN);
 			guilds.put(g.id(), guild);
 		}
 		s.tracked().forEach(t -> tracked.put(t.campaign(), t.score()));
@@ -172,7 +182,8 @@ public final class StockData extends SavedData {
 
 	private Stored stored() {
 		List<GuildEntry> g = new ArrayList<>();
-		guilds.forEach((id, guild) -> g.add(new GuildEntry(id, guild.log, List.copyOf(guild.history), guild.volume, guild.usualVolume)));
+		guilds.forEach((id, guild) -> g.add(new GuildEntry(id, guild.log, List.copyOf(guild.history), guild.volume, guild.usualVolume,
+				Double.isFinite(guild.usualLevel) ? java.util.Optional.of(guild.usualLevel) : java.util.Optional.empty())));
 		List<Tracked> t = new ArrayList<>();
 		tracked.forEach((id, score) -> t.add(new Tracked(id, score)));
 		List<Holder> h = new ArrayList<>();
