@@ -24,6 +24,7 @@ import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -128,7 +129,7 @@ public final class ResidentService {
 			int name = ResidentMath.pickName(random, used);
 			used.add(name);
 			nameVillager(v, name);
-			market.residents().add(new Resident(v.getUUID(), name, -1, now, cause, false));
+			market.residents().add(Resident.newcomer(v.getUUID(), name, -1, now, cause, Optional.ofNullable(FriendshipService.pickFavorite(random))));
 			names.add(name(name));
 		}
 		MarketRegistry.get(level.getServer()).setDirty();
@@ -211,7 +212,7 @@ public final class ResidentService {
 			if (came.isEmpty()) continue;
 			Villager v = came.getFirst();
 			nameVillager(v, r.name());
-			market.residents().add(new Resident(v.getUUID(), r.name(), r.from(), now, Resident.Cause.MOVED, false));
+			market.residents().add(r.movedTo(v.getUUID(), r.from(), now)); // friendships and the favourite go along
 			if (market.freeBeds() > 0) market.setFreeBeds(market.freeBeds() - 1); // until the next level check
 			Market from = registry.get(r.from());
 			TradeExpansion.LOGGER.info("Resident {} arrived at market #{} from #{}", r.name(), market.id(), r.from());
@@ -296,7 +297,7 @@ public final class ResidentService {
 		if (entity != null) entity.discard();
 		else from.departed().add(resident.entity());
 		if (from.freeBeds() >= 0) from.setFreeBeds(from.freeBeds() + 1); // until the next level check
-		to.arrivals().add(new Resident(resident.entity(), resident.name(), from.id(), now, Resident.Cause.MOVED, false));
+		to.arrivals().add(resident.movedTo(resident.entity(), from.id(), now));
 		long today = day(now);
 		to.moves().removeIf(m -> m.day() <= today - ResidentMath.NEWS_DAYS);
 		to.moves().add(new Resident.Move(resident.name(), from.id(), today));

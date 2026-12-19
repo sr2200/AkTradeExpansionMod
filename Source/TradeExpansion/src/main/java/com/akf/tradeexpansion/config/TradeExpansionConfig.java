@@ -966,15 +966,31 @@ public final class TradeExpansionConfig {
 		public double moveChancePerDay = 0.25;
 		/** Z-2: farthest a resident moves (horizontal blocks between the market centers). */
 		public int moveRadius = 512;
+		/** Z-3: residents can be given their favourite goods and become friends. */
+		public boolean friendship = true;
+		/** Z-3: friendship points of one gift of the favourite goods (one a day counts). */
+		public double giftPoints = 10;
+		/** Z-3: friendship points halve in this many days without gifts (0 = never). */
+		public double friendshipHalfLifeDays = 30;
+		/** Z-3: a resident's own coin prices are this much lower for each friendship level. */
+		public double tradeDiscountPerLevel = 0.05;
+		/** Z-3: the price bonus at the resident's market for each friendship level (added to the reputation's). */
+		public double stallBonusPerLevel = 0.01;
 
 		public Residents() {
 		}
 
-		Residents(boolean enabled, boolean moving, double moveChancePerDay, int moveRadius) {
+		Residents(boolean enabled, boolean moving, double moveChancePerDay, int moveRadius, boolean friendship, double giftPoints,
+				double friendshipHalfLifeDays, double tradeDiscountPerLevel, double stallBonusPerLevel) {
 			this.enabled = enabled;
 			this.moving = moving;
 			this.moveChancePerDay = moveChancePerDay;
 			this.moveRadius = moveRadius;
+			this.friendship = friendship;
+			this.giftPoints = giftPoints;
+			this.friendshipHalfLifeDays = friendshipHalfLifeDays;
+			this.tradeDiscountPerLevel = tradeDiscountPerLevel;
+			this.stallBonusPerLevel = stallBonusPerLevel;
 		}
 
 		static final Codec<Residents> CODEC = RecordCodecBuilder.create(i -> {
@@ -983,7 +999,12 @@ public final class TradeExpansionConfig {
 					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
 					Codec.BOOL.fieldOf("moving").orElse(d.moving).forGetter(c -> c.moving),
 					Codec.DOUBLE.fieldOf("moveChancePerDay").orElse(d.moveChancePerDay).forGetter(c -> c.moveChancePerDay),
-					Codec.INT.fieldOf("moveRadius").orElse(d.moveRadius).forGetter(c -> c.moveRadius)
+					Codec.INT.fieldOf("moveRadius").orElse(d.moveRadius).forGetter(c -> c.moveRadius),
+					Codec.BOOL.fieldOf("friendship").orElse(d.friendship).forGetter(c -> c.friendship),
+					Codec.DOUBLE.fieldOf("giftPoints").orElse(d.giftPoints).forGetter(c -> c.giftPoints),
+					Codec.DOUBLE.fieldOf("friendshipHalfLifeDays").orElse(d.friendshipHalfLifeDays).forGetter(c -> c.friendshipHalfLifeDays),
+					Codec.DOUBLE.fieldOf("tradeDiscountPerLevel").orElse(d.tradeDiscountPerLevel).forGetter(c -> c.tradeDiscountPerLevel),
+					Codec.DOUBLE.fieldOf("stallBonusPerLevel").orElse(d.stallBonusPerLevel).forGetter(c -> c.stallBonusPerLevel)
 			).apply(i, Residents::new);
 		});
 	}

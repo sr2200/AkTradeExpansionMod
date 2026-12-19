@@ -51,6 +51,20 @@ class ResidentMathTest {
 	}
 
 	@Test
+	void friendshipFadesAndHasLevels() {
+		assertEquals(50, ResidentMath.fade(100, 30, 30), 1e-9);
+		assertEquals(100, ResidentMath.fade(100, 30, 0), 1e-9);
+		assertEquals(0, ResidentMath.friendshipLevel(9.9));
+		assertEquals(1, ResidentMath.friendshipLevel(10));
+		assertEquals(2, ResidentMath.friendshipLevel(30));
+		assertEquals(3, ResidentMath.friendshipLevel(1000));
+		assertEquals(20, ResidentMath.toNextLevel(10), 1e-9);
+		assertEquals(0, ResidentMath.toNextLevel(60), 1e-9);
+		assertEquals(0.85, ResidentMath.tradeMultiplier(3, 0.05), 1e-9);
+		assertEquals(0.1, ResidentMath.tradeMultiplier(3, 0.5), 1e-9);
+	}
+
+	@Test
 	void nameKeysWrapAround() {
 		assertEquals("resident.ak_trade_expansion.name.0", ResidentMath.nameKey(0));
 		assertEquals("resident.ak_trade_expansion.name.63", ResidentMath.nameKey(63));

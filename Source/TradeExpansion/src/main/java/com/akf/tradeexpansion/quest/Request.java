@@ -28,9 +28,27 @@ import java.util.UUID;
  * @param custom     present for a request of another mod's kind (S-8, v0.97): {@code goods} is then the kind's id, and the
  *                   kind's {@link com.akf.tradeexpansion.api.RequestProvider} decides which items count
  * @param event      V-6 (v1.06): the market event this request was posted for (its goods are short around here)
+ * @param resident   Z-3 (v1.25): the named resident who asked this favour
  */
 public record Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
-		Optional<Transport> transport, Optional<Custom> custom, Optional<Identifier> event) {
+		Optional<Transport> transport, Optional<Custom> custom, Optional<Identifier> event, Optional<Asker> resident) {
+	/**
+	 * Z-3 (v1.25): the resident who asked a favour.
+	 *
+	 * @param id   the resident ({@code Resident.id})
+	 * @param name its name index
+	 */
+	public record Asker(UUID id, int name) {
+		public static final Codec<Asker> CODEC = RecordCodecBuilder.create(i -> i.group(
+				UUIDUtil.CODEC.fieldOf("id").forGetter(Asker::id),
+				Codec.INT.fieldOf("name").forGetter(Asker::name)
+		).apply(i, Asker::new));
+		public static final StreamCodec<ByteBuf, Asker> STREAM_CODEC = StreamCodec.composite(
+				UUIDUtil.STREAM_CODEC, Asker::id,
+				ByteBufCodecs.VAR_INT, Asker::name,
+				Asker::new);
+	}
+
 	/**
 	 * S-8: a request of another mod's kind.
 	 *
@@ -78,7 +96,8 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 			UUIDUtil.CODEC.listOf().optionalFieldOf("accepted", List.of()).forGetter(Request::accepted),
 			Transport.CODEC.optionalFieldOf("transport").forGetter(Request::transport),
 			Custom.CODEC.optionalFieldOf("custom").forGetter(Request::custom),
-			Identifier.CODEC.optionalFieldOf("event").forGetter(Request::event)
+			Identifier.CODEC.optionalFieldOf("event").forGetter(Request::event),
+			Asker.CODEC.optionalFieldOf("resident").forGetter(Request::resident)
 	).apply(i, Request::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, Request> STREAM_CODEC = StreamCodec.ofMember(Request::write, Request::read);
@@ -89,6 +108,11 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 
 	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty) {
 		this(id, goods, quantity, reward, deadline, difficulty, List.of(), Optional.empty(), Optional.empty(), Optional.empty());
+	}
+
+	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
+			Optional<Transport> transport, Optional<Custom> custom, Optional<Identifier> event) {
+		this(id, goods, quantity, reward, deadline, difficulty, accepted, transport, custom, event, Optional.empty());
 	}
 
 	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
@@ -125,12 +149,12 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 		if (accepted.contains(player)) return this;
 		List<UUID> players = new ArrayList<>(accepted);
 		players.add(player);
-		return new Request(id, goods, quantity, reward, deadline, difficulty, players, transport, custom, event);
+		return new Request(id, goods, quantity, reward, deadline, difficulty, players, transport, custom, event, resident);
 	}
 
 	/** The same request with another reward (the reward a player sees with their reputation bonus). */
 	public Request withReward(long newReward) {
-		return new Request(id, goods, quantity, newReward, deadline, difficulty, accepted, transport, custom, event);
+		return new Request(id, goods, quantity, newReward, deadline, difficulty, accepted, transport, custom, event, resident);
 	}
 
 	private void write(RegistryFriendlyByteBuf buf) {
@@ -144,12 +168,13 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 		ByteBufCodecs.optional(Transport.STREAM_CODEC).encode(buf, transport);
 		ByteBufCodecs.optional(Custom.STREAM_CODEC).encode(buf, custom);
 		ByteBufCodecs.optional(Identifier.STREAM_CODEC).encode(buf, event);
+		ByteBufCodecs.optional(Asker.STREAM_CODEC).encode(buf, resident);
 	}
 
 	private static Request read(RegistryFriendlyByteBuf buf) {
 		return new Request(buf.readVarInt(), Identifier.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(),
 				buf.readVarInt(), UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf),
 				ByteBufCodecs.optional(Transport.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Custom.STREAM_CODEC).decode(buf),
-				ByteBufCodecs.optional(Identifier.STREAM_CODEC).decode(buf));
+				ByteBufCodecs.optional(Identifier.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Asker.STREAM_CODEC).decode(buf));
 	}
 }

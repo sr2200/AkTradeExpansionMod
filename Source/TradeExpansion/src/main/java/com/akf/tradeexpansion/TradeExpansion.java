@@ -13,6 +13,7 @@ import com.akf.tradeexpansion.event.EventService;
 import com.akf.tradeexpansion.freight.CoachService;
 import com.akf.tradeexpansion.loot.CoinDrops;
 import com.akf.tradeexpansion.lottery.LotteryService;
+import com.akf.tradeexpansion.market.FriendshipService;
 import com.akf.tradeexpansion.market.PlacementGuide;
 import com.akf.tradeexpansion.market.RailService;
 import com.akf.tradeexpansion.market.Reputation;
@@ -68,6 +69,7 @@ public class TradeExpansion implements ModInitializer {
 		LotteryService.register(); // X: the lottery draws
 		StockService.register(); // Y: guild share prices
 		ResidentService.register(); // Z: named residents
+		FriendshipService.register(); // Z-3: friends among the residents
 		TradeAdvancements.init(); // R: advancement trigger and checks on join
 		EmeraldCoinRecipe.init();
 		MintingRecipe.init();

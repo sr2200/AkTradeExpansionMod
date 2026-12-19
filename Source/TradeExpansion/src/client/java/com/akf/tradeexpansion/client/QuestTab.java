@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.client;
 
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.ResidentMath;
 import com.akf.tradeexpansion.data.MarketEvents;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.MarketClock;
@@ -157,6 +158,10 @@ final class QuestTab {
 			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.item()));
 			g.item(stack, rx + 2, y + 1);
 			String label = requestName(r, stack) + " ×" + r.request().quantity();
+			if (r.request().resident().isPresent()) { // Z-3 (v1.25): a named resident's own favour
+				label = Component.translatable("screen.ak_trade_expansion.quest.resident", Component.translatable(
+						ResidentMath.nameKey(r.request().resident().get().name())), label).getString();
+			}
 			if (r.transport().isPresent()) label += " → " + r.transport().get().destinationName().getString(); // J-2
 			boolean othersCargo = r.request().taken() && !r.accepted(); // J-2: another player carries it
 			String reward = othersCargo ? Component.translatable("screen.ak_trade_expansion.quest.cargo.carrying").getString()
@@ -169,7 +174,8 @@ final class QuestTab {
 			g.text(screen.screenFont(), stars, starsX, y + 5, r.locked() ? COLOR_GRAY : COLOR_GOLD);
 			if (r.accepted()) g.text(screen.screenFont(), "✔", starsX - 8, y + 5, COLOR_GREEN);
 			// V-6 (v1.06): a request for a good a market event makes short is orange, with the event under the mouse
-			int labelColor = othersCargo ? COLOR_GRAY : r.request().event().isPresent() ? COLOR_ORANGE : COLOR_WHITE;
+			int labelColor = othersCargo ? COLOR_GRAY : r.request().event().isPresent() ? COLOR_ORANGE
+					: r.request().resident().isPresent() ? COLOR_RESIDENT : COLOR_WHITE;
 			screen.fit(g, label, rx + 20, y + 5, Math.min(100 + screen.wide, starsX - 8 - 4 - (rx + 20)), labelColor, true);
 			if (mouseX >= rx + 2 && mouseX < rx + 18 && mouseY >= y && mouseY < y + ROW_H) {
 				if (r.request().isCustom()) g.setTooltipForNextFrame(screen.screenFont(), r.request().custom().get().title(), mouseX, mouseY);
@@ -179,6 +185,9 @@ final class QuestTab {
 			}
 		}
 	}
+
+	/** Z-3 (v1.25): a request a named resident asked as a favour. */
+	private static final int COLOR_RESIDENT = 0xFFFF9FE0;
 
 	/** V-6 (v1.06): "【鉱山の事故】で品不足": the market event a request was posted for. */
 	private static Component requestEventLine(Request request) {
@@ -209,6 +218,10 @@ final class QuestTab {
 			screen.fit(g, r.request().custom().get().title().getString() + " ×" + r.request().quantity(), px + 18, y + 40, PANEL_W - 18, COLOR_TEXT, false);
 		} else {
 			g.text(screen.screenFont(), "×" + r.request().quantity(), px + 18, y + 40, COLOR_TEXT, false);
+		}
+		if (r.request().resident().isPresent()) { // Z-3 (v1.25)
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.resident.panel",
+					Component.translatable(ResidentMath.nameKey(r.request().resident().get().name()))).getString(), px, y + 50, PANEL_W, 0xFF9F3080, false);
 		}
 		if (r.request().event().isPresent()) { // V-6 (v1.06)
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.event", MarketEvents.name(r.request().event().get())).getString(),
