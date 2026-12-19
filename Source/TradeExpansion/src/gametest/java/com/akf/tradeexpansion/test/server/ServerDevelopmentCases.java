@@ -1,12 +1,14 @@
 package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.board.BoardService;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.block.FacilitySignBlock;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DevelopmentMath;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.ResidentMath;
 import com.akf.tradeexpansion.data.FacilityCatalog;
 import com.akf.tradeexpansion.data.FacilityDefinition;
 import com.akf.tradeexpansion.data.GoodsCatalog;
@@ -17,13 +19,18 @@ import com.akf.tradeexpansion.development.Facility;
 import com.akf.tradeexpansion.development.FacilityBuilder;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.development.SiteFinder;
+import com.akf.tradeexpansion.market.FriendshipService;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.Reputation;
+import com.akf.tradeexpansion.market.Resident;
+import com.akf.tradeexpansion.market.ResidentService;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.BankRequestC2S;
+import com.akf.tradeexpansion.network.BoardRequestC2S;
+import com.akf.tradeexpansion.network.BoardS2C;
 import com.akf.tradeexpansion.network.CargoDeliverC2S;
 import com.akf.tradeexpansion.network.DevelopmentRequestC2S;
 import com.akf.tradeexpansion.network.DevelopmentResultS2C;
@@ -41,6 +48,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
@@ -419,6 +427,230 @@ final class ServerDevelopmentCases {
 					equal(villagers + Development.config().innVillagers, villagers(c, market), "villagers after the inn");
 					equal(beds + 4, MarketFactory.countBeds(c.level(), market.center()), "beds after the inn");
 				})));
+		cases.add(partial("named_residents", List.of("60-1", "60-3", "60-4"),
+				"宿屋が完成すると来た2人の村人に別々の名前（訳のキー・見ると出る・タグ）が付いて市場の住人になり、近くのプレイヤーに名前入りのチャットが届くこと。"
+						+ "名前の付いた村人が死ぬと住人から消え、保存データを書き出して読み直しても住人が残り、設定 residents.enabled を OFF にすると来た村人に名前が付かないこと（頭の上の表示は見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					builder(c, player, market);
+					c.forget(player);
+					buildAndComplete(c, player, market, INN);
+					int count = Development.config().innVillagers;
+					equal(count, market.residents().size(), "residents after the inn");
+					that(c.gotMessage(player, "message.ak_trade_expansion.resident.arrived.inn"), "no arrival message: %s", c.messages(player));
+					java.util.Set<Integer> names = new java.util.HashSet<>();
+					for (Resident r : market.residents()) {
+						that(r.cause() == Resident.Cause.INN && r.from() == -1, "resident %s", r);
+						that(names.add(r.name()), "the name %d was given twice", r.name());
+						Villager v = (Villager) c.level().getEntity(r.entity());
+						that(v != null, "no villager for resident %s", r);
+						that(v.getCustomName() != null && v.getCustomName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+								&& t.getKey().equals(ResidentMath.nameKey(r.name())), "name of the villager: %s", v.getCustomName());
+						that(!v.isCustomNameVisible(), "the name is always shown above its head");
+						that(v.entityTags().contains(ResidentService.TAG), "the villager has no resident tag");
+					}
+					// Saved and loaded.
+					RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, c.level().registryAccess());
+					Market back = MarketRegistry.CODEC.parse(ops, MarketRegistry.CODEC.encodeStart(ops, c.registry()).getOrThrow()).getOrThrow().get(market.id());
+					that(back.residents().equals(market.residents()), "residents after loading: %s / %s", back.residents(), market.residents());
+					// A resident who dies is forgotten.
+					Resident first = market.residents().getFirst();
+					((Villager) c.level().getEntity(first.entity())).kill(c.level());
+					equal(count - 1, market.residents().size(), "residents after one died");
+					that(ResidentService.find(market, first.entity()) == null, "the dead villager is still a resident");
+					// Off: newcomers get no name.
+					c.config(cfg -> cfg.residents.enabled = false);
+					List<Villager> came = ResidentService.arrive(c.level(), market, market.center().above(), 1, Resident.Cause.SHORTAGE);
+					equal(1, came.size(), "villagers that came with names off");
+					that(came.getFirst().getCustomName() == null && !came.getFirst().entityTags().contains(ResidentService.TAG), "a villager got a name with names off");
+					equal(count - 1, market.residents().size(), "residents with names off");
+				})));
+		cases.add(partial("resident_friendship", List.of("60-9", "60-10", "60-11", "60-12"),
+				"来た住人に好きな品（安めの商品）が付き、しゃがんで右クリックすると手が空なら好きな品と仲が、ほかの品なら「興味がない」が出て、好きな品なら1個減って仲が深まりハートが出て、"
+						+ "顔なじみになるとお礼の 100c が入り、同じ日の2回目は受け取られず、仲の段階でその住人との取引が 5%・屋台が 1% お得になり、友だちになると 500c と頼みごと（報酬 1.5 倍の依頼）が出て、"
+						+ "届けると仲が深まり、仲が日数で減り、保存し直しても好きな品・仲が残り、引っ越しても仲がついていき、設定 residents.friendship を OFF にすると右クリックが今までどおりになること"
+						+ "（クライアントでの右クリック・依頼タブの表示・村人の取引画面の値段は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					Villager v = ResidentService.arrive(c.level(), market, market.center().above(), 1, Resident.Cause.INN).getFirst();
+					Resident r = market.residents().getFirst();
+					that(r.favorite().isPresent(), "the resident has no favourite");
+					Identifier favorite = r.favorite().get();
+					net.minecraft.world.item.Item item = c.item(favorite);
+					java.util.UUID me = player.getUUID();
+					net.minecraft.world.InteractionHand hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+					// Empty hand: what it likes and the friendship.
+					player.setItemInHand(hand, ItemStack.EMPTY);
+					c.forget(player);
+					that(FriendshipService.interact(player, v) == net.minecraft.world.InteractionResult.SUCCESS, "sneaking right-click was not handled");
+					that(c.gotMessage(player, "message.ak_trade_expansion.friendship.info"), "no info: %s", c.messages(player));
+					// Something else: not taken.
+					player.setItemInHand(hand, new ItemStack(Items.BEDROCK));
+					c.forget(player);
+					FriendshipService.interact(player, v);
+					that(c.gotMessage(player, "message.ak_trade_expansion.friendship.not_favorite"), "no \"not interested\": %s", c.messages(player));
+					equal(1, player.getMainHandItem().getCount(), "bedrock after offering it");
+					// The favourite: one is taken, friendship grows, thanks for the first level.
+					long money = c.balance(player);
+					player.setItemInHand(hand, new ItemStack(item, 3));
+					c.forget(player);
+					FriendshipService.interact(player, v);
+					equal(2, player.getMainHandItem().getCount(), "favourites after the gift");
+					that(c.gotMessage(player, "message.ak_trade_expansion.friendship.gift"), "no gift message: %s", c.messages(player));
+					that(c.gotMessage(player, "message.ak_trade_expansion.friendship.level_up"), "no level-up: %s", c.messages(player));
+					equal(money + ResidentMath.THANKS[1], c.balance(player), "money after the first level");
+					long now = MarketUpkeep.touch(c.level(), market);
+					r = market.residents().getFirst();
+					equal(1, FriendshipService.level(r, me, now), "friendship level after one gift");
+					// One gift a day.
+					c.forget(player);
+					FriendshipService.interact(player, v);
+					that(c.gotMessage(player, "message.ak_trade_expansion.friendship.already"), "a second gift was taken the same day: %s", c.messages(player));
+					equal(2, player.getMainHandItem().getCount(), "favourites after the second try");
+					// Bonuses of level 1.
+					TradeExpansionConfig.Residents rc = TradeExpansionConfig.get().residents;
+					that(Math.abs(FriendshipService.stallBonus(market, me, now) - rc.stallBonusPerLevel) < 1e-9, "stall bonus %s", FriendshipService.stallBonus(market, me, now));
+					that(Math.abs(FriendshipService.tradeMultiplier(c.registry(), v.getUUID(), me, now) - (1 - rc.tradeDiscountPerLevel)) < 1e-9, "trade multiplier %s",
+							FriendshipService.tradeMultiplier(c.registry(), v.getUUID(), me, now));
+					Identifier good = c.tradableGood(market, 1, 0);
+					GoodParams plain = market.params(good), friendly = com.akf.tradeexpansion.market.Reputation.params(market, me, good, now);
+					that(PriceModel.buyPrice(friendly, 0) <= PriceModel.buyPrice(plain, 0), "the stall is not cheaper for a friend: %d / %d",
+							PriceModel.buyPrice(friendly, 0), PriceModel.buyPrice(plain, 0));
+					// The next day, close to level 2: the gift makes them friends, with thanks and a favour.
+					c.command(player, "aktradeex clock advance 1");
+					now = MarketUpkeep.touch(c.level(), market);
+					r = market.residents().getFirst();
+					market.residents().set(0, r.withBond(new Resident.Bond(me, 25, now, r.bond(me).giftDay(), 1)));
+					money = c.balance(player);
+					c.forget(player);
+					FriendshipService.interact(player, v);
+					equal(money + ResidentMath.THANKS[2], c.balance(player), "money after the second level");
+					that(c.gotMessage(player, "message.ak_trade_expansion.friendship.favour"), "no favour: %s", c.messages(player));
+					Request favour = market.requests().stream().filter(q -> q.resident().isPresent()).findFirst().orElse(null);
+					that(favour != null && favour.goods().equals(favorite) && favour.resident().get().id().equals(r.id()), "favour request: %s", favour);
+					// Doing the favour raises the friendship.
+					double before = FriendshipService.points(market.residents().getFirst(), me, now);
+					c.openStall(player, stall);
+					ServerCases.giveItems(player, item, favour.quantity());
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), favour.id(), false));
+					that(c.payloads(player, QuestResultS2C.class).getLast().result() == TradeResult.SUCCESS, "delivering the favour gave %s", c.payloads(player, QuestResultS2C.class).getLast().result());
+					that(c.gotMessage(player, "message.ak_trade_expansion.friendship.favour_done"), "no thanks for the favour: %s", c.messages(player));
+					that(FriendshipService.points(market.residents().getFirst(), me, now) >= before + rc.giftPoints - 1e-6, "friendship after the favour");
+					// Fading: half after the half-life.
+					double p = FriendshipService.points(market.residents().getFirst(), me, now);
+					long later = now + Math.round(rc.friendshipHalfLifeDays * PriceModel.TICKS_PER_DAY);
+					that(Math.abs(FriendshipService.points(market.residents().getFirst(), me, later) - p / 2) < 1e-6, "friendship after the half-life");
+					// Saved, and kept when the resident moves.
+					RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, c.level().registryAccess());
+					Market back = MarketRegistry.CODEC.parse(ops, MarketRegistry.CODEC.encodeStart(ops, c.registry()).getOrThrow()).getOrThrow().get(market.id());
+					that(back.residents().equals(market.residents()), "residents after loading: %s / %s", back.residents(), market.residents());
+					Resident moved = market.residents().getFirst().movedTo(java.util.UUID.randomUUID(), market.id(), now);
+					that(moved.id().equals(r.id()) && moved.bonds().equals(market.residents().getFirst().bonds()) && moved.favorite().equals(r.favorite()),
+							"a resident who moves loses its friendships");
+					// Off: sneaking right-click is vanilla's again.
+					c.config(cfg -> cfg.residents.friendship = false);
+					that(FriendshipService.interact(player, v) == net.minecraft.world.InteractionResult.PASS, "handled with friendship off");
+					that(FriendshipService.stallBonus(market, me, now) == 0, "stall bonus with friendship off");
+				})));
+		cases.add(partial("resident_list", List.of("60-13"),
+				"交易画面に送る住人の一覧に、住人（来たわけ・好きな品・自分との仲・今日贈ったか・頼みごと・読み込まれている時は自分からの向き）と向かっている人（来る元の村の名前）が入り、"
+						+ "設定 residents.enabled を OFF にすると一覧が空になること（画面の見た目はクライアントのテスト town_residents）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					ResidentService.arrive(c.level(), market, market.center().above(), 1, Resident.Cause.INN);
+					long now = MarketUpkeep.touch(c.level(), market);
+					java.util.UUID me = player.getUUID();
+					Resident r = market.residents().getFirst();
+					market.residents().set(0, r.withBond(new Resident.Bond(me, 35, now, ResidentService.day(now), 2)));
+					Resident traveller = Resident.newcomer(java.util.UUID.randomUUID(), (r.name() + 1) % ResidentMath.NAME_COUNT, -1, now, Resident.Cause.INN,
+							java.util.Optional.empty()).movedTo(java.util.UUID.randomUUID(), market.id(), now);
+					market.arrivals().add(traveller);
+					MarketSnapshotS2C.ResidentsView view = view(c, player, stall).residents();
+					that(view.enabled() && view.friendship(), "residents list off: %s", view);
+					equal(2, view.list().size(), "rows of the residents list");
+					MarketSnapshotS2C.ResidentView row = view.list().get(0);
+					Identifier favorite = FriendshipService.favoriteOf(market.residents().getFirst());
+					that(row.name() == r.name() && row.state() == MarketSnapshotS2C.ResidentView.INN && !row.settled(), "resident row: %s", row);
+					that(row.favorite().equals(java.util.Optional.of(BuiltInRegistries.ITEM.getKey(c.item(favorite)))), "favourite %s, not %s", row.favorite(), favorite);
+					that(Math.abs(row.points() - 35) < 0.5 && row.giftedToday() && !row.favour(), "friendship of the row: %s", row);
+					that(row.nearby(), "the resident's villager is loaded but not nearby: %s", row);
+					MarketSnapshotS2C.ResidentView way = view.list().get(1);
+					that(way.state() == MarketSnapshotS2C.ResidentView.ARRIVING && way.name() == traveller.name() && way.from().isPresent(), "arriving row: %s", way);
+					// A favour of the resident shows on its row.
+					QuestService.askFavour(c.registry(), market, favorite, 2, new Request.Asker(r.id(), r.name()), now);
+					that(view(c, player, stall).residents().list().getFirst().favour(), "the row does not show the open favour");
+					// Off: no list.
+					c.config(cfg -> cfg.residents.enabled = false);
+					that(!view(c, player, stall).residents().enabled(), "a residents list with residents off");
+				})));
+		cases.add(partial("residents_move", List.of("60-5", "60-6", "60-7", "60-8"),
+				"市場の規模を測ると空きベッドが記録され、元気の差（2点）と空きベッドのある市場へ、取引をしていない住人だけが引っ越す候補になり（逆向きは候補にならない）、"
+						+ "取引で経験のある住人は候補から外れて定住の印が付くこと。引っ越すと元の村の村人が消え、読み込まれている行き先の村に同じ名前の村人が現れて住人になり、元の村の近くのプレイヤーにチャットが届き、"
+						+ "掲示板のニュースに引っ越しの行が出ること。同じ日に2人目は引っ越さず、設定 residents.moving を OFF にすると引っ越さず、保存データを書き出して読み直しても出ていった人・着く予定・引っ越しの記録・空きベッド・定住の印が残ること"
+						+ "（読み込まれていない村から出ていく所・着く所、本当に日を進める所、掲示板の見た目は見ていない）",
+				ctx -> {
+					ctx.config(cfg -> cfg.residents.moveChancePerDay = 1);
+					ServerChapterCases.markets(ctx, new int[] {0, 300}, (c, player, markets) -> {
+						Market from = markets.get(0), to = markets.get(1);
+						MarketRegistry registry = c.registry();
+						net.minecraft.server.MinecraftServer server = c.level().getServer();
+						// The level check records the free beds.
+						MarketFactory.resize(c.level(), from, List.of());
+						that(from.freeBeds() >= 0, "no free beds after the level check: %d", from.freeBeds());
+						List<Villager> came = ResidentService.arrive(c.level(), from, from.center().above(), 2, Resident.Cause.SHORTAGE);
+						equal(2, came.size(), "residents that came");
+						from.setVigor(0);
+						to.setVigor(100);
+						to.setFreeBeds(3);
+						// The first resident traded: it stays, and the second one would move.
+						came.getFirst().setVillagerXp(5);
+						List<ResidentService.Candidate> all = ResidentService.candidates(server, registry);
+						that(all.size() == 1 && all.getFirst().from() == from && all.getFirst().to() == to, "candidates: %s", all.stream()
+								.map(x -> x.from().id() + "->" + x.to().id()).toList());
+						Resident leaver = all.getFirst().resident();
+						that(came.get(1).getUUID().equals(leaver.entity()), "the resident who would move: %s", leaver);
+						that(ResidentService.find(from, came.getFirst().getUUID()).settled(), "the resident who traded is not settled");
+						// Off: nobody moves.
+						long now = MarketUpkeep.touch(c.level(), from);
+						c.config(cfg -> cfg.residents.moving = false);
+						ResidentService.roll(server, registry, now);
+						equal(0, to.moves().size(), "moves with moving off");
+						c.config(cfg -> cfg.residents.moving = true);
+						// The day's move: the villager leaves the loaded village and appears in the loaded one.
+						c.forget(player);
+						ResidentService.roll(server, registry, now);
+						equal(1, to.moves().size(), "moves to the livelier market");
+						that(came.get(1).isRemoved(), "the villager that moved is still there");
+						that(ResidentService.find(from, leaver.entity()) == null, "the resident that moved still lives in the old market");
+						that(to.arrivals().isEmpty(), "the resident did not arrive at the loaded market: %s", to.arrivals());
+						Resident arrived = to.residents().stream().filter(r -> r.name() == leaver.name()).findFirst().orElse(null);
+						that(arrived != null && arrived.cause() == Resident.Cause.MOVED && arrived.from() == from.id(), "resident at the new market: %s", to.residents());
+						that(c.level().getEntity(arrived.entity()) instanceof Villager v && v.getCustomName() != null, "no named villager at the new market");
+						that(c.gotMessage(player, "message.ak_trade_expansion.resident.left"), "no message about the move: %s", c.messages(player));
+						// One move a day.
+						Villager third = ResidentService.arrive(c.level(), from, from.center().above(), 1, Resident.Cause.SHORTAGE).getFirst();
+						ResidentService.roll(server, registry, now);
+						equal(1, to.moves().size(), "moves on the same day");
+						that(ResidentService.find(from, third.getUUID()) != null, "a second resident moved on the same day");
+						// The board tells about it.
+						c.forget(player);
+						BoardService.handle(player, new BoardRequestC2S(from.id()));
+						List<BoardS2C> boards = c.payloads(player, BoardS2C.class);
+						that(!boards.isEmpty(), "no board was sent");
+						List<BoardS2C.MoveNews> moves = boards.getLast().moves();
+						that(moves.size() == 1 && moves.getFirst().toId() == to.id() && moves.getFirst().daysAgo() == 0, "move news: %s", moves);
+						// An unloaded move is kept (departed / arrivals), and everything survives saving.
+						from.departed().add(java.util.UUID.randomUUID());
+						to.arrivals().add(Resident.newcomer(java.util.UUID.randomUUID(), 7, from.id(), now, Resident.Cause.MOVED, java.util.Optional.empty()));
+						RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, c.level().registryAccess());
+						MarketRegistry back = MarketRegistry.CODEC.parse(ops, MarketRegistry.CODEC.encodeStart(ops, registry).getOrThrow()).getOrThrow();
+						Market a = back.get(from.id()), b = back.get(to.id());
+						that(a.residents().equals(from.residents()) && a.departed().equals(from.departed()) && a.freeBeds() == from.freeBeds(),
+								"the old market after loading: %s %s %d", a.residents(), a.departed(), a.freeBeds());
+						that(b.residents().equals(to.residents()) && b.arrivals().equals(to.arrivals()) && b.moves().equals(to.moves()) && b.freeBeds() == to.freeBeds(),
+								"the new market after loading: %s %s %s %d", b.residents(), b.arrivals(), b.moves(), b.freeBeds());
+						from.departed().clear();
+						to.arrivals().clear();
+					});
+				}));
 		cases.add(partial("bank_building", List.of("22-30"), "銀行が完成すると、レベル1の市場でも銀行が使え、カード払いの手数料がなく、預け入れでその銀行に登録されて利息の上限が2倍になること（銀行タブの表示は見ていない）",
 				ctx -> town(ctx, (c, player, market, stall) -> {
 					builder(c, player, market);

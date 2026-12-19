@@ -410,8 +410,8 @@ final class ServerChapterCases {
 				that(changed, "the shortages never changed over 12 days: %s", first);
 			});
 		}));
-		cases.add(partial("shortage_fulfill_grows_village", List.of("9-5", "9-6", "9-7"),
-				"品不足の品を満たす数（テストでは4）だけ売ると品不足が終わり、発展度のおまけが入ってチャットが届き、画面に送る「あと N 個」が正しいこと。満たすと元気が上がり、満たさずに期間が終わると下がり、元気25で発展度が0.95倍になること。ベッドが空いていないと村人は来ず、空いていれば1人来ること（ツールチップと「発展」タブの表示、3回で村人が来る既定値は見ていない）", ctx -> {
+		cases.add(partial("shortage_fulfill_grows_village", List.of("9-5", "9-6", "9-7", "60-2"),
+				"品不足の品を満たす数（テストでは4）だけ売ると品不足が終わり、発展度のおまけが入ってチャットが届き、画面に送る「あと N 個」が正しいこと。満たすと元気が上がり、満たさずに期間が終わると下がり、元気25で発展度が0.95倍になること。ベッドが空いていないと村人は来ず、空いていれば1人来て、名前が付いて市場の住人になり、名前入りのチャットが届くこと（ツールチップと「発展」タブの表示、3回で村人が来る既定値は見ていない）", ctx -> {
 			dayClock(ctx);
 			ctx.config(cfg -> {
 				cfg.demand.fulfillCount = 4;
@@ -463,8 +463,13 @@ final class ServerChapterCases {
 				ServerCases.giveItems(player, c.item(next), demand.fulfillCount);
 				c.forget(player);
 				c.trade(player, market, next, false, demand.fulfillCount);
-				that(c.gotMessage(player, "message.ak_trade_expansion.shortage.villager"), "no villager message: %s", c.messages(player));
+				that(c.gotMessage(player, "message.ak_trade_expansion.resident.arrived.shortage"), "no villager message: %s", c.messages(player));
 				equal(villagers + 1, MarketFactory.countVillagers(c.level(), market.center()), "villagers after the 2nd shortage");
+				// Z-1: the newcomer got a name and lives here
+				equal(1, market.residents().size(), "residents after the 2nd shortage");
+				that(market.residents().getFirst().cause() == com.akf.tradeexpansion.market.Resident.Cause.SHORTAGE, "resident %s", market.residents().getFirst());
+				that(c.level().getEntity(market.residents().getFirst().entity()) instanceof net.minecraft.world.entity.npc.villager.Villager v
+						&& v.getCustomName() != null, "the villager that came has no name");
 			});
 		}));
 		cases.add(full("vigor_partly_sold_recovers_and_trades", List.of("9-8"), ctx -> {

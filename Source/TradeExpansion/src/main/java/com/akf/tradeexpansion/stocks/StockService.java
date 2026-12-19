@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.stocks;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
+import com.akf.tradeexpansion.api.TradeExpansionEvents;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
@@ -10,6 +11,8 @@ import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.StockMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.data.MarketEvents;
+import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
@@ -39,7 +42,8 @@ import java.util.Set;
 
 /**
  * Guild shares (design Y): buying and selling on the bank tab, moving the prices once a market-clock day by the scores
- * of the guilds' campaigns, and sending the shares page. Server side only.
+ * of the guilds' campaigns, the market events (Y-4) and the trading volume (Y-5), and sending the shares page. Server
+ * side only.
  */
 public final class StockService {
 	private static int tickCounter;
@@ -55,6 +59,28 @@ public final class StockService {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (++tickCounter % 20 == 0) update(server);
 		});
+		TradeExpansionEvents.TRADE.register(StockService::onTrade);
+	}
+
+	/**
+	 * Y-5: a player's trade on the trade screen (or "sell all") adds its amount to the volume of every guild dealing in
+	 * the goods; a sale of goods a market event is raising the price of here counts twice.
+	 */
+	static void onTrade(TradeExpansionEvents.Trade trade) {
+		if (!available() || trade.total() <= 0) return;
+		MinecraftServer server = trade.player().level().getServer();
+		Market market = MarketRegistry.get(server).get(trade.marketId());
+		boolean eventSale = !trade.buy() && market != null && market.eventMultipliers().getOrDefault(trade.goods(), 1.0) > 1.0;
+		long amount = eventSale ? Math.multiplyExact(trade.total(), (long) StockMath.EVENT_SALE_WEIGHT) : trade.total();
+		StockData data = StockData.get(server);
+		boolean counted = false;
+		for (Map.Entry<Identifier, RivalGuilds.Guild> e : RivalGuilds.all().entrySet()) {
+			if (!e.getValue().dealsIn(trade.goods())) continue;
+			StockData.Guild g = data.guild(e.getKey());
+			g.volume = g.volume > Long.MAX_VALUE - amount ? Long.MAX_VALUE : g.volume + amount;
+			counted = true;
+		}
+		if (counted) data.setDirty();
 	}
 
 	/** Y-1: shares can be bought (and prices move): {@code stocks.enabled} and the rival guilds are on. */
@@ -76,9 +102,15 @@ public final class StockService {
 		long today = RivalService.day(now);
 		StockData data = StockData.get(server);
 		MarketRegistry registry = MarketRegistry.get(server);
+		boolean events = TradeExpansionConfig.get().events.enabled;
+		// Y-4: wait until today's market events are rolled, so that a forecast told today gives its half today.
+		if (events && today > data.day && (registry.eventDay() == Long.MIN_VALUE || registry.eventDay() < today)) return;
 		if (data.day == Long.MIN_VALUE) {
-			// First run: the campaigns already going are not scored (their first days were not seen).
+			// First run: the campaigns already going are not scored (their first days were not seen), and the market
+			// events count as given up to today.
 			for (Campaign c : registry.campaigns()) data.done.add(c.id());
+			boolean forecast = TradeExpansionConfig.get().events.forecast;
+			for (MarketEvent e : registry.events()) data.events.put(e.id(), StockMath.eventFraction(today, e.startDay(), forecast));
 			for (Identifier id : RivalGuilds.all().keySet()) data.guild(id).history.add(price(data, id));
 			data.day = today;
 			data.setDirty();
@@ -90,12 +122,18 @@ public final class StockService {
 		if (registry.rivalDay() == Long.MIN_VALUE || registry.rivalDay() < today) return;
 		int days = (int) Math.min(StockMath.MAX_DAYS, today - data.day);
 		Map<Identifier, Double> change = scoreCampaigns(server, registry, data, now, today);
+		Map<Identifier, Double> extra = events ? eventMoves(registry, data, today) : new HashMap<>();
 		TradeExpansionConfig.Stocks c = config();
 		Set<Identifier> guilds = new LinkedHashSet<>(RivalGuilds.all().keySet());
 		for (Identifier id : guilds) {
 			StockData.Guild g = data.guild(id);
-			g.log = StockMath.nextLog(g.log, days, change.getOrDefault(id, 0.0), c.campaignSensitivity, c.dailyVolatility,
-					overworld.getRandom().nextGaussian());
+			// Y-5: the volume since the last move against the usual daily volume
+			double perDay = g.volume / (double) days;
+			double volumeMove = StockMath.volumeMove(perDay, g.usualVolume, StockMath.VOLUME_FLOOR_PRICES * (double) c.initialPrice, c.volumeSensitivity);
+			g.usualVolume = StockMath.nextUsualVolume(g.usualVolume, perDay, days);
+			g.volume = 0;
+			g.log = StockMath.nextLog(g.log, days, change.getOrDefault(id, 0.0), c.campaignSensitivity, extra.getOrDefault(id, 0.0) + volumeMove,
+					c.dailyVolatility, overworld.getRandom().nextGaussian());
 			g.history.add(price(data, id));
 			while (g.history.size() > StockData.HISTORY) g.history.removeFirst();
 		}
@@ -140,6 +178,42 @@ public final class StockService {
 		data.done.retainAll(present);
 		data.tracked.keySet().retainAll(present);
 		return change;
+	}
+
+	/**
+	 * Y-4: the log moves per guild from the market events: for each event, its {@code stocks} × {@code stocks.eventSensitivity}
+	 * × (the share due by today − the share already given). Records of events gone are dropped.
+	 */
+	public static Map<Identifier, Double> eventMoves(MarketRegistry registry, StockData data, long today) {
+		boolean forecast = TradeExpansionConfig.get().events.forecast;
+		double sensitivity = config().eventSensitivity;
+		Map<Identifier, Double> moves = new HashMap<>();
+		Set<Integer> present = new java.util.HashSet<>();
+		for (MarketEvent e : registry.events()) {
+			present.add(e.id());
+			double due = StockMath.eventFraction(today, e.startDay(), forecast);
+			double given = data.appliedEvent(e.id());
+			if (due <= given) continue;
+			MarketEvents.Definition def = MarketEvents.get(e.event());
+			if (def != null) {
+				for (MarketEvents.StockEffect effect : def.stocks()) {
+					if (RivalGuilds.get(effect.guild()) == null) continue;
+					moves.merge(effect.guild(), sensitivity * effect.move() * (due - given), Double::sum);
+				}
+			}
+			data.events.put(e.id(), due);
+		}
+		data.events.keySet().retainAll(present);
+		return moves;
+	}
+
+	/** Y-4: the stock move of {@code e} for {@code guild} (the sum of its effects; 0 for none). */
+	public static double eventMove(MarketEvent e, Identifier guild) {
+		MarketEvents.Definition def = MarketEvents.get(e.event());
+		if (def == null) return 0;
+		double sum = 0;
+		for (MarketEvents.StockEffect effect : def.stocks()) if (effect.guild().equals(guild)) sum += effect.move();
+		return sum;
 	}
 
 	/** Y-1: a buy or sell button of the bank tab's shares page. */
@@ -201,6 +275,20 @@ public final class StockService {
 		}
 	}
 
+	/** Y-4: the market events moving the shares of {@code guild}: running ones, and tomorrow's when the forecast is told. */
+	static List<StocksS2C.EventLine> eventLines(MarketRegistry registry, Identifier guild, long today) {
+		TradeExpansionConfig.Events ev = TradeExpansionConfig.get().events;
+		if (!ev.enabled || config().eventSensitivity <= 0) return List.of();
+		List<StocksS2C.EventLine> lines = new ArrayList<>();
+		for (MarketEvent e : registry.events()) {
+			boolean forecast = e.startDay() == today + 1;
+			if (!e.activeOn(today) && !(forecast && ev.forecast)) continue;
+			double move = eventMove(e, guild);
+			if (move != 0) lines.add(new StocksS2C.EventLine(e.event(), move > 0, forecast, e.daysLeft(today)));
+		}
+		return lines;
+	}
+
 	/** Y-3: the shares page of the bank tab. */
 	public static void send(ServerPlayer player) {
 		MinecraftServer server = player.level().getServer();
@@ -223,7 +311,8 @@ public final class StockService {
 			GoodsDefinition def = campaign == null ? null : GoodsCatalog.get(campaign.goods());
 			rows.add(new StocksS2C.Row(id, RivalGuilds.get(id) != null, price, previous, history, h == null ? 0 : h.shares(),
 					h == null ? 0 : h.cost(), def == null ? null : def.item(), campaign != null && campaign.buying(),
-					center == null ? net.minecraft.network.chat.Component.empty() : MarketNames.name(center), campaign == null ? 0 : campaign.daysLeft(today)));
+					center == null ? net.minecraft.network.chat.Component.empty() : MarketNames.name(center), campaign == null ? 0 : campaign.daysLeft(today),
+					eventLines(registry, id, today), g == null ? 0 : g.volume(), g == null ? 0 : Math.round(g.usualVolume())));
 		}
 		TradeExpansionConfig.Stocks c = config();
 		ServerPlayNetworking.send(player, new StocksS2C(available(), available() || !holdings.isEmpty(), c.tradeFee, c.maxSharesPerGuild, rows));

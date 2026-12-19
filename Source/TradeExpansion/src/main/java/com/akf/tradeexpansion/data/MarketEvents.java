@@ -24,9 +24,10 @@ public final class MarketEvents {
 	 * @param weight     how often it is chosen (0 = never)
 	 * @param profiles   market profiles its center may have (empty = any)
 	 * @param dimensions dimensions its center may be in (empty = any)
+	 * @param stocks     v1.24 (Y-4): how the event moves the share prices of guilds (empty = not at all)
 	 */
 	public record Definition(List<Identifier> goods, List<Identifier> groups, double minMultiplier, double maxMultiplier, int minDays,
-			int maxDays, int weight, List<Identifier> profiles, List<Identifier> dimensions) {
+			int maxDays, int weight, List<Identifier> profiles, List<Identifier> dimensions, List<StockEffect> stocks) {
 		public static final Codec<Definition> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Identifier.CODEC.listOf().optionalFieldOf("goods", List.of()).forGetter(Definition::goods),
 				Identifier.CODEC.listOf().optionalFieldOf("groups", List.of()).forGetter(Definition::groups),
@@ -36,7 +37,8 @@ public final class MarketEvents {
 				Codec.intRange(1, 60).optionalFieldOf("max_days", 5).forGetter(Definition::maxDays),
 				Codec.intRange(0, 1000).optionalFieldOf("weight", 1).forGetter(Definition::weight),
 				Identifier.CODEC.listOf().optionalFieldOf("profiles", List.of()).forGetter(Definition::profiles),
-				Identifier.CODEC.listOf().optionalFieldOf("dimensions", List.of()).forGetter(Definition::dimensions)
+				Identifier.CODEC.listOf().optionalFieldOf("dimensions", List.of()).forGetter(Definition::dimensions),
+				StockEffect.CODEC.listOf().optionalFieldOf("stocks", List.of()).forGetter(Definition::stocks)
 		).apply(i, Definition::new));
 
 		/** Prices go up (the multiplier is above 1). */
@@ -60,6 +62,16 @@ public final class MarketEvents {
 			}
 			return list;
 		}
+	}
+
+	/**
+	 * Y-4 (v1.24): an event moves the log share price of {@code guild} by {@code move} (× {@code stocks.eventSensitivity}).
+	 */
+	public record StockEffect(Identifier guild, double move) {
+		public static final Codec<StockEffect> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Identifier.CODEC.fieldOf("guild").forGetter(StockEffect::guild),
+				Codec.doubleRange(-1, 1).fieldOf("move").forGetter(StockEffect::move)
+		).apply(i, StockEffect::new));
 	}
 
 	private static Map<Identifier, Definition> events = Map.of();

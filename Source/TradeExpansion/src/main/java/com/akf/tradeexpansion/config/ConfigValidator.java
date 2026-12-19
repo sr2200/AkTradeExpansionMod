@@ -76,6 +76,15 @@ public final class ConfigValidator {
 		sk.campaignSensitivity = clamp("stocks.campaignSensitivity", sk.campaignSensitivity, 0, 10);
 		sk.maxCampaignMove = clamp("stocks.maxCampaignMove", sk.maxCampaignMove, 0, 2);
 		sk.dailyVolatility = clamp("stocks.dailyVolatility", sk.dailyVolatility, 0, 0.5);
+		sk.eventSensitivity = clamp("stocks.eventSensitivity", sk.eventSensitivity, 0, 10);
+		sk.volumeSensitivity = clamp("stocks.volumeSensitivity", sk.volumeSensitivity, 0, 1);
+		TradeExpansionConfig.Residents rs = c.residents; // Z
+		rs.moveChancePerDay = clamp("residents.moveChancePerDay", rs.moveChancePerDay, 0, 1);
+		rs.moveRadius = clamp("residents.moveRadius", rs.moveRadius, 64, 10_000);
+		rs.giftPoints = clamp("residents.giftPoints", rs.giftPoints, 0, 100);
+		rs.friendshipHalfLifeDays = clamp("residents.friendshipHalfLifeDays", rs.friendshipHalfLifeDays, 0, 1000);
+		rs.tradeDiscountPerLevel = clamp("residents.tradeDiscountPerLevel", rs.tradeDiscountPerLevel, 0, 0.3);
+		rs.stallBonusPerLevel = clamp("residents.stallBonusPerLevel", rs.stallBonusPerLevel, 0, 0.1);
 		TradeExpansionConfig.Notebook nb = c.notebook; // T
 		nb.keepDays = clamp("notebook.keepDays", nb.keepDays, 1, 30);
 		nb.priceNotes = clamp("notebook.priceNotes", nb.priceNotes, 0, 64);

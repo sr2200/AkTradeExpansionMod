@@ -13,7 +13,9 @@ import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.development.FacilityEffects;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.market.FriendshipService;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.network.VillagerPricesS2C;
@@ -279,9 +281,18 @@ public final class VillagerCoins {
 		}
 		long[] prices = new long[offers.size()];
 		long[] emeralds = new long[offers.size()];
+		// Z-3 (v1.25): a named resident sells cheaper to its friends (not market goods, whose floor is the market price)
+		double friend = merchant instanceof net.minecraft.world.entity.npc.villager.Villager v
+				? FriendshipService.tradeMultiplier(MarketRegistry.get(player.level().getServer()), v.getUUID(),
+						player.getUUID(), MarketClock.now(player.level()))
+				: 1.0;
 		for (int i = 0; i < offers.size(); i++) {
 			prices[i] = price(player, offers.get(i), config);
 			emeralds[i] = prices[i] >= 0 ? emeraldPrice(offers.get(i), config) : 0;
+			if (friend < 1.0 && prices[i] > 0 && goodsOf(offers.get(i).getResult()) == null) {
+				prices[i] = discounted(prices[i], friend);
+				if (emeralds[i] > 0) emeralds[i] = Math.max(1, (long) Math.ceil(emeralds[i] * friend - 1e-9));
+			}
 		}
 		long cardBalance = BankService.hasValidCard(player)
 				? BankService.accounts(player).balance(player.getUUID()) : -1;

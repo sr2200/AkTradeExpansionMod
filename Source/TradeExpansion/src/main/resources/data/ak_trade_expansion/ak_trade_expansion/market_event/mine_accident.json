@@ -8,5 +8,11 @@
   "max_multiplier": 1.6,
   "min_days": 2,
   "max_days": 4,
-  "weight": 2
+  "weight": 2,
+  "stocks": [
+    {
+      "guild": "ak_trade_expansion:iron_hammer",
+      "move": -0.06
+    }
+  ]
 }

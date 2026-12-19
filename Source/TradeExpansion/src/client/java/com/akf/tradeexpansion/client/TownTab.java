@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.client;
 import com.akf.tradeexpansion.block.MarketStallBlockEntity;
 import com.akf.tradeexpansion.core.FacilityLevelMath;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.ResidentMath;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.development.FacilityLooks;
 import com.akf.tradeexpansion.item.CoinItem;
@@ -50,6 +51,12 @@ final class TownTab {
 	private Button donateItemsButton;
 	private Button branchAButton;
 	private Button branchBButton;
+	/** Z-4 (v1.26): the left list shows the named residents instead of the buildings. */
+	private boolean residentsMode;
+	private int residentScroll;
+	/** Z-4: index of the selected resident, or -1. */
+	private int selectedResident = -1;
+	private Button residentsButton;
 
 	TownTab(MarketScreen screen) {
 		this.screen = screen;
@@ -73,12 +80,37 @@ final class TownTab {
 		int half = (PANEL_W - 2) / 2;
 		branchAButton = add.apply(FittedButton.createWrapping(Component.empty(), b -> upgradeRequest(0), x + panelX, y + 122, half, 16));
 		branchBButton = add.apply(FittedButton.createWrapping(Component.empty(), b -> upgradeRequest(1), x + panelX + PANEL_W - half, y + 122, half, 16));
+		// Z-4: where the build button is, while no building is selected
+		residentsButton = add.apply(FittedButton.createWrapping(Component.empty(), b -> toggleResidents(), x + panelX, y + 122, PANEL_W, 16));
+	}
+
+	/** Z-4: between the buildings and the residents. */
+	private void toggleResidents() {
+		residentsMode = !residentsMode;
+		selectedResident = -1;
+		residentScroll = 0;
+		selectedFacility = null;
+		screen.refreshButtons();
+	}
+
+	private MarketSnapshotS2C.ResidentsView residents() {
+		return screen.snapshot() == null ? MarketSnapshotS2C.ResidentsView.OFF : screen.snapshot().development().residents();
+	}
+
+	/** Z-4: residents living here (not the ones on their way). */
+	private static int living(MarketSnapshotS2C.ResidentsView view) {
+		int n = 0;
+		for (MarketSnapshotS2C.ResidentView r : view.list()) if (r.state() != MarketSnapshotS2C.ResidentView.ARRIVING) n++;
+		return n;
 	}
 
 	/** Another tab was chosen: back to the donations and the top of the list. */
 	void reset() {
 		selectedFacility = null;
 		townScroll = 0;
+		residentsMode = false;
+		residentScroll = 0;
+		selectedResident = -1;
 	}
 
 	/** Hides every button of the tab (the "sell all" box is open). */
@@ -89,16 +121,22 @@ final class TownTab {
 		branchBButton.setVisible(false);
 		donateItemsButton.setVisible(false);
 		markerButton.setVisible(false);
+		residentsButton.setVisible(false);
 	}
 
 	/** Shows and enables the buttons; {@code visible}: the tab is open. */
 	void updateButtons(boolean visible) {
-		MarketSnapshotS2C.FacilityView facility = visible ? selectedFacilityView() : null;
+		MarketSnapshotS2C.ResidentsView view = residents();
+		if (!view.enabled()) residentsMode = false;
+		MarketSnapshotS2C.FacilityView facility = visible && !residentsMode ? selectedFacilityView() : null;
 		for (Button b : townWidgets) {
-			b.setVisible(visible && facility == null);
+			b.setVisible(visible && facility == null && !residentsMode);
 			b.active = !screen.pending;
 		}
-		markerButton.setVisible(visible && facility == null);
+		markerButton.setVisible(visible && facility == null && !residentsMode);
+		residentsButton.setVisible(visible && facility == null && view.enabled());
+		residentsButton.setMessage(residentsMode ? Component.translatable("screen.ak_trade_expansion.town.residents.back")
+				: Component.translatable("screen.ak_trade_expansion.town.residents", living(view)));
 		markerButton.active = !screen.pending;
 		boolean open = facility != null && (facility.state() == MarketSnapshotS2C.FacilityView.NONE || facility.state() == MarketSnapshotS2C.FacilityView.DESTROYED);
 		boolean raise = raisable(facility); // N-11 (v0.86)
@@ -138,6 +176,7 @@ final class TownTab {
 
 	/** A click on the facility list (screen coordinates relative to the screen's corner): selects or unselects a row. */
 	boolean click(double mx, double my) {
+		if (residentsMode) return residentClick(mx, my);
 		if (screen.snapshot() == null || mx < LIST_X || mx >= LIST_X + screen.listW || my < LIST_Y + TOWN_HEADER_H) return false;
 		List<MarketSnapshotS2C.FacilityView> facilities = screen.snapshot().development().facilities();
 		int row = (int) ((my - LIST_Y - TOWN_HEADER_H) / townRowH(facilities.size()));
@@ -152,6 +191,13 @@ final class TownTab {
 	/** The mouse wheel over the facility list; false when the list does not scroll. */
 	boolean scroll(double scrollY) {
 		if (screen.snapshot() == null) return false;
+		if (residentsMode) {
+			int count = residents().list().size();
+			int max = Math.max(0, count - townVisible(count));
+			if (max <= 0) return false;
+			residentScroll = Math.clamp(residentScroll - (int) Math.signum(scrollY), 0, max);
+			return true;
+		}
 		int count = screen.snapshot().development().facilities().size();
 		int maxTown = Math.max(0, count - townVisible(count));
 		if (maxTown <= 0) return false;
@@ -340,6 +386,10 @@ final class TownTab {
 	 */
 	void extract(GuiGraphicsExtractor g, int tx, int ty, int px, int y, int mouseX, int mouseY) {
 		if (screen.snapshot() == null) return;
+		if (residentsMode) {
+			extractResidents(g, tx, ty, px, y, mouseX, mouseY);
+			return;
+		}
 		MarketSnapshotS2C.DevelopmentView d = screen.snapshot().development();
 		g.fill(tx, ty, tx + screen.listW, ty + TOWN_HEADER_H, COLOR_DARK);
 		Component pointsText = Component.translatable("screen.ak_trade_expansion.town.points", points(d.points()));
@@ -619,6 +669,206 @@ final class TownTab {
 			lines.add(Component.literal((i + 1) + ". " + c.name() + "  " + points(c.points())));
 		}
 		lines.add(Component.translatable("screen.ak_trade_expansion.town.mine", points(d.mine())).withStyle(net.minecraft.ChatFormatting.GOLD));
+		return lines;
+	}
+
+	// ---- Z-4 (v1.26): the residents list ----
+
+	/** Friendship text on the light right panel. */
+	private static final int COLOR_FRIEND_DARK = 0xFF9A2C7C;
+	/** Friendship text on the dark list. */
+	private static final int COLOR_FRIEND = 0xFFFF9FE0;
+
+	/** A click on the residents list: selects or unselects a row. */
+	private boolean residentClick(double mx, double my) {
+		if (screen.snapshot() == null || mx < LIST_X || mx >= LIST_X + screen.listW || my < LIST_Y + TOWN_HEADER_H) return false;
+		List<MarketSnapshotS2C.ResidentView> list = residents().list();
+		int row = (int) ((my - LIST_Y - TOWN_HEADER_H) / townRowH(list.size()));
+		int index = row + residentScroll;
+		if (row >= townVisible(list.size()) || index >= list.size()) return false;
+		selectedResident = index == selectedResident ? -1 : index;
+		screen.refreshButtons();
+		return true;
+	}
+
+	/** Header (how many live here, how many are on their way), one row per resident, a hint; the selected one in the panel. */
+	private void extractResidents(GuiGraphicsExtractor g, int tx, int ty, int px, int y, int mouseX, int mouseY) {
+		MarketSnapshotS2C.ResidentsView view = residents();
+		List<MarketSnapshotS2C.ResidentView> list = view.list();
+		g.fill(tx, ty, tx + screen.listW, ty + TOWN_HEADER_H, COLOR_DARK);
+		int living = living(view);
+		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.town.residents.header", living), tx + 4, ty + 1, COLOR_GOLD);
+		if (list.size() > living) {
+			String arriving = Component.translatable("screen.ak_trade_expansion.town.residents.arriving_count", list.size() - living).getString();
+			g.text(screen.screenFont(), arriving, tx + screen.listW - 4 - screen.screenFont().width(arriving), ty + 1, COLOR_GRAY);
+		}
+		if (list.isEmpty()) {
+			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.town.residents.none"), tx + 4, ty + TOWN_HEADER_H + 4,
+					screen.listW - 8, COLOR_WHITE, false);
+		}
+		if (selectedResident >= list.size()) selectedResident = -1;
+		int rowH = townRowH(list.size());
+		float iconScale = Math.min(1f, (rowH - 2) / 16f);
+		int textDy = (rowH - 8) / 2;
+		int visible = townVisible(list.size());
+		residentScroll = Math.clamp(residentScroll, 0, Math.max(0, list.size() - visible));
+		if (list.size() > visible) { // scroll bar
+			int barH = visible * rowH;
+			int knobH = Math.max(6, barH * visible / list.size());
+			int knobY = ty + TOWN_HEADER_H + (barH - knobH) * residentScroll / (list.size() - visible);
+			g.fill(tx + screen.listW - 3, ty + TOWN_HEADER_H, tx + screen.listW, ty + TOWN_HEADER_H + barH, COLOR_DARK);
+			g.fill(tx + screen.listW - 3, knobY, tx + screen.listW, knobY + knobH, COLOR_LIGHT);
+		}
+		MarketSnapshotS2C.ResidentView hovered = null;
+		for (int i = residentScroll; i < list.size() && i < residentScroll + visible; i++) {
+			MarketSnapshotS2C.ResidentView r = list.get(i);
+			int rowY = ty + TOWN_HEADER_H + (i - residentScroll) * rowH;
+			boolean over = mouseX >= tx && mouseX < tx + screen.listW && mouseY >= rowY && mouseY < rowY + rowH;
+			if (i == selectedResident) g.fill(tx, rowY, tx + screen.listW, rowY + rowH, 0xFF6F6F9F);
+			else if (over) g.fill(tx, rowY, tx + screen.listW, rowY + rowH, 0xFF9B9B9B);
+			if (over) hovered = r;
+			if (r.favorite().isPresent()) {
+				g.pose().pushMatrix();
+				g.pose().translate(tx + 2 + (16 - 16 * iconScale) / 2, rowY + (rowH - 16 * iconScale) / 2);
+				g.pose().scale(iconScale, iconScale);
+				g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(r.favorite().get())), 0, 0);
+				g.pose().popMatrix();
+			}
+			boolean arriving = r.state() == MarketSnapshotS2C.ResidentView.ARRIVING;
+			int level = ResidentMath.friendshipLevel(r.points());
+			String status;
+			int color;
+			if (arriving) {
+				status = Component.translatable("screen.ak_trade_expansion.town.residents.state.3").getString();
+				color = COLOR_ORANGE;
+			} else if (view.friendship() && level > 0) {
+				status = Component.translatable("resident.ak_trade_expansion.friendship." + level).getString();
+				color = COLOR_FRIEND;
+			} else {
+				status = Component.translatable("screen.ak_trade_expansion.town.residents.state." + r.state()).getString();
+				color = COLOR_GRAY;
+			}
+			if (r.favour()) status = "! " + status;
+			g.text(screen.screenFont(), status, tx + screen.listW - 6 - screen.screenFont().width(status), rowY + textDy, r.favour() ? COLOR_GOLD : color);
+			screen.fit(g, residentName(r).getString(), tx + 20, rowY + textDy, screen.listW - 32 - screen.screenFont().width(status),
+					arriving ? COLOR_GRAY : COLOR_WHITE, true);
+		}
+		int bottom = ty + screen.rows * ROW_H;
+		screen.fit(g, Component.translatable(view.friendship() ? "screen.ak_trade_expansion.town.residents.footer"
+				: "screen.ak_trade_expansion.town.residents.footer.names").getString(), tx + 4, bottom - 10, screen.listW - 8, COLOR_GRAY, true);
+
+		MarketSnapshotS2C.ResidentView selected = selectedResident >= 0 ? list.get(selectedResident) : null;
+		if (selected == null) {
+			g.textWithWordWrap(screen.screenFont(), Component.translatable(view.friendship() ? "screen.ak_trade_expansion.town.residents.hint"
+					: "screen.ak_trade_expansion.town.residents.hint.names"), px, y + 38, PANEL_W, COLOR_TEXT, false);
+		} else {
+			extractResidentPanel(g, view, selected, px, y, mouseX, mouseY);
+		}
+		if (hovered != null) g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(residentTooltip(view, hovered)), Optional.empty(), mouseX, tooltipY(mouseY));
+	}
+
+	/** The selected resident: name, why it came, since when, whether it stays, its favourite, the friendship. */
+	private void extractResidentPanel(GuiGraphicsExtractor g, MarketSnapshotS2C.ResidentsView view, MarketSnapshotS2C.ResidentView r, int px, int y,
+			int mouseX, int mouseY) {
+		screen.fit(g, residentName(r).getString(), px, y + 36, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, causeLine(r).getString(), px, y + 46, PANEL_W, COLOR_DARK, false);
+		screen.fit(g, (r.state() == MarketSnapshotS2C.ResidentView.ARRIVING ? daysLine(r) : stayLine(r, true)).getString(), px, y + 55, PANEL_W, COLOR_DARK, false);
+		if (mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 46 && mouseY < y + 64) {
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(causeLine(r), daysLine(r), stayLine(r, false))), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+		if (!view.friendship()) return;
+		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.town.residents.favorite"), px, y + 67, COLOR_DARK, false);
+		if (r.favorite().isPresent()) {
+			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.favorite().get()));
+			g.item(stack, px, y + 76);
+			screen.fit(g, stack.getHoverName().getString(), px + 18, y + 80, PANEL_W - 18, COLOR_TEXT, false);
+			if (mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 76 && mouseY < y + 92) {
+				g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(stack.getHoverName())), Optional.empty(), mouseX, tooltipY(mouseY));
+			}
+		}
+		int level = ResidentMath.friendshipLevel(r.points());
+		String friendship = Component.translatable("resident.ak_trade_expansion.friendship." + level).getString();
+		String points = level >= ResidentMath.FRIENDSHIP_MAX ? String.valueOf((long) Math.floor(r.points()))
+				: (long) Math.floor(r.points()) + "/" + (long) Math.ceil(ResidentMath.FRIENDSHIP_THRESHOLDS[level]);
+		g.text(screen.screenFont(), points, px + PANEL_W - screen.screenFont().width(points), y + 95, COLOR_DARK, false);
+		screen.fit(g, friendship, px, y + 95, PANEL_W - screen.screenFont().width(points) - 4, COLOR_FRIEND_DARK, false);
+		// progress to the next level
+		double low = level == 0 ? 0 : ResidentMath.FRIENDSHIP_THRESHOLDS[level - 1];
+		double high = level >= ResidentMath.FRIENDSHIP_MAX ? low : ResidentMath.FRIENDSHIP_THRESHOLDS[level];
+		double share = high <= low ? 1 : Math.clamp((r.points() - low) / (high - low), 0, 1);
+		g.fill(px, y + 105, px + PANEL_W, y + 108, 0xFF8B8B8B);
+		g.fill(px, y + 105, px + (int) Math.round(PANEL_W * share), y + 108, COLOR_FRIEND_DARK);
+		if (r.state() != MarketSnapshotS2C.ResidentView.ARRIVING) {
+			screen.fit(g, Component.translatable(r.giftedToday() ? "screen.ak_trade_expansion.town.residents.gifted.short"
+					: "screen.ak_trade_expansion.town.residents.can_gift.short").getString(), px, y + 111, PANEL_W, COLOR_DARK, false);
+		}
+		if (mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 94 && mouseY < y + 120) {
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(friendshipLines(r)), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+	}
+
+	private static Component residentName(MarketSnapshotS2C.ResidentView r) {
+		return Component.translatable(ResidentMath.nameKey(r.name()));
+	}
+
+	/** "Came to the inn", "Moved from (village)", "On the way from (village)". */
+	private static Component causeLine(MarketSnapshotS2C.ResidentView r) {
+		String key = "screen.ak_trade_expansion.town.residents.cause." + r.state();
+		if (r.state() == MarketSnapshotS2C.ResidentView.MOVED || r.state() == MarketSnapshotS2C.ResidentView.ARRIVING) {
+			return Component.translatable(key, r.from().orElse(Component.translatable("message.ak_trade_expansion.resident.far_away")));
+		}
+		return Component.translatable(key);
+	}
+
+	private static Component daysLine(MarketSnapshotS2C.ResidentView r) {
+		if (r.state() == MarketSnapshotS2C.ResidentView.ARRIVING) return Component.translatable("screen.ak_trade_expansion.town.residents.days.arriving");
+		return r.days() == 0 ? Component.translatable("screen.ak_trade_expansion.town.residents.days.today")
+				: Component.translatable("screen.ak_trade_expansion.town.residents.days", r.days());
+	}
+
+	/** Whether it stays (it has traded) or may move away. */
+	private static Component stayLine(MarketSnapshotS2C.ResidentView r, boolean shortForm) {
+		String key = "screen.ak_trade_expansion.town.residents." + (r.settled() ? "settled" : "unsettled") + (shortForm ? ".short" : "");
+		return Component.translatable(key);
+	}
+
+	private static List<Component> friendshipLines(MarketSnapshotS2C.ResidentView r) {
+		List<Component> lines = new ArrayList<>();
+		int level = ResidentMath.friendshipLevel(r.points());
+		Component name = Component.translatable("resident.ak_trade_expansion.friendship." + level);
+		long points = (long) Math.floor(r.points());
+		lines.add(level >= ResidentMath.FRIENDSHIP_MAX ? Component.translatable("screen.ak_trade_expansion.town.residents.friendship.max", name, points)
+				: Component.translatable("screen.ak_trade_expansion.town.residents.friendship", name, points, (long) Math.ceil(ResidentMath.FRIENDSHIP_THRESHOLDS[level])));
+		if (r.state() != MarketSnapshotS2C.ResidentView.ARRIVING) {
+			lines.add(Component.translatable(r.giftedToday() ? "screen.ak_trade_expansion.town.residents.gifted" : "screen.ak_trade_expansion.town.residents.can_gift")
+					.withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.residents.friendship.how").withStyle(net.minecraft.ChatFormatting.GRAY));
+		return lines;
+	}
+
+	private static List<Component> residentTooltip(MarketSnapshotS2C.ResidentsView view, MarketSnapshotS2C.ResidentView r) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(residentName(r));
+		lines.add(causeLine(r).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+		lines.add(daysLine(r).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+		boolean arriving = r.state() == MarketSnapshotS2C.ResidentView.ARRIVING;
+		if (!arriving) lines.add(stayLine(r, false).copy().withStyle(r.settled() ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.GRAY));
+		if (view.friendship()) {
+			if (r.favorite().isPresent()) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.town.residents.favorite.line",
+						new ItemStack(BuiltInRegistries.ITEM.getValue(r.favorite().get())).getHoverName()).withColor(COLOR_FRIEND));
+			}
+			lines.addAll(friendshipLines(r).subList(0, arriving ? 1 : 2));
+			if (r.favour()) lines.add(Component.translatable("screen.ak_trade_expansion.town.residents.favour").withStyle(net.minecraft.ChatFormatting.GOLD));
+		}
+		if (!arriving) {
+			lines.add(r.nearby()
+					? Component.translatable("screen.ak_trade_expansion.town.residents.where", Directions.of(r.dx(), r.dz()),
+							Math.round(Math.sqrt((double) r.dx() * r.dx() + (double) r.dz() * r.dz()))).withStyle(net.minecraft.ChatFormatting.AQUA)
+					: Component.translatable("screen.ak_trade_expansion.town.residents.away").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+		}
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.select_hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
 		return lines;
 	}
 }

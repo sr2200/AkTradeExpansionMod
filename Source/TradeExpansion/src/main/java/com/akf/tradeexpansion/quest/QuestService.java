@@ -10,6 +10,7 @@ import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.QuestMath;
+import com.akf.tradeexpansion.core.ResidentMath;
 import com.akf.tradeexpansion.core.WeatherMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
@@ -20,6 +21,7 @@ import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.event.EventService;
 import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.market.FriendshipService;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketFactory;
@@ -221,6 +223,22 @@ public final class QuestService {
 		long deadline = Math.min(now + Math.round(config().durationDays * PriceModel.TICKS_PER_DAY), best.endDay() * PriceModel.TICKS_PER_DAY - 1);
 		return new Request(market.takeRequestId(), goodsId, quantity, reward, deadline, difficulty, List.of(), Optional.empty(), Optional.empty(),
 				Optional.of(best.event()));
+	}
+
+	/**
+	 * Z-3 (v1.25): a named resident asks a favour: {@code quantity} of its favourite goods, for
+	 * {@link ResidentMath#REQUEST_REWARD_MULTIPLIER} times the usual reward. Added to the market's requests.
+	 */
+	public static Request askFavour(MarketRegistry registry, Market market, Identifier goodsId, int quantity, Request.Asker asker, long now) {
+		double value = requestPrice(registry, market, goodsId, now) * quantity;
+		int difficulty = Math.min(2, QuestMath.difficulty(value, thresholds())); // never 3 stars: no reputation needed
+		long reward = Math.max(1, Math.round(QuestMath.reward(value, difficulty, multipliers()) * ResidentMath.REQUEST_REWARD_MULTIPLIER));
+		long deadline = now + Math.round(config().durationDays * PriceModel.TICKS_PER_DAY);
+		Request request = new Request(market.takeRequestId(), goodsId, quantity, reward, deadline, difficulty, List.of(), Optional.empty(),
+				Optional.empty(), Optional.empty(), Optional.of(asker));
+		market.requests().add(request);
+		registry.setDirty();
+		return request;
 	}
 
 	private static Request create(MarketRegistry registry, Market market, Random random, long now) {
@@ -501,6 +519,7 @@ public final class QuestService {
 				Payments.receive(player, reward, request.useCard());
 				Reputation.onDeliver(market, player.getUUID(), target, now);
 				Development.onRequest(market, player, reward, now); // N-2
+				target.resident().ifPresent(asker -> FriendshipService.onFavourDone(player, market, asker, now)); // Z-3
 				LedgerService.onRequestDelivered(player, custom ? null : target.goods(), target.quantity(), reward); // T
 				TradeAdvancements.event(player, TradeAdvancements.QUEST_DELIVERED, target.difficulty()); // R
 				TradeAdvancements.checkMarket(player, market, now);

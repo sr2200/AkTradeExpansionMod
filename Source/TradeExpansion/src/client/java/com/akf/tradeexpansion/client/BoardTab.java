@@ -142,12 +142,15 @@ final class BoardTab {
 			BoardS2C.Entry hovered = null;
 			int newsCount = board.newsCount();
 			int eventCount = board.events().size();
+			int moveCount = board.moves().size();
 			for (int row = 0; row < screen.rows && screen.scroll + row < newsCount + board.markets().size(); row++) {
 				int rowY = by + row * ROW_H;
 				boolean over = mouseX >= bx && mouseX < bx + screen.listW && mouseY >= rowY && mouseY < rowY + ROW_H;
 				if (screen.scroll + row < newsCount) {
-					if (screen.scroll + row < eventCount) extractEventNews(g, board.events().get(screen.scroll + row), bx, rowY, over, mouseX, mouseY);
-					else extractNews(g, board.news().get(screen.scroll + row - eventCount), bx, rowY, over, mouseX, mouseY);
+					int index = screen.scroll + row;
+					if (index < eventCount) extractEventNews(g, board.events().get(index), bx, rowY, over, mouseX, mouseY);
+					else if (index < eventCount + moveCount) extractMoveNews(g, board.moves().get(index - eventCount), bx, rowY, over, mouseX, mouseY);
+					else extractNews(g, board.news().get(index - eventCount - moveCount), bx, rowY, over, mouseX, mouseY);
 					continue;
 				}
 				BoardS2C.Entry e = board.markets().get(screen.scroll + row - newsCount);
@@ -318,6 +321,32 @@ final class BoardTab {
 			if (n.felt()) lines.add(Component.translatable(n.forecast() ? "screen.ak_trade_expansion.board.event.felt_forecast"
 					: "screen.ak_trade_expansion.board.event.felt").withColor(COLOR_GOLD));
 			if (board.markets().stream().anyMatch(e -> e.id() == n.marketId())) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.board.news.open").withColor(COLOR_GRAY));
+			}
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+	}
+
+	/** Z-2 (v1.25): one news row of the board (a named resident moved between two markets). */
+	private void extractMoveNews(GuiGraphicsExtractor g, BoardS2C.MoveNews n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
+		g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
+		g.item(new ItemStack(net.minecraft.world.item.Items.BED.white()), bx + 2, rowY + 1);
+		int y = rowY + 5;
+		String where = n.dx() == 0 && n.dz() == 0 ? Component.translatable("screen.ak_trade_expansion.board.news.here").getString()
+				: Component.translatable("screen.ak_trade_expansion.board.where", direction(n.dx(), n.dz()),
+						(int) Math.round(Math.sqrt((double) n.dx() * n.dx() + (double) n.dz() * n.dz()))).getString();
+		Component when = n.daysAgo() <= 0 ? Component.translatable("screen.ak_trade_expansion.board.move.today")
+				: Component.translatable("screen.ak_trade_expansion.board.move.days_ago", n.daysAgo());
+		String right = where + " " + when.getString();
+		int rx = bx + screen.listW - 8 - screen.screenFont().width(right);
+		g.text(screen.screenFont(), right, rx, y, COLOR_GOLD);
+		Component text = Component.translatable("screen.ak_trade_expansion.board.move", n.name(), n.to());
+		screen.fit(g, text.getString(), bx + 20, y, rx - bx - 24, 0xFF80C0FF, true);
+		if (over && mouseX < bx + screen.listW - SCROLLBAR_W) {
+			List<Component> lines = new ArrayList<>();
+			lines.add(Component.translatable("screen.ak_trade_expansion.board.move.tooltip", n.name(), n.from(), n.to(), when));
+			lines.add(Component.translatable("screen.ak_trade_expansion.board.move.reason").withColor(COLOR_GRAY));
+			if (board.markets().stream().anyMatch(e -> e.id() == n.toId())) {
 				lines.add(Component.translatable("screen.ak_trade_expansion.board.news.open").withColor(COLOR_GRAY));
 			}
 			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));

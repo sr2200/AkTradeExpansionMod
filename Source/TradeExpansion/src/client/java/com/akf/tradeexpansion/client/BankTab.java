@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.client;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.StockMath;
 import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.data.MarketEvents;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.lottery.LotteryTicket;
@@ -396,6 +397,16 @@ final class BankTab {
 					item, row.center(), row.daysLeft()).withStyle(row.campaignBuying() ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.GREEN));
 		} else {
 			lines.add(Component.translatable("screen.ak_trade_expansion.stocks.campaign.none").withStyle(net.minecraft.ChatFormatting.GRAY));
+		}
+		for (StocksS2C.EventLine e : row.events()) { // Y-4
+			Component name = MarketEvents.name(e.event());
+			String key = "screen.ak_trade_expansion.stocks.event." + (e.forecast() ? "forecast." : "") + (e.up() ? "up" : "down");
+			lines.add((e.forecast() ? Component.translatable(key, name) : Component.translatable(key, name, e.daysLeft()))
+					.withStyle(e.up() ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED));
+		}
+		if (row.volume() > 0 || row.usualVolume() > 0) { // Y-5
+			lines.add(Component.translatable("screen.ak_trade_expansion.stocks.volume", CoinItem.formatCopper(row.volume()),
+					CoinItem.formatCopper(row.usualVolume())).withStyle(net.minecraft.ChatFormatting.GRAY));
 		}
 		if (row.shares() > 0) {
 			lines.add(Component.translatable("screen.ak_trade_expansion.stocks.tooltip.value", row.shares(), CoinItem.formatCopper(row.price() * row.shares()),

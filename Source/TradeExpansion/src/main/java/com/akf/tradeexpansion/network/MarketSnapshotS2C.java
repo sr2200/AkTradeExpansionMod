@@ -324,9 +324,9 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 */
 	public record DevelopmentView(boolean enabled, double points, double mine, List<ContributorView> top, int measuredLevel, int bonus,
 			boolean bank, boolean canChoose, int buildLevel, int freeBuilds, List<FacilityView> facilities, int festivalIn, double vigor,
-			double vigorMultiplier, int shortagesFulfilled, int villagersEvery, Levels levels) {
+			double vigorMultiplier, int shortagesFulfilled, int villagersEvery, Levels levels, ResidentsView residents) {
 		public static final DevelopmentView DISABLED = new DevelopmentView(false, 0, 0, List.of(), 1, 0, false, false, 0, 0, List.of(), -1,
-				100, 1, 0, 0, Levels.OFF);
+				100, 1, 0, 0, Levels.OFF, ResidentsView.OFF);
 
 		/**
 		 * N-11 (v0.86): the settings of the buildings' levels the screen needs to show how strong they are
@@ -373,13 +373,75 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			buf.writeVarInt(shortagesFulfilled);
 			buf.writeVarInt(villagersEvery);
 			Levels.CODEC.encode(buf, levels);
+			ResidentsView.CODEC.encode(buf, residents);
 		}
 
 		private static DevelopmentView read(RegistryFriendlyByteBuf buf) {
 			return new DevelopmentView(buf.readBoolean(), buf.readDouble(), buf.readDouble(), ContributorView.CODEC.apply(ByteBufCodecs.list()).decode(buf),
 					buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(),
 					FacilityView.CODEC.apply(ByteBufCodecs.list()).decode(buf), buf.readVarInt() - 1, buf.readDouble(), buf.readDouble(),
-					buf.readVarInt(), buf.readVarInt(), Levels.CODEC.decode(buf));
+					buf.readVarInt(), buf.readVarInt(), Levels.CODEC.decode(buf), ResidentsView.CODEC.decode(buf));
+		}
+	}
+
+	/**
+	 * Z-4 (v1.26): the market's named residents as the viewing player sees them (the development tab's resident list).
+	 *
+	 * @param enabled    {@code residents.enabled}
+	 * @param friendship {@code residents.friendship} (with {@code enabled}): the friendship columns are shown
+	 * @param list       the residents (oldest first), then the ones on their way here
+	 */
+	public record ResidentsView(boolean enabled, boolean friendship, List<ResidentView> list) {
+		public static final ResidentsView OFF = new ResidentsView(false, false, List.of());
+		static final StreamCodec<RegistryFriendlyByteBuf, ResidentsView> CODEC = StreamCodec.composite(
+				ByteBufCodecs.BOOL, ResidentsView::enabled,
+				ByteBufCodecs.BOOL, ResidentsView::friendship,
+				ResidentView.CODEC.apply(ByteBufCodecs.list()), ResidentsView::list,
+				ResidentsView::new);
+	}
+
+	/**
+	 * Z-4: one resident.
+	 *
+	 * @param name        index of its name ({@link com.akf.tradeexpansion.core.ResidentMath#nameKey})
+	 * @param state       {@link #INN}, {@link #SHORTAGE}, {@link #MOVED} (why it came) or {@link #ARRIVING} (on its way here)
+	 * @param from        the market it moved from (empty: from far away, or it did not move)
+	 * @param days        whole days since it came (or set off)
+	 * @param settled     it has traded, so it stays
+	 * @param favorite    the item of its favourite goods
+	 * @param points      the viewer's friendship points with it now
+	 * @param giftedToday the viewer has given it a gift today
+	 * @param favour      one of its favours (requests) is open at the market
+	 * @param nearby      its villager is loaded in the viewer's dimension: {@code dx}, {@code dz} is the offset from the viewer
+	 */
+	public record ResidentView(int name, int state, Optional<Component> from, int days, boolean settled, Optional<Identifier> favorite,
+			double points, boolean giftedToday, boolean favour, boolean nearby, int dx, int dz) {
+		public static final int INN = 0;
+		public static final int SHORTAGE = 1;
+		public static final int MOVED = 2;
+		public static final int ARRIVING = 3;
+
+		static final StreamCodec<RegistryFriendlyByteBuf, ResidentView> CODEC = StreamCodec.ofMember(ResidentView::write, ResidentView::read);
+
+		private void write(RegistryFriendlyByteBuf buf) {
+			buf.writeVarInt(name);
+			buf.writeVarInt(state);
+			ComponentSerialization.OPTIONAL_STREAM_CODEC.encode(buf, from);
+			buf.writeVarInt(days);
+			buf.writeBoolean(settled);
+			Identifier.STREAM_CODEC.apply(ByteBufCodecs::optional).encode(buf, favorite);
+			buf.writeDouble(points);
+			buf.writeBoolean(giftedToday);
+			buf.writeBoolean(favour);
+			buf.writeBoolean(nearby);
+			buf.writeVarInt(dx);
+			buf.writeVarInt(dz);
+		}
+
+		private static ResidentView read(RegistryFriendlyByteBuf buf) {
+			return new ResidentView(buf.readVarInt(), buf.readVarInt(), ComponentSerialization.OPTIONAL_STREAM_CODEC.decode(buf), buf.readVarInt(),
+					buf.readBoolean(), Identifier.STREAM_CODEC.apply(ByteBufCodecs::optional).decode(buf), buf.readDouble(), buf.readBoolean(),
+					buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt());
 		}
 	}
 
@@ -629,7 +691,46 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				(int) Math.max(0, c.maxConcurrentBuilds - FacilityBuilder.constructing(market)), facilities,
 				Festival.daysUntil(market, now), market.vigor(), Development.vigorMultiplier(market),
 				market.shortagesFulfilled(), TradeExpansionConfig.get().demand.villagersEvery,
-				new DevelopmentView.Levels(c.upgradeEnabled, List.copyOf(c.upgradeEffectSteps), c.upgradePerkBonus));
+				new DevelopmentView.Levels(c.upgradeEnabled, List.copyOf(c.upgradeEffectSteps), c.upgradePerkBonus),
+				residentsView(market, player, now));
+	}
+
+	/** Z-4 (v1.26): the market's residents and the ones on their way, with the viewer's friendship. */
+	private static ResidentsView residentsView(Market market, ServerPlayer player, long now) {
+		TradeExpansionConfig.Residents rc = TradeExpansionConfig.get().residents;
+		if (!rc.enabled) return ResidentsView.OFF;
+		MarketRegistry registry = MarketRegistry.get(player.level().getServer());
+		net.minecraft.server.level.ServerLevel level = player.level().getServer().getLevel(market.dimension());
+		boolean sameDimension = player.level().dimension().equals(market.dimension());
+		long today = com.akf.tradeexpansion.market.ResidentService.day(now);
+		List<ResidentView> list = new ArrayList<>();
+		for (com.akf.tradeexpansion.market.Resident r : market.residents()) list.add(residentView(r, -1, registry, level, sameDimension, market, player, now, today));
+		for (com.akf.tradeexpansion.market.Resident r : market.arrivals()) {
+			list.add(residentView(r, ResidentView.ARRIVING, registry, null, false, market, player, now, today));
+		}
+		return new ResidentsView(true, com.akf.tradeexpansion.market.FriendshipService.enabled(), list);
+	}
+
+	private static ResidentView residentView(com.akf.tradeexpansion.market.Resident r, int state, MarketRegistry registry,
+			net.minecraft.server.level.ServerLevel level, boolean sameDimension, Market market, ServerPlayer player, long now, long today) {
+		if (state < 0) state = switch (r.cause()) {
+			case INN -> ResidentView.INN;
+			case SHORTAGE -> ResidentView.SHORTAGE;
+			case MOVED -> ResidentView.MOVED;
+		};
+		Market from = r.from() >= 0 ? registry.get(r.from()) : null;
+		Identifier goods = com.akf.tradeexpansion.market.FriendshipService.favoriteOf(r);
+		GoodsDefinition def = goods == null ? null : GoodsCatalog.get(goods);
+		Optional<Identifier> item = def == null ? Optional.empty() : Optional.of(def.item());
+		com.akf.tradeexpansion.market.Resident.Bond bond = r.bond(player.getUUID());
+		boolean favour = market.requests().stream().anyMatch(q -> q.resident().isPresent() && q.resident().get().id().equals(r.id()));
+		net.minecraft.world.entity.Entity entity = level == null || !sameDimension ? null : level.getEntity(r.entity());
+		int dx = entity == null ? 0 : (int) Math.floor(entity.getX() - player.getX());
+		int dz = entity == null ? 0 : (int) Math.floor(entity.getZ() - player.getZ());
+		return new ResidentView(r.name(), state, from == null ? Optional.empty() : Optional.of(MarketNames.name(from)),
+				(int) Math.max(0, (now - r.arrived()) / PriceModel.TICKS_PER_DAY), r.settled(), item,
+				com.akf.tradeexpansion.market.FriendshipService.points(r, player.getUUID(), now), bond != null && bond.giftDay() == today, favour,
+				entity != null, dx, dz);
 	}
 
 	/** N-6: contributors listed on the development tab. */

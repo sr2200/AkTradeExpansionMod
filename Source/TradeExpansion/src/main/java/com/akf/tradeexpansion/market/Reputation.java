@@ -87,7 +87,8 @@ public final class Reputation {
 	public static GoodParams params(Market market, UUID player, Identifier goodsId, long now) {
 		GoodParams params = market.params(goodsId);
 		if (params == null) return null;
-		return ReputationMath.withBonus(params, priceBonus(level(market, player, now)));
+		// Z-3 (v1.25): friends of the market's residents get a little more
+		return ReputationMath.withBonus(params, priceBonus(level(market, player, now)) + FriendshipService.stallBonus(market, player, now));
 	}
 
 	/** Bonus specials are shown only from {@code reputation.specialBonusLevel}. */

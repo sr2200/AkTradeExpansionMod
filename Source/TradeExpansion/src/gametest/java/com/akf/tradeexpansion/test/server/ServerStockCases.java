@@ -1,10 +1,13 @@
 package com.akf.tradeexpansion.test.server;
 
+import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.StockMath;
 import com.akf.tradeexpansion.data.RivalGuilds;
+import com.akf.tradeexpansion.event.EventService;
+import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
@@ -144,6 +147,8 @@ final class ServerStockCases {
 						cfg.stocks.dailyVolatility = 0;
 						cfg.stocks.campaignSensitivity = 1;
 						cfg.stocks.maxCampaignMove = 0.3;
+						cfg.stocks.eventSensitivity = 0; // Y-4 / Y-5 have their own case
+						cfg.stocks.volumeSensitivity = 0;
 						cfg.rivals.chancePerDay = 0;
 					});
 					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
@@ -216,6 +221,178 @@ final class ServerStockCases {
 						registry.campaigns().remove(camp);
 					});
 				}));
+		cases.add(partial("stocks_drivers", List.of("59-11", "59-12"),
+				"豊作（豊穣 +0.06）の予報が出た日の株価の動きで豊穣商会の株価が半分（+0.03）動いて行に「予報」が出て、始まった日に残りの半分が動いて"
+						+ "行に「あと ○ 日」が出て、次の日からは動かず、イベントが消えると記録も消え、予報を OFF にした鉱山の事故（鉄槌 −0.06）は"
+						+ "始まった日に全部動き、予報の日は行に出ないこと。商会の品を買うと代金がその品の商会の取引高に入り、値上がりのイベントの品を"
+						+ "売ると代金の2倍が入り、行に今日の取引高が出て、次の日にふだん（0）より多い分だけ株価が上がり（上限 +0.05）、"
+						+ "ふだんの取引高が 1/4 だけ近づいて今日の取引高が 0 に戻り、取引の無かった商会は動かず、保存し直しても取引高と"
+						+ "イベントの記録が残ること（ゆらぎ・商会の動きは 0 にして見た。式は単体テストで見ている。画面のツールチップは見ていない）",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.stocks.initialPrice = 100;
+						cfg.stocks.dailyVolatility = 0;
+						cfg.stocks.campaignSensitivity = 0;
+						cfg.stocks.eventSensitivity = 1;
+						cfg.stocks.volumeSensitivity = 0;
+						cfg.events.enabled = true;
+						cfg.events.forecast = true;
+						cfg.events.chancePerDay = 0;
+						cfg.rivals.chancePerDay = 0;
+					});
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						var server = c.server();
+						MarketRegistry registry = MarketRegistry.get(server);
+						StockData data = StockData.get(server);
+						List<MarketEvent> savedEvents = new ArrayList<>(registry.events());
+						try {
+							long now = MarketClock.now(server.overworld());
+							long today = RivalService.day(now);
+							MarketUpkeep.touch(c.level(), market);
+							EventService.advance(c.level(), registry, now);
+							StockService.update(server); // the first run sets the day
+							registry.events().clear();
+							for (Identifier id : RivalGuilds.all().keySet()) {
+								data.guild(id).setLog(0);
+								data.guild(id).setVolume(0, 0);
+							}
+							Identifier harvest = TradeExpansion.id("harvest");
+							Identifier ironHammer = TradeExpansion.id("iron_hammer");
+							that(RivalGuilds.get(harvest) != null && RivalGuilds.get(ironHammer) != null, "the bundled guilds are missing");
+
+							// 59-11: the forecast gives half
+							MarketEvent bumper = new MarketEvent(registry.takeEventId(), TradeExpansion.id("bumper_harvest"), market.id(), List.of(),
+									today + 1, today + 4, 0.7);
+							registry.events().add(bumper);
+							data.setDay(today - 1);
+							StockService.update(server);
+							double half = data.find(harvest).log();
+							that(Math.abs(half - 0.03) < 1e-9, "log after the forecast: %s", half);
+							that(data.appliedEvent(bumper.id()) == 0.5, "applied after the forecast: %s", data.appliedEvent(bumper.id()));
+							that(Math.abs(data.find(ironHammer).log()) < 1e-9, "another guild moved: %s", data.find(ironHammer).log());
+							StocksS2C.Row row = row(c, player, harvest);
+							that(row != null && row.events().size() == 1 && row.events().getFirst().forecast() && row.events().getFirst().up(),
+									"the forecast line: %s", row == null ? null : row.events());
+							// it starts: the other half
+							registry.events().set(registry.events().indexOf(bumper),
+									bumper = new MarketEvent(bumper.id(), bumper.event(), bumper.market(), bumper.goods(), today, today + 3, bumper.multiplier()));
+							data.setDay(today - 1);
+							StockService.update(server);
+							double full = data.find(harvest).log();
+							that(Math.abs(full - (half * StockMath.DAILY_KEEP + 0.03)) < 1e-9, "log on the first day: %s", full);
+							row = row(c, player, harvest);
+							that(row != null && row.events().size() == 1 && !row.events().getFirst().forecast() && row.events().getFirst().daysLeft() == 2,
+									"the running line: %s", row == null ? null : row.events());
+							// no more after that
+							data.setDay(today - 1);
+							StockService.update(server);
+							that(Math.abs(data.find(harvest).log() - full * StockMath.DAILY_KEEP) < 1e-9, "moved again: %s", data.find(harvest).log());
+							registry.events().remove(bumper);
+							data.setDay(today - 1);
+							StockService.update(server);
+							that(data.appliedEvent(bumper.id()) == 0, "the record of a gone event is kept");
+
+							// without the forecast: all on the first day, nothing shown the day before
+							c.config(x -> x.events.forecast = false);
+							MarketEvent accident = new MarketEvent(registry.takeEventId(), TradeExpansion.id("mine_accident"), market.id(), List.of(),
+									today + 1, today + 3, 1.4);
+							registry.events().add(accident);
+							data.guild(ironHammer).setLog(0);
+							data.setDay(today - 1);
+							StockService.update(server);
+							that(Math.abs(data.find(ironHammer).log()) < 1e-9, "moved before the start without a forecast: %s", data.find(ironHammer).log());
+							row = row(c, player, ironHammer);
+							that(row != null && row.events().isEmpty(), "a line without a forecast: %s", row == null ? null : row.events());
+							registry.events().set(registry.events().indexOf(accident),
+									accident = new MarketEvent(accident.id(), accident.event(), accident.market(), accident.goods(), today, today + 2, accident.multiplier()));
+							data.setDay(today - 1);
+							StockService.update(server);
+							that(Math.abs(data.find(ironHammer).log() + 0.06) < 1e-9, "log on the first day without a forecast: %s", data.find(ironHammer).log());
+							row = row(c, player, ironHammer);
+							that(row != null && row.events().size() == 1 && !row.events().getFirst().up(), "the down line: %s", row == null ? null : row.events());
+							registry.events().clear();
+
+							// 59-12: the trading volume
+							c.config(x -> {
+								x.stocks.eventSensitivity = 0;
+								x.stocks.volumeSensitivity = 0.05;
+							});
+							MarketUpkeep.touch(c.level(), market);
+							Identifier good = null;
+							for (Identifier id : market.goods().keySet()) {
+								if (market.isSpecial(id) || market.params(id) == null) continue;
+								var gd = com.akf.tradeexpansion.data.GoodsCatalog.get(id);
+								if (gd == null || !gd.buy() || !gd.sell() || gd.unit() != 1 || gd.autoAdd().isPresent()) continue;
+								if (market.good(id).stock() < 8) continue;
+								Identifier gid = id;
+								if (RivalGuilds.all().values().stream().anyMatch(g -> g.dealsIn(gid))) {
+									good = id;
+									break;
+								}
+							}
+							that(good != null, "no goods of a guild to trade at the market");
+							Identifier goodsId = good;
+							List<Identifier> dealers = RivalGuilds.all().entrySet().stream().filter(e -> e.getValue().dealsIn(goodsId)).map(java.util.Map.Entry::getKey).toList();
+							for (Identifier id : RivalGuilds.all().keySet()) {
+								data.guild(id).setLog(0);
+								data.guild(id).setVolume(0, 0);
+							}
+							c.openStall(player, stall);
+							c.emptyInventory(player);
+							c.giveMoney(player, 1_000_000);
+							c.forget(player);
+							long bought = c.trade(player, market, goodsId, true, 4);
+							that(bought > 0 && c.lastTradeResult(player) == com.akf.tradeexpansion.trade.TradeResult.SUCCESS, "the purchase failed: %s",
+									c.lastTradeResult(player));
+							for (Identifier id : dealers) that(data.find(id).volume() == bought, "volume of %s after buying: %d (paid %d)", id, data.find(id).volume(), bought);
+							// a sale of goods an event is raising the price of counts twice
+							registry.events().add(new MarketEvent(registry.takeEventId(), TradeExpansion.id("poor_harvest"), market.id(), List.of(goodsId),
+									today - 3, today + 2, 1.4));
+							MarketUpkeep.touch(c.level(), market);
+							that(market.eventMultipliers().getOrDefault(goodsId, 1.0) > 1, "the event does not raise %s here", goodsId);
+							c.forget(player);
+							long sold = c.trade(player, market, goodsId, false, 2);
+							that(sold > 0 && c.lastTradeResult(player) == com.akf.tradeexpansion.trade.TradeResult.SUCCESS, "the sale failed: %s",
+									c.lastTradeResult(player));
+							long volume = bought + 2 * sold;
+							for (Identifier id : dealers) that(data.find(id).volume() == volume, "volume of %s after selling: %d (expected %d)", id, data.find(id).volume(), volume);
+							row = row(c, player, dealers.getFirst());
+							that(row != null && row.volume() == volume && row.usualVolume() == 0, "the volume in the row: %s", row == null ? null : row.volume());
+							// saved and read again
+							Tag saved = StockData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+							StockData read = StockData.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
+							that(read.find(dealers.getFirst()).volume() == volume, "volume read again: %d", read.find(dealers.getFirst()).volume());
+							MarketEvent raising = registry.events().getLast();
+							data.setDay(today - 1);
+							StockService.update(server); // the event (start long ago) is given in full; its sensitivity is 0
+							that(read.appliedEvent(raising.id()) == 0 && data.appliedEvent(raising.id()) == 1, "event record: %s", data.appliedEvent(raising.id()));
+							double expected = StockMath.volumeMove(volume, 0, 2_000, 0.05);
+							for (Identifier id : dealers) {
+								StockData.Guild g = data.find(id);
+								that(Math.abs(g.log() - expected) < 1e-9, "log of %s after a busy day: %s (expected %s)", id, g.log(), expected);
+								that(g.volume() == 0 && Math.abs(g.usualVolume() - volume * StockMath.USUAL_VOLUME_RATE) < 1e-6, "volumes of %s after the day: %d, %s", id,
+										g.volume(), g.usualVolume());
+							}
+							that(expected > 0 && expected <= 0.05, "the move of a busy day: %s", expected);
+							for (Identifier id : RivalGuilds.all().keySet()) {
+								if (!dealers.contains(id)) that(Math.abs(data.find(id).log()) < 1e-9, "%s moved without trades: %s", id, data.find(id).log());
+							}
+							Tag savedAgain = StockData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
+							StockData readAgain = StockData.CODEC.parse(NbtOps.INSTANCE, savedAgain).getOrThrow();
+							that(readAgain.appliedEvent(raising.id()) == 1 && Math.abs(readAgain.find(dealers.getFirst()).usualVolume() - data.find(dealers.getFirst()).usualVolume()) < 1e-9,
+									"event record / usual volume read again");
+							for (Identifier id : RivalGuilds.all().keySet()) {
+								data.guild(id).setLog(0);
+								data.guild(id).setVolume(0, 0);
+							}
+						} finally {
+							registry.events().clear();
+							registry.events().addAll(savedEvents);
+							for (Market x : registry.all()) x.eventMultipliers().clear();
+							registry.setDirty();
+						}
+					});
+				}));
 		cases.add(partial("bank_tab_by_card", List.of("58-10", "59-9"),
 				"カードを持って銀行タブで、定期くじ1枚と株1株をカードで買うと代金（株は手数料込み）にカードの手数料を足した額が口座から減って現金は減らず、"
 						+ "株をカードで売ると代金が口座に入り、カードを持たずにカードで買おうとすると断られて何も動かないこと（支払いの切り替えボタン・「買う」が押せるかは見ていない）",
@@ -285,6 +462,12 @@ final class ServerStockCases {
 					});
 				}));
 		return cases;
+	}
+
+	private static StocksS2C.Row row(ServerCtx c, ServerPlayer player, Identifier guild) {
+		StockService.send(player);
+		StocksS2C page = last(c, player);
+		return page == null ? null : page.rows().stream().filter(r -> r.guild().equals(guild)).findFirst().orElse(null);
 	}
 
 	private static long account(ServerPlayer player) {

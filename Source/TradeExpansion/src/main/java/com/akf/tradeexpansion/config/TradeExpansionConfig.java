@@ -68,6 +68,8 @@ public final class TradeExpansionConfig {
 	public Lottery lottery = new Lottery();
 	/** Y: guild shares. Decoded by the third part of {@link #CODEC} (both record codecs are full). */
 	public Stocks stocks = new Stocks();
+	/** Z (v1.25): named residents who come to and move between markets. Decoded by the third part of {@link #CODEC}. */
+	public Residents residents = new Residents();
 
 	public TradeExpansionConfig(Currency currency, Price price, Recovery recovery, Distance distance, Market market, Wallet wallet,
 			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client, Freight freight,
@@ -146,11 +148,12 @@ public final class TradeExpansionConfig {
 	}
 
 	public static final Codec<TradeExpansionConfig> CODEC = Codec.mapPair(Codec.mapPair(MAIN_CODEC, Extra.CODEC),
-			section("stocks", Stocks.CODEC, new Stocks())).xmap(outer -> {
+			Codec.mapPair(section("stocks", Stocks.CODEC, new Stocks()), section("residents", Residents.CODEC, new Residents()))).xmap(outer -> {
 		Pair<TradeExpansionConfig, Extra> pair = outer.getFirst();
 		TradeExpansionConfig c = pair.getFirst();
 		Extra e = pair.getSecond();
-		c.stocks = outer.getSecond();
+		c.stocks = outer.getSecond().getFirst();
+		c.residents = outer.getSecond().getSecond();
 		c.board = e.board();
 		c.quest = e.quest();
 		c.demand = e.demand();
@@ -169,7 +172,7 @@ public final class TradeExpansionConfig {
 		c.events = e.events();
 		return c;
 	}, c -> Pair.of(Pair.of(c, new Extra(c.board, c.quest, c.demand, c.trader, c.villager, c.consumables, c.goods, c.reputation, c.development, c.rivals, c.trend,
-			c.staff, c.route, c.notebook, c.weather, c.events)), c.stocks)).codec();
+			c.staff, c.route, c.notebook, c.weather, c.events)), Pair.of(c.stocks, c.residents))).codec();
 
 	private static volatile TradeExpansionConfig current = defaults();
 
@@ -916,12 +919,16 @@ public final class TradeExpansionConfig {
 		public double maxCampaignMove = 0.3;
 		/** Y-2: standard deviation of the daily drift of the log price. */
 		public double dailyVolatility = 0.02;
+		/** Y-4 (v1.24): how strongly the {@code stocks} of the market event definitions move the price. */
+		public double eventSensitivity = 1.0;
+		/** Y-5 (v1.24): the largest daily log move from trading more or less than usual. */
+		public double volumeSensitivity = 0.05;
 
 		public Stocks() {
 		}
 
 		Stocks(boolean enabled, long initialPrice, double tradeFee, int maxSharesPerGuild, double campaignSensitivity,
-				double maxCampaignMove, double dailyVolatility) {
+				double maxCampaignMove, double dailyVolatility, double eventSensitivity, double volumeSensitivity) {
 			this.enabled = enabled;
 			this.initialPrice = initialPrice;
 			this.tradeFee = tradeFee;
@@ -929,6 +936,8 @@ public final class TradeExpansionConfig {
 			this.campaignSensitivity = campaignSensitivity;
 			this.maxCampaignMove = maxCampaignMove;
 			this.dailyVolatility = dailyVolatility;
+			this.eventSensitivity = eventSensitivity;
+			this.volumeSensitivity = volumeSensitivity;
 		}
 
 		static final Codec<Stocks> CODEC = RecordCodecBuilder.create(i -> {
@@ -940,8 +949,63 @@ public final class TradeExpansionConfig {
 					Codec.INT.fieldOf("maxSharesPerGuild").orElse(d.maxSharesPerGuild).forGetter(c -> c.maxSharesPerGuild),
 					Codec.DOUBLE.fieldOf("campaignSensitivity").orElse(d.campaignSensitivity).forGetter(c -> c.campaignSensitivity),
 					Codec.DOUBLE.fieldOf("maxCampaignMove").orElse(d.maxCampaignMove).forGetter(c -> c.maxCampaignMove),
-					Codec.DOUBLE.fieldOf("dailyVolatility").orElse(d.dailyVolatility).forGetter(c -> c.dailyVolatility)
+					Codec.DOUBLE.fieldOf("dailyVolatility").orElse(d.dailyVolatility).forGetter(c -> c.dailyVolatility),
+					Codec.DOUBLE.fieldOf("eventSensitivity").orElse(d.eventSensitivity).forGetter(c -> c.eventSensitivity),
+					Codec.DOUBLE.fieldOf("volumeSensitivity").orElse(d.volumeSensitivity).forGetter(c -> c.volumeSensitivity)
 			).apply(i, Stocks::new);
+		});
+	}
+
+	/** Z (v1.25): named residents. */
+	public static final class Residents {
+		/** Z-1: villagers who come to a market (the inn, fulfilled shortages) get a name and are remembered. */
+		public boolean enabled = true;
+		/** Z-2: named residents move to more appealing markets nearby. */
+		public boolean moving = true;
+		/** Z-2: chance per day that one resident of the world moves. */
+		public double moveChancePerDay = 0.25;
+		/** Z-2: farthest a resident moves (horizontal blocks between the market centers). */
+		public int moveRadius = 512;
+		/** Z-3: residents can be given their favourite goods and become friends. */
+		public boolean friendship = true;
+		/** Z-3: friendship points of one gift of the favourite goods (one a day counts). */
+		public double giftPoints = 10;
+		/** Z-3: friendship points halve in this many days without gifts (0 = never). */
+		public double friendshipHalfLifeDays = 30;
+		/** Z-3: a resident's own coin prices are this much lower for each friendship level. */
+		public double tradeDiscountPerLevel = 0.05;
+		/** Z-3: the price bonus at the resident's market for each friendship level (added to the reputation's). */
+		public double stallBonusPerLevel = 0.01;
+
+		public Residents() {
+		}
+
+		Residents(boolean enabled, boolean moving, double moveChancePerDay, int moveRadius, boolean friendship, double giftPoints,
+				double friendshipHalfLifeDays, double tradeDiscountPerLevel, double stallBonusPerLevel) {
+			this.enabled = enabled;
+			this.moving = moving;
+			this.moveChancePerDay = moveChancePerDay;
+			this.moveRadius = moveRadius;
+			this.friendship = friendship;
+			this.giftPoints = giftPoints;
+			this.friendshipHalfLifeDays = friendshipHalfLifeDays;
+			this.tradeDiscountPerLevel = tradeDiscountPerLevel;
+			this.stallBonusPerLevel = stallBonusPerLevel;
+		}
+
+		static final Codec<Residents> CODEC = RecordCodecBuilder.create(i -> {
+			Residents d = new Residents();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.BOOL.fieldOf("moving").orElse(d.moving).forGetter(c -> c.moving),
+					Codec.DOUBLE.fieldOf("moveChancePerDay").orElse(d.moveChancePerDay).forGetter(c -> c.moveChancePerDay),
+					Codec.INT.fieldOf("moveRadius").orElse(d.moveRadius).forGetter(c -> c.moveRadius),
+					Codec.BOOL.fieldOf("friendship").orElse(d.friendship).forGetter(c -> c.friendship),
+					Codec.DOUBLE.fieldOf("giftPoints").orElse(d.giftPoints).forGetter(c -> c.giftPoints),
+					Codec.DOUBLE.fieldOf("friendshipHalfLifeDays").orElse(d.friendshipHalfLifeDays).forGetter(c -> c.friendshipHalfLifeDays),
+					Codec.DOUBLE.fieldOf("tradeDiscountPerLevel").orElse(d.tradeDiscountPerLevel).forGetter(c -> c.tradeDiscountPerLevel),
+					Codec.DOUBLE.fieldOf("stallBonusPerLevel").orElse(d.stallBonusPerLevel).forGetter(c -> c.stallBonusPerLevel)
+			).apply(i, Residents::new);
 		});
 	}
 

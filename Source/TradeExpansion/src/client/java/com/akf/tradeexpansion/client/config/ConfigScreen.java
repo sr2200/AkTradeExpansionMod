@@ -200,7 +200,9 @@ public final class ConfigScreen {
 				.option(intField("stocks.maxSharesPerGuild", d.stocks.maxSharesPerGuild, () -> edit.stocks.maxSharesPerGuild, v -> edit.stocks.maxSharesPerGuild = v, 1, 100_000))
 				.option(doubleField("stocks.campaignSensitivity", d.stocks.campaignSensitivity, () -> edit.stocks.campaignSensitivity, v -> edit.stocks.campaignSensitivity = v, 0, 10))
 				.option(doubleField("stocks.maxCampaignMove", d.stocks.maxCampaignMove, () -> edit.stocks.maxCampaignMove, v -> edit.stocks.maxCampaignMove = v, 0, 2))
-				.option(doubleField("stocks.dailyVolatility", d.stocks.dailyVolatility, () -> edit.stocks.dailyVolatility, v -> edit.stocks.dailyVolatility = v, 0, 0.5));
+				.option(doubleField("stocks.dailyVolatility", d.stocks.dailyVolatility, () -> edit.stocks.dailyVolatility, v -> edit.stocks.dailyVolatility = v, 0, 0.5))
+				.option(doubleField("stocks.eventSensitivity", d.stocks.eventSensitivity, () -> edit.stocks.eventSensitivity, v -> edit.stocks.eventSensitivity = v, 0, 10))
+				.option(doubleField("stocks.volumeSensitivity", d.stocks.volumeSensitivity, () -> edit.stocks.volumeSensitivity, v -> edit.stocks.volumeSensitivity = v, 0, 1));
 
 		ConfigCategory.Builder tradeCat = category("trade")
 				.option(doubleField("trade.maxDistance", d.trade.maxDistance, () -> trade.maxDistance, v -> trade.maxDistance = v, 2, 32))
@@ -371,6 +373,16 @@ public final class ConfigScreen {
 				.option(intField("development.questHallExtraQuests", dd.questHallExtraQuests, () -> dev.questHallExtraQuests, v -> dev.questHallExtraQuests = v, 0, 10))
 				.option(intField("development.questHallExtraTransport", dd.questHallExtraTransport, () -> dev.questHallExtraTransport, v -> dev.questHallExtraTransport = v, 0, 5))
 				.option(intField("development.innVillagers", dd.innVillagers, () -> dev.innVillagers, v -> dev.innVillagers = v, 0, 10))
+				// Z: named residents
+				.option(bool("residents.enabled", d.residents.enabled, () -> edit.residents.enabled, v -> edit.residents.enabled = v))
+				.option(bool("residents.moving", d.residents.moving, () -> edit.residents.moving, v -> edit.residents.moving = v))
+				.option(doubleField("residents.moveChancePerDay", d.residents.moveChancePerDay, () -> edit.residents.moveChancePerDay, v -> edit.residents.moveChancePerDay = v, 0, 1))
+				.option(intField("residents.moveRadius", d.residents.moveRadius, () -> edit.residents.moveRadius, v -> edit.residents.moveRadius = v, 64, 10_000))
+				.option(bool("residents.friendship", d.residents.friendship, () -> edit.residents.friendship, v -> edit.residents.friendship = v))
+				.option(doubleField("residents.giftPoints", d.residents.giftPoints, () -> edit.residents.giftPoints, v -> edit.residents.giftPoints = v, 0, 100))
+				.option(doubleField("residents.friendshipHalfLifeDays", d.residents.friendshipHalfLifeDays, () -> edit.residents.friendshipHalfLifeDays, v -> edit.residents.friendshipHalfLifeDays = v, 0, 1000))
+				.option(doubleField("residents.tradeDiscountPerLevel", d.residents.tradeDiscountPerLevel, () -> edit.residents.tradeDiscountPerLevel, v -> edit.residents.tradeDiscountPerLevel = v, 0, 0.3))
+				.option(doubleField("residents.stallBonusPerLevel", d.residents.stallBonusPerLevel, () -> edit.residents.stallBonusPerLevel, v -> edit.residents.stallBonusPerLevel = v, 0, 0.1))
 				.option(doubleField("development.bankInterestMaxMultiplier", dd.bankInterestMaxMultiplier, () -> dev.bankInterestMaxMultiplier, v -> dev.bankInterestMaxMultiplier = v, 1, 100))
 				.option(doubleField("development.fountainReputationMultiplier", dd.fountainReputationMultiplier, () -> dev.fountainReputationMultiplier, v -> dev.fountainReputationMultiplier = v, 1, 10))
 				.option(doubleField("development.parkPointsMultiplier", dd.parkPointsMultiplier, () -> dev.parkPointsMultiplier, v -> dev.parkPointsMultiplier = v, 1, 10))

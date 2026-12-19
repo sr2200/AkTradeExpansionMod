@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.ReputationMath;
+import com.akf.tradeexpansion.core.ResidentMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.development.FacilityEffects;
@@ -16,6 +17,8 @@ import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.Reputation;
+import com.akf.tradeexpansion.market.Resident;
+import com.akf.tradeexpansion.market.ResidentService;
 import com.akf.tradeexpansion.market.TradeRoutes;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.BoardRequestC2S;
@@ -24,6 +27,7 @@ import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.rival.Campaign;
 import com.akf.tradeexpansion.rival.RivalService;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
@@ -109,7 +113,24 @@ public final class BoardService {
 					sameDimension ? center.center().getX() - here.center().getX() : 0, sameDimension ? center.center().getZ() - here.center().getZ() : 0,
 					forecast ? e.days() : e.daysLeft(eventToday), EventService.felt(registry, here, e)));
 		}
-		ServerPlayNetworking.send(player, new BoardS2C(here.id(), (int) Math.round(radius), entries, news, events));
+		// Z-2 (v1.25): residents who moved to or from a market within the radius lately, newest first
+		List<BoardS2C.MoveNews> moves = new ArrayList<>();
+		long residentDay = ResidentService.day(now);
+		for (Market to : registry.all()) {
+			if (!to.dimension().equals(here.dimension())) continue;
+			for (Resident.Move move : to.moves()) {
+				int daysAgo = (int) (residentDay - move.day());
+				if (daysAgo < 0 || daysAgo >= ResidentMath.NEWS_DAYS) continue;
+				Market from = registry.get(move.from());
+				boolean near = to.horizontalDistanceTo(here.center()) <= radius || from != null && from.horizontalDistanceTo(here.center()) <= radius;
+				if (!near) continue;
+				moves.add(new BoardS2C.MoveNews(ResidentService.name(move.name()),
+						from == null ? Component.translatable("message.ak_trade_expansion.resident.far_away") : MarketNames.name(from),
+						MarketNames.name(to), to.id(), to.center().getX() - here.center().getX(), to.center().getZ() - here.center().getZ(), daysAgo));
+			}
+		}
+		moves.sort(Comparator.comparingInt(BoardS2C.MoveNews::daysAgo));
+		ServerPlayNetworking.send(player, new BoardS2C(here.id(), (int) Math.round(radius), entries, news, events, moves));
 	}
 
 	private static BoardS2C.Good good(Market here, java.util.UUID uuid, long now, net.minecraft.resources.Identifier goodsId, GoodsDefinition def, GoodParams p, GoodState state,

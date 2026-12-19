@@ -18,6 +18,8 @@ import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.Reputation;
+import com.akf.tradeexpansion.market.Resident;
+import com.akf.tradeexpansion.market.ResidentService;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.mixin.StructureTemplateAccessor;
 import com.akf.tradeexpansion.registry.ModBlocks;
@@ -34,8 +36,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -453,14 +453,13 @@ public final class FacilityBuilder {
 		if (core == null && facility.look() != null) core = putUpSign(level, facility); // N-13: a look without a sign
 		facility.complete(core);
 		market.clearDonations(facility.id());
-		if (facility.kind() == FacilityKind.INN && !facility.villagersCalled()) {
-			callVillagers(level, facility);
-			facility.setVillagersCalled();
-		}
+		boolean callVillagers = facility.kind() == FacilityKind.INN && !facility.villagersCalled();
+		if (callVillagers) facility.setVillagersCalled();
 		if (facility.kind() == FacilityKind.QUEST_HALL) market.setLastRequestRefresh(Long.MIN_VALUE); // new slots fill at once
 		TradeExpansion.LOGGER.info("Facility {} of market #{} completed at {}", facility.id(), market.id(), box);
 		changed(level, market, Component.translatable("message.ak_trade_expansion.facility.completed", MarketNames.name(market),
 				name(facility.kind())).withStyle(ChatFormatting.GREEN));
+		if (callVillagers) callVillagers(level, market, facility, Development.config().innVillagers); // told after the completion
 		TradeAdvancements.onFacilityCompleted(level.getServer(), market, MarketClock.now(level)); // R
 	}
 
@@ -597,8 +596,7 @@ public final class FacilityBuilder {
 			int base = Development.config().innVillagers;
 			int more = FacilityLevelMath.count(base, FacilityEffects.strength(FacilityKind.INN, facility.level(), facility.branch(), 0))
 					- FacilityLevelMath.count(base, FacilityEffects.strength(FacilityKind.INN, before, facility.branch(), 0));
-			BoundingBox box = facility.box();
-			if (more > 0) spawnVillagers(level, new BlockPos((box.minX() + box.maxX()) / 2, box.minY() + 1, (box.minZ() + box.maxZ()) / 2), more);
+			if (more > 0) callVillagers(level, market, facility, more);
 		}
 		if (facility.kind() == FacilityKind.QUEST_HALL) market.setLastRequestRefresh(Long.MIN_VALUE); // new slots fill at once
 		TradeExpansion.LOGGER.info("Facility {} of market #{} raised to level {}{} ({} blocks changed)", facility.id(), market.id(), facility.level(),
@@ -649,22 +647,14 @@ public final class FacilityBuilder {
 		return counts.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).map(java.util.Map.Entry::getKey).orElse(Blocks.AIR);
 	}
 
-	/** N-4: villagers come to a completed inn (once per market, not when it is rebuilt). */
-	private static void callVillagers(ServerLevel level, Facility facility) {
+	/**
+	 * N-4: villagers come to a completed inn (once per market, not when it is rebuilt) or to a larger one (N-11); Z-1
+	 * (v1.25) they get names.
+	 */
+	private static void callVillagers(ServerLevel level, Market market, Facility facility, int count) {
 		BoundingBox box = facility.box();
-		spawnVillagers(level, new BlockPos((box.minX() + box.maxX()) / 2, box.minY() + 1, (box.minZ() + box.maxZ()) / 2), Development.config().innVillagers);
-	}
-
-	/** Spawns {@code count} plain villagers on a free spot near {@code center} (N-4 inn, K-2 fulfilled shortages). */
-	public static void spawnVillagers(ServerLevel level, BlockPos center, int count) {
-		BlockPos spot = center;
-		for (BlockPos p : BlockPos.betweenClosed(center.offset(-3, 0, -3), center.offset(3, 1, 3))) {
-			if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir() && !level.getBlockState(p.below()).isAir()) {
-				spot = p.immutable();
-				break;
-			}
-		}
-		for (int i = 0; i < count; i++) EntityTypes.VILLAGER.spawn(level, spot, EntitySpawnReason.MOB_SUMMONED);
+		ResidentService.arrive(level, market, new BlockPos((box.minX() + box.maxX()) / 2, box.minY() + 1, (box.minZ() + box.maxZ()) / 2),
+				count, Resident.Cause.INN);
 	}
 
 	/** N-4: the sign of a completed building is gone: the effect ends (it can be rebuilt). */

@@ -20,5 +20,15 @@
   "max_multiplier": 1.45,
   "min_days": 2,
   "max_days": 3,
-  "weight": 1
+  "weight": 1,
+  "stocks": [
+    {
+      "guild": "ak_trade_expansion:blossom",
+      "move": 0.05
+    },
+    {
+      "guild": "ak_trade_expansion:harvest",
+      "move": 0.02
+    }
+  ]
 }

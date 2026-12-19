@@ -76,4 +76,41 @@ class StockMathTest {
 		assertEquals(0, StockMath.sharesFor(0, 100, 0.02, 100));
 		assertEquals(97, StockMath.sharesFor(10_000, 101, 0.02, 100)); // 97 × 101 = 9,797 + 196 = 9,993
 	}
+	/** Y-4: half on the forecast day (when told), the rest on the first day; nothing earlier. */
+	@Test
+	void eventFraction() {
+		assertEquals(0, StockMath.eventFraction(8, 10, true));
+		assertEquals(0.5, StockMath.eventFraction(9, 10, true));
+		assertEquals(0, StockMath.eventFraction(9, 10, false));
+		assertEquals(1, StockMath.eventFraction(10, 10, true));
+		assertEquals(1, StockMath.eventFraction(14, 10, false));
+	}
+
+	/** Y-5: more than usual moves up, less down, within ±sensitivity; the floor keeps small volumes small. */
+	@Test
+	void volumeMove() {
+		double floor = 2_000;
+		assertEquals(0, StockMath.volumeMove(3_000, 3_000, floor, 0.05), 1e-12);
+		assertEquals(0.05 * Math.log(7_000.0 / 4_000), StockMath.volumeMove(5_000, 2_000, floor, 0.05), 1e-12);
+		assertEquals(0.05, StockMath.volumeMove(100_000, 0, floor, 0.05), 1e-12);
+		assertEquals(-0.05, StockMath.volumeMove(0, 100_000, floor, 0.05), 1e-12);
+		assertTrue(StockMath.volumeMove(200, 0, floor, 0.05) < 0.005, "a small trade of a quiet guild");
+		assertEquals(0, StockMath.volumeMove(100_000, 0, floor, 0), 1e-12);
+	}
+
+	/** Y-5: the usual volume moves a quarter of the way a day, and further for several days. */
+	@Test
+	void nextUsualVolume() {
+		assertEquals(250, StockMath.nextUsualVolume(0, 1_000, 1), 1e-9);
+		assertEquals(1_000 - 750 * 0.75, StockMath.nextUsualVolume(250, 1_000, 1), 1e-9);
+		assertEquals(1_000 * (1 - Math.pow(0.75, 3)), StockMath.nextUsualVolume(0, 1_000, 3), 1e-9);
+		assertEquals(StockMath.nextUsualVolume(0, 1_000, StockMath.MAX_DAYS), StockMath.nextUsualVolume(0, 1_000, 100), 1e-9);
+	}
+
+	/** Y-2 (v1.24): the extra move is added as it is. */
+	@Test
+	void nextLogWithExtra() {
+		assertEquals(0.1 * 0.95 + 0.2 + 0.04, StockMath.nextLog(0.1, 1, 0.2, 1, 0.04, 0, 0), 1e-12);
+		assertEquals(StockMath.nextLog(0.1, 2, 0.2, 1, 0.02, 1), StockMath.nextLog(0.1, 2, 0.2, 1, 0, 0.02, 1), 1e-12);
+	}
 }

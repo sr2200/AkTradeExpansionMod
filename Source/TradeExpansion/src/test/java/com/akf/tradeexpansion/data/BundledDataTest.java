@@ -145,12 +145,15 @@ class BundledDataTest {
 	 * V-1: the eight bundled market events decode, their multipliers are on one side of 1, they move existing goods an
 	 * event may move (single items, bought and sold, no auto_add), and each has its name, description and forecast in
 	 * both language files. V-4: on the first day (1/3 strength) no event moves the price as far as the buy / sell gap.
+	 * Y-4 (v1.24): each moves the shares of existing guilds, and the half left after the forecast is less than buying and
+	 * selling the shares costs in fees (2% each way).
 	 */
 	@Test
 	void marketEventsDecode() throws IOException {
 		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
 		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
 		Map<String, MarketEvents.Definition> events = decodeAll("market_event", MarketEvents.Definition.CODEC);
+		Map<String, RivalGuilds.Guild> guilds = decodeAll("rival_guild", RivalGuilds.Guild.CODEC);
 		assertEquals(8, events.size());
 		Map<String, String> ja = lang("ja_jp"), en = lang("en_us");
 		int up = 0;
@@ -174,6 +177,11 @@ class BundledDataTest {
 					EventMath.ramp(0, 0));
 			double gap = (1 + 0.4 / 2) / (1 - 0.4 / 2);
 			assertTrue(firstDay < gap && 1 / firstDay < gap, e.getKey());
+			assertFalse(def.stocks().isEmpty(), e.getKey() + ": no stocks");
+			for (MarketEvents.StockEffect effect : def.stocks()) {
+				assertTrue(guilds.containsKey(effect.guild().getPath()), e.getKey() + ": unknown guild " + effect.guild());
+				assertTrue(effect.move() != 0 && Math.abs(effect.move()) / 2 < Math.log(1.02 / 0.98), e.getKey() + ": " + effect);
+			}
 			String key = "market_event.ak_trade_expansion." + e.getKey();
 			for (String suffix : List.of("", ".desc", ".forecast")) {
 				assertTrue(ja.containsKey(key + suffix), "ja_jp: " + key + suffix);

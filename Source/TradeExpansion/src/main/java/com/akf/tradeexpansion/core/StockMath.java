@@ -51,9 +51,50 @@ public final class StockMath {
 	 * campaign scores × {@code sensitivity}, and drifted by {@code gaussian} (one standard normal draw) × volatility × √days.
 	 */
 	public static double nextLog(double log, int days, double scoreChange, double sensitivity, double volatility, double gaussian) {
+		return nextLog(log, days, scoreChange, sensitivity, 0, volatility, gaussian);
+	}
+
+	/**
+	 * Y-2 (v1.24): as {@link #nextLog(double, int, double, double, double, double)}, with {@code extra} (the market events
+	 * of Y-4 and the trading volume of Y-5, already scaled) added to the move.
+	 */
+	public static double nextLog(double log, int days, double scoreChange, double sensitivity, double extra, double volatility, double gaussian) {
 		int n = Math.clamp(days, 1, MAX_DAYS);
-		double next = log * Math.pow(DAILY_KEEP, n) + sensitivity * scoreChange + volatility * Math.sqrt(n) * gaussian;
+		double next = log * Math.pow(DAILY_KEEP, n) + sensitivity * scoreChange + extra + volatility * Math.sqrt(n) * gaussian;
 		return Math.clamp(next, -MAX_LOG, MAX_LOG);
+	}
+
+	/** Y-5: the usual daily volume adapts by this share a day. */
+	public static final double USUAL_VOLUME_RATE = 0.25;
+	/** Y-5: the floor F added to both volumes is this many initial share prices. */
+	public static final int VOLUME_FLOOR_PRICES = 20;
+	/** Y-5: a sale of goods an event is raising the price of counts this many times. */
+	public static final int EVENT_SALE_WEIGHT = 2;
+
+	/**
+	 * Y-4: the share of an event's stock move given by {@code today}: all of it from its first day; half on the day before
+	 * when the forecast is told ({@code forecast}); nothing earlier.
+	 */
+	public static double eventFraction(long today, long startDay, boolean forecast) {
+		if (today >= startDay) return 1.0;
+		return forecast && today == startDay - 1 ? 0.5 : 0.0;
+	}
+
+	/**
+	 * Y-5: the log move for a day whose volume was {@code perDay} against a usual daily volume {@code usual}:
+	 * {@code sensitivity} × clamp(ln((perDay + floor) / (usual + floor)), −1, 1).
+	 */
+	public static double volumeMove(double perDay, double usual, double floor, double sensitivity) {
+		if (sensitivity == 0) return 0;
+		double f = Math.max(1, floor);
+		double r = Math.log((Math.max(0, perDay) + f) / (Math.max(0, usual) + f));
+		return sensitivity * Math.clamp(r, -1, 1);
+	}
+
+	/** Y-5: the usual daily volume after {@code days} days (1..{@link #MAX_DAYS}) of {@code perDay} each. */
+	public static double nextUsualVolume(double usual, double perDay, int days) {
+		int n = Math.clamp(days, 1, MAX_DAYS);
+		return usual + (perDay - usual) * (1 - Math.pow(1 - USUAL_VOLUME_RATE, n));
 	}
 
 	/** Y-2: the share price in copper (at least 1). */
