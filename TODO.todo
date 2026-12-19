@@ -76,7 +76,7 @@ Minecraft 26.4 と他の Mod:
     26-11-12 に砂糖を外し、エリトラ・トライデント・アルマジロのウロコ・ファントムの皮膜を値上げした。不死のトーテム（1,200c。襲撃の装置で大量に集まる）とハチミツ入りの瓶（30c。自動化できる）が稼ぎすぎにならないかを見る
 
 配布:
-  ☐ 0.6.0（26-12-13 に release.bat minor で作成、GitHub の Release v0.6.0 に zip と API の jar）を Crafters Colony の投稿ページに公開する（2026-12-20 ごろの予定）：zip・本文（post-draft.md。更新履歴の1行と「できること」は直してある）・サムネイル。スクリーンショットは今回撮っていないので、出す前に shots.bat で撮り直すか決める @公開後 @小
+  ☐ 1.0.0（26-12-19 に release.bat major で作成。0.6.0 は投稿ページに出さずに 1.0.0 にまとめた）をタグ v1.0.0 と GitHub の Release（zip と API の jar `ak_trade_expansion-1.0.0+26.4-api.jar`）にし、Crafters Colony の投稿ページに公開する：zip・本文（post-draft.md。更新履歴の1行・できること・注意事項は直してある）・サムネイル（版なし、そのまま使う）・Screenshot/auto の4枚（26-12-19 に撮った）。公開したら post-draft.md の「公開済み」と README の公開版の表記を直す @公開後 @小
 
 Archives:
   ✔ サムネイルからバージョンを外した（リリースのたびに作り直して差し替えなくてよいように）。genthumb.ps1 は版を書かず、release.bat はサムネイルを作り直さない。見た目や機能の紹介を変えた時だけ pwsh tools/thumbnail/genthumb.ps1 で作り直す @done(26-12-19 18:00)
