@@ -21,11 +21,11 @@ Minecraft Java Edition 26.4 向けの Fabric Mod です。コインと屋台で�
 | 項目 | 内容 |
 |---|---|
 | Mod ID | `ak_trade_expansion`（表示名「AK Trade Expansion」） |
-| バージョン | 0.6.0+26.4（最後に公開した版。`Source/TradeExpansion/gradle.properties` の `version` と Minecraft の版。変わったことは [更新内容](docs/release/CHANGES.md)） |
+| バージョン | 1.0.0+26.4（最後に公開した版。`Source/TradeExpansion/gradle.properties` の `version` と Minecraft の版。変わったことは [更新内容](docs/release/CHANGES.md)） |
 | 対応 | Minecraft Java Edition 26.4 / Fabric Loader 0.20.1 以上 / Fabric API（必須） / Java 25 以上 |
 | 動作環境 | シングルプレイ・マルチプレイ（サーバーとクライアントの両方に入れます） |
 | 任意の連携 | Mod Menu＋YACL、JourneyMap、Xaero's Minimap、JEI か REI（「[他の Mod との連携](#他の-mod-との連携)」） |
-| 配布 | [Crafters Colony（マイクラコミュニティ）の投稿ページ](https://minecraft-mcworld.com/272453/)（最新公開版 0.5.0+26.4、2026-12-12） |
+| 配布 | [Crafters Colony（マイクラコミュニティ）の投稿ページ](https://minecraft-mcworld.com/272453/)（最新公開版 0.5.0+26.4、2026-12-12。0.6.0 と 1.0.0 はまだ投稿していません） |
 | ライセンス | GNU LGPL v2.1 のみ（LGPL-2.1-only） |
 
 関連する文書：[更新内容（CHANGES.md）](docs/release/CHANGES.md)・[更新内容の要約](docs/release/CHANGES-short.md) ／ [設計書](docs/trade-mod-design.md) ／ [商品・品揃え設計書](docs/goods-design.md) ／ [TODO](TODO.todo) ／ [拡張案](docs/ideas.md)
@@ -479,7 +479,7 @@ Minecraft Java Edition 26.4 向けの Fabric Mod です。コインと屋台で�
 | JourneyMap | 掲示板の「地図に登録」「この市場を登録」で、市場を地図の地点として追加できます（無い時は座標をチャットに出します） |
 | Xaero's Minimap（World Map も） | JourneyMap が無い時、掲示板の「座標を表示」「この市場の座標」を押すと、チャットに Xaero's Minimap の「[Add]」が出ます。押すと地点の追加画面が市場の名前・座標・次元で開きます（金色）。Xaero's World Map も入れていれば、その地点は World Map にも出ます（World Map だけでは地点は使えません） |
 | AK Garden Breeding | 花の品種改良の Mod。一緒に入れると、育てた切り花・株・種がどの市場でも売れ（珍しいほど高い）、村ごとに好まれる花の品種、「寒さに強い赤い八重の株」のような花の依頼、村の建物「花屋」が加わります（設定や遊び方はその Mod の説明を見てください） |
-| JEI か REI | 市場で扱う品で R（レシピ）か U（使い道）を押すと「**市場の相場**」のページが出ます。今いる場所から半径512ブロック以内（同じ次元）でその品を扱う市場を、近い順に5つまで、方角と距離・買値・売値・在庫と一緒に並べます（値段は自分の評判の割引込み。開いている間は数秒ごとに更新）。品不足の市場は名前がオレンジです。EMI には対応していません |
+| JEI か REI | 市場で扱う品で R（レシピ）か U（使い道）を押すと「**市場の相場**」のページが出ます。今いる場所から半径512ブロック以内（同じ次元）でその品を扱う市場を、近い順に5つまで、方角と距離・買値・売値・在庫と一緒に並べます（値段は自分の評判の割引込み。開いている間は数秒ごとに更新）。品不足の市場は名前がオレンジです。EMI には対応していません。REI はまだ 26.4 版が出ていないので、今は JEI だけ使えます |
 
 ---
 
@@ -593,7 +593,7 @@ JSON の中は、下の表の「キー」の `.` の前がカテゴリ、後ろ�
 
 ## データパックでのカスタマイズ
 
-商品・品揃え・村の建物・商会はデータパックで変えたり足したりできます。`/reload` で読み直され、すでにある市場の値段にも反映されます（商品の構成は変わりません。変えたい時は `market reroll`）。
+商品・品揃え・村の建物・商会・市場イベント・雨で安くなる品はデータパックで変えたり足したりできます。`/reload` で読み直され、すでにある市場の値段にも反映されます（商品の構成は変わりません。変えたい時は `market reroll`）。
 
 値段や在庫だけを変えたい時は、データパックを作らなくても、設定ファイルの `goods` か `/aktradeex goods set` で商品ごとに上書きできます。
 
@@ -605,6 +605,8 @@ JSON の中は、下の表の「キー」の `.` の前がカテゴリ、後ろ�
 | 商品グループ | `data/<namespace>/ak_trade_expansion/goods_group/<名前>.json`（`{"goods": [商品ID, …]}`。表示名は言語ファイルの `goods_group.<namespace>.<名前>`） |
 | 商会 | `data/<namespace>/ak_trade_expansion/rival_guild/<名前>.json`（`{"groups": [商品グループID, …], "weight": 1}`。表示名は `rival_guild.<namespace>.<名前>`） |
 | 名産品 | `data/<namespace>/ak_trade_expansion/specialty/<名前>.json`（`{"goods": 商品ID, "origins": [市場プロファイルID, …]}`。産地のプロファイルの市場だけが在庫を持ち、ほかの市場は距離に応じて高く買い取る。商品の方は `auto_add` で市場に並べる） |
+| 市場イベント | `data/<namespace>/ak_trade_expansion/market_event/<名前>.json`（`goods`・`min_multiplier`／`max_multiplier`（値段の倍率）・`min_days`／`max_days`・`weight`（0 で起きない）・`stocks`（株の動き）。「[市場イベント](#市場イベント)」） |
+| 雨で安くなる品 | `data/<namespace>/ak_trade_expansion/rain_goods/<名前>.json`（`{"goods": [商品ID, …]}`。雨続きで基準価格が下がる品。「[天気](#天気)」） |
 | 消耗品 | アイテムタグ `#ak_trade_expansion:consumables` |
 
 **商品定義**の例：
@@ -626,7 +628,7 @@ JSON の中は、下の表の「キー」の `.` の前がカテゴリ、後ろ�
 
 **市場プロファイル**では、条件（`dimension` / `biome` / `structure` / `villager_type` / `origin` / `distance_from_spawn` / `all_of` / `any_of` / `not`）、抽選プール（重み・`min_level`）、必ず扱う商品（`always`）、価格倍率（`price_modifiers`）を指定します。書式の詳細は設計書 D-2 を参照してください。
 
-**村の建物**では、種類（`kind`：`quest_hall`・`warehouse`・`inn`・`bank`・`fountain`・`park`・`clock_tower`・`watchtower`・`tavern`・`market_hall`・`harbor`・`theater`・`hot_spring`・`festival`。種類ごとに1つ）、並び順（`order`）、タブのアイコン（`icon`）、必要な発展度（`cost`）、建物の形の名前（`structure`）、ほしい資材（`wanted`：`item` か `tag`、`count`、商品でない品の値段 `value`）、水辺に建てる時の陸の列数（`waterside`）を指定します。建物の形は北向き（`z = 0` の面が正面、扉は幅の真ん中）で、中に「施設の看板」を1つ置きます。見た目は村の種類（`plains` など）ごとのフォルダから選び、無ければ `plains` を使います。
+**村の建物**では、種類（`kind`：`quest_hall`・`warehouse`・`inn`・`bank`・`fountain`・`park`・`clock_tower`・`watchtower`・`tavern`・`market_hall`・`harbor`・`theater`・`hot_spring`・`mint`・`festival`・`station`・`appraiser`・`wholesaler`・`guild_hall`・`chapel`・`town_hall`・`workshop`・`school`。種類ごとに1つ。ほかの Mod の建物は名前空間つきの ID、下の「他の Mod から使う」）、並び順（`order`）、タブのアイコン（`icon`）、必要な発展度（`cost`）、建物の形の名前（`structure`）、ほしい資材（`wanted`：`item` か `tag`、`count`、商品でない品の値段 `value`）、水辺に建てる時の陸の列数（`waterside`）を指定します。建物の形は北向き（`z = 0` の面が正面、扉は幅の真ん中）で、中に「施設の看板」を1つ置きます。見た目は村の種類（`plains` など）ごとのフォルダから選び、無ければ `plains` を使います。
 
 **商品グループ**は、商会が扱う品と村の流行の分野に使う分類で、商人の手帳の図鑑の分類にもなります（同梱は12種）。1つの商品がいくつかのグループに入ってもかまいません。**商会**は扱うグループの中から動かす商品を選びます（`weight` は選ばれやすさ、0 で使わない）。
 
@@ -644,7 +646,7 @@ Gradle は JDK 25 で動かします。JDK の場所はパソコンごとに違�
 
 | コマンド | 内容 |
 |---|---|
-| `build.bat` | 普段のビルド。テストと jar（`build/libs/ak_trade_expansion-<version>.jar`）を作る。版は上げない（開発中の版 `0.4.1-dev.3+26.4` のような形が自動で付く） |
+| `build.bat` | 普段のビルド。テストと jar（`build/libs/ak_trade_expansion-<version>.jar`）を作る。版は上げない（開発中の版 `1.0.1-dev.3+26.4` のような形が自動で付く） |
 | `release.bat patch` / `minor` / `major` | 公開用のビルド。版を上げて（直しだけなら patch、機能を足したら minor、ワールドや設定の形が変わるなら major）、jar と配布用 zip（`build/distributions/AKTradeExpansion-<version>.zip`：jar・導入方法の README.txt・LICENSE）を作る。続けて、配布ページの下書き（`docs/release/post-draft.md` のバージョンと数）・スクリーンショット（`shots.bat`）も作り直す |
 | `autotest.bat` | ゲーム内の自動テスト（サーバー・クライアント・Mod Menu と YACL を外したクライアント3つ（両方なし・Mod Menu だけ・YACL だけ）・JEI・REI・JourneyMap・Xaero's Minimap をそれぞれ入れたクライアント4つ）を実行し、結果を `docs/release/ingame-checklist.md` と `autotest-report.md` に書き込む。クライアントのテストはゲームのウィンドウが数分開く（操作しない）。`autotest.bat server` / `client` / `minimal` / `variants` / `mods` でそれだけ。`build.bat gametest` でもサーバーのテストを実行する |
 | `shots.bat` | 配布ページ用のスクリーンショット4枚（交易画面・村の屋台と商人・掲示板・村の建物）を `docs/release/Screenshot/auto/` に撮る（ゲームのウィンドウが約5分開く） |
@@ -667,7 +669,7 @@ Gradle は JDK 25 で動かします。JDK の場所はパソコンごとに違�
 
 ### 他の Mod から使う
 
-ほかの Mod から、取引や相場の変化を受け取ったり、市場と値段を読んだり、相場とお金を決まった形で動かしたりできます（サーバー側、サーバーのスレッドで使います）。公開しているのは `com.akf.tradeexpansion.api` のクラスと、下のデータパックの形式だけで、ほかのクラスは版ごとに変わることがあります。詳しくは設計書の S章です。
+ほかの Mod から、取引や相場の変化を受け取ったり、市場と値段を読んだり、相場とお金を決まった形で動かしたりできます（サーバー側、サーバーのスレッドで使います）。公開しているのは `com.akf.tradeexpansion.api` のクラスと、下のデータパックの形式だけで、ほかのクラスは版ごとに変わることがあります。`api` の公開のものは、1.x の間は消したり引数・意味を変えたりしません（足したものには `@since` を書きます）。詳しくは設計書の S章です。
 
 | クラス | 内容 |
 |---|---|
