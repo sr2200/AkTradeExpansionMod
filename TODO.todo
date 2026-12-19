@@ -3,7 +3,8 @@
   ✔ 段階2 引っ越し（Z-2）：取引をしていない住人が、にぎやかさ（規模＋建物×0.5＋元気÷50）が1以上高く空きベッドのある近くの市場へ、1日に世界で1人まで引っ越す。読み込まれていない村は departed・arrivals で後から消える・現れる。チャットと掲示板のニュース（BoardS2C に moves。VersionCheck.PROTOCOL は v0.6.0 の後に入れたので上げていない）。設定 residents.moving・moveChancePerDay・moveRadius。サーバーのテスト residents_move（60-5〜60-8） @done(26-12-19 09:40)
   ✔ 住人の一覧（Z-4）：交易画面の発展タブの「住人（N人）」で、住人と向かっている人の一覧（好きな品・仲・来たわけ・方角と距離）と右の欄の詳しい情報。スナップショットの DevelopmentView に ResidentsView。サーバーのテスト resident_list、クライアントのテスト town_residents（60-13） @done(26-12-19 10:40)
   ✔ 段階3 なじみの村人（Z-3）：住人ごとの好きな品をしゃがんで右クリックで渡す（1日1回）、仲は30日で半分、10・30・60 点で顔なじみ・友だち・親友。お礼のコイン・その住人との取引の値引き（市場の商品は除く）・その市場の屋台のおまけ・友だちからの頼みごと（依頼に resident を足した）。設定 residents.friendship・giftPoints・friendshipHalfLifeDays・tradeDiscountPerLevel・stallBonusPerLevel。サーバーのテスト resident_friendship（60-9〜60-12） @done(26-12-19 10:10)
-  ☐ 依頼タブの頼みごとの行・掲示板の引っ越しの行のクライアントの自動テスト（文字の重なり）と、村人の取引画面で仲の値引きが出るかのテストを足す @テスト @小
+  ✔ 依頼タブの頼みごとの行・掲示板の引っ越しの行・村人の取引画面の仲の値引きのクライアントの自動テストを足した（quest_resident_favour 60-12・board_resident_moves 60-8・villager_friend_discount 60-11、ClientResidentMoreCases） @done(26-12-19 18:45)
+  ☐ 依頼タブで頼みごとを選んだ時の右の欄の「○○からの頼みごと（届けると仲が深まる）」が、854×480 だと欄の幅に合わせて縮み、ほとんど読めない（60-12_favour_selected.png）。2行に折り返すか、「○○の頼みごと」と短くして説明はツールチップにするか決める（QuestTab.extractRequestPanel の screen.fit） @表示 @小
 
 1.0.0 に向けて（26-12-17 の全体の見直しから。方針を決める・不具合・仕様の重なり・リファクタリングの大きなものは済んだ（Archives）。残りを片づけてから、遊んで調整 → 公開。1.0 までは機能を足さない）:
   リファクタリング:

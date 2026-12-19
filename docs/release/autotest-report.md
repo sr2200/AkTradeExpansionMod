@@ -3,7 +3,7 @@
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
 - サーバー：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:43、264 件中 0 件失敗
-- クライアント：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:59、170 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.1+26.4、2026-12-19 17:59、173 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
@@ -450,6 +450,9 @@
 | 14-6 | `version_mismatch` | クライアント | ✔ | 専用サーバー（このプロセスの中で起動）に、通信の版を1つ上にして答えるクライアントで接続すると、入る前に切断され、切断の画面にサーバーの版とクライアントの版が出ること（本当に別の版の jar で入るところ・Mod が入っていないクライアントは見ていない） |
 | 11-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認） |
 | 6-1・6-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの世界で、スポーンの近くの村（最大7つ）のどれかに生成された屋台の建物があり、交易所のまわりに樽・干し草・ランタン・柵があり、建物の床（7×7）の上に草や花が無いこと。交易所の正面が建物の入口に向き、交易所と入口の間に通れないブロックが無く、入口の外に村の道（土の道）があること（村の種類ごとには見ていない。建物が道や家と自然につながって見えるかは画像で確認） |
+| 60-12 | `quest_resident_favour` | クライアント | ✔ | 友だちの住人の頼みごと（サーバーで足した依頼）が依頼タブに「○○の頼み：△△ ×N」と桃色で出て報酬があり、選ぶと右の欄に「○○からの頼みごと（届けると仲が深まる）」が出て、5つの大きさ×日本語・英語で文字が重ならないこと（贈り物で頼みごとが出ること・届けた時は見ていない） |
+| 60-8 | `board_resident_moves` | クライアント | ✔ | 引っ越しの記録（サーバーで足した、今日ここへ・2日前に東の市場へ）が掲示板のニュースにイベントの後で新しい順に並び、「○○がBへ引っ越し」が水色で、右に方角と距離・「今日」「2日前」が重ならずに出て、ツールチップに「○○がAからBへ引っ越しました」・引っ越す理由・開ける案内が出て、クリックで行き先の市場が開き、5つの大きさ×日本語・英語で文字とツールチップが重ならず画面に収まること（7日で消えること・本当に引っ越した時は見ていない） |
+| 60-11 | `villager_friend_discount` | クライアント | ✔ | 村人（12-1 の農民）を住人にして仲を顔なじみ（段階1）にすると、取引画面のコインの値段が、市場の商品でない鐘は 5% 安く（切り上げ）なって金色で出て、市場の商品のパンは変わらず、エメラルドをもらう取引には値段が出ないこと（屋台のおまけは見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -814,6 +817,13 @@
 - 14-6 `version_mismatch`：[14-6_version_mismatch.png](../../Source/TradeExpansion/build/autotest/screenshots/14-6_version_mismatch.png)
 - 11-2 `where_show_natural_village`：[11-2_where_show_village.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_village.png)
 - 6-1・6-2 `where_show_natural_village`：[6-1_generated_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/6-1_generated_stall.png)
+- 60-12 `quest_resident_favour`：[60-12_favour_row.png](../../Source/TradeExpansion/build/autotest/screenshots/60-12_favour_row.png)
+- 60-12 `quest_resident_favour`：[60-12_favour_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/60-12_favour_selected.png)
+- 60-12 `quest_resident_favour`：[60-12_favour_en.png](../../Source/TradeExpansion/build/autotest/screenshots/60-12_favour_en.png)
+- 60-8 `board_resident_moves`：[60-8_board_move_here.png](../../Source/TradeExpansion/build/autotest/screenshots/60-8_board_move_here.png)
+- 60-8 `board_resident_moves`：[60-8_board_move_away.png](../../Source/TradeExpansion/build/autotest/screenshots/60-8_board_move_away.png)
+- 60-8 `board_resident_moves`：[60-8_board_moves_en.png](../../Source/TradeExpansion/build/autotest/screenshots/60-8_board_moves_en.png)
+- 60-11 `villager_friend_discount`：[60-11_friend_prices.png](../../Source/TradeExpansion/build/autotest/screenshots/60-11_friend_prices.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)
