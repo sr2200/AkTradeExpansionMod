@@ -97,11 +97,20 @@ public final class FriendshipService {
 		return list.isEmpty() ? null : list.get(random.nextInt(list.size()));
 	}
 
+	/**
+	 * Z-4: the resident's favourite goods without saving it: the one it has, or the one {@link #withFavorite} will choose
+	 * (from its id); {@code null} when no goods fit.
+	 */
+	public static Identifier favoriteOf(Resident r) {
+		if (r.favorite().isPresent() && GoodsCatalog.get(r.favorite().get()) != null) return r.favorite().get();
+		return pickFavorite(new Random(r.id().getMostSignificantBits() ^ r.id().getLeastSignificantBits()));
+	}
+
 	/** The resident's favourite: chosen now (from its id) and kept if it has none yet or it is no longer a good. */
 	public static Resident withFavorite(MarketRegistry registry, Found found) {
 		Resident r = found.resident();
 		if (r.favorite().isPresent() && GoodsCatalog.get(r.favorite().get()) != null) return r;
-		Identifier goods = pickFavorite(new Random(r.id().getMostSignificantBits() ^ r.id().getLeastSignificantBits()));
+		Identifier goods = favoriteOf(r);
 		if (goods == null) return r;
 		Resident updated = r.withFavorite(goods);
 		found.market().residents().set(found.index(), updated);

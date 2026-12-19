@@ -48,6 +48,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
@@ -549,6 +550,36 @@ final class ServerDevelopmentCases {
 					c.config(cfg -> cfg.residents.friendship = false);
 					that(FriendshipService.interact(player, v) == net.minecraft.world.InteractionResult.PASS, "handled with friendship off");
 					that(FriendshipService.stallBonus(market, me, now) == 0, "stall bonus with friendship off");
+				})));
+		cases.add(partial("resident_list", List.of("60-13"),
+				"交易画面に送る住人の一覧に、住人（来たわけ・好きな品・自分との仲・今日贈ったか・頼みごと・読み込まれている時は自分からの向き）と向かっている人（来る元の村の名前）が入り、"
+						+ "設定 residents.enabled を OFF にすると一覧が空になること（画面の見た目はクライアントのテスト town_residents）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					ResidentService.arrive(c.level(), market, market.center().above(), 1, Resident.Cause.INN);
+					long now = MarketUpkeep.touch(c.level(), market);
+					java.util.UUID me = player.getUUID();
+					Resident r = market.residents().getFirst();
+					market.residents().set(0, r.withBond(new Resident.Bond(me, 35, now, ResidentService.day(now), 2)));
+					Resident traveller = Resident.newcomer(java.util.UUID.randomUUID(), (r.name() + 1) % ResidentMath.NAME_COUNT, -1, now, Resident.Cause.INN,
+							java.util.Optional.empty()).movedTo(java.util.UUID.randomUUID(), market.id(), now);
+					market.arrivals().add(traveller);
+					MarketSnapshotS2C.ResidentsView view = view(c, player, stall).residents();
+					that(view.enabled() && view.friendship(), "residents list off: %s", view);
+					equal(2, view.list().size(), "rows of the residents list");
+					MarketSnapshotS2C.ResidentView row = view.list().get(0);
+					Identifier favorite = FriendshipService.favoriteOf(market.residents().getFirst());
+					that(row.name() == r.name() && row.state() == MarketSnapshotS2C.ResidentView.INN && !row.settled(), "resident row: %s", row);
+					that(row.favorite().equals(java.util.Optional.of(BuiltInRegistries.ITEM.getKey(c.item(favorite)))), "favourite %s, not %s", row.favorite(), favorite);
+					that(Math.abs(row.points() - 35) < 0.5 && row.giftedToday() && !row.favour(), "friendship of the row: %s", row);
+					that(row.nearby(), "the resident's villager is loaded but not nearby: %s", row);
+					MarketSnapshotS2C.ResidentView way = view.list().get(1);
+					that(way.state() == MarketSnapshotS2C.ResidentView.ARRIVING && way.name() == traveller.name() && way.from().isPresent(), "arriving row: %s", way);
+					// A favour of the resident shows on its row.
+					QuestService.askFavour(c.registry(), market, favorite, 2, new Request.Asker(r.id(), r.name()), now);
+					that(view(c, player, stall).residents().list().getFirst().favour(), "the row does not show the open favour");
+					// Off: no list.
+					c.config(cfg -> cfg.residents.enabled = false);
+					that(!view(c, player, stall).residents().enabled(), "a residents list with residents off");
 				})));
 		cases.add(partial("residents_move", List.of("60-5", "60-6", "60-7", "60-8"),
 				"市場の規模を測ると空きベッドが記録され、元気の差（2点）と空きベッドのある市場へ、取引をしていない住人だけが引っ越す候補になり（逆向きは候補にならない）、"

@@ -220,6 +220,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				"サーバーに足した2人目のプレイヤー（同じ屋台の画面を開いている）が寄付すると、開いたままの発展タブの発展度と、寄付した人の名前の並び（多い順）がすぐ変わること（本物の2人では見ていない）",
 				true, ClientTownCases::otherPlayerDonates));
 		cases.add(new ClientCase("town_effect_text", List.of("22-21b"), null, true, ClientTownCases::effectText));
+		cases.add(new ClientCase("town_residents", List.of("60-13"), null, true, ClientResidentCases::list));
 		cases.add(new ClientCase("town_build_reasons", List.of("22-22", "22-25"), null, true, ClientTownCases::buildReasons,
 				List.of("22-23b"), "資材が足りない時に「建てる」のツールチップが「資材があと N 個必要です」になり（資材が4種類の建物でも、右の欄に4つとも数が出て、ツールチップに足りない資材ごとの数が出る）、development.requireMaterials を OFF にすると押せること（資材の数の倍率は見ていない）"));
 		cases.add(new ClientCase("town_materials_and_stake", List.of("22-23"), "「資材を寄付（N）」の数が持っている資材の数で、押すと資材が減り、発展度が増え、残りの数が減ること（上限まで寄付した後は見ていない）",
