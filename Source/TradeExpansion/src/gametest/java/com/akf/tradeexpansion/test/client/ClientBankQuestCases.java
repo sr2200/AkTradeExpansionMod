@@ -392,13 +392,13 @@ final class ClientBankQuestCases {
 		});
 	}
 
-	private static RequestView request(ClientGameTestContext context, MarketScreen screen, int id) {
+	static RequestView request(ClientGameTestContext context, MarketScreen screen, int id) {
 		return snapshot(context, screen).requests().stream().filter(r -> r.request().id() == id).findFirst()
 				.orElseThrow(() -> new AssertionError("the request #" + id + " is not listed"));
 	}
 
 	/** Shows the request's row and returns its top in GUI pixels. */
-	private static int showRequest(ClientGameTestContext context, MarketScreen screen, int id) {
+	static int showRequest(ClientGameTestContext context, MarketScreen screen, int id) {
 		List<RequestView> list = snapshot(context, screen).requests();
 		int index = -1;
 		for (int i = 0; i < list.size(); i++) if (list.get(i).request().id() == id) index = i;
@@ -410,13 +410,13 @@ final class ClientBankQuestCases {
 		return context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y") + (index - scroll) * constant(MarketScreen.class, "ROW_H");
 	}
 
-	private static List<TextRecorder.Text> requestRow(ClientGameTestContext context, MarketScreen screen, int id) {
+	static List<TextRecorder.Text> requestRow(ClientGameTestContext context, MarketScreen screen, int id) {
 		int y = showRequest(context, screen, id);
 		mouseAway(context);
 		return rowTexts(TextRecorder.capture(context), y);
 	}
 
-	private static void selectRequest(ClientGameTestContext context, MarketScreen screen, int id) {
+	static void selectRequest(ClientGameTestContext context, MarketScreen screen, int id) {
 		int y = showRequest(context, screen, id);
 		clickAt(context, listX(context, screen) + 60, y + 8);
 		mouseAway(context);
@@ -424,7 +424,7 @@ final class ClientBankQuestCases {
 		check(selected == id, "a click on the row selected #%d, not #%d", selected, id);
 	}
 
-	private static String panel(ClientGameTestContext context, MarketScreen screen) {
+	static String panel(ClientGameTestContext context, MarketScreen screen) {
 		mouseAway(context);
 		int px = context.computeOnClient(c -> leftPos(screen) + (Integer) get(screen, "panelX"));
 		return squeeze(String.join("", strings(TextRecorder.capture(context).stream().filter(t -> t.x0() >= px).toList())));

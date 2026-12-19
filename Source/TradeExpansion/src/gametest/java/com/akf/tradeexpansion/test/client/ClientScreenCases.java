@@ -73,7 +73,7 @@ final class ClientScreenCases {
 	// ---- 12-1 / 12-4 the villager's trade screen
 
 	/** A farmer that does not move, with coin trades (rows 1, 3 and 4) and one trade that pays emeralds (row 2). */
-	private static UUID farmer(Session s, BlockPos pos) {
+	static UUID farmer(Session s, BlockPos pos) {
 		return s.world.getServer().computeOnServer(server -> {
 			var level = server.overworld();
 			var v = net.minecraft.world.entity.EntityTypes.VILLAGER.spawn(level, pos, net.minecraft.world.entity.EntitySpawnReason.COMMAND);

@@ -221,6 +221,12 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientTownCases::otherPlayerDonates));
 		cases.add(new ClientCase("town_effect_text", List.of("22-21b"), null, true, ClientTownCases::effectText));
 		cases.add(new ClientCase("town_residents", List.of("60-13"), null, true, ClientResidentCases::list));
+		cases.add(new ClientCase("quest_resident_favour", List.of("60-12"), "友だちの住人の頼みごと（サーバーで足した依頼）が依頼タブに「○○の頼み：△△ ×N」と桃色で出て報酬があり、選ぶと右の欄に「○○からの頼みごと（届けると仲が深まる）」が出て、5つの大きさ×日本語・英語で文字が重ならないこと（贈り物で頼みごとが出ること・届けた時は見ていない）",
+				true, ClientResidentMoreCases::favour));
+		cases.add(new ClientCase("board_resident_moves", List.of("60-8"), "引っ越しの記録（サーバーで足した、今日ここへ・2日前に東の市場へ）が掲示板のニュースにイベントの後で新しい順に並び、「○○がBへ引っ越し」が水色で、右に方角と距離・「今日」「2日前」が重ならずに出て、ツールチップに「○○がAからBへ引っ越しました」・引っ越す理由・開ける案内が出て、クリックで行き先の市場が開き、5つの大きさ×日本語・英語で文字とツールチップが重ならず画面に収まること（7日で消えること・本当に引っ越した時は見ていない）",
+				true, ClientResidentMoreCases::moves));
+		cases.add(new ClientCase("villager_friend_discount", List.of("60-11"), "村人（12-1 の農民）を住人にして仲を顔なじみ（段階1）にすると、取引画面のコインの値段が、市場の商品でない鐘は 5% 安く（切り上げ）なって金色で出て、市場の商品のパンは変わらず、エメラルドをもらう取引には値段が出ないこと（屋台のおまけは見ていない）",
+				true, ClientResidentMoreCases::discount));
 		cases.add(new ClientCase("town_build_reasons", List.of("22-22", "22-25"), null, true, ClientTownCases::buildReasons,
 				List.of("22-23b"), "資材が足りない時に「建てる」のツールチップが「資材があと N 個必要です」になり（資材が4種類の建物でも、右の欄に4つとも数が出て、ツールチップに足りない資材ごとの数が出る）、development.requireMaterials を OFF にすると押せること（資材の数の倍率は見ていない）"));
 		cases.add(new ClientCase("town_materials_and_stake", List.of("22-23"), "「資材を寄付（N）」の数が持っている資材の数で、押すと資材が減り、発展度が増え、残りの数が減ること（上限まで寄付した後は見ていない）",
