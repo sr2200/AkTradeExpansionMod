@@ -90,12 +90,65 @@ class StockMathTest {
 	@Test
 	void volumeMove() {
 		double floor = 2_000;
-		assertEquals(0, StockMath.volumeMove(3_000, 3_000, floor, 0.05), 1e-12);
-		assertEquals(0.05 * Math.log(7_000.0 / 4_000), StockMath.volumeMove(5_000, 2_000, floor, 0.05), 1e-12);
-		assertEquals(0.05, StockMath.volumeMove(100_000, 0, floor, 0.05), 1e-12);
-		assertEquals(-0.05, StockMath.volumeMove(0, 100_000, floor, 0.05), 1e-12);
-		assertTrue(StockMath.volumeMove(200, 0, floor, 0.05) < 0.005, "a small trade of a quiet guild");
-		assertEquals(0, StockMath.volumeMove(100_000, 0, floor, 0), 1e-12);
+		double usual = StockMath.volumeLevel(3_000, floor);
+		assertEquals(Math.log(2.5), usual, 1e-12);
+		assertEquals(0, StockMath.volumeMove(StockMath.volumeLevel(3_000, floor), usual, 0.05), 1e-12);
+		assertEquals(0.05 * Math.log(7_000.0 / 4_000),
+				StockMath.volumeMove(StockMath.volumeLevel(5_000, floor), StockMath.volumeLevel(2_000, floor), 0.05), 1e-12);
+		assertEquals(0.05, StockMath.volumeMove(StockMath.volumeLevel(100_000, floor), 0, 0.05), 1e-12);
+		assertEquals(-0.05, StockMath.volumeMove(0, StockMath.volumeLevel(100_000, floor), 0.05), 1e-12);
+		assertTrue(StockMath.volumeMove(StockMath.volumeLevel(200, floor), 0, 0.05) < 0.005, "a small trade of a quiet guild");
+		assertEquals(0, StockMath.volumeMove(StockMath.volumeLevel(100_000, floor), 0, 0), 1e-12);
+	}
+
+	/** Y-5 (v1.26): the usual level moves a quarter of the clamped deviation a day, further for several days. */
+	@Test
+	void nextUsualLevel() {
+		assertEquals(0.25 * 0.5, StockMath.nextUsualLevel(0, 0.5, 1), 1e-12);
+		assertEquals(0.25, StockMath.nextUsualLevel(0, 3, 1), 1e-12); // clamped to 1
+		assertEquals(1 - 0.25, StockMath.nextUsualLevel(1, 0, 1), 1e-12);
+		assertEquals(0.5 * (1 - Math.pow(0.75, 3)), StockMath.nextUsualLevel(0, 0.5, 3), 1e-12);
+		assertEquals(StockMath.nextUsualLevel(0, 0.5, StockMath.MAX_DAYS), StockMath.nextUsualLevel(0, 0.5, 100), 1e-12);
+	}
+
+	/**
+	 * Y-5 (v1.26): however unevenly a player trades (now and then a lot, or every day a little), the volume moves average
+	 * out to nothing: the long-run mean log price stays at 0.
+	 */
+	@Test
+	void volumeMovesAverageOut() {
+		double floor = 2_000;
+		double[][] patterns = {{1, 2_000}, {0.5, 2_000}, {0.3, 5_000}, {0.2, 20_000}, {0.1, 50_000}, {0.05, 200_000}};
+		java.util.Random random = new java.util.Random(42);
+		for (double[] pattern : patterns) {
+			double log = 0, usual = 0, sum = 0;
+			int days = 200_000, counted = 0;
+			for (int d = 0; d < days; d++) {
+				double volume = random.nextDouble() < pattern[0] ? pattern[1] * (0.5 + random.nextDouble()) : 0;
+				double level = StockMath.volumeLevel(volume, floor);
+				log = StockMath.nextLog(log, 1, 0, 0, StockMath.volumeMove(level, usual, 0.05), 0, 0);
+				usual = StockMath.nextUsualLevel(usual, level, 1);
+				if (d >= 1_000) {
+					sum += log;
+					counted++;
+				}
+			}
+			assertEquals(0, sum / counted, 0.005, "mean log price for trades on " + pattern[0] + " of days of " + pattern[1]);
+		}
+	}
+
+	/** Y-2 (v1.26): the expected pressure is weakened by the center's weight and capped at the limit pushed towards. */
+	@Test
+	void reachablePressure() {
+		assertEquals(2, StockMath.reachablePressure(2, 1, 10), 1e-12);
+		assertEquals(2, StockMath.reachablePressure(-2, 1, 10), 1e-12);
+		assertEquals(1.2, StockMath.reachablePressure(2, 0.6, 10), 1e-12); // a watchtower at the center
+		assertEquals(1.5, StockMath.reachablePressure(2, 1, 1.5), 1e-12); // the pressure limit
+		assertEquals(0, StockMath.reachablePressure(2, 0, 10), 1e-12);
+		// a campaign held back by a watchtower as the center feels it scores 0, not below
+		double expected = StockMath.reachablePressure(2, 0.6, 10);
+		assertEquals(0, StockMath.score(true, -1.2, 8, expected, 0.3), 1e-12);
+		assertEquals(0, StockMath.score(false, 1.5, 8, StockMath.reachablePressure(2, 1, 1.5), 0.3), 1e-12);
 	}
 
 	/** Y-5: the usual volume moves a quarter of the way a day, and further for several days. */

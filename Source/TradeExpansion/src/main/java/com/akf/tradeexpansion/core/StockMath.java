@@ -37,6 +37,14 @@ public final class StockMath {
 	}
 
 	/**
+	 * Y-2 (v1.26): |X₀| as the center market can feel it: × {@code weight} (a watchtower there weakens the push, N-11)
+	 * and no more than the pressure limit the campaign pushes towards ({@code limit}, ≥ 0).
+	 */
+	public static double reachablePressure(double expectedPressure, double weight, double limit) {
+		return Math.min(Math.abs(expectedPressure) * Math.max(0, weight), Math.max(0, limit));
+	}
+
+	/**
 	 * Y-2: the campaign's score s = direction × L − L₀ within ±{@code cap}, with L = −X / τ the log price shift at the center
 	 * market and L₀ = |X₀| / τ the shift a campaign of middle strength would have made by now.
 	 */
@@ -80,18 +88,35 @@ public final class StockMath {
 		return forecast && today == startDay - 1 ? 0.5 : 0.0;
 	}
 
-	/**
-	 * Y-5: the log move for a day whose volume was {@code perDay} against a usual daily volume {@code usual}:
-	 * {@code sensitivity} × clamp(ln((perDay + floor) / (usual + floor)), −1, 1).
-	 */
-	public static double volumeMove(double perDay, double usual, double floor, double sensitivity) {
-		if (sensitivity == 0) return 0;
-		double f = Math.max(1, floor);
-		double r = Math.log((Math.max(0, perDay) + f) / (Math.max(0, usual) + f));
-		return sensitivity * Math.clamp(r, -1, 1);
+	/** Y-5 (v1.26): the volume level of a day whose volume was {@code perDay}: ln(1 + perDay / floor). */
+	public static double volumeLevel(double perDay, double floor) {
+		return Math.log1p(Math.max(0, perDay) / Math.max(1, floor));
 	}
 
-	/** Y-5: the usual daily volume after {@code days} days (1..{@link #MAX_DAYS}) of {@code perDay} each. */
+	/** Y-5 (v1.26): the level against the usual level, within ±1. */
+	public static double volumeDeviation(double level, double usualLevel) {
+		return Math.clamp(level - usualLevel, -1, 1);
+	}
+
+	/**
+	 * Y-5 (v1.26): the log move for a day of volume level {@code level} against the usual level {@code usualLevel}:
+	 * {@code sensitivity} × {@link #volumeDeviation}. The usual level follows the same clamped deviation
+	 * ({@link #nextUsualLevel}), so the moves average out to 0 however unevenly a player trades.
+	 */
+	public static double volumeMove(double level, double usualLevel, double sensitivity) {
+		return sensitivity == 0 ? 0 : sensitivity * volumeDeviation(level, usualLevel);
+	}
+
+	/**
+	 * Y-5 (v1.26): the usual level after {@code days} days (1..{@link #MAX_DAYS}) of level {@code level}: moved by the
+	 * clamped deviation × (1 − (1 − rate)^days). Where the usual level stays, the clamped deviations average 0.
+	 */
+	public static double nextUsualLevel(double usualLevel, double level, int days) {
+		int n = Math.clamp(days, 1, MAX_DAYS);
+		return usualLevel + volumeDeviation(level, usualLevel) * (1 - Math.pow(1 - USUAL_VOLUME_RATE, n));
+	}
+
+	/** Y-5: the usual daily volume (shown on the screen) after {@code days} days (1..{@link #MAX_DAYS}) of {@code perDay} each. */
 	public static double nextUsualVolume(double usual, double perDay, int days) {
 		int n = Math.clamp(days, 1, MAX_DAYS);
 		return usual + (perDay - usual) * (1 - Math.pow(1 - USUAL_VOLUME_RATE, n));

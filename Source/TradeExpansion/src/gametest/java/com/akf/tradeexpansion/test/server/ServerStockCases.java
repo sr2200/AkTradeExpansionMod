@@ -366,12 +366,14 @@ final class ServerStockCases {
 							data.setDay(today - 1);
 							StockService.update(server); // the event (start long ago) is given in full; its sensitivity is 0
 							that(read.appliedEvent(raising.id()) == 0 && data.appliedEvent(raising.id()) == 1, "event record: %s", data.appliedEvent(raising.id()));
-							double expected = StockMath.volumeMove(volume, 0, 2_000, 0.05);
+							double level = StockMath.volumeLevel(volume, 2_000);
+							double expected = StockMath.volumeMove(level, 0, 0.05);
 							for (Identifier id : dealers) {
 								StockData.Guild g = data.find(id);
 								that(Math.abs(g.log() - expected) < 1e-9, "log of %s after a busy day: %s (expected %s)", id, g.log(), expected);
 								that(g.volume() == 0 && Math.abs(g.usualVolume() - volume * StockMath.USUAL_VOLUME_RATE) < 1e-6, "volumes of %s after the day: %d, %s", id,
 										g.volume(), g.usualVolume());
+								that(Math.abs(g.usualLevel() - Math.min(1, level) * StockMath.USUAL_VOLUME_RATE) < 1e-9, "usual level of %s after the day: %s", id, g.usualLevel());
 							}
 							that(expected > 0 && expected <= 0.05, "the move of a busy day: %s", expected);
 							for (Identifier id : RivalGuilds.all().keySet()) {
