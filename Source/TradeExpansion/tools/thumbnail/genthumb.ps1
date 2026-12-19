@@ -1,18 +1,14 @@
 # AK Trade Expansion: thumbnail for the mod's download page (1280x720 PNG).
 # The mod icon (pixel art) scaled up without smoothing, the title, a price chart and the main features.
 # Uses the Japanese font BIZ UDGothic that comes with Windows.
-# Usage (in Source/TradeExpansion): pwsh tools/thumbnail/genthumb.ps1 [output.png] [version]
+# It has no mod version on it, so it is reused for every release (redraw it only when the look or the features change).
+# Usage (in Source/TradeExpansion): pwsh tools/thumbnail/genthumb.ps1 [output.png]
 param(
-    [string]$Out = "../../docs/release/thumbnail.png",
-    [string]$Version = ""
+    [string]$Out = "../../docs/release/thumbnail.png"
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)   # Source/TradeExpansion
-if (-not $Version) {
-    $m = [regex]::Match((Get-Content (Join-Path $root 'gradle.properties') -Raw), '(?m)^version=(\S+)')
-    $Version = $m.Groups[1].Value
-}
 $W = 1280; $H = 720
 $bmp = New-Object System.Drawing.Bitmap $W, $H
 $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -113,9 +109,9 @@ foreach ($t in $chips) {
     $cx += $cw + 12
 }
 
-# --- footer: version / environment ---
+# --- footer: environment ---
 $foot = New-Object System.Drawing.Font $family, 26, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
-$text = "Minecraft Java Edition 26.4  /  Fabric      v$Version"
+$text = "Minecraft Java Edition 26.4  /  Fabric"
 $fw = $g.MeasureString($text, $foot).Width
 $g.FillRectangle((Brush '#000000' 140), 0, $H - 56, $W, 56)
 $g.DrawString($text, $foot, (Brush '#FFFFFF'), $W - $fw - 30, $H - 44)
@@ -123,4 +119,4 @@ $g.DrawString($text, $foot, (Brush '#FFFFFF'), $W - $fw - 30, $H - 44)
 $outPath = if ([System.IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path $root $Out }
 $bmp.Save($outPath, [System.Drawing.Imaging.ImageFormat]::Png)
 $g.Dispose(); $bmp.Dispose(); $icon.Dispose()
-Write-Host "thumbnail -> $outPath (v$Version)"
+Write-Host "thumbnail -> $outPath"

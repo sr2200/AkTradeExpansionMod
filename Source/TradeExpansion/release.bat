@@ -7,9 +7,8 @@ rem   release.bat nobump  build the version in gradle.properties again (after a 
 rem   1. tools\version\bump.ps1: "version" in gradle.properties (the last published version), and the
 rem      "unreleased" heading in Docs\release\CHANGES.md and CHANGES-short.md becomes "## <version> (<date>)"
 rem   2. Runs "gradlew build releaseZip -Prelease": tests, the mod jar (build\libs) and the distribution zip (build\distributions)
-rem   3. Redraws the download page thumbnail with the new version (docs\release\thumbnail.png, needs pwsh)
-rem   4. Updates the version and the numbers in the download page draft (docs\release\post-draft.md, needs node)
-rem   5. Takes the screenshots for the download page (shots.bat: opens a game window for a few minutes, do not touch
+rem   3. Updates the version and the numbers in the download page draft (docs\release\post-draft.md, needs node)
+rem   4. Takes the screenshots for the download page (shots.bat: opens a game window for a few minutes, do not touch
 rem      it; docs\release\Screenshot\auto)
 rem   Other arguments go to Gradle (e.g. release.bat minor --offline)
 setlocal
@@ -41,15 +40,6 @@ call "%~dp0gradlew.bat" build releaseZip -Prelease %1 %2 %3 %4
 if errorlevel 1 (
   echo Build failed.
   exit /b 1
-)
-
-rem Thumbnail for the download page (has the version on it). Needs PowerShell 7 (pwsh): Windows PowerShell 5 garbles the Japanese text.
-where pwsh >nul 2>nul
-if errorlevel 1 (
-  echo pwsh not found: thumbnail not updated. Run tools\thumbnail\genthumb.ps1 with PowerShell 7.
-) else (
-  pwsh -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\thumbnail\genthumb.ps1"
-  if errorlevel 1 echo Thumbnail update failed.
 )
 
 rem Download page draft: version in the file names, numbers of goods, buildings and advancements.

@@ -645,7 +645,7 @@ Gradle は JDK 25 で動かします。JDK の場所はパソコンごとに違�
 | コマンド | 内容 |
 |---|---|
 | `build.bat` | 普段のビルド。テストと jar（`build/libs/ak_trade_expansion-<version>.jar`）を作る。版は上げない（開発中の版 `0.4.1-dev.3+26.4` のような形が自動で付く） |
-| `release.bat patch` / `minor` / `major` | 公開用のビルド。版を上げて（直しだけなら patch、機能を足したら minor、ワールドや設定の形が変わるなら major）、jar と配布用 zip（`build/distributions/AKTradeExpansion-<version>.zip`：jar・導入方法の README.txt・LICENSE）を作る。続けて、配布ページのサムネイル・下書き（`docs/release/post-draft.md` のバージョンと数）・スクリーンショット（`shots.bat`）も作り直す |
+| `release.bat patch` / `minor` / `major` | 公開用のビルド。版を上げて（直しだけなら patch、機能を足したら minor、ワールドや設定の形が変わるなら major）、jar と配布用 zip（`build/distributions/AKTradeExpansion-<version>.zip`：jar・導入方法の README.txt・LICENSE）を作る。続けて、配布ページの下書き（`docs/release/post-draft.md` のバージョンと数）・スクリーンショット（`shots.bat`）も作り直す |
 | `autotest.bat` | ゲーム内の自動テスト（サーバー・クライアント・Mod Menu と YACL を外したクライアント3つ（両方なし・Mod Menu だけ・YACL だけ）・JEI・REI・JourneyMap・Xaero's Minimap をそれぞれ入れたクライアント4つ）を実行し、結果を `docs/release/ingame-checklist.md` と `autotest-report.md` に書き込む。クライアントのテストはゲームのウィンドウが数分開く（操作しない）。`autotest.bat server` / `client` / `minimal` / `variants` / `mods` でそれだけ。`build.bat gametest` でもサーバーのテストを実行する |
 | `shots.bat` | 配布ページ用のスクリーンショット4枚（交易画面・村の屋台と商人・掲示板・村の建物）を `docs/release/Screenshot/auto/` に撮る（ゲームのウィンドウが約5分開く） |
 | `./gradlew test` | 単体テストだけを実行する（ゲームは起動しない） |

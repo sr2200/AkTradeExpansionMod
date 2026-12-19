@@ -15,7 +15,7 @@ Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジト�
 | コマンド | 内容 |
 |---|---|
 | `build.bat` | 普段のビルド。`gradlew build`（テスト＋jar）を実行する。版は上げない（開発中の版が自動で付く。下の「版の付け方」）。`build.bat gametest` ならサーバーのゲーム内自動テスト（画面なし、約1分）も実行してチェックリストに記録する |
-| `release.bat patch` / `minor` / `major` | 公開用。版を上げ（下の「版の付け方」）、`docs/release/CHANGES.md`・`CHANGES-short.md` の「未リリース」を版と日付にし、jar と `build/distributions/AKTradeExpansion-<版>.zip` を作る（`-Prelease`）。`release.bat nobump` は版を上げずに作り直す。続けてサムネイル、投稿ページの下書き（`docs/release/post-draft.md` のバージョンと商品・建物・進捗の数、`tools/release/postdraft.js`）、投稿用のスクリーンショット（`shots.bat`）も作り直す（ゲームのウィンドウが数分開く）。**ユーザーに確認してから実行する** |
+| `release.bat patch` / `minor` / `major` | 公開用。版を上げ（下の「版の付け方」）、`docs/release/CHANGES.md`・`CHANGES-short.md` の「未リリース」を版と日付にし、jar と `build/distributions/AKTradeExpansion-<版>.zip` を作る（`-Prelease`）。`release.bat nobump` は版を上げずに作り直す。続けて投稿ページの下書き（`docs/release/post-draft.md` のバージョンと商品・建物・進捗の数、`tools/release/postdraft.js`）、投稿用のスクリーンショット（`shots.bat`）も作り直す（ゲームのウィンドウが数分開く）。**ユーザーに確認してから実行する** |
 | `shots.bat` | 投稿ページ用のスクリーンショット4枚（交易画面・村の屋台と商人・掲示板・村の建物、1920×1080）を `docs/release/Screenshot/auto/` に撮る（`runClientGameTestShots`、テストの `PostScreenshots`。決まったシードの普通の世界で村を探して撮る。ゲームのウィンドウが約5分開く、操作しない）。`release.bat` が呼ぶ |
 | `wiki.bat` | README（使い方）と商品一覧・設定値一覧（`docs/goods-list.md`・`docs/config.md`）と設計書2つを GitHub の Wiki に写す。Wiki のリポジトリを `build/wiki` に clone（あれば pull）し、`tools/wiki/genwiki.js` で章ごとのページ（`Home`・`_Sidebar` と、README の `遊び方` と設計書の `2. 推奨仕様` は `###` ごと）に作り直して commit と push をする。`wiki.bat nopush` なら push しない。**push するので、ユーザーに確認してから実行する** |
 | `./gradlew test` | 単体テストだけ実行（ゲームは起動しない） |
@@ -34,7 +34,7 @@ Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジト�
   - `gradlew publishToMavenLocal` で出す API の版も同じ形になる。Garden Breeding などに使わせる時は `gradlew publishToMavenLocal -Prelease`（`0.4.1+26.4` のような形）にし、使う側の版の指定もそれに合わせる
 - Gradle は JDK 25 で動かす。JDK の場所はリポジトリではなく、ユーザーの `~/.gradle/gradle.properties` の `org.gradle.java.home` に書く（PC ごとに違うため。2026-12-17 に `gradle.properties` から移した）。
 - OneDrive の同期フォルダで `Failed to clean up stale outputs` が出たら `build` フォルダを消して再実行する。
-- 商品一覧 `docs/goods-list.md`（README からリンク）は生成物。商品データを変えたら、リポジトリ直下で `node Source/TradeExpansion/tools/docs/goodslist.js .` を実行して作り直す。村の屋台の構造物 NBT は `tools/structures/genstall.js`、進捗の JSON と言語ファイルの訳は `tools/advancements/genadv.js`（表を直して `Source/TradeExpansion` で実行）、Mod のアイコンは `tools/icon/genicon.js`、荷箱のテクスチャは `tools/icon/gencrate.js`、商人の手帳のテクスチャは `tools/icon/gennotebook.js`、公開ページ用のサムネイルは `tools/thumbnail/genthumb.ps1` で生成する（pwsh で実行する。Windows PowerShell 5 では日本語が化ける。`release.bat` も最後に作り直す）。
+- 商品一覧 `docs/goods-list.md`（README からリンク）は生成物。商品データを変えたら、リポジトリ直下で `node Source/TradeExpansion/tools/docs/goodslist.js .` を実行して作り直す。村の屋台の構造物 NBT は `tools/structures/genstall.js`、進捗の JSON と言語ファイルの訳は `tools/advancements/genadv.js`（表を直して `Source/TradeExpansion` で実行）、Mod のアイコンは `tools/icon/genicon.js`、荷箱のテクスチャは `tools/icon/gencrate.js`、商人の手帳のテクスチャは `tools/icon/gennotebook.js`、公開ページ用のサムネイル（バージョンを入れていないので、リリースごとには作り直さない。見た目や機能の紹介を変えた時だけ）は `tools/thumbnail/genthumb.ps1` で生成する（pwsh で実行する。Windows PowerShell 5 では日本語が化ける）。
 - .bat ファイルは CRLF で保存する。バックスラッシュを含むスクリプトをシェルのヒアドキュメントで書くと崩れることがあるので、ファイルに書いてから実行する。
 
 ## アーキテクチャ
