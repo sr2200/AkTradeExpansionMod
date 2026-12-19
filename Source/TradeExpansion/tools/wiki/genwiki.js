@@ -1,4 +1,4 @@
-// Generates GitHub Wiki pages from the README (how to play) and the design documents
+// Generates GitHub Wiki pages from the README (how to play), the goods and settings lists and the design documents
 // (docs/trade-mod-design.md, docs/goods-design.md).
 // The documents in the repository stay the source of truth; the wiki is a read-only copy split by chapter.
 //   node tools/wiki/genwiki.js <repo root> <wiki folder>
@@ -18,6 +18,8 @@ const out = path.resolve(process.argv[3] || 'wiki');
 // "## " section whose title starts with the given prefix; '*' = every "## " section).
 const DOCS = [
   { file: 'README.md', top: '使い方', prefix: '使い方', subsplit: ['遊び方'] },
+  { file: 'docs/goods-list.md', top: '商品一覧', prefix: '商品一覧', subsplit: [] },
+  { file: 'docs/config.md', top: '設定値一覧', prefix: '設定値一覧', subsplit: [] },
   { file: 'docs/trade-mod-design.md', top: '設計書', prefix: '設計書', subsplit: ['2.'] },
   { file: 'docs/goods-design.md', top: '商品設計書', prefix: '商品設計書', subsplit: [] },
 ];
@@ -194,7 +196,7 @@ const home = [
   '',
   ...toc.map((t) => '- ' + wikiLink(t.title, t.doc.top)),
   '',
-  '> 使い方の正本はリポジトリの README、設計書の正本は `docs/` にあり、この Wiki はそこから自動で作っています。',
+  '> 使い方の正本はリポジトリの README（商品一覧・設定値一覧は `docs/`）、設計書の正本は `docs/` にあり、この Wiki はそこから自動で作っています。',
   '',
 ].join('\n');
 

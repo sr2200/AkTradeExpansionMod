@@ -1,4 +1,4 @@
-// Builds the "商品一覧" section of README.md from the bundled data (goods, profiles, consumables tag) and the
+// Builds docs/goods-list.md (the list of goods linked from the README) from the bundled data (goods, profiles, consumables tag) and the
 // Japanese names in docs/goods-design.md.
 // Usage (from the repository root): node Source/TradeExpansion/tools/docs/goodslist.js .
 const fs = require('fs');
@@ -70,19 +70,19 @@ function markets(id) {
 const price = (b, s, up) => up ? Math.max(1, Math.ceil(b * (1 + s / 2) - 1e-9)) : Math.max(1, Math.floor(b * (1 - s / 2) + 1e-9));
 const fmt = n => n.toLocaleString('en-US');
 
-let out = '## 商品一覧\n\n';
+let out = '# AK Trade Expansion 商品一覧\n\n';
 out += '同梱の商品は' + Object.keys(goods).filter(id => !goods[id].auto_add || specialties[id]).length + '種（名産品' + Object.keys(specialties).length + '種を含む）と、補助コインのエメラルド貨です。1つの市場が扱うのはこのうち10〜20種（村に屋根つき市場があると +2）で、どれが並ぶかは市場の種類（地域・次元）と規模（レベル）で抽選されます。肉と魚は生のものだけを扱います（焼いた物は扱いません）。ほかに毎日1〜2品、その市場がふだん扱わない商品が「本日の掘り出し物」として並びます。\n\n';
 out += '- **買値／売値** は平常時（相場のずれが0）の目安です。実際の価格は市場ごとのばらつき（±15%）、地域の価格倍率、品不足、村の流行、商会の動き、天気（雨続き）、売買による相場の動きで変わります。\n';
 out += '- 金のニンジン・パンプキンパイ・盾・本のように**いくつかの素材を組み合わせて作る品**は、素材の合計の約 1.25 倍の値段なので、素材のまま売るより作って売るほうが儲かります（パン・ガラス・防具のように1種類の素材から作る品は儲かりません）。\n';
 out += '- **在庫** は平常時の在庫（目標在庫）です。上限はその2倍（ダイヤの剣・エメラルド貨は個別に設定）。\n';
-out += '- **消耗品** は在庫と相場が早く戻る商品です（「[相場のしくみ](#相場のしくみ)」）。\n';
+out += '- **消耗品** は在庫と相場が早く戻る商品です（README の「[相場のしくみ](../README.md#相場のしくみ)」）。\n';
 out += '- **並ぶ市場** の「オーバーワールドの全市場」は、どの地域の市場でも抽選の候補になる日用品・高級品です。「（レベルN〜）」はその規模以上の市場だけで並ぶことを表します。地元の特産として、ほかより低いレベルから並ぶ地域は個別に書いています。\n';
 out += '- 値は設定の `goods` や `/aktradeex goods set` で変えられます。ここに載っているのは既定値です。\n\n';
 const seen = new Set();
 for (const cat of categories) {
   const ids = cat.ids.filter(id => goods[id] && !seen.has(id));
   if (!ids.length) continue;
-  out += `### ${cat.title}（${ids.length}種）\n\n| 名前 | ID | 基準 | 買値 / 売値 | 在庫 | 消耗品 | 並ぶ市場 |\n|---|---|---|---|---|---|---|\n`;
+  out += `## ${cat.title}（${ids.length}種）\n\n| 名前 | ID | 基準 | 買値 / 売値 | 在庫 | 消耗品 | 並ぶ市場 |\n|---|---|---|---|---|---|---|\n`;
   for (const id of ids) {
     seen.add(id);
     const g = goods[id];
@@ -96,17 +96,10 @@ for (const cat of categories) {
 }
 const missing = Object.keys(goods).filter(id => !seen.has(id));
 if (missing.length) throw new Error('not categorized: ' + missing.join(', '));
-out += '---\n\n';
-
-for (const file of [root + '/README.md']) {
-  // The working copy may use CRLF (core.autocrlf); work on LF and write the file back with its own line endings.
-  const raw = fs.readFileSync(file, 'utf8');
-  const crlf = raw.includes('\r\n');
-  let s = raw.replace(/\r\n/g, '\n');
-  const old = s.indexOf('## 商品一覧\n');
-  if (old >= 0) s = s.slice(0, old) + s.slice(s.indexOf('## コマンド', old));
-  const at = s.indexOf('## コマンド');
-  s = s.slice(0, at) + out + s.slice(at);
-  fs.writeFileSync(file, crlf ? s.replace(/\n/g, '\r\n') : s);
+{
+  // The working copy may use CRLF (core.autocrlf); keep the line endings the file already has.
+  const file = root + '/docs/goods-list.md';
+  const crlf = fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes('\r\n');
+  fs.writeFileSync(file, crlf ? out.replace(/\n/g, '\r\n') : out);
 }
 console.log('ok', seen.size, 'goods');
