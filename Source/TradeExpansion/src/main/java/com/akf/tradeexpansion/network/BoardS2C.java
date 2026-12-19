@@ -17,7 +17,8 @@ import java.util.List;
  * @param marketId the market whose screen asked
  * @param radius   the radius actually used, in blocks ({@code board.radius} of the server, times the tavern's multiplier)
  */
-public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News> news, List<EventNews> events) implements CustomPacketPayload {
+public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News> news, List<EventNews> events, List<MoveNews> moves)
+		implements CustomPacketPayload {
 	public static final Type<BoardS2C> TYPE = new Type<>(TradeExpansion.id("board"));
 
 	/**
@@ -140,9 +141,31 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 		};
 	}
 
-	/** Rows of news on the board: market events first, then the rival campaigns. */
+	/**
+	 * Z-2 (v1.25): a named resident moved between two markets near the current one.
+	 *
+	 * @param name    the resident's name
+	 * @param from    name of the market it left
+	 * @param to      name of the market it moved to
+	 * @param toId    the market it moved to (to open it on the board when it is listed)
+	 * @param dx / dz offset of the market it moved to from the current market, 0 / 0 when it is the current market
+	 * @param daysAgo days before today (0 = today)
+	 */
+	public record MoveNews(Component name, Component from, Component to, long toId, int dx, int dz, int daysAgo) {
+		static final StreamCodec<RegistryFriendlyByteBuf, MoveNews> CODEC = StreamCodec.composite(
+				ComponentSerialization.STREAM_CODEC, MoveNews::name,
+				ComponentSerialization.STREAM_CODEC, MoveNews::from,
+				ComponentSerialization.STREAM_CODEC, MoveNews::to,
+				ByteBufCodecs.VAR_LONG, MoveNews::toId,
+				ByteBufCodecs.VAR_INT, MoveNews::dx,
+				ByteBufCodecs.VAR_INT, MoveNews::dz,
+				ByteBufCodecs.VAR_INT, MoveNews::daysAgo,
+				MoveNews::new);
+	}
+
+	/** Rows of news on the board: market events first, then the moves of residents (Z-2), then the rival campaigns. */
 	public int newsCount() {
-		return events.size() + news.size();
+		return events.size() + moves.size() + news.size();
 	}
 
 	/** The center market of news row {@code index} ({@link #newsCount}), or -1. */
@@ -150,6 +173,8 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 		if (index < 0) return -1;
 		if (index < events.size()) return events.get(index).marketId();
 		index -= events.size();
+		if (index < moves.size()) return moves.get(index).toId();
+		index -= moves.size();
 		return index < news.size() ? news.get(index).marketId() : -1;
 	}
 
@@ -159,6 +184,7 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 			Entry.CODEC.apply(ByteBufCodecs.list()), BoardS2C::markets,
 			News.CODEC.apply(ByteBufCodecs.list()), BoardS2C::news,
 			EventNews.CODEC.apply(ByteBufCodecs.list()), BoardS2C::events,
+			MoveNews.CODEC.apply(ByteBufCodecs.list()), BoardS2C::moves,
 			BoardS2C::new);
 
 	@Override

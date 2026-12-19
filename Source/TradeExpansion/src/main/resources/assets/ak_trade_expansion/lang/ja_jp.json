@@ -1999,5 +1999,19 @@
   "resident.ak_trade_expansion.name.60": "ヘンリク",
   "resident.ak_trade_expansion.name.61": "インガ",
   "resident.ak_trade_expansion.name.62": "ヤコブ",
-  "resident.ak_trade_expansion.name.63": "カーヤ"
+  "resident.ak_trade_expansion.name.63": "カーヤ",
+  "config.ak_trade_expansion.residents.moving": "住人の引っ越し",
+  "config.ak_trade_expansion.residents.moving.desc": "名前の付いた住人のうち、まだ取引をしていない人が、近くのにぎやかな市場（規模が大きい・建物が多い・元気がよい、空いたベッドがある）へ引っ越す。プレイヤーが育てた村からも出ていくし、入ってもくる",
+  "config.ak_trade_expansion.residents.moveChancePerDay": "引っ越し：1日の確率",
+  "config.ak_trade_expansion.residents.moveChancePerDay.desc": "1日に、世界のどこかで住人が1人引っ越す確率（0 で引っ越さない、1 で引っ越せる人がいれば毎日）",
+  "config.ak_trade_expansion.residents.moveRadius": "引っ越し：距離",
+  "config.ak_trade_expansion.residents.moveRadius.desc": "住人が引っ越す先の市場までの最大の距離（市場の中心どうし、ブロック）",
+  "message.ak_trade_expansion.resident.arrived.moved": "%3$sから%2$sが%1$sへ引っ越してきました",
+  "message.ak_trade_expansion.resident.left": "%2$sが%1$sを出て、%3$sへ引っ越していきました",
+  "message.ak_trade_expansion.resident.far_away": "遠くの村",
+  "screen.ak_trade_expansion.board.move": "%sが%sへ引っ越し",
+  "screen.ak_trade_expansion.board.move.today": "今日",
+  "screen.ak_trade_expansion.board.move.days_ago": "%s日前",
+  "screen.ak_trade_expansion.board.move.tooltip": "%sが%sから%sへ引っ越しました（%s）",
+  "screen.ak_trade_expansion.board.move.reason": "村人は、にぎやかな村（市場の規模が大きい・建物が多い・元気がよい）へ引っ越します。あなたと取引をした村人は引っ越しません"
 }

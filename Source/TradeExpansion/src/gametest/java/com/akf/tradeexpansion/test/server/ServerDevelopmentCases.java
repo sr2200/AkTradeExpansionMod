@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.board.BoardService;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.block.FacilitySignBlock;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
@@ -27,6 +28,8 @@ import com.akf.tradeexpansion.market.Resident;
 import com.akf.tradeexpansion.market.ResidentService;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.BankRequestC2S;
+import com.akf.tradeexpansion.network.BoardRequestC2S;
+import com.akf.tradeexpansion.network.BoardS2C;
 import com.akf.tradeexpansion.network.CargoDeliverC2S;
 import com.akf.tradeexpansion.network.DevelopmentRequestC2S;
 import com.akf.tradeexpansion.network.DevelopmentResultS2C;
@@ -459,6 +462,76 @@ final class ServerDevelopmentCases {
 					that(came.getFirst().getCustomName() == null && !came.getFirst().entityTags().contains(ResidentService.TAG), "a villager got a name with names off");
 					equal(count - 1, market.residents().size(), "residents with names off");
 				})));
+		cases.add(partial("residents_move", List.of("60-5", "60-6", "60-7", "60-8"),
+				"市場の規模を測ると空きベッドが記録され、元気の差（2点）と空きベッドのある市場へ、取引をしていない住人だけが引っ越す候補になり（逆向きは候補にならない）、"
+						+ "取引で経験のある住人は候補から外れて定住の印が付くこと。引っ越すと元の村の村人が消え、読み込まれている行き先の村に同じ名前の村人が現れて住人になり、元の村の近くのプレイヤーにチャットが届き、"
+						+ "掲示板のニュースに引っ越しの行が出ること。同じ日に2人目は引っ越さず、設定 residents.moving を OFF にすると引っ越さず、保存データを書き出して読み直しても出ていった人・着く予定・引っ越しの記録・空きベッド・定住の印が残ること"
+						+ "（読み込まれていない村から出ていく所・着く所、本当に日を進める所、掲示板の見た目は見ていない）",
+				ctx -> {
+					ctx.config(cfg -> cfg.residents.moveChancePerDay = 1);
+					ServerChapterCases.markets(ctx, new int[] {0, 300}, (c, player, markets) -> {
+						Market from = markets.get(0), to = markets.get(1);
+						MarketRegistry registry = c.registry();
+						net.minecraft.server.MinecraftServer server = c.level().getServer();
+						// The level check records the free beds.
+						MarketFactory.resize(c.level(), from, List.of());
+						that(from.freeBeds() >= 0, "no free beds after the level check: %d", from.freeBeds());
+						List<Villager> came = ResidentService.arrive(c.level(), from, from.center().above(), 2, Resident.Cause.SHORTAGE);
+						equal(2, came.size(), "residents that came");
+						from.setVigor(0);
+						to.setVigor(100);
+						to.setFreeBeds(3);
+						// The first resident traded: it stays, and the second one would move.
+						came.getFirst().setVillagerXp(5);
+						List<ResidentService.Candidate> all = ResidentService.candidates(server, registry);
+						that(all.size() == 1 && all.getFirst().from() == from && all.getFirst().to() == to, "candidates: %s", all.stream()
+								.map(x -> x.from().id() + "->" + x.to().id()).toList());
+						Resident leaver = all.getFirst().resident();
+						that(came.get(1).getUUID().equals(leaver.entity()), "the resident who would move: %s", leaver);
+						that(ResidentService.find(from, came.getFirst().getUUID()).settled(), "the resident who traded is not settled");
+						// Off: nobody moves.
+						long now = MarketUpkeep.touch(c.level(), from);
+						c.config(cfg -> cfg.residents.moving = false);
+						ResidentService.roll(server, registry, now);
+						equal(0, to.moves().size(), "moves with moving off");
+						c.config(cfg -> cfg.residents.moving = true);
+						// The day's move: the villager leaves the loaded village and appears in the loaded one.
+						c.forget(player);
+						ResidentService.roll(server, registry, now);
+						equal(1, to.moves().size(), "moves to the livelier market");
+						that(came.get(1).isRemoved(), "the villager that moved is still there");
+						that(ResidentService.find(from, leaver.entity()) == null, "the resident that moved still lives in the old market");
+						that(to.arrivals().isEmpty(), "the resident did not arrive at the loaded market: %s", to.arrivals());
+						Resident arrived = to.residents().stream().filter(r -> r.name() == leaver.name()).findFirst().orElse(null);
+						that(arrived != null && arrived.cause() == Resident.Cause.MOVED && arrived.from() == from.id(), "resident at the new market: %s", to.residents());
+						that(c.level().getEntity(arrived.entity()) instanceof Villager v && v.getCustomName() != null, "no named villager at the new market");
+						that(c.gotMessage(player, "message.ak_trade_expansion.resident.left"), "no message about the move: %s", c.messages(player));
+						// One move a day.
+						Villager third = ResidentService.arrive(c.level(), from, from.center().above(), 1, Resident.Cause.SHORTAGE).getFirst();
+						ResidentService.roll(server, registry, now);
+						equal(1, to.moves().size(), "moves on the same day");
+						that(ResidentService.find(from, third.getUUID()) != null, "a second resident moved on the same day");
+						// The board tells about it.
+						c.forget(player);
+						BoardService.handle(player, new BoardRequestC2S(from.id()));
+						List<BoardS2C> boards = c.payloads(player, BoardS2C.class);
+						that(!boards.isEmpty(), "no board was sent");
+						List<BoardS2C.MoveNews> moves = boards.getLast().moves();
+						that(moves.size() == 1 && moves.getFirst().toId() == to.id() && moves.getFirst().daysAgo() == 0, "move news: %s", moves);
+						// An unloaded move is kept (departed / arrivals), and everything survives saving.
+						from.departed().add(java.util.UUID.randomUUID());
+						to.arrivals().add(new Resident(java.util.UUID.randomUUID(), 7, from.id(), now, Resident.Cause.MOVED, false));
+						RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, c.level().registryAccess());
+						MarketRegistry back = MarketRegistry.CODEC.parse(ops, MarketRegistry.CODEC.encodeStart(ops, registry).getOrThrow()).getOrThrow();
+						Market a = back.get(from.id()), b = back.get(to.id());
+						that(a.residents().equals(from.residents()) && a.departed().equals(from.departed()) && a.freeBeds() == from.freeBeds(),
+								"the old market after loading: %s %s %d", a.residents(), a.departed(), a.freeBeds());
+						that(b.residents().equals(to.residents()) && b.arrivals().equals(to.arrivals()) && b.moves().equals(to.moves()) && b.freeBeds() == to.freeBeds(),
+								"the new market after loading: %s %s %s %d", b.residents(), b.arrivals(), b.moves(), b.freeBeds());
+						from.departed().clear();
+						to.arrivals().clear();
+					});
+				}));
 		cases.add(partial("bank_building", List.of("22-30"), "銀行が完成すると、レベル1の市場でも銀行が使え、カード払いの手数料がなく、預け入れでその銀行に登録されて利息の上限が2倍になること（銀行タブの表示は見ていない）",
 				ctx -> town(ctx, (c, player, market, stall) -> {
 					builder(c, player, market);

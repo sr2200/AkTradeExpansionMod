@@ -78,6 +78,9 @@ public final class ConfigValidator {
 		sk.dailyVolatility = clamp("stocks.dailyVolatility", sk.dailyVolatility, 0, 0.5);
 		sk.eventSensitivity = clamp("stocks.eventSensitivity", sk.eventSensitivity, 0, 10);
 		sk.volumeSensitivity = clamp("stocks.volumeSensitivity", sk.volumeSensitivity, 0, 1);
+		TradeExpansionConfig.Residents rs = c.residents; // Z
+		rs.moveChancePerDay = clamp("residents.moveChancePerDay", rs.moveChancePerDay, 0, 1);
+		rs.moveRadius = clamp("residents.moveRadius", rs.moveRadius, 64, 10_000);
 		TradeExpansionConfig.Notebook nb = c.notebook; // T
 		nb.keepDays = clamp("notebook.keepDays", nb.keepDays, 1, 30);
 		nb.priceNotes = clamp("notebook.priceNotes", nb.priceNotes, 0, 64);

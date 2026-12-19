@@ -77,11 +77,13 @@ public final class Market {
 	/**
 	 * Fields after the two full records: K-2 (v0.78) the village's vigor and how many shortages were fulfilled; v0.82 the
 	 * last player visit (O-3) and the rain multiplier of the crops (U); v0.90 when the vigor last recovered (K-2); V the
-	 * multipliers of B of the market events felt here; C-8 the station blocks (where the coach arrives); Z-1 (v1.25) the
-	 * named residents.
+	 * multipliers of B of the market events felt here; C-8 the station blocks (where the coach arrives); Z (v1.25) the
+	 * named residents, the villagers that moved away while unloaded, residents on their way here, recent moves here and
+	 * the free beds of the last level check.
 	 */
 	private record Growth(double vigor, int fulfilled, long lastVisit, double rainMultiplier, long vigorTime, List<EventEffect> events,
-			List<BlockPos> stations, List<Resident> residents) {
+			List<BlockPos> stations, List<Resident> residents, List<UUID> departed, List<Resident> arrivals, List<Resident.Move> moves,
+			int freeBeds) {
 		static final MapCodec<Growth> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.DOUBLE.optionalFieldOf("vigor", DemandMath.VIGOR_MAX).forGetter(Growth::vigor),
 				Codec.INT.optionalFieldOf("shortages_fulfilled", 0).forGetter(Growth::fulfilled),
@@ -90,7 +92,11 @@ public final class Market {
 				Codec.LONG.optionalFieldOf("vigor_time", Long.MIN_VALUE).forGetter(Growth::vigorTime),
 				EventEffect.CODEC.listOf().optionalFieldOf("event_multipliers", List.of()).forGetter(Growth::events),
 				BlockPos.CODEC.listOf().optionalFieldOf("station_blocks", List.of()).forGetter(Growth::stations),
-				Resident.CODEC.listOf().optionalFieldOf("residents", List.of()).forGetter(Growth::residents)
+				Resident.CODEC.listOf().optionalFieldOf("residents", List.of()).forGetter(Growth::residents),
+				UUIDUtil.CODEC.listOf().optionalFieldOf("departed", List.of()).forGetter(Growth::departed),
+				Resident.CODEC.listOf().optionalFieldOf("arrivals", List.of()).forGetter(Growth::arrivals),
+				Resident.Move.CODEC.listOf().optionalFieldOf("moves", List.of()).forGetter(Growth::moves),
+				Codec.INT.optionalFieldOf("free_beds", -1).forGetter(Growth::freeBeds)
 		).apply(i, Growth::new));
 	}
 
@@ -209,6 +215,10 @@ public final class Market {
 		});
 		growth.stations().forEach(p -> m.stationBlocks.add(p.immutable()));
 		m.residents.addAll(growth.residents());
+		m.departed.addAll(growth.departed());
+		m.arrivals.addAll(growth.arrivals());
+		m.moves.addAll(growth.moves());
+		m.freeBeds = growth.freeBeds();
 		a.shelved().forEach(sh -> m.shelved.put(sh.goods(), sh));
 		m.specials.addAll(a.specials());
 		m.specialDay = a.specialDay();
@@ -229,7 +239,7 @@ public final class Market {
 	}, m -> Pair.of(m, Pair.of(new Assortment(List.copyOf(m.shelved.values()), List.copyOf(m.specials), m.specialDay,
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
-			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents))))).codec();
+			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds)))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -265,6 +275,12 @@ public final class Market {
 	private final java.util.LinkedHashSet<BlockPos> stationBlocks = new java.util.LinkedHashSet<>();
 	/** Z-1 (v1.25): named villagers living here, oldest first. */
 	private final List<Resident> residents = new ArrayList<>();
+	/** Z-2: villagers that moved away while not loaded (removed when they are loaded), residents on their way here, recent moves here. */
+	private final List<UUID> departed = new ArrayList<>();
+	private final List<Resident> arrivals = new ArrayList<>();
+	private final List<Resident.Move> moves = new ArrayList<>();
+	/** Z-2: beds minus villagers at the last level check, -1 = not measured yet. */
+	private int freeBeds = -1;
 	/** C-4: custom name ({@code null} = automatic) and the player allowed to change it. */
 	private String name;
 	private UUID namer;
@@ -338,6 +354,30 @@ public final class Market {
 	/** Z-1: named residents, oldest first (mutable; callers mark the registry dirty). */
 	public List<Resident> residents() {
 		return residents;
+	}
+
+	/** Z-2: entities of residents that moved away while not loaded (mutable). */
+	public List<UUID> departed() {
+		return departed;
+	}
+
+	/** Z-2: residents on their way here, shown when the market is loaded (mutable). */
+	public List<Resident> arrivals() {
+		return arrivals;
+	}
+
+	/** Z-2: recent moves to this market, oldest first (mutable). */
+	public List<Resident.Move> moves() {
+		return moves;
+	}
+
+	/** Z-2: beds minus villagers at the last level check, -1 = not measured yet. */
+	public int freeBeds() {
+		return freeBeds;
+	}
+
+	public void setFreeBeds(int freeBeds) {
+		this.freeBeds = freeBeds;
 	}
 
 	/** J: open requests (mutable; callers mark the registry dirty). */

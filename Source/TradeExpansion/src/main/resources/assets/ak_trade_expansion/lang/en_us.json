@@ -1999,5 +1999,19 @@
   "resident.ak_trade_expansion.name.60": "Henrik",
   "resident.ak_trade_expansion.name.61": "Inga",
   "resident.ak_trade_expansion.name.62": "Jakob",
-  "resident.ak_trade_expansion.name.63": "Kaja"
+  "resident.ak_trade_expansion.name.63": "Kaja",
+  "config.ak_trade_expansion.residents.moving": "Residents move",
+  "config.ak_trade_expansion.residents.moving.desc": "Named residents who have not traded move to a livelier market nearby (one with a higher level, more buildings or more vigor, and a free bed). Your villages can lose residents as well as gain them",
+  "config.ak_trade_expansion.residents.moveChancePerDay": "Moves: chance per day",
+  "config.ak_trade_expansion.residents.moveChancePerDay.desc": "Chance each day that one resident in the world moves (0 = never, 1 = every day when someone can move)",
+  "config.ak_trade_expansion.residents.moveRadius": "Moves: distance",
+  "config.ak_trade_expansion.residents.moveRadius.desc": "Farthest a resident moves, in blocks between the market centers",
+  "message.ak_trade_expansion.resident.arrived.moved": "%2$s moved from %3$s to %1$s",
+  "message.ak_trade_expansion.resident.left": "%2$s left %1$s and moved to %3$s",
+  "message.ak_trade_expansion.resident.far_away": "a faraway village",
+  "screen.ak_trade_expansion.board.move": "%s moved to %s",
+  "screen.ak_trade_expansion.board.move.today": "today",
+  "screen.ak_trade_expansion.board.move.days_ago": "%s d ago",
+  "screen.ak_trade_expansion.board.move.tooltip": "%s moved from %s to %s (%s)",
+  "screen.ak_trade_expansion.board.move.reason": "Villagers move to livelier villages: a bigger market, more buildings and more vigor draw them in. Villagers who have traded with you stay"
 }

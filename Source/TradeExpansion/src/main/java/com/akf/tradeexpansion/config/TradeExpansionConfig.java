@@ -960,18 +960,30 @@ public final class TradeExpansionConfig {
 	public static final class Residents {
 		/** Z-1: villagers who come to a market (the inn, fulfilled shortages) get a name and are remembered. */
 		public boolean enabled = true;
+		/** Z-2: named residents move to more appealing markets nearby. */
+		public boolean moving = true;
+		/** Z-2: chance per day that one resident of the world moves. */
+		public double moveChancePerDay = 0.25;
+		/** Z-2: farthest a resident moves (horizontal blocks between the market centers). */
+		public int moveRadius = 512;
 
 		public Residents() {
 		}
 
-		Residents(boolean enabled) {
+		Residents(boolean enabled, boolean moving, double moveChancePerDay, int moveRadius) {
 			this.enabled = enabled;
+			this.moving = moving;
+			this.moveChancePerDay = moveChancePerDay;
+			this.moveRadius = moveRadius;
 		}
 
 		static final Codec<Residents> CODEC = RecordCodecBuilder.create(i -> {
 			Residents d = new Residents();
 			return i.group(
-					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled)
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.BOOL.fieldOf("moving").orElse(d.moving).forGetter(c -> c.moving),
+					Codec.DOUBLE.fieldOf("moveChancePerDay").orElse(d.moveChancePerDay).forGetter(c -> c.moveChancePerDay),
+					Codec.INT.fieldOf("moveRadius").orElse(d.moveRadius).forGetter(c -> c.moveRadius)
 			).apply(i, Residents::new);
 		});
 	}

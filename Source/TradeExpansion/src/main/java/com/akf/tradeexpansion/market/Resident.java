@@ -15,8 +15,9 @@ import java.util.UUID;
  * @param from    the market it moved from, or -1 (came from far away)
  * @param arrived market-clock time it came
  * @param cause   why it came
+ * @param settled Z-2: it has traded (gained experience), so it does not move away any more
  */
-public record Resident(UUID entity, int name, long from, long arrived, Cause cause) {
+public record Resident(UUID entity, int name, long from, long arrived, Cause cause, boolean settled) {
 	public enum Cause {
 		/** N-4: came to a completed (or larger) inn. */
 		INN,
@@ -42,6 +43,26 @@ public record Resident(UUID entity, int name, long from, long arrived, Cause cau
 			Codec.INT.fieldOf("name").forGetter(Resident::name),
 			Codec.LONG.optionalFieldOf("from", -1L).forGetter(Resident::from),
 			Codec.LONG.optionalFieldOf("arrived", 0L).forGetter(Resident::arrived),
-			Cause.CODEC.optionalFieldOf("cause", Cause.INN).forGetter(Resident::cause)
+			Cause.CODEC.optionalFieldOf("cause", Cause.INN).forGetter(Resident::cause),
+			Codec.BOOL.optionalFieldOf("settled", false).forGetter(Resident::settled)
 	).apply(i, Resident::new));
+
+	public Resident settle() {
+		return new Resident(entity, name, from, arrived, cause, true);
+	}
+
+	/**
+	 * Z-2 (v1.25): a resident who moved from one market to another, remembered by the market it moved to for the news.
+	 *
+	 * @param name its name
+	 * @param from the market it left
+	 * @param day  market-clock day it left
+	 */
+	public record Move(int name, long from, long day) {
+		public static final Codec<Move> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.INT.fieldOf("name").forGetter(Move::name),
+				Codec.LONG.fieldOf("from").forGetter(Move::from),
+				Codec.LONG.fieldOf("day").forGetter(Move::day)
+		).apply(i, Move::new));
+	}
 }

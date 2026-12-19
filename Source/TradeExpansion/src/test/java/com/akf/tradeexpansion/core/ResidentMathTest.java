@@ -26,6 +26,31 @@ class ResidentMathTest {
 	}
 
 	@Test
+	void appealCountsLevelBuildingsAndVigor() {
+		assertEquals(3 + 2 + 2.0, ResidentMath.appeal(3, 4, 100), 1e-9);
+		assertEquals(1 + 0 + 0.5, ResidentMath.appeal(1, 0, 25), 1e-9);
+		assertEquals(1.0, ResidentMath.appeal(1, -1, -5), 1e-9);
+	}
+
+	@Test
+	void movesOnlyToAClearlyBetterMarketWithAFreeBed() {
+		assertEquals(0, ResidentMath.moveWeight(3, 3.5, 4), 1e-9); // too small a gap
+		assertEquals(0, ResidentMath.moveWeight(3, 6, 0), 1e-9); // no free bed
+		assertEquals(0, ResidentMath.moveWeight(6, 3, 4), 1e-9); // the other way
+		assertEquals(3, ResidentMath.moveWeight(3, 6, 1), 1e-9);
+	}
+
+	@Test
+	void picksByWeight() {
+		java.util.List<Double> w = java.util.List.of(0.0, 1.0, 3.0);
+		assertEquals(1, ResidentMath.pick(w, 0.0));
+		assertEquals(1, ResidentMath.pick(w, 0.24));
+		assertEquals(2, ResidentMath.pick(w, 0.26));
+		assertEquals(2, ResidentMath.pick(w, 0.999));
+		assertEquals(-1, ResidentMath.pick(java.util.List.of(0.0, 0.0), 0.5));
+	}
+
+	@Test
 	void nameKeysWrapAround() {
 		assertEquals("resident.ak_trade_expansion.name.0", ResidentMath.nameKey(0));
 		assertEquals("resident.ak_trade_expansion.name.63", ResidentMath.nameKey(63));

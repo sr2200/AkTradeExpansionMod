@@ -177,6 +177,8 @@ public final class MarketFactory {
 		market.setLastLevelCheckGameTime(now);
 		int measuredLevel = measureLevel(level, market.center());
 		market.setMeasuredLevel(measuredLevel);
+		// Z-2: where moving residents can find a bed (not in the Nether / End, which have no beds)
+		if (!usesVillagers(level)) market.setFreeBeds((int) Math.max(0, countBeds(level, market.center()) - countVillagers(level, market.center())));
 		int measured = DevelopmentMath.effectiveLevel(measuredLevel, levelBonus(market)); // N-3: with the facility bonus
 		if (measured < market.level() && !config.market.shrinkOnLevelDown) measured = market.level();
 		int before = market.regularGoods().size();

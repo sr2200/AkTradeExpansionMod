@@ -375,6 +375,9 @@ public final class ConfigScreen {
 				.option(intField("development.innVillagers", dd.innVillagers, () -> dev.innVillagers, v -> dev.innVillagers = v, 0, 10))
 				// Z: named residents
 				.option(bool("residents.enabled", d.residents.enabled, () -> edit.residents.enabled, v -> edit.residents.enabled = v))
+				.option(bool("residents.moving", d.residents.moving, () -> edit.residents.moving, v -> edit.residents.moving = v))
+				.option(doubleField("residents.moveChancePerDay", d.residents.moveChancePerDay, () -> edit.residents.moveChancePerDay, v -> edit.residents.moveChancePerDay = v, 0, 1))
+				.option(intField("residents.moveRadius", d.residents.moveRadius, () -> edit.residents.moveRadius, v -> edit.residents.moveRadius = v, 64, 10_000))
 				.option(doubleField("development.bankInterestMaxMultiplier", dd.bankInterestMaxMultiplier, () -> dev.bankInterestMaxMultiplier, v -> dev.bankInterestMaxMultiplier = v, 1, 100))
 				.option(doubleField("development.fountainReputationMultiplier", dd.fountainReputationMultiplier, () -> dev.fountainReputationMultiplier, v -> dev.fountainReputationMultiplier = v, 1, 10))
 				.option(doubleField("development.parkPointsMultiplier", dd.parkPointsMultiplier, () -> dev.parkPointsMultiplier, v -> dev.parkPointsMultiplier = v, 1, 10))
