@@ -9,12 +9,13 @@ import com.akf.tradeexpansion.core.QuestMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.development.Development;
-import com.akf.tradeexpansion.development.FacilityBuilder;
 import com.akf.tradeexpansion.development.FacilityEffects;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketNames;
+import com.akf.tradeexpansion.market.Resident;
+import com.akf.tradeexpansion.market.ResidentService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -181,8 +182,19 @@ public final class DemandService {
 					.withStyle(ChatFormatting.YELLOW));
 			return;
 		}
-		FacilityBuilder.spawnVillagers(level, market.center().above(), 1);
+		// Z-1 (v1.25): with residents.enabled it gets a name and the players near the market are told who came
+		boolean named = TradeExpansionConfig.get().residents.enabled;
+		ResidentService.arrive(level, market, market.center().above(), 1,
+				Resident.Cause.SHORTAGE);
 		TradeExpansion.LOGGER.info("A villager came to market #{} (shortages fulfilled: {})", market.id(), market.shortagesFulfilled());
+		if (named) {
+			// the players near the market heard it already; a seller farther away is told too
+			if (player != null && market.horizontalDistanceTo(player.blockPosition()) > NOTIFY_RADIUS) {
+				player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.shortage.villager", MarketNames.name(market))
+						.withStyle(ChatFormatting.GREEN));
+			}
+			return;
+		}
 		tell(level, market, player, Component.translatable("message.ak_trade_expansion.shortage.villager", MarketNames.name(market))
 				.withStyle(ChatFormatting.GREEN));
 	}

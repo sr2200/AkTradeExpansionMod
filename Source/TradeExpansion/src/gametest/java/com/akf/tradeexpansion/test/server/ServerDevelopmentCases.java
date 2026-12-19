@@ -7,6 +7,7 @@ import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DevelopmentMath;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.ResidentMath;
 import com.akf.tradeexpansion.data.FacilityCatalog;
 import com.akf.tradeexpansion.data.FacilityDefinition;
 import com.akf.tradeexpansion.data.GoodsCatalog;
@@ -22,6 +23,8 @@ import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.Reputation;
+import com.akf.tradeexpansion.market.Resident;
+import com.akf.tradeexpansion.market.ResidentService;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.network.CargoDeliverC2S;
@@ -418,6 +421,43 @@ final class ServerDevelopmentCases {
 					buildAndComplete(c, player, market, INN);
 					equal(villagers + Development.config().innVillagers, villagers(c, market), "villagers after the inn");
 					equal(beds + 4, MarketFactory.countBeds(c.level(), market.center()), "beds after the inn");
+				})));
+		cases.add(partial("named_residents", List.of("60-1", "60-3", "60-4"),
+				"宿屋が完成すると来た2人の村人に別々の名前（訳のキー・見ると出る・タグ）が付いて市場の住人になり、近くのプレイヤーに名前入りのチャットが届くこと。"
+						+ "名前の付いた村人が死ぬと住人から消え、保存データを書き出して読み直しても住人が残り、設定 residents.enabled を OFF にすると来た村人に名前が付かないこと（頭の上の表示は見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					builder(c, player, market);
+					c.forget(player);
+					buildAndComplete(c, player, market, INN);
+					int count = Development.config().innVillagers;
+					equal(count, market.residents().size(), "residents after the inn");
+					that(c.gotMessage(player, "message.ak_trade_expansion.resident.arrived.inn"), "no arrival message: %s", c.messages(player));
+					java.util.Set<Integer> names = new java.util.HashSet<>();
+					for (Resident r : market.residents()) {
+						that(r.cause() == Resident.Cause.INN && r.from() == -1, "resident %s", r);
+						that(names.add(r.name()), "the name %d was given twice", r.name());
+						Villager v = (Villager) c.level().getEntity(r.entity());
+						that(v != null, "no villager for resident %s", r);
+						that(v.getCustomName() != null && v.getCustomName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+								&& t.getKey().equals(ResidentMath.nameKey(r.name())), "name of the villager: %s", v.getCustomName());
+						that(!v.isCustomNameVisible(), "the name is always shown above its head");
+						that(v.entityTags().contains(ResidentService.TAG), "the villager has no resident tag");
+					}
+					// Saved and loaded.
+					RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, c.level().registryAccess());
+					Market back = MarketRegistry.CODEC.parse(ops, MarketRegistry.CODEC.encodeStart(ops, c.registry()).getOrThrow()).getOrThrow().get(market.id());
+					that(back.residents().equals(market.residents()), "residents after loading: %s / %s", back.residents(), market.residents());
+					// A resident who dies is forgotten.
+					Resident first = market.residents().getFirst();
+					((Villager) c.level().getEntity(first.entity())).kill(c.level());
+					equal(count - 1, market.residents().size(), "residents after one died");
+					that(ResidentService.find(market, first.entity()) == null, "the dead villager is still a resident");
+					// Off: newcomers get no name.
+					c.config(cfg -> cfg.residents.enabled = false);
+					List<Villager> came = ResidentService.arrive(c.level(), market, market.center().above(), 1, Resident.Cause.SHORTAGE);
+					equal(1, came.size(), "villagers that came with names off");
+					that(came.getFirst().getCustomName() == null && !came.getFirst().entityTags().contains(ResidentService.TAG), "a villager got a name with names off");
+					equal(count - 1, market.residents().size(), "residents with names off");
 				})));
 		cases.add(partial("bank_building", List.of("22-30"), "銀行が完成すると、レベル1の市場でも銀行が使え、カード払いの手数料がなく、預け入れでその銀行に登録されて利息の上限が2倍になること（銀行タブの表示は見ていない）",
 				ctx -> town(ctx, (c, player, market, stall) -> {

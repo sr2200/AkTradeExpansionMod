@@ -77,10 +77,11 @@ public final class Market {
 	/**
 	 * Fields after the two full records: K-2 (v0.78) the village's vigor and how many shortages were fulfilled; v0.82 the
 	 * last player visit (O-3) and the rain multiplier of the crops (U); v0.90 when the vigor last recovered (K-2); V the
-	 * multipliers of B of the market events felt here; C-8 the station blocks (where the coach arrives).
+	 * multipliers of B of the market events felt here; C-8 the station blocks (where the coach arrives); Z-1 (v1.25) the
+	 * named residents.
 	 */
 	private record Growth(double vigor, int fulfilled, long lastVisit, double rainMultiplier, long vigorTime, List<EventEffect> events,
-			List<BlockPos> stations) {
+			List<BlockPos> stations, List<Resident> residents) {
 		static final MapCodec<Growth> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.DOUBLE.optionalFieldOf("vigor", DemandMath.VIGOR_MAX).forGetter(Growth::vigor),
 				Codec.INT.optionalFieldOf("shortages_fulfilled", 0).forGetter(Growth::fulfilled),
@@ -88,7 +89,8 @@ public final class Market {
 				Codec.DOUBLE.optionalFieldOf("rain_multiplier", 1.0).forGetter(Growth::rainMultiplier),
 				Codec.LONG.optionalFieldOf("vigor_time", Long.MIN_VALUE).forGetter(Growth::vigorTime),
 				EventEffect.CODEC.listOf().optionalFieldOf("event_multipliers", List.of()).forGetter(Growth::events),
-				BlockPos.CODEC.listOf().optionalFieldOf("station_blocks", List.of()).forGetter(Growth::stations)
+				BlockPos.CODEC.listOf().optionalFieldOf("station_blocks", List.of()).forGetter(Growth::stations),
+				Resident.CODEC.listOf().optionalFieldOf("residents", List.of()).forGetter(Growth::residents)
 		).apply(i, Growth::new));
 	}
 
@@ -206,6 +208,7 @@ public final class Market {
 			if (e.multiplier() > 0) m.eventMultipliers.put(e.goods(), e.multiplier());
 		});
 		growth.stations().forEach(p -> m.stationBlocks.add(p.immutable()));
+		m.residents.addAll(growth.residents());
 		a.shelved().forEach(sh -> m.shelved.put(sh.goods(), sh));
 		m.specials.addAll(a.specials());
 		m.specialDay = a.specialDay();
@@ -226,7 +229,7 @@ public final class Market {
 	}, m -> Pair.of(m, Pair.of(new Assortment(List.copyOf(m.shelved.values()), List.copyOf(m.specials), m.specialDay,
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
-			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks))))).codec();
+			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -260,6 +263,8 @@ public final class Market {
 	private final Map<Identifier, Double> eventMultipliers = new LinkedHashMap<>();
 	/** C-8: station blocks of this market (where the coach arrives), in the order they were placed. */
 	private final java.util.LinkedHashSet<BlockPos> stationBlocks = new java.util.LinkedHashSet<>();
+	/** Z-1 (v1.25): named villagers living here, oldest first. */
+	private final List<Resident> residents = new ArrayList<>();
 	/** C-4: custom name ({@code null} = automatic) and the player allowed to change it. */
 	private String name;
 	private UUID namer;
@@ -328,6 +333,11 @@ public final class Market {
 		List<Shortage> list = new ArrayList<>();
 		shortages.forEach((goodsId, m) -> list.add(new Shortage(goodsId, m, shortageSold.getOrDefault(goodsId, 0))));
 		return list;
+	}
+
+	/** Z-1: named residents, oldest first (mutable; callers mark the registry dirty). */
+	public List<Resident> residents() {
+		return residents;
 	}
 
 	/** J: open requests (mutable; callers mark the registry dirty). */

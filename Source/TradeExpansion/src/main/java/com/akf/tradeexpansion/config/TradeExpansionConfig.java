@@ -68,6 +68,8 @@ public final class TradeExpansionConfig {
 	public Lottery lottery = new Lottery();
 	/** Y: guild shares. Decoded by the third part of {@link #CODEC} (both record codecs are full). */
 	public Stocks stocks = new Stocks();
+	/** Z (v1.25): named residents who come to and move between markets. Decoded by the third part of {@link #CODEC}. */
+	public Residents residents = new Residents();
 
 	public TradeExpansionConfig(Currency currency, Price price, Recovery recovery, Distance distance, Market market, Wallet wallet,
 			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client, Freight freight,
@@ -146,11 +148,12 @@ public final class TradeExpansionConfig {
 	}
 
 	public static final Codec<TradeExpansionConfig> CODEC = Codec.mapPair(Codec.mapPair(MAIN_CODEC, Extra.CODEC),
-			section("stocks", Stocks.CODEC, new Stocks())).xmap(outer -> {
+			Codec.mapPair(section("stocks", Stocks.CODEC, new Stocks()), section("residents", Residents.CODEC, new Residents()))).xmap(outer -> {
 		Pair<TradeExpansionConfig, Extra> pair = outer.getFirst();
 		TradeExpansionConfig c = pair.getFirst();
 		Extra e = pair.getSecond();
-		c.stocks = outer.getSecond();
+		c.stocks = outer.getSecond().getFirst();
+		c.residents = outer.getSecond().getSecond();
 		c.board = e.board();
 		c.quest = e.quest();
 		c.demand = e.demand();
@@ -169,7 +172,7 @@ public final class TradeExpansionConfig {
 		c.events = e.events();
 		return c;
 	}, c -> Pair.of(Pair.of(c, new Extra(c.board, c.quest, c.demand, c.trader, c.villager, c.consumables, c.goods, c.reputation, c.development, c.rivals, c.trend,
-			c.staff, c.route, c.notebook, c.weather, c.events)), c.stocks)).codec();
+			c.staff, c.route, c.notebook, c.weather, c.events)), Pair.of(c.stocks, c.residents))).codec();
 
 	private static volatile TradeExpansionConfig current = defaults();
 
@@ -950,6 +953,26 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("eventSensitivity").orElse(d.eventSensitivity).forGetter(c -> c.eventSensitivity),
 					Codec.DOUBLE.fieldOf("volumeSensitivity").orElse(d.volumeSensitivity).forGetter(c -> c.volumeSensitivity)
 			).apply(i, Stocks::new);
+		});
+	}
+
+	/** Z (v1.25): named residents. */
+	public static final class Residents {
+		/** Z-1: villagers who come to a market (the inn, fulfilled shortages) get a name and are remembered. */
+		public boolean enabled = true;
+
+		public Residents() {
+		}
+
+		Residents(boolean enabled) {
+			this.enabled = enabled;
+		}
+
+		static final Codec<Residents> CODEC = RecordCodecBuilder.create(i -> {
+			Residents d = new Residents();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled)
+			).apply(i, Residents::new);
 		});
 	}
 
