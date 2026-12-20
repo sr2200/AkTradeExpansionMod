@@ -81,4 +81,12 @@ public final class LotteryMath {
 		if (nextDraw == Long.MIN_VALUE || today < nextDraw - Math.max(1, interval)) return nextDrawDay(today, interval);
 		return nextDraw;
 	}
+
+	/**
+	 * T-2 (v1.33): a round drawn on {@code drawDay} is news in a morning report sent today after the last one of
+	 * {@code lastReport}: drawn after that report and not after today ({@code Long.MIN_VALUE}: the day is not known).
+	 */
+	public static boolean drawnSince(long drawDay, long lastReport, long today) {
+		return drawDay != Long.MIN_VALUE && drawDay > lastReport && drawDay <= today;
+	}
 }

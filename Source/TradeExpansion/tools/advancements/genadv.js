@@ -127,6 +127,13 @@ const ADVANCEMENTS = [
     ja: ['株主', '銀行タブで商会の株を買う'], en: ['Shareholder', 'Buy shares of a guild on the bank tab'] },
   { id: 'stock_profit', parent: 'shareholder', icon: 'minecraft:gold_ingot', criterion: event('stock_profit', 1), frame: 'goal', xp: 30,
     ja: ['売り抜け', '商会の株を、手数料を引いても買った時より高く売る'], en: ['Selling High', 'Sell guild shares for more than you paid, fees included'] },
+  // v1.33 (X): the lottery
+  { id: 'lottery', parent: 'savings', icon: `${NS}:lottery_ticket`, criterion: event('lottery_bought', 1), xp: 10,
+    ja: ['夢を買う', '銀行タブで宝くじかスクラッチを買う'], en: ['Buying a Dream', 'Buy a lottery ticket or a scratch card on the bank tab'] },
+  { id: 'lottery_won', parent: 'lottery', icon: `${NS}:scratch_card`, criterion: event('lottery_won', 1), xp: 20,
+    ja: ['当たり！', '宝くじかスクラッチで賞金をもらう'], en: ['A Winner!', 'Win a prize with a lottery ticket or a scratch card'] },
+  { id: 'lottery_jackpot', parent: 'lottery_won', icon: 'minecraft:gold_block', criterion: event('lottery_first_prize'), frame: 'challenge', hidden: true, xp: 100,
+    ja: ['大当たり', '宝くじかスクラッチで1等を当てる'], en: ['Jackpot', 'Win the first prize of the lottery or a scratch card'] },
 ];
 
 const key = (id, part) => `advancements.${NS}.${id}.${part}`;

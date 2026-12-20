@@ -66,4 +66,13 @@ class LotteryMathTest {
 		assertEquals(14, LotteryMath.keepDrawDay(14, 7, 7));
 		assertEquals(7, LotteryMath.keepDrawDay(14, 2, 7)); // /time set back
 	}
+
+	@Test
+	void drawnSince() {
+		assertTrue(LotteryMath.drawnSince(7, 6, 7)); // drawn this morning
+		assertTrue(LotteryMath.drawnSince(5, 3, 7)); // while away
+		assertFalse(LotteryMath.drawnSince(6, 6, 7)); // told in the last report
+		assertFalse(LotteryMath.drawnSince(8, 6, 7)); // the clock was set back
+		assertFalse(LotteryMath.drawnSince(Long.MIN_VALUE, 6, 7)); // drawn before the day was kept
+	}
 }

@@ -1477,6 +1477,8 @@
   "notebook.ak_trade_expansion.report.stocks_days": "  Shares %1$s (%3$s over %2$s days)",
   "notebook.ak_trade_expansion.report.stocks.guild": "%s: %s shares at %s (%s)",
   "notebook.ak_trade_expansion.report.stocks.tooltip": "What your guild shares are worth (today's price × shares, before the fee for selling) and how the prices moved",
+  "notebook.ak_trade_expansion.report.lottery": "  Lottery round %s drew %s",
+  "notebook.ak_trade_expansion.report.lottery.tooltip": "A round you hold tickets of was drawn. Use the ticket in your hand to check it and collect any prize",
   "screen.ak_trade_expansion.notebook.tab.today": "Today",
   "screen.ak_trade_expansion.notebook.tab.yesterday": "Yesterday",
   "screen.ak_trade_expansion.notebook.tab.days": "By day",
@@ -2146,5 +2148,11 @@
   "advancements.ak_trade_expansion.shareholder.title": "Shareholder",
   "advancements.ak_trade_expansion.shareholder.description": "Buy shares of a guild on the bank tab",
   "advancements.ak_trade_expansion.stock_profit.title": "Selling High",
-  "advancements.ak_trade_expansion.stock_profit.description": "Sell guild shares for more than you paid, fees included"
+  "advancements.ak_trade_expansion.stock_profit.description": "Sell guild shares for more than you paid, fees included",
+  "advancements.ak_trade_expansion.lottery.title": "Buying a Dream",
+  "advancements.ak_trade_expansion.lottery.description": "Buy a lottery ticket or a scratch card on the bank tab",
+  "advancements.ak_trade_expansion.lottery_won.title": "A Winner!",
+  "advancements.ak_trade_expansion.lottery_won.description": "Win a prize with a lottery ticket or a scratch card",
+  "advancements.ak_trade_expansion.lottery_jackpot.title": "Jackpot",
+  "advancements.ak_trade_expansion.lottery_jackpot.description": "Win the first prize of the lottery or a scratch card"
 }

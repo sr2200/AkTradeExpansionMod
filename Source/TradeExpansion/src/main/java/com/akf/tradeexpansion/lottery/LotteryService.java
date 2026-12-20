@@ -89,7 +89,8 @@ public final class LotteryService {
 		long jackpot = data.jackpot();
 		long prize1 = LotteryMath.jackpotEach(jackpot, winners);
 		LotteryData.Result result = new LotteryData.Result(data.round, number, prize1,
-				LotteryMath.secondPrize(c.ticketPrice, c.payoutRate), LotteryMath.thirdPrize(c.ticketPrice, c.payoutRate), winners);
+				LotteryMath.secondPrize(c.ticketPrice, c.payoutRate), LotteryMath.thirdPrize(c.ticketPrice, c.payoutRate), winners,
+				LedgerService.today(server));
 		data.addResult(result);
 		if (winners > 0) data.jackpot = c.jackpotSeed + (jackpot - prize1 * winners);
 		data.round++;
@@ -146,6 +147,7 @@ public final class LotteryService {
 			TradeExpansion.LOGGER.info("{} {}x{} {} @market#{}", player.getPlainTextName(), ticket ? "LOTTERY_TICKET" : "SCRATCH_CARD",
 					count, CoinItem.formatCopper(price), market.id());
 		}
+		TradeAdvancements.event(player, TradeAdvancements.LOTTERY_BOUGHT, count);
 		return ticket ? BankService.Result.TICKET_BOUGHT : BankService.Result.SCRATCH_BOUGHT;
 	}
 
@@ -181,6 +183,7 @@ public final class LotteryService {
 			return true;
 		}
 		WalletService.give(player, total);
+		won(player, total, tiers[1] > 0);
 		player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.lottery.won", ticket.round(), tierList(tiers),
 				CoinItem.formatCopper(total)).withStyle(ChatFormatting.GOLD));
 		sound(player, tiers[1] + tiers[2] > 0);
@@ -215,10 +218,45 @@ public final class LotteryService {
 							.withStyle(ChatFormatting.GOLD));
 		}
 		if (total > 0) {
+			won(player, total, tiers[1] > 0);
 			sound(player, tiers[1] + tiers[2] > 0);
 			log(player, "SCRATCH x" + count, total);
 			TradeAdvancements.checkWealth(player);
 		}
+	}
+
+	/** R (v1.33): the advancements of a prize won ({@code first}: a 1st prize of either lottery). */
+	private static void won(ServerPlayer player, long total, boolean first) {
+		TradeAdvancements.event(player, TradeAdvancements.LOTTERY_WON, total);
+		if (first) TradeAdvancements.event(player, TradeAdvancements.LOTTERY_FIRST_PRIZE);
+	}
+
+	/**
+	 * T-2 (v1.33): the morning report's lines on the rounds drawn since the last report ({@code lastReport}) that
+	 * {@code player} carries tickets of: "宝くじ 第3回の当選番号 427", with how to cash them on hover. Whether they won is
+	 * left to cashing the ticket. Draws due today are made first, so that a report sent before the draw's own check still
+	 * tells it.
+	 */
+	public static List<Component> reportLines(ServerPlayer player, long lastReport, long today) {
+		MinecraftServer server = player.level().getServer();
+		checkDraw(server);
+		LotteryData data = data(server);
+		java.util.TreeSet<Integer> rounds = new java.util.TreeSet<>();
+		var inventory = player.getInventory();
+		for (int i = 0; i < inventory.getContainerSize(); i++) {
+			LotteryTicket ticket = inventory.getItem(i).get(ModDataComponents.LOTTERY_TICKET);
+			if (ticket != null) rounds.add(ticket.round());
+		}
+		List<Component> lines = new ArrayList<>();
+		for (int round : rounds) {
+			LotteryData.Result result = data.result(round);
+			if (result == null || !LotteryMath.drawnSince(result.day(), lastReport, today)) continue;
+			Component number = Component.literal(LotteryTicket.format(result.number())).withStyle(ChatFormatting.WHITE);
+			lines.add(Component.translatable("notebook.ak_trade_expansion.report.lottery", round, number).withStyle(style -> style
+					.withColor(ChatFormatting.GRAY)
+					.withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.translatable("notebook.ak_trade_expansion.report.lottery.tooltip")))));
+		}
+		return lines;
 	}
 
 	/** "1等 1本・3等 2本" for the tiers won ({@code tiers[t]} = cards or numbers of tier t, index 0 unused). */
