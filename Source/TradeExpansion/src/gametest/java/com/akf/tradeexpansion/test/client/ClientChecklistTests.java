@@ -229,6 +229,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientResidentMoreCases::discount));
 		cases.add(new ClientCase("shop_screen", List.of("61-3", "61-9"), "店の棚（サーバーで置いて品と売上を入れたもの）を開くと、右の欄に選んだ品の相場「相場：1個 ○c」と売上が出て、「早く売る」「ふつう」「高く売る」のボタンに相場の 95%・105%・120% の値段が出て、「高く売る」を押すとサーバーの値段がその値段になって値段の欄にも入り、5つの大きさ×日本語・英語で文字が重ならないこと（値段の入力・村人の客が買う所・受け取るボタンは見ていない）",
 				true, ClientShopCases::screen));
+		cases.add(new ClientCase("shop_shelf_look", List.of("61-1"), "店の棚（サーバーで置いてプレイヤーの方に向けたもの）が専用のテクスチャ（天板・正面の緑の布と金貨・側面・奥の日よけ・並べた品）で描かれ、モデルが見つからない形になっていないこと（画像は人が見る。レシピは見ていない）",
+				true, ClientShopCases::look));
 		cases.add(new ClientCase("shop_buy_screen", List.of("61-10", "61-13"), "ほかのプレイヤーの店の棚（サーバーで置いて品を2つ入れたもの）を開くと買う画面が開き、左の一覧に品と「○c・残りN」、右に「1個 ○c」が出て、「1個買う」を押すとサーバーの棚が1個減って一覧の残りも減り、5つの大きさ×日本語・英語で文字が重ならないこと（まとめて買う・数の入力・カードでの支払いは見ていない）",
 				true, ClientShopCases::buyScreen));
 		cases.add(new ClientCase("town_build_reasons", List.of("22-22", "22-25"), null, true, ClientTownCases::buildReasons,

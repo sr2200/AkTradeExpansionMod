@@ -313,4 +313,59 @@ final class ClientShopCases {
 		mouseAway(context);
 		return screen;
 	}
+
+	/**
+	 * 61-1: the shop shelf as it looks in the world (its own textures), turned towards the player: a screenshot for a
+	 * person to look at, and the block model uses no missing texture (the shelf's state has a model of its own).
+	 */
+	static void look(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		context.setScreen(() -> null);
+		BlockPos pos = s.world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			var player = player(server);
+			BlockPos found = null;
+			for (BlockPos p : List.of(s.stall.east(2), s.stall.west(2), s.stall.north(2), s.stall.east(3), s.stall.west(3))) {
+				if (level.getBlockState(p).isAir()) {
+					found = p;
+					break;
+				}
+			}
+			check(found != null, "no room for the shop shelf next to %s", s.stall);
+			double dx = player.getX() - (found.getX() + 0.5);
+			double dz = player.getZ() - (found.getZ() + 0.5);
+			net.minecraft.core.Direction facing = Math.abs(dx) > Math.abs(dz)
+					? (dx > 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
+					: (dz > 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH);
+			level.setBlock(found, ModBlocks.SHOP_SHELF.defaultBlockState()
+					.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, facing), 3);
+			return found;
+		});
+		double[] home = s.world.getServer().computeOnServer(server -> {
+			var player = player(server);
+			return new double[] {player.getX(), player.getY(), player.getZ()};
+		});
+		try {
+			// Stand in front of the counter, a little to the side, to see the front, the goods and the awning.
+			s.world.getServer().runOnServer(server -> {
+				var facing = server.overworld().getBlockState(pos).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+				BlockPos at = pos.relative(facing, 3).relative(facing.getClockWise(), 1);
+				player(server).teleportTo(server.overworld(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
+			});
+			context.waitTicks(5);
+			context.getInput().lookAt(pos.below());
+			context.waitTicks(10);
+			String model = context.computeOnClient(client -> client.getModelManager().getBlockStateModelSet()
+					.get(client.level.getBlockState(pos)).toString());
+			check(!model.contains("missing"), "the shop shelf has no model: %s", model);
+			screenshot(context, result, "61-1_shop_shelf_look");
+		} finally {
+			s.world.getServer().runOnServer(server -> {
+				server.overworld().setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+				player(server).teleportTo(server.overworld(), home[0], home[1], home[2], java.util.Set.of(), 0, 0, true);
+			});
+			context.waitTicks(5);
+		}
+	}
 }
