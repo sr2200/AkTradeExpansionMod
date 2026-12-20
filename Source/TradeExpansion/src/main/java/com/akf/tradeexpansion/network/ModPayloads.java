@@ -63,6 +63,8 @@ public final class ModPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(CoachRideC2S.TYPE, CoachRideC2S.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShopS2C.TYPE, ShopS2C.CODEC); // AA
 		PayloadTypeRegistry.serverboundPlay().register(ShopRequestC2S.TYPE, ShopRequestC2S.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ShopBuyS2C.TYPE, ShopBuyS2C.CODEC); // AA-4
+		PayloadTypeRegistry.serverboundPlay().register(ShopBuyC2S.TYPE, ShopBuyC2S.CODEC);
 
 		// Handlers run on the server thread, so trades never race each other (F-2).
 		ServerPlayNetworking.registerGlobalReceiver(TradeRequestC2S.TYPE,
@@ -99,5 +101,7 @@ public final class ModPayloads {
 				(payload, context) -> CoachService.ride(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(ShopRequestC2S.TYPE,
 				(payload, context) -> ShopService.handle(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(ShopBuyC2S.TYPE,
+				(payload, context) -> ShopService.buy(context.player(), payload));
 	}
 }

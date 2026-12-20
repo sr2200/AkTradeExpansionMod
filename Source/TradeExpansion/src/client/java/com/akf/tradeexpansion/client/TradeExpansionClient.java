@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.entity.TraderEntity;
 import com.akf.tradeexpansion.item.WalletItem;
 import com.akf.tradeexpansion.menu.MarketLayout;
 import com.akf.tradeexpansion.menu.MarketMenu;
+import com.akf.tradeexpansion.menu.ShopBuyMenu;
 import com.akf.tradeexpansion.menu.ShopMenu;
 import com.akf.tradeexpansion.registry.ModEntities;
 import com.akf.tradeexpansion.registry.ModMenus;
@@ -26,6 +27,8 @@ public class TradeExpansionClient implements ClientModInitializer {
 				(MenuScreens.ScreenConstructor<MarketMenu, MarketScreen>) MarketScreen::new);
 		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(ModMenus.SHOP),
 				(MenuScreens.ScreenConstructor<ShopMenu, ShopScreen>) ShopScreen::new); // AA
+		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(ModMenus.SHOP_BUY),
+				(MenuScreens.ScreenConstructor<ShopBuyMenu, ShopBuyScreen>) ShopBuyScreen::new); // AA-4
 		// A-4 (v0.33): the trade screen grows with the window (decided when it opens).
 		MarketMenu.clientLayout = () -> {
 			com.mojang.blaze3d.platform.Window window = net.minecraft.client.Minecraft.getInstance().getWindow();

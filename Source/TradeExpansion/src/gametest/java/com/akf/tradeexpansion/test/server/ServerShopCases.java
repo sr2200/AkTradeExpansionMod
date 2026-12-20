@@ -13,7 +13,18 @@ import com.akf.tradeexpansion.core.ShopMath;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.menu.ShopBuyMenu;
 import com.akf.tradeexpansion.menu.ShopMenu;
+import com.akf.tradeexpansion.network.BankRequestC2S;
+import com.akf.tradeexpansion.network.ShopBuyC2S;
+import com.akf.tradeexpansion.network.ShopBuyS2C;
+import com.akf.tradeexpansion.registry.ModItems;
+import com.akf.tradeexpansion.trade.TradeResult;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.level.GameType;
 import com.akf.tradeexpansion.network.ShopRequestC2S;
 import com.akf.tradeexpansion.network.ShopS2C;
 import com.akf.tradeexpansion.registry.ModBlocks;
@@ -130,7 +141,7 @@ final class ServerShopCases {
 					level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
 				})));
 		cases.add(partial("shop_shelf_owner", List.of("61-2", "61-7", "61-8"),
-				"持ち主でない人が右クリックすると「○○の店です」が出て画面が開かず、壊す速さが 0 で、持ち主の画面からの要求でない値段の変更は効かず、"
+				"持ち主でない人が右クリックすると品を入れる画面ではなく買う画面が開き、壊す速さが 0 で、持ち主の画面からの要求でない値段の変更は効かず、"
 						+ "棚はホッパーが使う Container ではなく、保存して読み直すと品・値段・売上・持ち主が残り、壊すと品と売上のコインが落ち、"
 						+ "設定 shop.enabled を OFF にすると画面は開くが日がたっても売れないこと（ホッパーを実際に置いてはいない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
@@ -149,7 +160,8 @@ final class ServerShopCases {
 					c.forget(other);
 					c.click(other, pos, Direction.SOUTH);
 					that(!(other.containerMenu instanceof ShopMenu), "another player opened the shelf");
-					that(c.gotMessage(other, "message.ak_trade_expansion.shop.not_owner"), "no not-owner message: %s", c.messages(other));
+					that(other.containerMenu instanceof ShopBuyMenu, "another player did not get the buy screen: %s", other.containerMenu);
+					other.closeContainer();
 					float progress = level.getBlockState(pos).getDestroyProgress(other, level, pos);
 					that(progress == 0, "another player can break the shelf (%.3f)", progress);
 					that(level.getBlockState(pos).getDestroyProgress(player, level, pos) > 0, "the owner cannot break the shelf");
@@ -187,7 +199,134 @@ final class ServerShopCases {
 					that(goods >= 8 && coins == till, "drops: %d goods, %d copper in coins (till %d)", goods, coins, till);
 					drops.forEach(e -> e.discard());
 				})));
+		cases.add(partial("shop_shelf_buy", List.of("61-10", "61-11", "61-12"),
+				"持ち主でない人が右クリックすると買う画面が開いて値段と在庫が送られ、1個・まとめて（あるだけ）・数を入れて買え、"
+						+ "現金なら所持金から、カードなら口座からカード手数料込みで払い、品が持ち物に入って棚から減り、持ち主の売上に手数料 5% を引いた額が入って"
+						+ "持ち主に「○○が…買いました」が出て、市場の相場は動かないこと。在庫より多い・値段や品が変わった・お金が足りない・カードが無い・持ち物がいっぱい・"
+						+ "クリエイティブは断られて何も変わらないこと（画面の見た目は見ていない）",
+				ctx -> {
+					ctx.config(cfg -> cfg.bank.minMarketLevel = 1);
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						ServerLevel level = c.level();
+						BlockPos pos = stall.north(2);
+						ShopShelfBlockEntity shelf = placeShelf(c, player, pos);
+						Identifier goodsId = cheapGood(c, market);
+						Item item = c.item(goodsId);
+						int max = new ItemStack(item).getMaxStackSize();
+						that(max >= 8, "the cheap goods %s do not stack", goodsId);
+						shelf.container().setItem(0, new ItemStack(item, max));
+						ShopService.prepare(level, shelf);
+						ShopListing listing = shelf.listing(0);
+						long price = listing.price;
+						GoodState state = market.good(goodsId);
+						TradeExpansionConfig.Shop config = TradeExpansionConfig.get().shop;
+
+						// A buyer with money and a card
+						ServerPlayer other = c.player(stall.south(3));
+						c.openStall(other, stall);
+						c.giveMoney(other, 20_000);
+						BankService.handle(other, new BankRequestC2S(market.id(), BankRequestC2S.Action.DEPOSIT, 10_000));
+						BankService.handle(other, new BankRequestC2S(market.id(), BankRequestC2S.Action.ISSUE_CARD, 0));
+						that(BankService.hasValidCard(other), "the buyer has no card");
+						other.closeContainer();
+
+						// 61-10: the buy screen and its view
+						c.emptyHand(other);
+						c.forget(other);
+						c.click(other, pos, Direction.SOUTH);
+						that(other.containerMenu instanceof ShopBuyMenu, "the buy screen did not open: %s", other.containerMenu);
+						ShopBuyMenu menu = (ShopBuyMenu) other.containerMenu;
+						menu.broadcastChanges();
+						var views = c.payloads(other, ShopBuyS2C.class);
+						that(!views.isEmpty() && views.getLast().offers().size() == 1 && views.getLast().offers().getFirst().price() == price
+										&& views.getLast().offers().getFirst().stack().getCount() == max && views.getLast().card(),
+								"the buy screen's view: %s", views);
+
+						// 61-11: one in cash
+						Identifier itemId = BuiltInRegistries.ITEM.getKey(item);
+						double pressure = state.pressure();
+						long money = c.balance(other);
+						long till = shelf.till();
+						c.forget(player);
+						ShopService.buy(other, new ShopBuyC2S(pos, 0, itemId, 1, price, false));
+						that(lastOk(c, other), "buying one: %s", lastMessage(c, other));
+						that(c.balance(other) == money - price && c.count(other, item) == 1 && shelf.container().getItem(0).getCount() == max - 1,
+								"after buying one: money %d -> %d, %d in the inventory, %d on the shelf", money, c.balance(other), c.count(other, item),
+								shelf.container().getItem(0).getCount());
+						that(shelf.till() - till == ShopMath.net(price, config.feeRate) && listing.sold == 1, "takings +%d (price %d), sold %d",
+								shelf.till() - till, price, listing.sold);
+						that(c.gotMessage(player, "message.ak_trade_expansion.shop.bought_by"), "the owner was not told: %s", c.messages(player));
+						that(state.pressure() == pressure, "the market price moved: X %.4f -> %.4f", pressure, state.pressure());
+
+						// 61-11: several by card (the bank pays with the card fee)
+						long bank = BankService.accounts(other).balance(other.getUUID());
+						money = c.balance(other);
+						ShopService.buy(other, new ShopBuyC2S(pos, 0, itemId, 3, price, true));
+						that(lastOk(c, other), "buying three by card: %s", lastMessage(c, other));
+						long charge = BankService.cardCharge(market, 3 * price);
+						that(BankService.accounts(other).balance(other.getUUID()) == bank - charge && c.balance(other) == money && c.count(other, item) == 4,
+								"by card: bank %d -> %d (charge %d), money %d -> %d, %d in the inventory", bank,
+								BankService.accounts(other).balance(other.getUUID()), charge, money, c.balance(other), c.count(other, item));
+
+						// 61-12: refused, nothing changes
+						int stock = shelf.container().getItem(0).getCount();
+						refused(c, other, new ShopBuyC2S(pos, 0, itemId, stock + 1, price, false), TradeResult.INSUFFICIENT_STOCK);
+						refused(c, other, new ShopBuyC2S(pos, 0, itemId, 1, price + 1, false), TradeResult.PRICE_CHANGED);
+						refused(c, other, new ShopBuyC2S(pos, 0, BuiltInRegistries.ITEM.getKey(Items.STONE), 1, price, false), TradeResult.PRICE_CHANGED);
+						long all = c.balance(other);
+						WalletService.pay(other, all);
+						refused(c, other, new ShopBuyC2S(pos, 0, itemId, 1, price, false), TradeResult.INSUFFICIENT_FUNDS);
+						c.giveMoney(other, all);
+						other.setGameMode(GameType.CREATIVE);
+						refused(c, other, new ShopBuyC2S(pos, 0, itemId, 1, price, false), TradeResult.CREATIVE_NOT_ALLOWED);
+						other.setGameMode(GameType.SURVIVAL);
+						Inventory inv = other.getInventory();
+						for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+							ItemStack s = inv.getItem(i);
+							if (s.isEmpty() || s.is(item)) inv.setItem(i, new ItemStack(Items.STONE, 64));
+						}
+						refused(c, other, new ShopBuyC2S(pos, 0, itemId, 1, price, true), TradeResult.INVENTORY_FULL);
+						for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+							if (inv.getItem(i).is(Items.STONE) || inv.getItem(i).is(ModItems.BANK_CARD)) inv.setItem(i, ItemStack.EMPTY);
+						}
+						refused(c, other, new ShopBuyC2S(pos, 0, itemId, 1, price, true), TradeResult.CARD_INVALID);
+
+						// 61-11: "buy a stack" takes all there is when fewer than a stack
+						stock = shelf.container().getItem(0).getCount();
+						c.giveMoney(other, stock * price);
+						ShopService.buy(other, new ShopBuyC2S(pos, 0, itemId, stock, price, false));
+						that(lastOk(c, other) && shelf.container().getItem(0).isEmpty(), "buying all %d: %s", stock, lastMessage(c, other));
+						menu.broadcastChanges();
+						that(c.payloads(other, ShopBuyS2C.class).getLast().offers().isEmpty(), "the sold-out slot is still offered");
+						other.closeContainer();
+						level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+					});
+				}));
 		return cases;
+	}
+
+	/** The last purchase answered to {@code player} went through. */
+	private static boolean lastOk(ServerCtx c, ServerPlayer player) {
+		var views = c.payloads(player, ShopBuyS2C.class);
+		return !views.isEmpty() && views.getLast().ok();
+	}
+
+	private static String lastMessage(ServerCtx c, ServerPlayer player) {
+		var views = c.payloads(player, ShopBuyS2C.class);
+		return views.isEmpty() ? "(no answer)" : views.getLast().message().getString();
+	}
+
+	/** {@code request} is refused with {@code result} and changes nothing. */
+	private static void refused(ServerCtx c, ServerPlayer player, ShopBuyC2S request, TradeResult result) {
+		ShopShelfBlockEntity shelf = (ShopShelfBlockEntity) c.level().getBlockEntity(request.pos());
+		String before = c.fingerprint(player) + " stock=" + shelf.container().getItem(request.slot()).getCount() + " till=" + shelf.till();
+		c.forget(player);
+		ShopService.buy(player, request);
+		var views = c.payloads(player, ShopBuyS2C.class);
+		that(!views.isEmpty() && !views.getLast().ok() && views.getLast().message().getContents() instanceof TranslatableContents t
+				&& t.getKey().equals(result.translationKey()), "expected %s, got %s", result, lastMessage(c, player));
+		String after = c.fingerprint(player) + " stock=" + shelf.container().getItem(request.slot()).getCount() + " till=" + shelf.till();
+		that(before.equals(after), "a refused purchase (%s) changed something:%n%s%n%s", result, before, after);
 	}
 
 	/** A plain goods of {@code market} with a low market price (so that a day of customers buys several). */

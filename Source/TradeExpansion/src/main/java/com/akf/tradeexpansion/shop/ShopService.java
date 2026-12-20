@@ -1,6 +1,8 @@
 package com.akf.tradeexpansion.shop;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.block.ShopShelfBlockEntity;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
@@ -11,6 +13,7 @@ import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.data.PriceSuggester;
+import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
@@ -19,9 +22,13 @@ import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.menu.MarketMenu;
+import com.akf.tradeexpansion.menu.ShopBuyMenu;
 import com.akf.tradeexpansion.menu.ShopMenu;
+import com.akf.tradeexpansion.network.ShopBuyC2S;
+import com.akf.tradeexpansion.network.ShopBuyS2C;
 import com.akf.tradeexpansion.network.ShopRequestC2S;
 import com.akf.tradeexpansion.network.ShopS2C;
+import com.akf.tradeexpansion.trade.InventoryUtil;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -225,14 +232,14 @@ public final class ShopService {
 		ServerPlayNetworking.send(player, view(level, shelf));
 	}
 
-	/** Right-click: the owner opens the shelf (and hears what sold while away); others are told whose shop it is. */
+	/** Right-click: the owner opens the shelf (and hears what sold while away); others open its buy screen (AA-4). */
 	public static void open(ServerLevel level, ServerPlayer player, ShopShelfBlockEntity shelf) {
 		if (shelf.owner() == null) shelf.setOwner(player); // placed by a command or a structure: the first to open it owns it
+		update(level, shelf, false);
 		if (!shelf.isOwner(player)) {
-			player.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.shop.not_owner", shelf.ownerName()));
+			ShopBuyMenu.openFor(player, shelf); // the menu sends the view
 			return;
 		}
-		update(level, shelf, false);
 		if (shelf.unseenItems() > 0) {
 			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.shop.sold_while_away", shelf.unseenItems(),
 					CoinItem.formatCopper(shelf.unseenTakings())).withStyle(ChatFormatting.GREEN));
@@ -242,6 +249,92 @@ public final class ShopService {
 			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.shop.disabled").withStyle(ChatFormatting.YELLOW));
 		}
 		player.openMenu(shelf);
+	}
+
+	/** AA-4: another player's view of what the shelf sells; {@code message} (may be null) tells how a purchase went. */
+	public static ShopBuyS2C buyView(ServerLevel level, ServerPlayer player, ShopShelfBlockEntity shelf, Component message, boolean ok) {
+		List<ShopBuyS2C.Offer> offers = new ArrayList<>();
+		for (int slot = 0; slot < ShopShelfBlockEntity.SLOTS; slot++) {
+			ItemStack stack = shelf.container().getItem(slot);
+			long price = shelf.listing(slot).price;
+			if (!stack.isEmpty() && price > 0) offers.add(new ShopBuyS2C.Offer(slot, stack.copy(), price));
+		}
+		Market market = marketOf(level, shelf.getBlockPos());
+		double cardFee = market != null && market.hasFacility(FacilityKind.BANK) ? 0 : TradeExpansionConfig.get().bank.cardTransactionFee;
+		return new ShopBuyS2C(shelf.getBlockPos(), TradeExpansionConfig.get().shop.enabled, BankService.hasValidCard(player),
+				BankService.accounts(player).balance(player.getUUID()), cardFee, offers, message == null ? Component.empty() : message, ok);
+	}
+
+	public static void sendBuyView(ServerLevel level, ServerPlayer player, ShopShelfBlockEntity shelf, Component message, boolean ok) {
+		ServerPlayNetworking.send(player, buyView(level, player, shelf, message, ok));
+	}
+
+	/**
+	 * AA-4: another player buys from the shelf at its price, in cash or by card like at the market (E-6 / E-8). The owner
+	 * gets the price less {@code shop.feeRate} into the till; the market price does not move (the goods go to a player,
+	 * not to the villagers).
+	 */
+	public static void buy(ServerPlayer player, ShopBuyC2S request) {
+		ShopBuyMenu menu = ShopBuyMenu.open(player, request.pos());
+		if (menu == null || !menu.stillValid(player) || !(player.level() instanceof ServerLevel level)) return;
+		ShopShelfBlockEntity shelf = menu.shelf();
+		TradeResult refused = checkBuy(level, player, shelf, request);
+		if (refused != null) {
+			sendBuyView(level, player, shelf, Component.translatable(refused.translationKey()), false);
+			menu.markSent();
+			return;
+		}
+		int slot = request.slot();
+		int qty = request.qty();
+		ItemStack stack = shelf.container().getItem(slot);
+		ShopListing listing = shelf.listing(slot);
+		long total = qty * listing.price;
+		boolean card = request.card();
+		Market market = marketOf(level, shelf.getBlockPos());
+		InventoryUtil.Match match = new InventoryUtil.Match(stack.getItem(), stack.getComponentsPatch(), false);
+		Component name = stack.getHoverName();
+		long paid = Payments.cardCharge(market, total, card);
+		Payments.payWhile(player, market, total, card, () -> InventoryUtil.give(player, match, qty));
+		stack.shrink(qty);
+		long net = ShopMath.net(total, TradeExpansionConfig.get().shop.feeRate);
+		listing.sold += qty;
+		shelf.addTill(net);
+		ServerPlayer owner = shelf.owner() == null ? null : level.getServer().getPlayerList().getPlayer(shelf.owner());
+		if (owner != null) {
+			owner.sendSystemMessage(Component.translatable("message.ak_trade_expansion.shop.bought_by", player.getDisplayName(), name, qty,
+					CoinItem.formatCopper(net)).withStyle(ChatFormatting.GREEN));
+		} else {
+			shelf.addUnseen(qty, net); // told when they next open the shelf (AA-2)
+		}
+		if (TradeExpansionConfig.get().log.trades) {
+			TradeExpansion.LOGGER.info("{} BOUGHT {} x{} from the shop of {} at {} total={}{} (net {})", player.getPlainTextName(),
+					BuiltInRegistries.ITEM.getKey(match.item()), qty, shelf.ownerName(), shelf.getBlockPos().toShortString(),
+					CoinItem.formatCopper(total), card ? " (card)" : "", CoinItem.formatCopper(net));
+		}
+		sendBuyView(level, player, shelf, Component.translatable("message.ak_trade_expansion.shop.bought", name, qty, CoinItem.formatCopper(paid)), true);
+		menu.markSent();
+	}
+
+	/** Why the purchase cannot be made, or null. Brings the shelf up to date first (the customers' sales, followed prices). */
+	private static TradeResult checkBuy(ServerLevel level, ServerPlayer player, ShopShelfBlockEntity shelf, ShopBuyC2S request) {
+		if (!TradeExpansionConfig.get().shop.enabled) return TradeResult.NOT_AVAILABLE;
+		if (MarketMenu.creativeBlocked(player)) return TradeResult.CREATIVE_NOT_ALLOWED;
+		int slot = request.slot();
+		if (slot < 0 || slot >= ShopShelfBlockEntity.SLOTS || request.qty() < 1 || request.price() < 1) return TradeResult.INVALID_REQUEST;
+		if (request.card() && !BankService.hasValidCard(player)) return TradeResult.CARD_INVALID;
+		update(level, shelf, false);
+		ItemStack stack = shelf.container().getItem(slot);
+		ShopListing listing = shelf.listing(slot);
+		if (stack.isEmpty()) return TradeResult.INSUFFICIENT_STOCK;
+		if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(request.item()) || listing.price != request.price()) {
+			return TradeResult.PRICE_CHANGED;
+		}
+		if (request.qty() > stack.getCount()) return TradeResult.INSUFFICIENT_STOCK;
+		long total = request.qty() * listing.price;
+		if (!Payments.canPay(player, marketOf(level, shelf.getBlockPos()), total, request.card())) return TradeResult.INSUFFICIENT_FUNDS;
+		InventoryUtil.Match match = new InventoryUtil.Match(stack.getItem(), stack.getComponentsPatch(), false);
+		if (InventoryUtil.freeSpaceFor(player, match, !request.card()) < request.qty()) return TradeResult.INVENTORY_FULL;
+		return null;
 	}
 
 	/** AA-3: a request of the shelf's screen. */

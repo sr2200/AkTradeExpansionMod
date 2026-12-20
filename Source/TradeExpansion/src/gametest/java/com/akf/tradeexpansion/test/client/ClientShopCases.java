@@ -1,7 +1,9 @@
 package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.block.ShopShelfBlockEntity;
+import com.akf.tradeexpansion.client.ShopBuyScreen;
 import com.akf.tradeexpansion.client.ShopScreen;
+import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.core.ShopMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
@@ -27,13 +29,15 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static com.akf.tradeexpansion.test.client.ClientUtil.*;
 
 /**
  * Client cases of player shops (design AA): the shop shelf's screen with the market price, the three suggested prices
  * and the takings (checklist 61-3), a suggested price pressed (sent to the server), and the screen at every size in
- * Japanese and English (61-9). The shelf is placed and stocked on the server and removed at the end.
+ * Japanese and English (61-9); another player's shelf bought from (61-10, 61-13). The shelf is placed and stocked on the
+ * server and removed at the end.
  */
 final class ClientShopCases {
 	private ClientShopCases() {
@@ -202,5 +206,111 @@ final class ClientShopCases {
 		}
 		problems.forEach(p -> AutotestReport.LOGGER.info("LAYOUT {}", p));
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	private static final String B = "screen.ak_trade_expansion.shop_buy.";
+
+	/** A shelf of another player next to the stall, with two goods for sale. */
+	private static BlockPos placeOthersShelf(Session s) {
+		BlockPos stall = s.stall;
+		return s.world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			BlockPos pos = null;
+			for (BlockPos p : List.of(stall.north(2), stall.east(2), stall.west(2), stall.east(3), stall.west(3))) {
+				if (level.getBlockState(p).isAir()) {
+					pos = p;
+					break;
+				}
+			}
+			check(pos != null, "no room for the shop shelf next to %s", stall);
+			level.setBlock(pos, ModBlocks.SHOP_SHELF.defaultBlockState(), 3);
+			ShopShelfBlockEntity shelf = (ShopShelfBlockEntity) level.getBlockEntity(pos);
+			shelf.setOwner(UUID.nameUUIDFromBytes("autotest-shopkeeper".getBytes()), "Shopkeeper");
+			ShopService.update(level, shelf, false);
+			Market market = market(server, stall);
+			Item item = BuiltInRegistries.ITEM.getValue(GoodsCatalog.get(cheapGood(server, market)).item());
+			shelf.container().setItem(0, new ItemStack(item, 20));
+			shelf.container().setItem(4, new ItemStack(Items.DIAMOND_SWORD));
+			ShopService.prepare(level, shelf);
+			if (shelf.listing(4).price <= 0) shelf.listing(4).price = 500;
+			WalletService.give(player(server), 100_000);
+			return pos;
+		});
+	}
+
+	/**
+	 * 61-10: another player's shelf opens the buy screen with the goods, their price and stock; "1個買う" buys one (the
+	 * shelf has one fewer, the status line says so). 61-13: the buy screen at every size in Japanese and English has no
+	 * overlapping text.
+	 */
+	static void buyScreen(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		BlockPos pos = placeOthersShelf(s);
+		List<String> problems = new ArrayList<>();
+		try {
+			ShopBuyScreen screen = openBuy(s, pos);
+			long serverMoney = s.world.getServer().computeOnServer(server -> WalletService.balance(player(server)));
+			long clientMoney = context.computeOnClient(c -> WalletService.balance(c.player));
+			check(serverMoney == clientMoney, "the client sees %d in cash, the server %d (the inventory does not sync)", clientMoney, serverMoney);
+			long price = s.world.getServer().computeOnServer(server ->
+					((ShopShelfBlockEntity) server.overworld().getBlockEntity(pos)).listing(0).price);
+			String all = squeeze(String.join("", strings(TextRecorder.capture(context))));
+			String row = squeeze(text(B + "row", CoinItem.formatCopper(price), 20));
+			check(all.contains(row), "the list does not show \"%s\": %s", row, all);
+			String each = squeeze(text(B + "price", CoinItem.formatCopper(price)));
+			check(all.contains(each), "the panel does not show \"%s\": %s", each, all);
+			screenshot(context, result, "61-10_shop_buy");
+
+			Button one = context.computeOnClient(c -> (Button) get(screen, "oneButton"));
+			clickWidget(context, one);
+			context.waitTicks(5);
+			int left = s.world.getServer().computeOnServer(server ->
+					((ShopShelfBlockEntity) server.overworld().getBlockEntity(pos)).container().getItem(0).getCount());
+			check(left == 19, "after \"1個買う\" the shelf has %d, not 19", left);
+			context.waitTicks(2);
+			mouseAway(context);
+			String after = squeeze(String.join("", strings(TextRecorder.capture(context))));
+			check(after.contains(squeeze(text(B + "row", CoinItem.formatCopper(price), 19))), "the list was not updated: %s", after);
+			String funds = squeeze(text(B + "funds", CoinItem.formatCopper(serverMoney - price)));
+			check(after.contains(funds), "the cash shown is not \"%s\": %s", funds, after);
+			Component name = s.world.getServer().computeOnServer(server ->
+					((ShopShelfBlockEntity) server.overworld().getBlockEntity(pos)).container().getItem(0).getHoverName());
+			String bought = squeeze(Component.translatable("message.ak_trade_expansion.shop.bought", name, 1, CoinItem.formatCopper(price)).getString());
+			check(after.contains(bought), "no purchase message \"%s\": %s", bought, after);
+			context.setScreen(() -> null);
+
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				openBuy(s, pos);
+				for (int[] size : SIZES) {
+					resize(context, size);
+					String where = String.format("%s %dx%d GUI %s shop buy", language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
+					ClientChecklistTests.checkLayout(context, result, where, false, problems, null);
+					if (language.equals("en_us") && size == SIZES[0]) screenshot(context, result, "61-13_shop_buy_en");
+				}
+				context.setScreen(() -> null);
+			}
+		} finally {
+			resetWindow(context);
+			removeShelf(s, pos);
+		}
+		problems.forEach(p -> AutotestReport.LOGGER.info("LAYOUT {}", p));
+		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	private static ShopBuyScreen openBuy(Session s, BlockPos pos) {
+		ClientGameTestContext context = s.context;
+		context.setScreen(() -> null);
+		s.world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			ShopService.open(level, player(server), (ShopShelfBlockEntity) level.getBlockEntity(pos));
+		});
+		context.waitForScreen(ShopBuyScreen.class);
+		ShopBuyScreen screen = context.computeOnClient(client -> (ShopBuyScreen) client.gui.screen());
+		context.waitFor(client -> get(screen, "data") != null, 100);
+		context.waitTicks(2);
+		mouseAway(context);
+		return screen;
 	}
 }

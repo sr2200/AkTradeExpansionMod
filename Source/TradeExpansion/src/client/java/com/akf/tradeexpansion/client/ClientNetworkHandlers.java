@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.network.AccountS2C;
 import com.akf.tradeexpansion.network.BoardS2C;
 import com.akf.tradeexpansion.network.CoachS2C;
+import com.akf.tradeexpansion.network.ShopBuyS2C;
 import com.akf.tradeexpansion.network.ShopS2C;
 import com.akf.tradeexpansion.network.ConfigSyncS2C;
 import com.akf.tradeexpansion.network.DevelopmentResultS2C;
@@ -123,6 +124,7 @@ public final class ClientNetworkHandlers {
 		});
 		// AA (v1.28): the shop shelf's view
 		ClientPlayNetworking.registerGlobalReceiver(ShopS2C.TYPE, (payload, context) -> ShopScreen.receive(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ShopBuyS2C.TYPE, (payload, context) -> ShopBuyScreen.receive(payload)); // AA-4
 		// I (v0.47): recipe viewer pages
 		ClientPlayNetworking.registerGlobalReceiver(TradableItemsS2C.TYPE,
 				(payload, context) -> PriceLookupCache.setTradable(payload));

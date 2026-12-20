@@ -55,7 +55,7 @@ public class ShopShelfBlockEntity extends BlockEntity implements ExtendedMenuPro
 	private long till;
 	/** Market clock time of the last update; -1 = not yet. */
 	private long lastUpdate = -1;
-	/** Sold since the owner last opened the shelf (AA-4: told when they open it). */
+	/** Sold since the owner last opened the shelf (AA-2: told when they open it). */
 	private long unseenItems;
 	private long unseenTakings;
 	/** Bumped on every change: open screens resend their view (not saved). */
@@ -87,8 +87,12 @@ public class ShopShelfBlockEntity extends BlockEntity implements ExtendedMenuPro
 	}
 
 	public void setOwner(Player player) {
-		owner = player.getUUID();
-		ownerName = player.getPlainTextName();
+		setOwner(player.getUUID(), player.getPlainTextName());
+	}
+
+	public void setOwner(UUID id, String name) {
+		owner = id;
+		ownerName = name;
 		changed();
 		if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
 	}
