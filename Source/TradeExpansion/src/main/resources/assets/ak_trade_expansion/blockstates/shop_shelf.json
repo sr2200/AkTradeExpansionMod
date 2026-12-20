@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "ak_trade_expansion:block/shop_shelf" },
+    "facing=east": { "model": "ak_trade_expansion:block/shop_shelf", "y": 90 },
+    "facing=south": { "model": "ak_trade_expansion:block/shop_shelf", "y": 180 },
+    "facing=west": { "model": "ak_trade_expansion:block/shop_shelf", "y": 270 }
+  }
+}

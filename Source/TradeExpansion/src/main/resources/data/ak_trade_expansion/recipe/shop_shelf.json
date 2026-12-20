@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "S": "#minecraft:wooden_slabs",
+    "P": "#minecraft:planks",
+    "C": "minecraft:chest",
+    "E": "minecraft:emerald"
+  },
+  "pattern": [
+    "SSS",
+    "PCP",
+    "PEP"
+  ],
+  "result": {
+    "id": "ak_trade_expansion:shop_shelf"
+  }
+}

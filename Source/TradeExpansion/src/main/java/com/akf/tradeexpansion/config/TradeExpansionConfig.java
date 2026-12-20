@@ -70,6 +70,8 @@ public final class TradeExpansionConfig {
 	public Stocks stocks = new Stocks();
 	/** Z (v1.25): named residents who come to and move between markets. Decoded by the third part of {@link #CODEC}. */
 	public Residents residents = new Residents();
+	/** AA (v1.28): player shops (the shop shelf). Decoded by the third part of {@link #CODEC}. */
+	public Shop shop = new Shop();
 
 	public TradeExpansionConfig(Currency currency, Price price, Recovery recovery, Distance distance, Market market, Wallet wallet,
 			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client, Freight freight,
@@ -148,12 +150,14 @@ public final class TradeExpansionConfig {
 	}
 
 	public static final Codec<TradeExpansionConfig> CODEC = Codec.mapPair(Codec.mapPair(MAIN_CODEC, Extra.CODEC),
-			Codec.mapPair(section("stocks", Stocks.CODEC, new Stocks()), section("residents", Residents.CODEC, new Residents()))).xmap(outer -> {
+			Codec.mapPair(section("stocks", Stocks.CODEC, new Stocks()),
+					Codec.mapPair(section("residents", Residents.CODEC, new Residents()), section("shop", Shop.CODEC, new Shop())))).xmap(outer -> {
 		Pair<TradeExpansionConfig, Extra> pair = outer.getFirst();
 		TradeExpansionConfig c = pair.getFirst();
 		Extra e = pair.getSecond();
 		c.stocks = outer.getSecond().getFirst();
-		c.residents = outer.getSecond().getSecond();
+		c.residents = outer.getSecond().getSecond().getFirst();
+		c.shop = outer.getSecond().getSecond().getSecond();
 		c.board = e.board();
 		c.quest = e.quest();
 		c.demand = e.demand();
@@ -172,7 +176,7 @@ public final class TradeExpansionConfig {
 		c.events = e.events();
 		return c;
 	}, c -> Pair.of(Pair.of(c, new Extra(c.board, c.quest, c.demand, c.trader, c.villager, c.consumables, c.goods, c.reputation, c.development, c.rivals, c.trend,
-			c.staff, c.route, c.notebook, c.weather, c.events)), Pair.of(c.stocks, c.residents))).codec();
+			c.staff, c.route, c.notebook, c.weather, c.events)), Pair.of(c.stocks, Pair.of(c.residents, c.shop)))).codec();
 
 	private static volatile TradeExpansionConfig current = defaults();
 
@@ -1006,6 +1010,38 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("tradeDiscountPerLevel").orElse(d.tradeDiscountPerLevel).forGetter(c -> c.tradeDiscountPerLevel),
 					Codec.DOUBLE.fieldOf("stallBonusPerLevel").orElse(d.stallBonusPerLevel).forGetter(c -> c.stallBonusPerLevel)
 			).apply(i, Residents::new);
+		});
+	}
+
+	/** AA (v1.28): player shops. */
+	public static final class Shop {
+		/** The shop shelf can be used and villager customers come (shelves keep their goods and takings when OFF). */
+		public boolean enabled = true;
+		/** AA-2: copper a day the customers spend on one listing priced at the market price (in a level 2 market). */
+		public double dailyBudget = 100;
+		/** AA-2: share of each sale the owner pays as a fee (it disappears). */
+		public double feeRate = 0.05;
+		/** AA-2: nobody buys at this many times the market price or more. */
+		public double maxPriceRatio = 1.5;
+
+		public Shop() {
+		}
+
+		Shop(boolean enabled, double dailyBudget, double feeRate, double maxPriceRatio) {
+			this.enabled = enabled;
+			this.dailyBudget = dailyBudget;
+			this.feeRate = feeRate;
+			this.maxPriceRatio = maxPriceRatio;
+		}
+
+		static final Codec<Shop> CODEC = RecordCodecBuilder.create(i -> {
+			Shop d = new Shop();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.DOUBLE.fieldOf("dailyBudget").orElse(d.dailyBudget).forGetter(c -> c.dailyBudget),
+					Codec.DOUBLE.fieldOf("feeRate").orElse(d.feeRate).forGetter(c -> c.feeRate),
+					Codec.DOUBLE.fieldOf("maxPriceRatio").orElse(d.maxPriceRatio).forGetter(c -> c.maxPriceRatio)
+			).apply(i, Shop::new);
 		});
 	}
 

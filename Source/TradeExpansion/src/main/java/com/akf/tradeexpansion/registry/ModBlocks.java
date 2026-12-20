@@ -4,6 +4,7 @@ import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.block.ConstructionMarkerBlock;
 import com.akf.tradeexpansion.block.FacilitySignBlock;
 import com.akf.tradeexpansion.block.MarketStallBlock;
+import com.akf.tradeexpansion.block.ShopShelfBlock;
 import com.akf.tradeexpansion.block.SignpostBlock;
 import com.akf.tradeexpansion.block.StationBlock;
 import net.minecraft.core.Registry;
@@ -66,6 +67,16 @@ public final class ModBlocks {
 					.mapColor(MapColor.METAL)
 					.strength(1.5f, 6.0f)
 					.sound(BlockSoundSets.METAL)
+					.noOcclusion()));
+
+	/** AA (v1.28): the player's shop. Tough against explosions so that the goods are not scattered by a creeper. */
+	public static final ShopShelfBlock SHOP_SHELF = register("shop_shelf",
+			new ShopShelfBlock(BlockBehaviour.Properties.of()
+					.setId(blockKey("shop_shelf"))
+					.mapColor(MapColor.WOOD)
+					.strength(2.5f, 1200.0f)
+					.sound(BlockSoundSets.WOOD)
+					.pushReaction(PushReaction.IMMOVEABLE)
 					.noOcclusion()));
 
 	private ModBlocks() {

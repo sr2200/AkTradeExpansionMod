@@ -211,7 +211,12 @@ public final class ConfigScreen {
 				.option(bool("trade.allowCreative", d.trade.allowCreative, () -> trade.allowCreative, v -> trade.allowCreative = v))
 				.option(bool("trade.showPlacementHint", d.trade.showPlacementHint, () -> trade.showPlacementHint, v -> trade.showPlacementHint = v))
 				.option(bool("trade.allowShiftAll", d.trade.allowShiftAll, () -> trade.allowShiftAll, v -> trade.allowShiftAll = v))
-				.option(bool("trade.acceptDamaged", d.trade.acceptDamaged, () -> trade.acceptDamaged, v -> trade.acceptDamaged = v));
+				.option(bool("trade.acceptDamaged", d.trade.acceptDamaged, () -> trade.acceptDamaged, v -> trade.acceptDamaged = v))
+				// AA: player shops
+				.option(bool("shop.enabled", d.shop.enabled, () -> edit.shop.enabled, v -> edit.shop.enabled = v))
+				.option(doubleField("shop.dailyBudget", d.shop.dailyBudget, () -> edit.shop.dailyBudget, v -> edit.shop.dailyBudget = v, 0, 1_000_000))
+				.option(doubleField("shop.feeRate", d.shop.feeRate, () -> edit.shop.feeRate, v -> edit.shop.feeRate = v, 0, 0.9))
+				.option(doubleField("shop.maxPriceRatio", d.shop.maxPriceRatio, () -> edit.shop.maxPriceRatio, v -> edit.shop.maxPriceRatio = v, 1.05, 10));
 		// B-5: bulk discount steps (as many as the file has; add or remove steps in the file).
 		for (int i = 0; i < trade.bulkDiscounts.size(); i++) {
 			int index = i;

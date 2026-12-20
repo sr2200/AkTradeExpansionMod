@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.entity.TraderEntity;
 import com.akf.tradeexpansion.item.WalletItem;
 import com.akf.tradeexpansion.menu.MarketLayout;
 import com.akf.tradeexpansion.menu.MarketMenu;
+import com.akf.tradeexpansion.menu.ShopMenu;
 import com.akf.tradeexpansion.registry.ModEntities;
 import com.akf.tradeexpansion.registry.ModMenus;
 import net.fabricmc.api.ClientModInitializer;
@@ -23,6 +24,8 @@ public class TradeExpansionClient implements ClientModInitializer {
 		// 26.4: menu screens and entity renderers go into the client registries (Fabric API keeps them open until init).
 		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(ModMenus.MARKET),
 				(MenuScreens.ScreenConstructor<MarketMenu, MarketScreen>) MarketScreen::new);
+		Registry.register(BuiltInClientRegistries.MENU_SCREEN, BuiltInRegistries.MENU.getKey(ModMenus.SHOP),
+				(MenuScreens.ScreenConstructor<ShopMenu, ShopScreen>) ShopScreen::new); // AA
 		// A-4 (v0.33): the trade screen grows with the window (decided when it opens).
 		MarketMenu.clientLayout = () -> {
 			com.mojang.blaze3d.platform.Window window = net.minecraft.client.Minecraft.getInstance().getWindow();

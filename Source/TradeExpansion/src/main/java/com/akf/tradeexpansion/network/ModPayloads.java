@@ -8,6 +8,7 @@ import com.akf.tradeexpansion.currency.MintService;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.development.DevelopmentService;
 import com.akf.tradeexpansion.freight.CoachService;
+import com.akf.tradeexpansion.shop.ShopService;
 import com.akf.tradeexpansion.notebook.LedgerService;
 import com.akf.tradeexpansion.quest.QuestService;
 import com.akf.tradeexpansion.staff.StaffService;
@@ -60,6 +61,8 @@ public final class ModPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(NotebookRequestC2S.TYPE, NotebookRequestC2S.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CoachS2C.TYPE, CoachS2C.CODEC); // C-8
 		PayloadTypeRegistry.serverboundPlay().register(CoachRideC2S.TYPE, CoachRideC2S.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ShopS2C.TYPE, ShopS2C.CODEC); // AA
+		PayloadTypeRegistry.serverboundPlay().register(ShopRequestC2S.TYPE, ShopRequestC2S.CODEC);
 
 		// Handlers run on the server thread, so trades never race each other (F-2).
 		ServerPlayNetworking.registerGlobalReceiver(TradeRequestC2S.TYPE,
@@ -94,5 +97,7 @@ public final class ModPayloads {
 				(payload, context) -> LedgerService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(CoachRideC2S.TYPE,
 				(payload, context) -> CoachService.ride(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(ShopRequestC2S.TYPE,
+				(payload, context) -> ShopService.handle(context.player(), payload));
 	}
 }

@@ -1,0 +1,100 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/spruce_planks",
+    "planks": "minecraft:block/oak_planks",
+    "dark": "minecraft:block/spruce_planks",
+    "front": "minecraft:block/barrel_side",
+    "barrel_top": "minecraft:block/barrel_top",
+    "emerald": "minecraft:block/emerald_block",
+    "paper": "minecraft:block/white_wool"
+  },
+  "elements": [
+    {
+      "__comment": "counter",
+      "from": [0, 0, 0], "to": [16, 9, 16],
+      "faces": {
+        "north": { "uv": [0, 7, 16, 16], "texture": "#front" },
+        "south": { "uv": [0, 7, 16, 16], "texture": "#dark", "cullface": "south" },
+        "east":  { "uv": [0, 7, 16, 16], "texture": "#dark", "cullface": "east" },
+        "west":  { "uv": [0, 7, 16, 16], "texture": "#dark", "cullface": "west" },
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#planks" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#dark", "cullface": "down" }
+      }
+    },
+    {
+      "__comment": "back board",
+      "from": [0, 9, 14], "to": [16, 16, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 7], "texture": "#dark" },
+        "south": { "uv": [0, 0, 16, 7], "texture": "#dark", "cullface": "south" },
+        "east":  { "uv": [0, 0, 2, 7], "texture": "#dark", "cullface": "east" },
+        "west":  { "uv": [14, 0, 16, 7], "texture": "#dark", "cullface": "west" },
+        "up":    { "uv": [0, 14, 16, 16], "texture": "#dark", "cullface": "up" }
+      }
+    },
+    {
+      "__comment": "shelf board",
+      "from": [0, 12, 11], "to": [16, 13, 14],
+      "faces": {
+        "north": { "uv": [0, 3, 16, 4], "texture": "#planks" },
+        "east":  { "uv": [0, 3, 3, 4], "texture": "#planks", "cullface": "east" },
+        "west":  { "uv": [13, 3, 16, 4], "texture": "#planks", "cullface": "west" },
+        "up":    { "uv": [0, 11, 16, 14], "texture": "#planks" },
+        "down":  { "uv": [0, 11, 16, 14], "texture": "#planks" }
+      }
+    },
+    {
+      "__comment": "goods: small barrel",
+      "from": [2, 9, 3], "to": [7, 13, 8],
+      "faces": {
+        "north": { "uv": [0, 0, 5, 4], "texture": "#front" },
+        "south": { "uv": [0, 0, 5, 4], "texture": "#front" },
+        "east":  { "uv": [5, 0, 10, 4], "texture": "#front" },
+        "west":  { "uv": [5, 0, 10, 4], "texture": "#front" },
+        "up":    { "uv": [5, 5, 10, 10], "texture": "#barrel_top" }
+      }
+    },
+    {
+      "__comment": "goods: emerald",
+      "from": [10, 9, 4], "to": [13, 11, 7],
+      "faces": {
+        "north": { "uv": [0, 0, 3, 2], "texture": "#emerald" },
+        "south": { "uv": [0, 0, 3, 2], "texture": "#emerald" },
+        "east":  { "uv": [0, 0, 3, 2], "texture": "#emerald" },
+        "west":  { "uv": [0, 0, 3, 2], "texture": "#emerald" },
+        "up":    { "uv": [0, 0, 3, 3], "texture": "#emerald" }
+      }
+    },
+    {
+      "__comment": "price tag",
+      "from": [8, 9, 1], "to": [12, 9.5, 3],
+      "faces": {
+        "north": { "uv": [0, 0, 4, 0.5], "texture": "#paper" },
+        "east":  { "uv": [0, 0, 2, 0.5], "texture": "#paper" },
+        "west":  { "uv": [0, 0, 2, 0.5], "texture": "#paper" },
+        "up":    { "uv": [0, 0, 4, 2], "texture": "#paper" }
+      }
+    },
+    {
+      "__comment": "goods on the shelf",
+      "from": [3, 13, 12], "to": [6, 15, 14],
+      "faces": {
+        "north": { "uv": [0, 0, 3, 2], "texture": "#emerald" },
+        "east":  { "uv": [0, 0, 2, 2], "texture": "#emerald" },
+        "west":  { "uv": [0, 0, 2, 2], "texture": "#emerald" },
+        "up":    { "uv": [0, 0, 3, 2], "texture": "#emerald" }
+      }
+    },
+    {
+      "__comment": "goods on the shelf 2",
+      "from": [9, 13, 12], "to": [13, 15.5, 14],
+      "faces": {
+        "north": { "uv": [0, 0, 4, 2.5], "texture": "#front" },
+        "east":  { "uv": [0, 0, 2, 2.5], "texture": "#front" },
+        "west":  { "uv": [0, 0, 2, 2.5], "texture": "#front" },
+        "up":    { "uv": [5, 5, 9, 7], "texture": "#barrel_top" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+package com.akf.tradeexpansion.test.client;
+
+import com.akf.tradeexpansion.block.ShopShelfBlockEntity;
+import com.akf.tradeexpansion.client.ShopScreen;
+import com.akf.tradeexpansion.core.ShopMath;
+import com.akf.tradeexpansion.data.GoodsCatalog;
+import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.registry.ModBlocks;
+import com.akf.tradeexpansion.shop.ShopService;
+import com.akf.tradeexpansion.test.AutotestReport;
+import com.akf.tradeexpansion.test.CaseResult;
+import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.akf.tradeexpansion.test.client.ClientUtil.*;
+
+/**
+ * Client cases of player shops (design AA): the shop shelf's screen with the market price, the three suggested prices
+ * and the takings (checklist 61-3), a suggested price pressed (sent to the server), and the screen at every size in
+ * Japanese and English (61-9). The shelf is placed and stocked on the server and removed at the end.
+ */
+final class ClientShopCases {
+	private ClientShopCases() {
+	}
+
+	private static final String S = "screen.ak_trade_expansion.shop.";
+	private static final int[][] SIZES = {{854, 480, 0}, {1920, 1080, 1}, {1920, 1080, 2}, {1920, 1080, 3}, {1920, 1080, 4}};
+	private static final long TILL = 1_234;
+
+	private static String text(String key, Object... args) {
+		return Component.translatable(key, args).getString();
+	}
+
+	private static String squeeze(String s) {
+		return s.replaceAll("\\s", "").replace("…", "");
+	}
+
+	private static void resize(ClientGameTestContext context, int[] size) {
+		context.getInput().resizeWindow(size[0], size[1]);
+		context.runOnClient(client -> {
+			client.options.guiScale().set(size[2]);
+			client.resizeGui();
+		});
+		context.waitTicks(3);
+	}
+
+	private static void resetWindow(ClientGameTestContext context) {
+		context.getInput().resizeWindow(854, 480);
+		context.runOnClient(client -> {
+			client.options.guiScale().set(0);
+			client.resizeGui();
+		});
+		ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+		mouseAway(context);
+		context.setScreen(() -> null);
+	}
+
+	/** A plain goods of the market with a low market price. */
+	private static Identifier cheapGood(MinecraftServer server, Market market) {
+		Identifier best = null;
+		double bestValue = Double.MAX_VALUE;
+		for (Identifier id : market.regularGoods()) {
+			GoodsDefinition def = GoodsCatalog.get(id);
+			if (def == null || def.components().isPresent() || BuiltInRegistries.ITEM.getValue(def.item()) == Items.AIR) continue;
+			ShopService.Reference ref = ShopService.reference(server, market, new ItemStack(BuiltInRegistries.ITEM.getValue(def.item())));
+			if (!id.equals(ref.goodsId()) || ref.value() < 2 || ref.value() >= bestValue) continue;
+			best = id;
+			bestValue = ref.value();
+		}
+		check(best != null, "market #%d has no cheap goods", market.id());
+		return best;
+	}
+
+	/** The shelf placed next to the stall, owned by the player, with goods in slot 0 and takings. */
+	private static BlockPos placeShelf(Session s) {
+		BlockPos stall = s.stall;
+		return s.world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			BlockPos pos = null;
+			for (BlockPos p : List.of(stall.east(2), stall.west(2), stall.north(2), stall.east(3), stall.west(3))) {
+				if (level.getBlockState(p).isAir()) {
+					pos = p;
+					break;
+				}
+			}
+			check(pos != null, "no room for the shop shelf next to %s", stall);
+			level.setBlock(pos, ModBlocks.SHOP_SHELF.defaultBlockState(), 3);
+			ShopShelfBlockEntity shelf = (ShopShelfBlockEntity) level.getBlockEntity(pos);
+			shelf.setOwner(player(server));
+			ShopService.update(level, shelf, false);
+			Market market = market(server, stall);
+			Item item = BuiltInRegistries.ITEM.getValue(GoodsCatalog.get(cheapGood(server, market)).item());
+			shelf.container().setItem(0, new ItemStack(item, 32));
+			ShopService.prepare(level, shelf);
+			shelf.addTill(TILL);
+			return pos;
+		});
+	}
+
+	private static ShopScreen open(Session s, BlockPos pos) {
+		ClientGameTestContext context = s.context;
+		context.setScreen(() -> null);
+		s.world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			ShopService.open(level, player(server), (ShopShelfBlockEntity) level.getBlockEntity(pos));
+		});
+		context.waitForScreen(ShopScreen.class);
+		ShopScreen screen = context.computeOnClient(client -> (ShopScreen) client.gui.screen());
+		context.waitFor(client -> get(screen, "data") != null, 100);
+		context.waitTicks(2);
+		return screen;
+	}
+
+	private static String panel(ClientGameTestContext context, ShopScreen screen) {
+		mouseAway(context);
+		int px = context.computeOnClient(c -> leftPos(screen) + constant(ShopScreen.class, "PANEL_X"));
+		return squeeze(String.join("", strings(TextRecorder.capture(context).stream().filter(t -> t.x0() >= px).toList())));
+	}
+
+	private static void removeShelf(Session s, BlockPos pos) {
+		s.world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			if (level.getBlockEntity(pos) instanceof ShopShelfBlockEntity shelf) {
+				shelf.container().clearContent();
+				shelf.takeTill();
+			}
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+		});
+	}
+
+	/**
+	 * 61-3: the panel shows the selected goods' market price and the takings; the three suggested buttons show their
+	 * price; pressing "高く売る" sets the slot's price on the server to 120% of the market price. 61-9: the screen at
+	 * every size in Japanese and English has no overlapping text.
+	 */
+	static void screen(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		BlockPos pos = placeShelf(s);
+		List<String> problems = new ArrayList<>();
+		try {
+			ShopScreen screen = open(s, pos);
+			double reference = s.world.getServer().computeOnServer(server -> {
+				ServerLevel level = server.overworld();
+				ShopShelfBlockEntity shelf = (ShopShelfBlockEntity) level.getBlockEntity(pos);
+				return ShopService.reference(server, market(server, s.stall), shelf.container().getItem(0)).value();
+			});
+			String panel = panel(context, screen);
+			String ref = squeeze(text(S + "reference", CoinItem.formatCopper(Math.round(reference))));
+			check(panel.contains(ref), "the panel does not show \"%s\": %s", ref, panel);
+			String till = squeeze(text(S + "till", CoinItem.formatCopper(TILL)));
+			check(panel.contains(till), "the panel does not show the takings \"%s\": %s", till, panel);
+			Button[] tiers = context.computeOnClient(c -> (Button[]) get(screen, "tierButtons"));
+			for (ShopMath.Tier tier : ShopMath.Tier.values()) {
+				String label = context.computeOnClient(c -> tiers[tier.ordinal()].getMessage().getString());
+				String price = CoinItem.formatCopper(ShopMath.tierPrice(reference, tier));
+				check(label.contains(price), "the %s button does not show %s: %s", tier, price, label);
+			}
+			screenshot(context, result, "61-3_shop_screen");
+
+			// Pressing a suggested price sets it on the server.
+			long high = ShopMath.tierPrice(reference, ShopMath.Tier.HIGH);
+			clickWidget(context, tiers[ShopMath.Tier.HIGH.ordinal()]);
+			context.waitTicks(5);
+			long serverPrice = s.world.getServer().computeOnServer(server ->
+					((ShopShelfBlockEntity) server.overworld().getBlockEntity(pos)).listing(0).price);
+			check(serverPrice == high, "after \"高く売る\" the price is %d, not %d", serverPrice, high);
+			String box = context.computeOnClient(c -> ((net.minecraft.client.gui.components.EditBox) get(screen, "priceBox")).getValue());
+			check(box.equals(Long.toString(high)), "the price box shows %s, not %d", box, high);
+			context.setScreen(() -> null);
+
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				ShopScreen sized = open(s, pos);
+				for (int[] size : SIZES) {
+					resize(context, size);
+					String where = String.format("%s %dx%d GUI %s shop", language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
+					ClientChecklistTests.checkLayout(context, result, where, false, problems, null);
+					if (language.equals("en_us") && size == SIZES[0]) screenshot(context, result, "61-9_shop_en");
+				}
+				context.setScreen(() -> null);
+			}
+		} finally {
+			resetWindow(context);
+			removeShelf(s, pos);
+		}
+		problems.forEach(p -> AutotestReport.LOGGER.info("LAYOUT {}", p));
+		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+}

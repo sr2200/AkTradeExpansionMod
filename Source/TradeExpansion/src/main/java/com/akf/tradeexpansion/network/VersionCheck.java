@@ -29,7 +29,7 @@ public record VersionCheck(int protocol, String modVersion) implements CustomPac
 	 * Raise this whenever a packet changes shape (fields, order, enum values) or one is added or removed.
 	 * Versions with the same number can play together (fixes only).
 	 */
-	public static final int PROTOCOL = 1;
+	public static final int PROTOCOL = 2; // 2: AA (v1.28) shop shelf packets
 
 	public static final Type<VersionCheck> TYPE = new Type<>(TradeExpansion.id("version_check"));
 	public static final StreamCodec<FriendlyByteBuf, VersionCheck> CODEC = StreamCodec.composite(
