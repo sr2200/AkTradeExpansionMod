@@ -229,6 +229,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientResidentMoreCases::discount));
 		cases.add(new ClientCase("shop_screen", List.of("61-3", "61-9"), "店の棚（サーバーで置いて品と売上を入れたもの）を開くと、右の欄に選んだ品の相場「相場：1個 ○c」と売上が出て、「早く売る」「ふつう」「高く売る」のボタンに相場の 95%・105%・120% の値段が出て、「高く売る」を押すとサーバーの値段がその値段になって値段の欄にも入り、5つの大きさ×日本語・英語で文字が重ならないこと（値段の入力・村人の客が買う所・受け取るボタンは見ていない）",
 				true, ClientShopCases::screen));
+		cases.add(new ClientCase("shop_buy_screen", List.of("61-10", "61-13"), "ほかのプレイヤーの店の棚（サーバーで置いて品を2つ入れたもの）を開くと買う画面が開き、左の一覧に品と「○c・残りN」、右に「1個 ○c」が出て、「1個買う」を押すとサーバーの棚が1個減って一覧の残りも減り、5つの大きさ×日本語・英語で文字が重ならないこと（まとめて買う・数の入力・カードでの支払いは見ていない）",
+				true, ClientShopCases::buyScreen));
 		cases.add(new ClientCase("town_build_reasons", List.of("22-22", "22-25"), null, true, ClientTownCases::buildReasons,
 				List.of("22-23b"), "資材が足りない時に「建てる」のツールチップが「資材があと N 個必要です」になり（資材が4種類の建物でも、右の欄に4つとも数が出て、ツールチップに足りない資材ごとの数が出る）、development.requireMaterials を OFF にすると押せること（資材の数の倍率は見ていない）"));
 		cases.add(new ClientCase("town_materials_and_stake", List.of("22-23"), "「資材を寄付（N）」の数が持っている資材の数で、押すと資材が減り、発展度が増え、残りの数が減ること（上限まで寄付した後は見ていない）",
