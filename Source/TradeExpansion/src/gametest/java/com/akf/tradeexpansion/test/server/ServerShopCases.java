@@ -16,6 +16,8 @@ import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.menu.ShopBuyMenu;
+import com.akf.tradeexpansion.notebook.Ledger;
+import com.akf.tradeexpansion.notebook.LedgerService;
 import com.akf.tradeexpansion.menu.ShopMenu;
 import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.network.ShopBuyC2S;
@@ -302,6 +304,54 @@ final class ServerShopCases {
 						level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
 					});
 				}));
+		cases.add(partial("shop_records", List.of("61-14", "61-15"),
+				"村人の客に売れると、持ち主の帳簿の今日の売上・品ごとの行（商品の ID）と商人の位の取引高が手数料を引いた額だけ増え、店の売上の合計が増えて進捗「いらっしゃいませ」が付き、"
+						+ "ほかのプレイヤーが買うと帳簿に入って進捗「お客さまは旅の商人」が付き、市場の商品でない品は品の ID で帳簿に入り、店の売上の合計が 10,000c になると進捗「商売繁盛」が付くこと"
+						+ "（手帳の画面・日報の文は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					ServerLevel level = c.level();
+					BlockPos pos = stall.east(3);
+					ShopShelfBlockEntity shelf = placeShelf(c, player, pos);
+					Identifier goodsId = cheapGood(c, market);
+					Item item = c.item(goodsId);
+					shelf.container().setItem(0, new ItemStack(item, new ItemStack(item).getMaxStackSize()));
+					ShopService.prepare(level, shelf);
+					Ledger.Book book = Ledger.get(c.server()).book(player.getUUID());
+					long volume = book.volume(), takings = book.shopTakings(), till = shelf.till();
+
+					// 61-14: a day of villager customers
+					c.registry().addClockOffset(PriceModel.TICKS_PER_DAY);
+					ShopService.update(level, shelf, false);
+					long net = shelf.till() - till;
+					that(net > 0, "nothing sold in a day");
+					that(book.volume() - volume == net && book.shopTakings() - takings == net, "volume +%d, shop takings +%d (takings %d)",
+							book.volume() - volume, book.shopTakings() - takings, net);
+					var day = book.days().getLast();
+					that(day.goods().stream().anyMatch(g -> g.goods().equals(goodsId.toString()) && g.sales() >= net), "the day's goods: %s", day.goods());
+					ServerAdvancementCases.done(c, player, "shopkeeper", "after a sale from the shop");
+
+					// 61-15: another player buys
+					ServerPlayer other = c.player(stall.south(3));
+					c.giveMoney(other, 10_000);
+					c.emptyHand(other);
+					c.click(other, pos, Direction.SOUTH);
+					long price = shelf.listing(0).price;
+					volume = book.volume();
+					ShopService.buy(other, new ShopBuyC2S(pos, 0, BuiltInRegistries.ITEM.getKey(item), 2, price, false));
+					that(lastOk(c, other), "buying two: %s", lastMessage(c, other));
+					that(book.shopCustomerItems() == 2 && book.volume() - volume == ShopMath.net(2 * price, TradeExpansionConfig.get().shop.feeRate),
+							"after another player bought two: %d items, volume +%d", book.shopCustomerItems(), book.volume() - volume);
+					ServerAdvancementCases.done(c, player, "shop_customer", "after another player bought");
+					other.closeContainer();
+
+					// 61-15: goods that are not the market's are kept under the item; 10,000c in total
+					LedgerService.onShopSale(c.server(), player.getUUID(), BuiltInRegistries.ITEM.getKey(Items.DIAMOND_SWORD), 1, 10_000, false);
+					that(book.days().getLast().goods().stream().anyMatch(g -> g.goods().equals("minecraft:diamond_sword")), "the item is not in the day's goods");
+					that(book.shopTakings() >= 10_000, "shop takings %d", book.shopTakings());
+					ServerAdvancementCases.done(c, player, "thriving_shop", "after 10,000c of shop takings");
+					shelf.container().clearContent();
+					level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+				})));
 		return cases;
 	}
 

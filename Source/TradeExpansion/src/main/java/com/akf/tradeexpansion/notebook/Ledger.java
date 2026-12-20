@@ -53,7 +53,7 @@ public final class Ledger extends SavedData {
 		final List<PriceNote> notes = new ArrayList<>();
 		/** W-2: the goods the player has bought or sold on a trade screen (the encyclopedia), in the order first traded. */
 		final java.util.LinkedHashSet<Identifier> seen = new java.util.LinkedHashSet<>();
-		/** W-1: copper bought and sold in total (trade screens, "sell all" and waybill carts). */
+		/** W-1: copper bought and sold in total (trade screens, "sell all", waybill carts and, v1.31, shop shelves). */
 		long volume;
 		/** W-1: requests delivered in total (cargo crates included). */
 		long requests;
@@ -61,6 +61,18 @@ public final class Ledger extends SavedData {
 		final java.util.LinkedHashSet<Long> markets = new java.util.LinkedHashSet<>();
 		/** W-1: the highest rank reached (never goes down). */
 		int rank;
+		/** AA (v1.31): takings of the player's shop shelves in total (after the fee; villager customers and players). */
+		long shopTakings;
+		/** AA (v1.31): items other players bought from the player's shop shelves in total. */
+		long shopCustomerItems;
+
+		public long shopTakings() {
+			return shopTakings;
+		}
+
+		public long shopCustomerItems() {
+			return shopCustomerItems;
+		}
 
 		public LedgerMath.Basis basis(Identifier goods) {
 			return basis.computeIfAbsent(goods, k -> new LedgerMath.Basis(0, 0));
@@ -140,7 +152,7 @@ public final class Ledger extends SavedData {
 	 */
 	private record Entry(UUID uuid, List<BasisEntry> basis, List<LedgerMath.Day> days, long reportedDay, boolean reportOff,
 			List<PriceNote> notes, java.util.Optional<List<Identifier>> seen, java.util.Optional<Long> volume, long requests,
-			List<Long> markets, int rank) {
+			List<Long> markets, int rank, long shopTakings, long shopCustomerItems) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
 				UUIDUtil.CODEC.fieldOf("uuid").forGetter(Entry::uuid),
 				BasisEntry.CODEC.listOf().optionalFieldOf("basis", List.of()).forGetter(Entry::basis),
@@ -152,7 +164,9 @@ public final class Ledger extends SavedData {
 				Codec.LONG.optionalFieldOf("volume").forGetter(Entry::volume),
 				Codec.LONG.optionalFieldOf("requests", 0L).forGetter(Entry::requests),
 				Codec.LONG.listOf().optionalFieldOf("markets", List.of()).forGetter(Entry::markets),
-				Codec.INT.optionalFieldOf("rank", 0).forGetter(Entry::rank)
+				Codec.INT.optionalFieldOf("rank", 0).forGetter(Entry::rank),
+				Codec.LONG.optionalFieldOf("shop_takings", 0L).forGetter(Entry::shopTakings),
+				Codec.LONG.optionalFieldOf("shop_customer_items", 0L).forGetter(Entry::shopCustomerItems)
 		).apply(i, Entry::new));
 	}
 
@@ -190,6 +204,8 @@ public final class Ledger extends SavedData {
 			book.requests = e.requests();
 			book.markets.addAll(e.markets());
 			book.rank = e.rank();
+			book.shopTakings = e.shopTakings();
+			book.shopCustomerItems = e.shopCustomerItems();
 			books.put(e.uuid(), book);
 		}
 	}
@@ -202,7 +218,7 @@ public final class Ledger extends SavedData {
 				if (!b.isEmpty()) basis.add(new BasisEntry(goods, b.items(), b.cost()));
 			});
 			list.add(new Entry(uuid, basis, book.days(), book.reportedDay, book.reportOff, book.notes(), java.util.Optional.of(List.copyOf(book.seen)),
-					java.util.Optional.of(book.volume), book.requests, List.copyOf(book.markets), book.rank));
+					java.util.Optional.of(book.volume), book.requests, List.copyOf(book.markets), book.rank, book.shopTakings, book.shopCustomerItems));
 		});
 		return list;
 	}

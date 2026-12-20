@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:first_trade",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "shop_takings",
+        "min": 1
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_trade_expansion:shop_shelf"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.shopkeeper.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.shopkeeper.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

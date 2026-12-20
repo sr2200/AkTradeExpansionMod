@@ -96,6 +96,7 @@ public final class LedgerService {
 		if (mergeMarkets(player, book)) ledger.setDirty();
 		MerchantRanks.onJoin(player, ledger, book);
 		Encyclopedia.award(player, book);
+		shopAdvancements(player, book);
 	}
 
 	/** W-1: the markets of the "trade at N markets" advancements go into the ledger too. */
@@ -187,6 +188,33 @@ public final class LedgerService {
 		book.requests++; // W-1
 		ledger.setDirty();
 		MerchantRanks.check(server, owner, ledger, book);
+	}
+
+	/**
+	 * AA (v1.31): {@code owner}'s shop shelf sold {@code items} items of {@code goods} (a goods id, or the item's id when
+	 * it is not the market's goods) for {@code net} after the fee, to villager customers or (when {@code toPlayer})
+	 * another player. Recorded like a sale on the trade screen (the day's sales and profit, the goods, the trade volume
+	 * of the rank); the owner may be offline.
+	 */
+	public static void onShopSale(MinecraftServer server, UUID owner, Identifier goods, int items, long net, boolean toPlayer) {
+		if (items <= 0) return;
+		Ledger ledger = Ledger.get(server);
+		Ledger.Book book = ledger.book(owner);
+		long cost = book.basis(goods).take(items);
+		page(server, book).sold(goods.toString(), items, net, cost);
+		book.volume += net; // W-1
+		book.shopTakings += net;
+		if (toPlayer) book.shopCustomerItems += items;
+		ledger.setDirty();
+		MerchantRanks.check(server, owner, ledger, book);
+		ServerPlayer player = server.getPlayerList().getPlayer(owner);
+		if (player != null) shopAdvancements(player, book);
+	}
+
+	/** R (AA): the shop advancements from the ledger's totals (also on joining, for sales made while offline). */
+	private static void shopAdvancements(ServerPlayer player, Ledger.Book book) {
+		if (book.shopTakings > 0) TradeAdvancements.event(player, TradeAdvancements.SHOP_TAKINGS, book.shopTakings);
+		if (book.shopCustomerItems > 0) TradeAdvancements.event(player, TradeAdvancements.SHOP_CUSTOMER, book.shopCustomerItems);
 	}
 
 	/**
@@ -306,6 +334,9 @@ public final class LedgerService {
 
 	private static NotebookS2C.GoodsItem item(Identifier goodsId) {
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
+		if (def == null && BuiltInRegistries.ITEM.containsKey(goodsId)) {
+			return new NotebookS2C.GoodsItem(goodsId, net.minecraft.core.component.DataComponentPatch.EMPTY); // AA: sold from a shop shelf
+		}
 		if (def == null) return new NotebookS2C.GoodsItem(BuiltInRegistries.ITEM.getKey(net.minecraft.world.item.Items.BARRIER), net.minecraft.core.component.DataComponentPatch.EMPTY);
 		return new NotebookS2C.GoodsItem(def.item(), GoodsCatalog.patch(goodsId));
 	}

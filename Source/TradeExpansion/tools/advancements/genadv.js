@@ -115,6 +115,13 @@ const ADVANCEMENTS = [
     ja: ['万物の目利き', '図鑑のすべての品を記録する'], en: ['Connoisseur of Everything', 'Record every goods in the encyclopedia'] },
   { id: 'far_specialty', parent: 'peddler', icon: `${NS}:spice`, criterion: event('specialty_sold', 150), frame: 'goal', xp: 50,
     ja: ['遠くの名産', '名産品を、値段が1.5倍以上になる遠くの市場で売る'], en: ['Exotic Wares', 'Sell a specialty at a market so far away it pays 1.5 times as much'] },
+  // v1.31 (AA): the player's shop shelf
+  { id: 'shopkeeper', parent: 'first_trade', icon: `${NS}:shop_shelf`, criterion: event('shop_takings', 1), xp: 20,
+    ja: ['いらっしゃいませ', '自分の店の棚で品が売れる'], en: ['Open for Business', 'Sell something from your own shop shelf'] },
+  { id: 'shop_customer', parent: 'shopkeeper', icon: 'minecraft:player_head', criterion: event('shop_customer', 1), xp: 30,
+    ja: ['お客さまは旅の商人', 'ほかのプレイヤーが自分の店で買う'], en: ['A Fellow Trader', 'Have another player buy from your shop'] },
+  { id: 'thriving_shop', parent: 'shopkeeper', icon: 'minecraft:emerald_block', criterion: event('shop_takings', 10000), frame: 'goal', xp: 50,
+    ja: ['商売繁盛', '自分の店の売上の合計を 10,000c にする'], en: ['Business Is Booming', 'Take 10,000c in total at your shop'] },
 ];
 
 const key = (id, part) => `advancements.${NS}.${id}.${part}`;

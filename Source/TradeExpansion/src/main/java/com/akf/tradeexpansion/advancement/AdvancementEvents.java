@@ -61,9 +61,13 @@ public interface AdvancementEvents {
 	String ENCYCLOPEDIA_COMPLETE = "encyclopedia_complete";
 	/** W-3: sold a specialty; value: its price multiplier for the distance from its origin, in percent. */
 	String SPECIALTY_SOLD = "specialty_sold";
+	/** AA (v1.31): something sold from the player's shop shelf; value: the shop's takings in total (copper). */
+	String SHOP_TAKINGS = "shop_takings";
+	/** AA (v1.31): another player bought from the player's shop shelf; value: items other players bought in total. */
+	String SHOP_CUSTOMER = "shop_customer";
 
 	Set<String> ALL = Set.of(TRADE, BULK_BUY, SELL_STOPPED, SHORTAGE_SOLD, RIVAL_SOLD, MARKETS, TRADE_NETHER, TRADE_END, WEALTH,
 			BANK_DEPOSIT, CARD_ISSUED, QUEST_DELIVERED, CARGO_DELIVERED, REPUTATION, DONATED, FACILITIES, FACILITY_KINDS,
 			FACILITY_LEVEL, FACILITY_TALL, FACILITIES_MAX_LEVEL, STAFF_HIRED, STAFF_PROFIT, ROUTE_OPENED, RAILWAY_RUN, ROUTES,
-			RANK, ENCYCLOPEDIA, ENCYCLOPEDIA_CATEGORIES, ENCYCLOPEDIA_COMPLETE, SPECIALTY_SOLD);
+			RANK, ENCYCLOPEDIA, ENCYCLOPEDIA_CATEGORIES, ENCYCLOPEDIA_COMPLETE, SPECIALTY_SOLD, SHOP_TAKINGS, SHOP_CUSTOMER);
 }
