@@ -28,6 +28,7 @@ import com.akf.tradeexpansion.network.ShopBuyC2S;
 import com.akf.tradeexpansion.network.ShopBuyS2C;
 import com.akf.tradeexpansion.network.ShopRequestC2S;
 import com.akf.tradeexpansion.network.ShopS2C;
+import com.akf.tradeexpansion.notebook.LedgerService;
 import com.akf.tradeexpansion.trade.InventoryUtil;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -107,6 +108,11 @@ public final class ShopService {
 		return estimate > 0 ? new Reference(estimate, null, false) : Reference.UNKNOWN;
 	}
 
+	/** What a shop sale is kept under in the owner's ledger: the market's goods it is, else the item. */
+	private static Identifier ledgerKey(Reference ref, ItemStack stack) {
+		return ref.goodsId() != null ? ref.goodsId() : BuiltInRegistries.ITEM.getKey(stack.getItem());
+	}
+
 	/** Forgets the estimates (after a data pack or config reload). */
 	public static void clearEstimates() {
 		ESTIMATES.clear();
@@ -159,7 +165,9 @@ public final class ShopService {
 			if (sale.items() <= 0) continue;
 			long gross = sale.items() * listing.price;
 			long net = ShopMath.net(gross, config.feeRate);
+			Identifier ledgerKey = ledgerKey(ref, stack);
 			stack.shrink(sale.items());
+			LedgerService.onShopSale(level.getServer(), shelf.owner(), ledgerKey, sale.items(), net, false); // T / W-1 / R
 			listing.sold += sale.items();
 			soldItems += sale.items();
 			takings += net;
@@ -293,12 +301,14 @@ public final class ShopService {
 		Market market = marketOf(level, shelf.getBlockPos());
 		InventoryUtil.Match match = new InventoryUtil.Match(stack.getItem(), stack.getComponentsPatch(), false);
 		Component name = stack.getHoverName();
+		Identifier ledgerKey = ledgerKey(reference(level.getServer(), market, stack), stack);
 		long paid = Payments.cardCharge(market, total, card);
 		Payments.payWhile(player, market, total, card, () -> InventoryUtil.give(player, match, qty));
 		stack.shrink(qty);
 		long net = ShopMath.net(total, TradeExpansionConfig.get().shop.feeRate);
 		listing.sold += qty;
 		shelf.addTill(net);
+		LedgerService.onShopSale(level.getServer(), shelf.owner(), ledgerKey, qty, net, true); // T / W-1 / R
 		ServerPlayer owner = shelf.owner() == null ? null : level.getServer().getPlayerList().getPlayer(shelf.owner());
 		if (owner != null) {
 			owner.sendSystemMessage(Component.translatable("message.ak_trade_expansion.shop.bought_by", player.getDisplayName(), name, qty,

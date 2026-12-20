@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:shopkeeper",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "shop_customer",
+        "min": 1
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:player_head"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.shop_customer.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.shop_customer.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 30
+  }
+}
