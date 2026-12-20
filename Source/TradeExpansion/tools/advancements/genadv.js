@@ -86,6 +86,10 @@ const ADVANCEMENTS = [
   { id: 'grand_village', parent: 'upper_storey', icon: 'minecraft:beacon', criterion: event('facilities_max_level', 5), frame: 'challenge', xp: 100,
     ja: ['立派な村', '発展度を入れた1つの村で、5つ以上ある建物をすべて Lv3 にする'],
     en: ['A Grand Village', 'Have five or more buildings, all of them at level 3, in one village you helped develop'] },
+  // v1.34 (N-14): the merchant's crest
+  { id: 'merchant_crest', parent: 'builder', icon: 'minecraft:white_banner', criterion: event('crest_raised'), xp: 20,
+    ja: ['わが紋', '自分が建てた建物の看板を旗で右クリックして、商人の紋を掲げる'],
+    en: ['My Own Crest', 'Right-click the sign of a building you built with a banner to put up your merchant\'s crest'] },
   { id: 'wallet', parent: 'root', icon: `${NS}:wallet`, criterion: has([`${NS}:wallet`]), xp: 10,
     ja: ['財布の紐', '財布を手に入れる'], en: ['Purse Strings', 'Get a wallet'] },
   { id: 'savings', parent: 'wallet', icon: 'minecraft:gold_block', criterion: event('bank_deposit', 1), xp: 20,

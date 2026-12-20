@@ -66,6 +66,17 @@ public class FacilitySignBlock extends HorizontalDirectionalBlock {
 		return InteractionResult.SUCCESS;
 	}
 
+	/** N-14 (v1.34): a banner puts the merchant's crest on the building; any other item opens the sign as an empty hand. */
+	@Override
+	protected InteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+			net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+		if (!(stack.getItem() instanceof net.minecraft.world.item.BannerItem)) return InteractionResult.TRY_WITH_EMPTY_HAND;
+		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+			FacilityBuilder.stampCrest(serverPlayer, serverLevel, pos, stack);
+		}
+		return InteractionResult.SUCCESS;
+	}
+
 	/** N-4: the core of a completed building was broken, blown up or replaced: the facility's effect ends. */
 	@Override
 	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {

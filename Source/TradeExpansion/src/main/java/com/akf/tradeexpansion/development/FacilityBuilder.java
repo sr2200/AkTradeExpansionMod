@@ -252,6 +252,12 @@ public final class FacilityBuilder {
 		long due = now + Math.round(c.buildDays * PriceModel.TICKS_PER_DAY);
 		facility.start(site.origin(), site.rotation(), site.front(), site.box(), style, now, due);
 		facility.setLook(look); // N-13
+		// N-14 (v1.34): the builder's merchant's crest (a rebuilt building keeps its crest when the same player rebuilds it)
+		if (existing == null || existing.crest() == null || !player.getUUID().equals(existing.builder())) {
+			var book = com.akf.tradeexpansion.notebook.Ledger.get(level.getServer()).find(player.getUUID());
+			facility.setCrest(book == null ? null : book.crest());
+		}
+		facility.setBuilder(player.getUUID(), player.getPlainTextName());
 		if (look != null) facility.setTall(false);
 		market.facilities().put(id, facility);
 		if (site.marker() != null) {
@@ -448,6 +454,7 @@ public final class FacilityBuilder {
 		StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(facility.rotation());
 		template.placeInWorld(level, facility.origin(), facility.origin(), settings, RandomSource.create(market.id() ^ facility.started()), Block.UPDATE_ALL);
 		foundation(level, box, def.landRows() >= 0);
+		if (facility.crest() != null) MerchantCrest.apply(level, facility, template); // N-14
 		BlockPos core = template.filterBlocks(facility.origin(), settings, ModBlocks.FACILITY_SIGN).stream()
 				.map(StructureTemplate.StructureBlockInfo::pos).findFirst().orElse(null);
 		if (core == null && facility.look() != null) core = putUpSign(level, facility); // N-13: a look without a sign
@@ -576,7 +583,11 @@ public final class FacilityBuilder {
 			if (had.equals(want)) continue;
 			BlockState current = level.getBlockState(pos);
 			if (current.equals(want)) continue;
-			if (!current.equals(had) && !SiteFinder.replaceable(current, true)) level.destroyBlock(pos, true); // put there meanwhile
+			// put there meanwhile (N-14: not a banner of the look with the merchant's crest on it)
+			boolean crestBanner = had.getBlock() instanceof net.minecraft.world.level.block.AbstractBannerBlock
+					&& current.getBlock() instanceof net.minecraft.world.level.block.AbstractBannerBlock;
+			if (!current.equals(had) && !crestBanner && !SiteFinder.replaceable(current, true)) level.destroyBlock(pos, true);
+			if (crestBanner) level.setBlock(pos, air, flags | Block.UPDATE_SUPPRESS_DROPS); // a fresh block entity
 			level.setBlock(pos, want, flags);
 			changed.add(pos);
 		}
@@ -588,6 +599,7 @@ public final class FacilityBuilder {
 		}
 		for (BlockPos pos : changed) level.updateNeighborsAt(pos, level.getBlockState(pos).getBlock());
 		if (tall) facility.setBox(boxOf(facility, to));
+		if (facility.crest() != null) MerchantCrest.apply(level, facility, to); // N-14: the new look's banners too
 		int before = facility.level();
 		facility.finishUpgrade(tall);
 		market.clearDonations(facility.id());
@@ -737,6 +749,16 @@ public final class FacilityBuilder {
 				return new MarketMenu(containerId, inventory, data);
 			}
 		});
+	}
+
+	/** N-14 (v1.34): the sign of a building (or the construction sign) was right-clicked with a banner: the merchant's crest. */
+	public static void stampCrest(ServerPlayer player, ServerLevel level, BlockPos pos, net.minecraft.world.item.ItemStack stack) {
+		Found found = facilityWithSign(level, pos);
+		if (found == null) {
+			player.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.facility.no_market").withStyle(ChatFormatting.GRAY));
+			return;
+		}
+		MerchantCrest.stamp(player, level, found.market(), found.facility(), stack);
 	}
 
 	/** N-5: a stake registers with the nearest market whose site radius (Development.siteRadius) reaches it. */

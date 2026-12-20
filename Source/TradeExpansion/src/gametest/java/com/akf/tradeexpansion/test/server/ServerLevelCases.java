@@ -228,11 +228,85 @@ final class ServerLevelCases {
 					}
 					ServerAdvancementCases.done(c, player, "grand_village", "after raising all five buildings to level 3");
 				})));
+		cases.add(partial("merchant_crest", List.of("62-1", "62-2", "62-3"),
+				"自分が建てた倉庫の看板を模様のある旗で右クリックすると、建てた人と紋が覚えられて進捗「わが紋」が取れ、Lv2 に上げると建物の旗がすべてその旗（色と模様）になり、"
+						+ "旗が物として落ちないこと。同じ旗でもう一度右クリックすると紋が外れて建物の元の旗に戻り、もう一度で掲げ直せること。"
+						+ "そのあと建てた宿屋にも同じ紋が付き、ほかのプレイヤーが看板を旗で右クリックしても紋は変わらず断られること（見た目そのものは見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					builder(c, player, market);
+					buildAndComplete(c, player, market, WAREHOUSE);
+					Facility f = market.facilities().get(WAREHOUSE);
+					that(player.getUUID().equals(f.builder()), "the warehouse's builder is %s", f.builder());
+					that(f.crest() == null, "a new warehouse has a crest");
+					var pattern = c.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BANNER_PATTERN)
+							.getOrThrow(net.minecraft.world.level.block.entity.BannerPatterns.STRIPE_TOP);
+					var patterns = new net.minecraft.world.level.block.entity.BannerPatternLayers(List.of(
+							new net.minecraft.world.level.block.entity.BannerPatternLayers.Layer(pattern, net.minecraft.world.item.DyeColor.YELLOW)));
+					ItemStack banner = new ItemStack(Items.BANNER.lime());
+					banner.set(net.minecraft.core.component.DataComponents.BANNER_PATTERNS, patterns);
+					player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, banner.copy());
+					c.forget(player);
+					c.click(player, f.core(), net.minecraft.core.Direction.UP);
+					that(c.gotMessage(player, "message.ak_trade_expansion.crest.raised") || c.gotMessage(player, "message.ak_trade_expansion.crest.raised_later"),
+							"no \"crest put up\" message: %s", c.messages(player));
+					var crest = new com.akf.tradeexpansion.development.MerchantCrest.Crest(net.minecraft.world.item.DyeColor.LIME, patterns);
+					that(crest.equals(f.crest()), "crest of the warehouse: %s", f.crest());
+					var book = com.akf.tradeexpansion.notebook.Ledger.get(c.server()).find(player.getUUID());
+					that(book != null && crest.equals(book.crest()), "the player's crest is not remembered");
+					that(player.getMainHandItem().is(Items.BANNER.lime()) && player.getMainHandItem().getCount() == 1, "the banner was used up: %s", player.getMainHandItem());
+					ServerAdvancementCases.done(c, player, "merchant_crest", "after putting up the crest");
+					that(upgrade(c, player, market, WAREHOUSE, 1) == TradeResult.SUCCESS, "raising the warehouse to level 2 failed");
+					c.command(player, "aktradeex development complete");
+					equal(2, f.level(), "level after the raise");
+					int[] seen = banners(c, f.box(), crest);
+					that(seen[0] > 0, "the warehouse at level 2 has no banners");
+					equal(seen[0], seen[1], "banners with the crest at level 2");
+					AABB area = AABB.of(f.box()).inflate(4);
+					that(c.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area, e -> e.getItem().getItem() instanceof net.minecraft.world.item.BannerItem).isEmpty(),
+							"banners dropped as items when the warehouse was raised");
+
+					c.forget(player);
+					c.click(player, f.core(), net.minecraft.core.Direction.UP);
+					that(c.gotMessage(player, "message.ak_trade_expansion.crest.removed"), "no \"crest taken down\" message: %s", c.messages(player));
+					that(f.crest() == null && book.crest() == null, "the crest stayed after taking it down");
+					seen = banners(c, f.box(), crest);
+					equal(0, seen[1], "banners with the crest after taking it down");
+					that(seen[0] > 0, "the banners are gone after taking the crest down");
+					c.forget(player);
+					c.click(player, f.core(), net.minecraft.core.Direction.UP);
+					that(c.gotMessage(player, "message.ak_trade_expansion.crest.raised"), "no \"crest put up\" message the second time: %s", c.messages(player));
+					seen = banners(c, f.box(), crest);
+					equal(seen[0], seen[1], "banners with the crest after putting it up again");
+
+					buildAndComplete(c, player, market, INN);
+					Facility inn = market.facilities().get(INN);
+					that(crest.equals(inn.crest()), "the inn built next has no crest: %s", inn.crest());
+
+					ServerPlayer other = c.player(stall.above());
+					other.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.BANNER.red()));
+					c.click(other, f.core(), net.minecraft.core.Direction.UP);
+					that(c.gotMessage(other, "message.ak_trade_expansion.crest.not_builder"), "no \"not your building\" message: %s", c.messages(other));
+					that(crest.equals(f.crest()), "another player changed the crest: %s", f.crest());
+				})));
 		return cases;
 	}
 
 	static TradeResult upgrade(ServerCtx c, ServerPlayer player, Market market, Identifier id, int branch) {
 		return dev(c, player, market, DevelopmentRequestC2S.Action.UPGRADE, branch, id.toString()).result();
+	}
+
+	/** Banners in the box: {all, with the crest}. */
+	private static int[] banners(ServerCtx c, BoundingBox box, com.akf.tradeexpansion.development.MerchantCrest.Crest crest) {
+		int[] n = new int[2];
+		for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+			if (!(c.level().getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.AbstractBannerBlock b)) continue;
+			n[0]++;
+			if (b.getColor() == crest.base() && c.level().getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.BannerBlockEntity be
+					&& be.getPatterns().equals(crest.patterns())) {
+				n[1]++;
+			}
+		}
+		return n;
 	}
 
 	private static BlockPos chestIn(ServerCtx c, BoundingBox box) {

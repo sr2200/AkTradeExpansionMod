@@ -65,6 +65,16 @@ public final class Ledger extends SavedData {
 		long shopTakings;
 		/** AA (v1.31): items other players bought from the player's shop shelves in total. */
 		long shopCustomerItems;
+		/** N-14 (v1.34): the merchant's crest put up on the buildings the player builds, or {@code null}. */
+		com.akf.tradeexpansion.development.MerchantCrest.Crest crest;
+
+		public com.akf.tradeexpansion.development.MerchantCrest.Crest crest() {
+			return crest;
+		}
+
+		public void setCrest(com.akf.tradeexpansion.development.MerchantCrest.Crest crest) {
+			this.crest = crest;
+		}
 
 		public long shopTakings() {
 			return shopTakings;
@@ -152,7 +162,8 @@ public final class Ledger extends SavedData {
 	 */
 	private record Entry(UUID uuid, List<BasisEntry> basis, List<LedgerMath.Day> days, long reportedDay, boolean reportOff,
 			List<PriceNote> notes, java.util.Optional<List<Identifier>> seen, java.util.Optional<Long> volume, long requests,
-			List<Long> markets, int rank, long shopTakings, long shopCustomerItems) {
+			List<Long> markets, int rank, long shopTakings, long shopCustomerItems,
+			java.util.Optional<com.akf.tradeexpansion.development.MerchantCrest.Crest> crest) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
 				UUIDUtil.CODEC.fieldOf("uuid").forGetter(Entry::uuid),
 				BasisEntry.CODEC.listOf().optionalFieldOf("basis", List.of()).forGetter(Entry::basis),
@@ -166,7 +177,8 @@ public final class Ledger extends SavedData {
 				Codec.LONG.listOf().optionalFieldOf("markets", List.of()).forGetter(Entry::markets),
 				Codec.INT.optionalFieldOf("rank", 0).forGetter(Entry::rank),
 				Codec.LONG.optionalFieldOf("shop_takings", 0L).forGetter(Entry::shopTakings),
-				Codec.LONG.optionalFieldOf("shop_customer_items", 0L).forGetter(Entry::shopCustomerItems)
+				Codec.LONG.optionalFieldOf("shop_customer_items", 0L).forGetter(Entry::shopCustomerItems),
+				com.akf.tradeexpansion.development.MerchantCrest.Crest.CODEC.optionalFieldOf("crest").forGetter(Entry::crest)
 		).apply(i, Entry::new));
 	}
 
@@ -206,6 +218,7 @@ public final class Ledger extends SavedData {
 			book.rank = e.rank();
 			book.shopTakings = e.shopTakings();
 			book.shopCustomerItems = e.shopCustomerItems();
+			book.crest = e.crest().orElse(null);
 			books.put(e.uuid(), book);
 		}
 	}
@@ -218,7 +231,8 @@ public final class Ledger extends SavedData {
 				if (!b.isEmpty()) basis.add(new BasisEntry(goods, b.items(), b.cost()));
 			});
 			list.add(new Entry(uuid, basis, book.days(), book.reportedDay, book.reportOff, book.notes(), java.util.Optional.of(List.copyOf(book.seen)),
-					java.util.Optional.of(book.volume), book.requests, List.copyOf(book.markets), book.rank, book.shopTakings, book.shopCustomerItems));
+					java.util.Optional.of(book.volume), book.requests, List.copyOf(book.markets), book.rank, book.shopTakings, book.shopCustomerItems,
+					java.util.Optional.ofNullable(book.crest)));
 		});
 		return list;
 	}
