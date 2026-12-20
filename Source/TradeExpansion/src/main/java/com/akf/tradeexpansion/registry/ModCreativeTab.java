@@ -26,6 +26,7 @@ public final class ModCreativeTab {
 					output.accept(ModBlocks.MARKET_STALL);
 					output.accept(ModBlocks.SIGNPOST);
 					output.accept(ModBlocks.STATION);
+					output.accept(ModBlocks.SHOP_SHELF);
 					for (CoinType type : CoinType.values()) {
 						output.accept(ModItems.coin(type));
 					}

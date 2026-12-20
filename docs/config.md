@@ -223,6 +223,17 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `residents.tradeDiscountPerLevel` | `0.05` | 0〜0.3 | 仲の段階1つにつき、その住人との取引が安くなる割合 | `"tradeDiscountPerLevel": 0.1` |
 | `residents.stallBonusPerLevel` | `0.01` | 0〜0.1 | 仲の段階1つにつき、その住人の村の屋台で評判の値引きに足す割合 | `"stallBonusPerLevel": 0.02` |
 
+## 自分の店（shop）
+
+タブ：取引
+
+| キー | 既定値 | 範囲 | 説明 | 設定例 |
+|---|---|---|---|---|
+| `shop.enabled` | `true` | true / false | 店の棚を使えるようにし、村人の客が買いに来る（OFF でも棚は開けて、品と売上はそのまま） | `"enabled": false` |
+| `shop.dailyBudget` | `100` | 0〜1,000,000 | 相場の値段の品1枠に、客が1日に使う額（c、レベル2の市場）。安い品はたくさん、高い品は少し売れる | `"dailyBudget": 200` |
+| `shop.feeRate` | `0.05` | 0〜0.9 | 売れた額のうち手数料として引かれる割合（引いた分は消える） | `"feeRate": 0` |
+| `shop.maxPriceRatio` | `1.5` | 1.05〜10 | 相場のこの倍率以上の値段だと、村人の客は買わない | `"maxPriceRatio": 2.0` |
+
 ## 取引（trade）
 
 タブ：取引
