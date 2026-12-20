@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:savings",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "shares_bought",
+        "min": 1
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:paper"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.shareholder.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.shareholder.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

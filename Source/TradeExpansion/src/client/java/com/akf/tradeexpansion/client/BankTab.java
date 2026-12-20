@@ -163,6 +163,17 @@ final class BankTab {
 		} else extractBank(g, lx, ly);
 	}
 
+	/** Y: the shares page can be shown (the server sent it and shares are on, or some are held). */
+	boolean stocksShown() {
+		return stocks != null && stocks.shown();
+	}
+
+	/** Y (v1.32): turns to the shares page with {@code guild} chosen (when it has a row). */
+	void showStocks(Identifier guild) {
+		bankMode = 2;
+		if (stocks != null && stocks.rows().stream().anyMatch(r -> r.guild().equals(guild))) selectedGuild = guild;
+	}
+
 	/** Y: the guild shares shown on the bank tab. */
 	void onStocks(StocksS2C newStocks) {
 		stocks = newStocks;

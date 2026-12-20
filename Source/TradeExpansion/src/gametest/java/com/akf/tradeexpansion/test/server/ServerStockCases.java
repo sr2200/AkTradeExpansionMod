@@ -137,6 +137,69 @@ final class ServerStockCases {
 						c.config(x -> x.rivals.enabled = true);
 					});
 				}));
+		cases.add(partial("stocks_extras", List.of("59-13", "59-14"),
+				"株を買うと進捗「株主」が付き、買った値段より安く売っても「売り抜け」は付かず、手数料を引いても高く売ると付くこと。"
+						+ "株を持っていると朝の日報の行（持ち株の値打ちと前の日からの動き、何日分かの時は「この N 日で」）ができ、取引の無い日でも見出しと株の行だけの日報になり、"
+						+ "持っていなければ行ができないこと（本当の朝の日報のチャットとツールチップの見た目は見ていない）",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.bank.minMarketLevel = 1;
+						cfg.stocks.initialPrice = 100;
+						cfg.stocks.tradeFee = 0.02;
+						cfg.stocks.maxSharesPerGuild = 100;
+					});
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						var server = c.server();
+						c.openStall(player, stall);
+						StockData data = StockData.get(server);
+						Identifier guild = RivalGuilds.all().keySet().iterator().next();
+						for (Identifier g : RivalGuilds.all().keySet()) {
+							if (data.holding(player.getUUID(), g) != null) trade(player, market, g, false, 0); // shares left by an earlier run
+						}
+						c.command(player, "advancement revoke @s only ak_trade_expansion:shareholder");
+						c.command(player, "advancement revoke @s only ak_trade_expansion:stock_profit");
+						that(StockService.reportLine(player, 1) == null, "a report line without shares");
+
+						// 59-13: the advancements
+						data.guild(guild).setLog(0);
+						c.emptyInventory(player);
+						c.giveMoney(player, 10_000);
+						ServerAdvancementCases.notYet(c, player, "shareholder");
+						trade(player, market, guild, true, 10);
+						that(result(c, player) == BankService.Result.SHARES_BOUGHT, "buying: %s", result(c, player));
+						ServerAdvancementCases.done(c, player, "shareholder", "after buying shares");
+						trade(player, market, guild, false, 1); // at the same price: the fees make it a loss
+						that(result(c, player) == BankService.Result.SHARES_SOLD, "selling at a loss: %s", result(c, player));
+						ServerAdvancementCases.notYet(c, player, "stock_profit");
+
+						// 59-14: the morning report's line (the history ends with today's price)
+						var history = data.guild(guild).history();
+						List<Long> kept = new ArrayList<>(history);
+						history.clear();
+						history.add(90L);
+						history.add(100L);
+						history.add(120L);
+						data.guild(guild).setLog(Math.log(1.2)); // 120c now
+						var line = StockService.reportLine(player, 1);
+						that(line != null && line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+										&& t.getKey().equals("notebook.ak_trade_expansion.report.stocks") && t.getArgs().length == 2
+										&& String.valueOf(t.getArgs()[0]).contains("1,080c") && String.valueOf(t.getArgs()[1]).contains("+180c"),
+								"the report line (9 shares, 100c -> 120c): %s", line);
+						var days = StockService.reportLine(player, 2);
+						that(days != null && days.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t2
+										&& t2.getKey().equals("notebook.ak_trade_expansion.report.stocks_days") && String.valueOf(t2.getArgs()[2]).contains("+270c"),
+								"the report line of two days (90c -> 120c): %s", days);
+						var lines = com.akf.tradeexpansion.notebook.LedgerService.report(player, new com.akf.tradeexpansion.core.LedgerMath.Day(0), 0, 0, line);
+						that(lines.size() == 2 && lines.get(1) == line, "a report of a day without trading: %s", lines);
+
+						trade(player, market, guild, false, 0); // 9 x 120c - 2%: more than the cost
+						that(result(c, player) == BankService.Result.SHARES_SOLD && data.holding(player.getUUID(), guild) == null, "selling all: %s", result(c, player));
+						ServerAdvancementCases.done(c, player, "stock_profit", "after selling shares for more than they cost");
+						data.guild(guild).setLog(0);
+						history.clear();
+						history.addAll(kept);
+					});
+				}));
 		cases.add(partial("stocks_price", List.of("59-4", "59-5"),
 				"日が変わると株価が1回動いて記録（グラフ）が1つ増え、同じ日にもう一度動かしても動かず、買い集め中の商品が思ったより値上がりしていると上がり"
 						+ "（1つの動きで上限の 0.3 まで）、プレイヤーに押し返されると下がり、動きが終わった日の次からは点数を付けず、株価は最初の値段の 10 倍で止まること"

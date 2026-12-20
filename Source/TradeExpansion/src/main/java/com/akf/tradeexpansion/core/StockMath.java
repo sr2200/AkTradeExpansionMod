@@ -149,4 +149,13 @@ public final class StockMath {
 		if (sold >= held) return cost;
 		return Math.round(cost * (double) sold / held);
 	}
+
+	/**
+	 * T-2 (v1.32): the share price {@code moves} price moves ago, from the price record {@code history} (oldest first,
+	 * ending with today's price); the oldest price kept when the record is shorter, {@code now} when it is empty.
+	 */
+	public static long priceAgo(java.util.List<Long> history, long now, int moves) {
+		if (history.isEmpty() || moves <= 0) return now;
+		return history.get(Math.max(0, history.size() - 1 - moves));
+	}
 }

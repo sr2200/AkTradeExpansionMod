@@ -1061,6 +1061,7 @@
   "screen.ak_trade_expansion.board.news.tooltip.selling": "%sが「%s」の周りで%sを売りさばいています。この辺りでは値下がりしています（%s）",
   "screen.ak_trade_expansion.board.news.felt": "この市場の値段も動いています",
   "screen.ak_trade_expansion.board.news.open": "クリックでその市場の商品を見る",
+  "screen.ak_trade_expansion.board.news.stocks": "Shift＋クリックで、この商会の株を見る（銀行タブ）",
   "command.ak_trade_expansion.rivals.header": "商会の動き：%s件（今日は %s 日目）",
   "command.ak_trade_expansion.rivals.line.buying": "#%s %s：%sを買い集め（中心 %s・強さ %s%%・%s〜%s 日目・あと %s 日）",
   "command.ak_trade_expansion.rivals.line.selling": "#%s %s：%sを売りさばき（中心 %s・強さ %s%%・%s〜%s 日目・あと %s 日）",
@@ -1472,6 +1473,10 @@
   "notebook.ak_trade_expansion.report.extras_one": "  %s",
   "notebook.ak_trade_expansion.report.best": "  稼ぎ頭：%s %s個で %s",
   "notebook.ak_trade_expansion.report.hint": "  詳しくは商人の手帳で（本＋銅貨で作れる）",
+  "notebook.ak_trade_expansion.report.stocks": "  持ち株 %s（前の日から %s）",
+  "notebook.ak_trade_expansion.report.stocks_days": "  持ち株 %s（この%s日で %s）",
+  "notebook.ak_trade_expansion.report.stocks.guild": "%s %s株 %s（%s）",
+  "notebook.ak_trade_expansion.report.stocks.tooltip": "持っている商会の株の値打ち（今の株価 × 数。売る時の手数料は引いていません）と、株価の動き",
   "screen.ak_trade_expansion.notebook.tab.today": "今日",
   "screen.ak_trade_expansion.notebook.tab.yesterday": "昨日",
   "screen.ak_trade_expansion.notebook.tab.days": "日ごと",
@@ -2137,5 +2142,9 @@
   "advancements.ak_trade_expansion.shop_customer.title": "お客さまは旅の商人",
   "advancements.ak_trade_expansion.shop_customer.description": "ほかのプレイヤーが自分の店で買う",
   "advancements.ak_trade_expansion.thriving_shop.title": "商売繁盛",
-  "advancements.ak_trade_expansion.thriving_shop.description": "自分の店の売上の合計を 10,000c にする"
+  "advancements.ak_trade_expansion.thriving_shop.description": "自分の店の売上の合計を 10,000c にする",
+  "advancements.ak_trade_expansion.shareholder.title": "株主",
+  "advancements.ak_trade_expansion.shareholder.description": "銀行タブで商会の株を買う",
+  "advancements.ak_trade_expansion.stock_profit.title": "売り抜け",
+  "advancements.ak_trade_expansion.stock_profit.description": "商会の株を、手数料を引いても買った時より高く売る"
 }

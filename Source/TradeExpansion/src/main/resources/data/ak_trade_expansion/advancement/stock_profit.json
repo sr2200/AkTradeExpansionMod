@@ -1,0 +1,32 @@
+{
+  "parent": "ak_trade_expansion:shareholder",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "stock_profit",
+        "min": 1
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_ingot"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.stock_profit.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.stock_profit.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 30
+  }
+}

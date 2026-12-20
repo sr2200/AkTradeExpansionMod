@@ -122,6 +122,11 @@ const ADVANCEMENTS = [
     ja: ['お客さまは旅の商人', 'ほかのプレイヤーが自分の店で買う'], en: ['A Fellow Trader', 'Have another player buy from your shop'] },
   { id: 'thriving_shop', parent: 'shopkeeper', icon: 'minecraft:emerald_block', criterion: event('shop_takings', 10000), frame: 'goal', xp: 50,
     ja: ['商売繁盛', '自分の店の売上の合計を 10,000c にする'], en: ['Business Is Booming', 'Take 10,000c in total at your shop'] },
+  // v1.32 (Y): guild shares
+  { id: 'shareholder', parent: 'savings', icon: 'minecraft:paper', criterion: event('shares_bought', 1), xp: 20,
+    ja: ['株主', '銀行タブで商会の株を買う'], en: ['Shareholder', 'Buy shares of a guild on the bank tab'] },
+  { id: 'stock_profit', parent: 'shareholder', icon: 'minecraft:gold_ingot', criterion: event('stock_profit', 1), frame: 'goal', xp: 30,
+    ja: ['売り抜け', '商会の株を、手数料を引いても買った時より高く売る'], en: ['Selling High', 'Sell guild shares for more than you paid, fees included'] },
 ];
 
 const key = (id, part) => `advancements.${NS}.${id}.${part}`;

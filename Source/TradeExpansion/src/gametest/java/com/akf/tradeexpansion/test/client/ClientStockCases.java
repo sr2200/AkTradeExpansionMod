@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.core.StockMath;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.network.BoardS2C;
 import com.akf.tradeexpansion.network.StocksS2C;
 import com.akf.tradeexpansion.stocks.StockData;
 import com.akf.tradeexpansion.test.CaseResult;
@@ -164,5 +165,52 @@ final class ClientStockCases {
 			context.waitTicks(2);
 		}
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	/**
+	 * 59-15 (v1.32): on the board, a shift-click on a guild's news opens the bank tab's shares page with that guild
+	 * chosen; a plain click does not (the news of a market not listed stays on the board). The board is replaced by one
+	 * with a single made-up news row after the server's board arrived.
+	 */
+	static void boardNewsStocks(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		context.setScreen(() -> null);
+		context.waitTicks(2);
+		MarketScreen screen = ClientChecklistTests.openStall(s);
+		try {
+			context.clickScreenButton(S + "tab.board");
+			context.waitTicks(10);
+			Identifier guild = RivalGuilds.all().keySet().stream().skip(1).findFirst().orElseThrow();
+			context.runOnClient(c -> {
+				Object tab = get(screen, "boardTab");
+				BoardS2C board = (BoardS2C) get(tab, "board");
+				BoardS2C.News news = new BoardS2C.News(guild, true, Identifier.withDefaultNamespace("iron_ingot"), Component.literal("Faraway"), -1, 500, 0, 2,
+						false);
+				set(tab, "board", new BoardS2C(board == null ? -1 : board.marketId(), board == null ? 128 : board.radius(), List.of(), List.of(news), List.of(), List.of()));
+				set(screen, "scroll", 0);
+			});
+			int x = context.computeOnClient(c -> leftPos(screen)) + constant(MarketScreen.class, "LIST_X") + 20;
+			int y = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y") + 5;
+			clickAt(context, x, y);
+			context.waitTicks(2);
+			check(String.valueOf(get(screen, "tab")).equals("BOARD"), "a plain click on the news left the board: %s", get(screen, "tab"));
+			context.getInput().holdShift();
+			try {
+				context.waitTicks(2);
+				clickAt(context, x, y);
+				context.waitTicks(3);
+			} finally {
+				context.getInput().releaseShift();
+			}
+			check(String.valueOf(get(screen, "tab")).equals("BANK"), "a shift-click on the guild news did not open the bank tab: %s", get(screen, "tab"));
+			Object bank = get(screen, "bankTab");
+			check(Integer.valueOf(2).equals(get(bank, "bankMode")), "the bank tab is not on the shares page: %s", get(bank, "bankMode"));
+			check(guild.equals(get(bank, "selectedGuild")), "the shares page chose %s, not %s", get(bank, "selectedGuild"), guild);
+			screenshot(context, result, "59-15_board_to_stocks");
+		} finally {
+			context.setScreen(() -> null);
+			context.waitTicks(2);
+		}
 	}
 }

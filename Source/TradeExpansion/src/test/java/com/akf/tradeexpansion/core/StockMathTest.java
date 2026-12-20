@@ -166,4 +166,14 @@ class StockMathTest {
 		assertEquals(0.1 * 0.95 + 0.2 + 0.04, StockMath.nextLog(0.1, 1, 0.2, 1, 0.04, 0, 0), 1e-12);
 		assertEquals(StockMath.nextLog(0.1, 2, 0.2, 1, 0.02, 1), StockMath.nextLog(0.1, 2, 0.2, 1, 0, 0.02, 1), 1e-12);
 	}
+
+	@Test
+	void priceAgo() {
+		java.util.List<Long> history = java.util.List.of(90L, 100L, 110L);
+		assertEquals(100, StockMath.priceAgo(history, 110, 1));
+		assertEquals(90, StockMath.priceAgo(history, 110, 2));
+		assertEquals(90, StockMath.priceAgo(history, 110, 5)); // older than the record: the oldest kept
+		assertEquals(110, StockMath.priceAgo(history, 110, 0));
+		assertEquals(120, StockMath.priceAgo(java.util.List.of(), 120, 1));
+	}
 }

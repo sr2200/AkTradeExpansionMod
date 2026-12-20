@@ -14,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
@@ -88,9 +89,16 @@ final class BoardTab {
 		return board == null ? 0 : boardEntry() != null ? boardEntry().goods().size() + 1 : board.newsCount() + board.markets().size();
 	}
 
-	/** A click on row {@code index} of the market list opens that market (a news row opens its center market when it is listed). */
+	/**
+	 * A click on row {@code index} of the market list opens that market (a news row opens its center market when it is
+	 * listed). Y (v1.32): a shift-click on a guild's news opens the shares of that guild on the bank tab.
+	 */
 	void clickRow(int index) {
 		if (board == null || boardMarket >= 0) return;
+		if (Minecraft.getInstance().hasShiftDown()) {
+			Identifier guild = board.newsGuild(index);
+			if (guild != null && screen.openStocks(guild)) return;
+		}
 		long id = -1;
 		if (index < board.newsCount()) id = board.newsMarket(index);
 		else if (index - board.newsCount() < board.markets().size()) id = board.markets().get(index - board.newsCount()).id();
@@ -376,6 +384,7 @@ final class BoardTab {
 			if (board.markets().stream().anyMatch(e -> e.id() == n.marketId())) {
 				lines.add(Component.translatable("screen.ak_trade_expansion.board.news.open").withColor(COLOR_GRAY));
 			}
+			if (screen.stocksReachable()) lines.add(Component.translatable("screen.ak_trade_expansion.board.news.stocks").withColor(COLOR_GRAY));
 			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
 		}
 	}
