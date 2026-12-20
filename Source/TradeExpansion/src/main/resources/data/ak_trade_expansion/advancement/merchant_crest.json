@@ -1,0 +1,30 @@
+{
+  "parent": "ak_trade_expansion:builder",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "crest_raised"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:white_banner"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.merchant_crest.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.merchant_crest.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

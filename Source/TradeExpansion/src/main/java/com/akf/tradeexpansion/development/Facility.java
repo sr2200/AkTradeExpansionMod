@@ -47,8 +47,9 @@ public final class Facility {
 			Codec.LONG.fieldOf("due").forGetter(f -> f.due),
 			Codec.BOOL.optionalFieldOf("villagers_called", false).forGetter(f -> f.villagersCalled),
 			Levels.MAP_CODEC.forGetter(f -> new Levels(f.level, f.branch, f.tall, f.upgradeDue, f.upgradeTall)),
-			Look.CODEC.optionalFieldOf("look").forGetter(f -> Optional.ofNullable(f.look))
-	).apply(i, (id, kind, state, origin, rotation, front, min, max, core, style, started, due, called, levels, look) -> {
+			Look.CODEC.optionalFieldOf("look").forGetter(f -> Optional.ofNullable(f.look)),
+			Owner.MAP_CODEC.forGetter(f -> new Owner(Optional.ofNullable(f.builder), f.builderName, Optional.ofNullable(f.crest)))
+	).apply(i, (id, kind, state, origin, rotation, front, min, max, core, style, started, due, called, levels, look, owner) -> {
 		Facility f = new Facility(id, kind);
 		f.state = state;
 		f.origin = origin;
@@ -67,8 +68,22 @@ public final class Facility {
 		f.upgradeDue = levels.upgradeDue();
 		f.upgradeTall = levels.upgradeTall();
 		f.look = look.orElse(null);
+		f.builder = owner.builder().orElse(null);
+		f.builderName = owner.builderName();
+		f.crest = owner.crest().orElse(null);
 		return f;
 	}));
+
+	/**
+	 * N-14 (v1.34): who built the building (missing for a building saved before) and the merchant's crest on its banners.
+	 */
+	record Owner(Optional<java.util.UUID> builder, String builderName, Optional<MerchantCrest.Crest> crest) {
+		static final com.mojang.serialization.MapCodec<Owner> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+				net.minecraft.core.UUIDUtil.CODEC.optionalFieldOf("builder").forGetter(Owner::builder),
+				Codec.STRING.optionalFieldOf("builder_name", "").forGetter(Owner::builderName),
+				MerchantCrest.Crest.CODEC.optionalFieldOf("crest").forGetter(Owner::crest)
+		).apply(i, Owner::new));
+	}
 
 	/**
 	 * N-11 (v0.86): the level saved with the building (all optional: a building saved before has level 1).
@@ -125,6 +140,10 @@ public final class Facility {
 	private boolean upgradeTall;
 	/** N-13 (v1.13): another mod's look, or {@code null} for the bundled structure. */
 	private Look look;
+	/** N-14 (v1.34): the player who built it ({@code null}: unknown, saved before) and the merchant's crest ({@code null}: none). */
+	private java.util.UUID builder;
+	private String builderName = "";
+	private MerchantCrest.Crest crest;
 
 	public Facility(Identifier id, FacilityKind kind) {
 		this.id = id;
@@ -262,6 +281,29 @@ public final class Facility {
 
 	public void setLook(Look look) {
 		this.look = look;
+	}
+
+	/** N-14: the player who built it, or {@code null} when unknown (a building saved before v1.34). */
+	public java.util.UUID builder() {
+		return builder;
+	}
+
+	public String builderName() {
+		return builderName;
+	}
+
+	public void setBuilder(java.util.UUID builder, String name) {
+		this.builder = builder;
+		this.builderName = name == null ? "" : name;
+	}
+
+	/** N-14: the merchant's crest on its banners, or {@code null}. */
+	public MerchantCrest.Crest crest() {
+		return crest;
+	}
+
+	public void setCrest(MerchantCrest.Crest crest) {
+		this.crest = crest;
 	}
 
 	public boolean villagersCalled() {
