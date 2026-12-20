@@ -178,6 +178,12 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 		return index < news.size() ? news.get(index).marketId() : -1;
 	}
 
+	/** Y (v1.32): the guild of news row {@code index} when it is a rival campaign, or {@code null}. */
+	public Identifier newsGuild(int index) {
+		int i = index - events.size() - moves.size();
+		return i >= 0 && i < news.size() ? news.get(i).guild() : null;
+	}
+
 	public static final StreamCodec<RegistryFriendlyByteBuf, BoardS2C> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_LONG, BoardS2C::marketId,
 			ByteBufCodecs.VAR_INT, BoardS2C::radius,

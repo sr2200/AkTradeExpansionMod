@@ -27,6 +27,10 @@ import com.akf.tradeexpansion.rival.Campaign;
 import com.akf.tradeexpansion.rival.RivalService;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -258,6 +262,7 @@ public final class StockService {
 			holding.cost += total;
 			data.setDirty();
 			log(player, "BUY", guild, request.count(), total, market);
+			TradeAdvancements.event(player, TradeAdvancements.SHARES_BOUGHT, holding.shares);
 			return BankService.Result.SHARES_BOUGHT;
 		}
 		StockData.Holding held = data.holding(player.getUUID(), guild);
@@ -265,12 +270,14 @@ public final class StockService {
 		if (held == null || held.shares() <= 0 || count > held.shares()) return BankService.Result.NO_SHARES;
 		long amount = Math.multiplyExact(price(data, guild), count);
 		long paid = Math.max(0, amount - StockMath.fee(amount, c.tradeFee));
-		held.cost -= StockMath.costOf(held.cost, held.shares, count);
+		long cost = StockMath.costOf(held.cost, held.shares, count);
+		held.cost -= cost;
 		held.shares -= count;
 		data.dropEmpty(player.getUUID());
 		data.setDirty();
 		Payments.receive(player, paid, card); // into the account when paying by card (as selling goods, E-8)
 		log(player, "SELL", guild, count, paid, market);
+		if (paid > cost) TradeAdvancements.event(player, TradeAdvancements.STOCK_PROFIT, paid - cost);
 		TradeAdvancements.checkWealth(player);
 		return BankService.Result.SHARES_SOLD;
 	}
@@ -323,5 +330,45 @@ public final class StockService {
 		}
 		TradeExpansionConfig.Stocks c = config();
 		ServerPlayNetworking.send(player, new StocksS2C(available(), available() || !holdings.isEmpty(), c.tradeFee, c.maxSharesPerGuild, rows));
+	}
+
+	/**
+	 * T-2 (v1.32): the morning report's line on the shares {@code player} holds: their value at today's prices and its
+	 * change over the last {@code days} price moves (one per market-clock day), with each guild on hover. {@code null}
+	 * when no shares are held.
+	 */
+	public static Component reportLine(ServerPlayer player, int days) {
+		StockData data = StockData.get(player.level().getServer());
+		Map<Identifier, StockData.Holding> holdings = data.holdings(player.getUUID());
+		long value = 0;
+		long change = 0;
+		List<Component> guilds = new ArrayList<>();
+		for (Map.Entry<Identifier, StockData.Holding> e : holdings.entrySet()) {
+			int shares = e.getValue().shares();
+			if (shares <= 0) continue;
+			StockData.Guild g = data.find(e.getKey());
+			long price = price(data, e.getKey());
+			long before = StockMath.priceAgo(g == null ? List.of() : g.history(), price, days);
+			value += price * shares;
+			change += (price - before) * shares;
+			Component name = RivalGuilds.get(e.getKey()) != null ? RivalGuilds.name(e.getKey()) : Component.literal(e.getKey().toString());
+			guilds.add(Component.translatable("notebook.ak_trade_expansion.report.stocks.guild", name, shares, CoinItem.formatCopper(price),
+					signed(price - before)).withStyle(ChatFormatting.WHITE));
+		}
+		if (guilds.isEmpty()) return null;
+		MutableComponent hover = Component.translatable("notebook.ak_trade_expansion.report.stocks.tooltip").withStyle(ChatFormatting.GRAY);
+		for (Component line : guilds) hover.append("\n").append(line);
+		Component amount = Component.literal(CoinItem.formatCopper(value)).withStyle(ChatFormatting.WHITE);
+		MutableComponent line = days <= 1
+				? Component.translatable("notebook.ak_trade_expansion.report.stocks", amount, signed(change))
+				: Component.translatable("notebook.ak_trade_expansion.report.stocks_days", amount, days, signed(change));
+		return line.withStyle(style -> style.withColor(ChatFormatting.GRAY).withHoverEvent(new HoverEvent.ShowText(hover)));
+	}
+
+	/** "+1,234c" / "-56c" (green or red), "±0c" in grey. */
+	private static MutableComponent signed(long amount) {
+		if (amount == 0) return Component.literal("±0c").withStyle(ChatFormatting.GRAY);
+		return Component.literal((amount > 0 ? "+" : "-") + CoinItem.formatCopper(Math.abs(amount)))
+				.withStyle(amount > 0 ? ChatFormatting.GREEN : ChatFormatting.RED);
 	}
 }

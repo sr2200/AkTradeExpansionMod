@@ -1061,6 +1061,7 @@
   "screen.ak_trade_expansion.board.news.tooltip.selling": "%s is selling off %3$s around \"%2$s\". Prices are falling in this area (%4$s)",
   "screen.ak_trade_expansion.board.news.felt": "Prices at this market are moving too",
   "screen.ak_trade_expansion.board.news.open": "Click to see the goods of that market",
+  "screen.ak_trade_expansion.board.news.stocks": "Shift-click to see this guild's shares (Bank tab)",
   "command.ak_trade_expansion.rivals.header": "Rival guild campaigns: %s (today is day %s)",
   "command.ak_trade_expansion.rivals.line.buying": "#%s %s: buying up %s (center %s, impact %s%%, days %s-%s, %s days left)",
   "command.ak_trade_expansion.rivals.line.selling": "#%s %s: selling off %s (center %s, impact %s%%, days %s-%s, %s days left)",
@@ -1472,6 +1473,10 @@
   "notebook.ak_trade_expansion.report.extras_one": "  %s",
   "notebook.ak_trade_expansion.report.best": "  Top earner: %s, %s sold for %s",
   "notebook.ak_trade_expansion.report.hint": "  See more in a Merchant's Notebook (book + copper coin)",
+  "notebook.ak_trade_expansion.report.stocks": "  Shares %s (%s since yesterday)",
+  "notebook.ak_trade_expansion.report.stocks_days": "  Shares %1$s (%3$s over %2$s days)",
+  "notebook.ak_trade_expansion.report.stocks.guild": "%s: %s shares at %s (%s)",
+  "notebook.ak_trade_expansion.report.stocks.tooltip": "What your guild shares are worth (today's price × shares, before the fee for selling) and how the prices moved",
   "screen.ak_trade_expansion.notebook.tab.today": "Today",
   "screen.ak_trade_expansion.notebook.tab.yesterday": "Yesterday",
   "screen.ak_trade_expansion.notebook.tab.days": "By day",
@@ -2137,5 +2142,9 @@
   "advancements.ak_trade_expansion.shop_customer.title": "A Fellow Trader",
   "advancements.ak_trade_expansion.shop_customer.description": "Have another player buy from your shop",
   "advancements.ak_trade_expansion.thriving_shop.title": "Business Is Booming",
-  "advancements.ak_trade_expansion.thriving_shop.description": "Take 10,000c in total at your shop"
+  "advancements.ak_trade_expansion.thriving_shop.description": "Take 10,000c in total at your shop",
+  "advancements.ak_trade_expansion.shareholder.title": "Shareholder",
+  "advancements.ak_trade_expansion.shareholder.description": "Buy shares of a guild on the bank tab",
+  "advancements.ak_trade_expansion.stock_profit.title": "Selling High",
+  "advancements.ak_trade_expansion.stock_profit.description": "Sell guild shares for more than you paid, fees included"
 }

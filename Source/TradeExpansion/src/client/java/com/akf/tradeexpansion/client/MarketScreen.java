@@ -523,6 +523,19 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		return account.bankBalance() >= amount + (long) Math.ceil(amount * fee);
 	}
 
+	/** Y (v1.32): the shares page of the bank tab can be opened here (the board's guild news). */
+	boolean stocksReachable() {
+		return bankAvailable() && bankTab.stocksShown();
+	}
+
+	/** Y (v1.32): opens the shares page of the bank tab with {@code guild} chosen; false when it cannot be opened here. */
+	boolean openStocks(Identifier guild) {
+		if (!stocksReachable()) return false;
+		bankTab.showStocks(guild);
+		setTab(Tab.BANK);
+		return true;
+	}
+
 	private void setTab(Tab newTab) {
 		tab = newTab;
 		scroll = 0;
