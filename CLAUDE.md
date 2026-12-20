@@ -34,7 +34,7 @@ Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジト�
   - `gradlew publishToMavenLocal` で出す API の版も同じ形になる。Garden Breeding などに使わせる時は `gradlew publishToMavenLocal -Prelease`（`0.4.1+26.4` のような形）にし、使う側の版の指定もそれに合わせる
 - Gradle は JDK 25 で動かす。JDK の場所はリポジトリではなく、ユーザーの `~/.gradle/gradle.properties` の `org.gradle.java.home` に書く（PC ごとに違うため。2026-12-17 に `gradle.properties` から移した）。
 - OneDrive の同期フォルダで `Failed to clean up stale outputs` が出たら `build` フォルダを消して再実行する。
-- 商品一覧 `docs/goods-list.md`（README からリンク）は生成物。商品データを変えたら、リポジトリ直下で `node Source/TradeExpansion/tools/docs/goodslist.js .` を実行して作り直す。村の屋台の構造物 NBT は `tools/structures/genstall.js`、進捗の JSON と言語ファイルの訳は `tools/advancements/genadv.js`（表を直して `Source/TradeExpansion` で実行）、Mod のアイコンは `tools/icon/genicon.js`、荷箱のテクスチャは `tools/icon/gencrate.js`、商人の手帳のテクスチャは `tools/icon/gennotebook.js`、公開ページ用のサムネイル（バージョンを入れていないので、リリースごとには作り直さない。見た目や機能の紹介を変えた時だけ）は `tools/thumbnail/genthumb.ps1` で生成する（pwsh で実行する。Windows PowerShell 5 では日本語が化ける）。
+- 商品一覧 `docs/goods-list.md`（README からリンク）は生成物。商品データを変えたら、リポジトリ直下で `node Source/TradeExpansion/tools/docs/goodslist.js .` を実行して作り直す。村の屋台の構造物 NBT は `tools/structures/genstall.js`、進捗の JSON と言語ファイルの訳は `tools/advancements/genadv.js`（表を直して `Source/TradeExpansion` で実行）、Mod のアイコンは `tools/icon/genicon.js`、荷箱のテクスチャは `tools/icon/gencrate.js`、商人の手帳のテクスチャは `tools/icon/gennotebook.js`、店の棚のテクスチャは `tools/icon/genshopshelf.js`（出力先に `textures/block` のフォルダを渡す）、公開ページ用のサムネイル（バージョンを入れていないので、リリースごとには作り直さない。見た目や機能の紹介を変えた時だけ）は `tools/thumbnail/genthumb.ps1` で生成する（pwsh で実行する。Windows PowerShell 5 では日本語が化ける）。
 - .bat ファイルは CRLF で保存する。バックスラッシュを含むスクリプトをシェルのヒアドキュメントで書くと崩れることがあるので、ファイルに書いてから実行する。
 
 ## アーキテクチャ
