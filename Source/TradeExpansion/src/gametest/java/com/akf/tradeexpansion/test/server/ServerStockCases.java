@@ -189,7 +189,7 @@ final class ServerStockCases {
 						that(days != null && days.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t2
 										&& t2.getKey().equals("notebook.ak_trade_expansion.report.stocks_days") && String.valueOf(t2.getArgs()[2]).contains("+270c"),
 								"the report line of two days (90c -> 120c): %s", days);
-						var lines = com.akf.tradeexpansion.notebook.LedgerService.report(player, new com.akf.tradeexpansion.core.LedgerMath.Day(0), 0, 0, line);
+						var lines = com.akf.tradeexpansion.notebook.LedgerService.report(player, new com.akf.tradeexpansion.core.LedgerMath.Day(0), 0, 0, List.of(line));
 						that(lines.size() == 2 && lines.get(1) == line, "a report of a day without trading: %s", lines);
 
 						trade(player, market, guild, false, 0); // 9 x 120c - 2%: more than the cost

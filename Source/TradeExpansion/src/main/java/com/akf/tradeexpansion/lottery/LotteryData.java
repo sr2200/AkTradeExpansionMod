@@ -21,15 +21,19 @@ public final class LotteryData extends SavedData {
 	/** X-2: results kept (the newest ones). */
 	public static final int HISTORY = 1000;
 
-	/** A drawn round: winning number, the prize of each tier (1st: each ticket's share) and the 1st-tier tickets. */
-	public record Result(int round, int number, long prize1, long prize2, long prize3, int winners) {
+	/**
+	 * A drawn round: winning number, the prize of each tier (1st: each ticket's share), the 1st-tier tickets and (v1.33,
+	 * for the morning report) the day of the draw ({@code Long.MIN_VALUE} for rounds drawn before it was kept).
+	 */
+	public record Result(int round, int number, long prize1, long prize2, long prize3, int winners, long day) {
 		static final Codec<Result> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.INT.fieldOf("round").forGetter(Result::round),
 				Codec.INT.fieldOf("number").forGetter(Result::number),
 				Codec.LONG.fieldOf("prize1").forGetter(Result::prize1),
 				Codec.LONG.fieldOf("prize2").forGetter(Result::prize2),
 				Codec.LONG.fieldOf("prize3").forGetter(Result::prize3),
-				Codec.INT.optionalFieldOf("winners", 0).forGetter(Result::winners)
+				Codec.INT.optionalFieldOf("winners", 0).forGetter(Result::winners),
+				Codec.LONG.optionalFieldOf("day", Long.MIN_VALUE).forGetter(Result::day)
 		).apply(i, Result::new));
 	}
 

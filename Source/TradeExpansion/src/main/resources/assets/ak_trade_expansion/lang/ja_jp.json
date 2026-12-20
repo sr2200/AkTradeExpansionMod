@@ -1477,6 +1477,8 @@
   "notebook.ak_trade_expansion.report.stocks_days": "  持ち株 %s（この%s日で %s）",
   "notebook.ak_trade_expansion.report.stocks.guild": "%s %s株 %s（%s）",
   "notebook.ak_trade_expansion.report.stocks.tooltip": "持っている商会の株の値打ち（今の株価 × 数。売る時の手数料は引いていません）と、株価の動き",
+  "notebook.ak_trade_expansion.report.lottery": "  宝くじ 第%s回の当選番号 %s",
+  "notebook.ak_trade_expansion.report.lottery.tooltip": "持っている券の回の抽選がありました。券を手に持って使うと、当たりを確かめて賞金を受け取れます",
   "screen.ak_trade_expansion.notebook.tab.today": "今日",
   "screen.ak_trade_expansion.notebook.tab.yesterday": "昨日",
   "screen.ak_trade_expansion.notebook.tab.days": "日ごと",
@@ -2146,5 +2148,11 @@
   "advancements.ak_trade_expansion.shareholder.title": "株主",
   "advancements.ak_trade_expansion.shareholder.description": "銀行タブで商会の株を買う",
   "advancements.ak_trade_expansion.stock_profit.title": "売り抜け",
-  "advancements.ak_trade_expansion.stock_profit.description": "商会の株を、手数料を引いても買った時より高く売る"
+  "advancements.ak_trade_expansion.stock_profit.description": "商会の株を、手数料を引いても買った時より高く売る",
+  "advancements.ak_trade_expansion.lottery.title": "夢を買う",
+  "advancements.ak_trade_expansion.lottery.description": "銀行タブで宝くじかスクラッチを買う",
+  "advancements.ak_trade_expansion.lottery_won.title": "当たり！",
+  "advancements.ak_trade_expansion.lottery_won.description": "宝くじかスクラッチで賞金をもらう",
+  "advancements.ak_trade_expansion.lottery_jackpot.title": "大当たり",
+  "advancements.ak_trade_expansion.lottery_jackpot.description": "宝くじかスクラッチで1等を当てる"
 }

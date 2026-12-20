@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:lottery",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "lottery_won",
+        "min": 1
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_trade_expansion:scratch_card"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.lottery_won.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.lottery_won.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

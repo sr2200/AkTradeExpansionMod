@@ -10,10 +10,12 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.network.AccountS2C;
 import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.network.LotteryS2C;
+import com.akf.tradeexpansion.notebook.LedgerService;
 import com.akf.tradeexpansion.registry.ModDataComponents;
 import com.akf.tradeexpansion.registry.ModItems;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
@@ -135,6 +137,51 @@ final class ServerLotteryCases {
 										&& drawn.equals(read.result(drawn.round())) && none.equals(read.result(none.round())),
 								"read again: round %d/%d, jackpot %d/%d, results %s/%s", read.round(), data.round(), read.jackpot(), data.jackpot(),
 								read.result(drawn.round()), drawn);
+					});
+				}));
+		cases.add(partial("lottery_extras", List.of("58-11", "58-12"),
+				"定期くじを買うと進捗「夢を買う」が付き、抽選の前は「当たり！」が付かず、1等の券を使うと「当たり！」と「大当たり」が付くこと。"
+						+ "持っている券の回の抽選があると、朝の日報の行（「宝くじ 第N回の当選番号 ○○○」）ができ、前の日報の後の抽選だけが出て、券を使った後は出ないこと"
+						+ "（スクラッチの当たり、本当の朝の日報のチャットとツールチップの見た目は見ていない）",
+				ctx -> {
+					ctx.config(cfg -> cfg.bank.minMarketLevel = 1);
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						var server = c.server();
+						c.openStall(player, stall);
+						c.emptyInventory(player);
+						LotteryData data = LotteryService.data(server);
+						if (data.sold() > 0) LotteryService.draw(server, data, 0); // a round left by an earlier run
+						for (String name : List.of("lottery", "lottery_won", "lottery_jackpot")) {
+							c.command(player, "advancement revoke @s only ak_trade_expansion:" + name);
+						}
+
+						// 58-11: buying
+						ServerAdvancementCases.notYet(c, player, "lottery");
+						c.giveMoney(player, 100);
+						buy(player, market, true, 1);
+						that(result(c, player) == BankService.Result.TICKET_BOUGHT, "buying a ticket: %s", result(c, player));
+						ServerAdvancementCases.done(c, player, "lottery", "after buying a ticket");
+						ItemStack stack = tickets(player).getFirst();
+						LotteryTicket ticket = stack.get(ModDataComponents.LOTTERY_TICKET);
+
+						// 58-12: the morning report
+						long today = LedgerService.today(server);
+						that(LotteryService.reportLines(player, today - 1, today).isEmpty(), "a report line before the draw");
+						LotteryData.Result drawn = LotteryService.draw(server, data, ticket.numbers().getFirst());
+						that(drawn != null && drawn.day() == today, "the draw's day: %s (today %d)", drawn, today);
+						var lines = LotteryService.reportLines(player, today - 1, today);
+						that(lines.size() == 1 && lines.getFirst().getContents() instanceof TranslatableContents t
+										&& t.getKey().equals("notebook.ak_trade_expansion.report.lottery") && Integer.valueOf(ticket.round()).equals(t.getArgs()[0])
+										&& String.valueOf(t.getArgs()[1]).contains(LotteryTicket.format(drawn.number())),
+								"the report line of the draw: %s", lines);
+						that(LotteryService.reportLines(player, today, today).isEmpty(), "the draw told again after the report of today");
+						ServerAdvancementCases.notYet(c, player, "lottery_won");
+
+						// 58-11: winning the 1st prize
+						that(LotteryService.cash(player, stack), "the winning ticket was not used up");
+						ServerAdvancementCases.done(c, player, "lottery_won", "after cashing a winning ticket");
+						ServerAdvancementCases.done(c, player, "lottery_jackpot", "after cashing a 1st prize");
+						that(LotteryService.reportLines(player, today - 1, today).isEmpty(), "a report line after the ticket was cashed");
 					});
 				}));
 		cases.add(partial("lottery_scratch_and_off", List.of("58-6", "58-8"),

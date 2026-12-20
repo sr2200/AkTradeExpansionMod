@@ -1,0 +1,32 @@
+{
+  "parent": "ak_trade_expansion:lottery_won",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "lottery_first_prize"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:gold_block"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.lottery_jackpot.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.lottery_jackpot.description"
+    },
+    "frame": "challenge",
+    "hidden": true
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}

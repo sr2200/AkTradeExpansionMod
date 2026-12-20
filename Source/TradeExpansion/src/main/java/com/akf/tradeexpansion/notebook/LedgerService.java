@@ -22,6 +22,7 @@ import com.akf.tradeexpansion.network.NotebookS2C;
 import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.lottery.LotteryService;
 import com.akf.tradeexpansion.stocks.StockService;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -274,26 +275,31 @@ public final class LedgerService {
 			long[] range = LedgerMath.reportRange(last, today, config().keepDays);
 			LedgerMath.Day sum = new LedgerMath.Day(range[0]);
 			for (LedgerMath.Day d : book.days.subMap(range[0], true, range[1], true).values()) sum.add(d);
-			// v1.32 (Y): the shares held get a line too, and are worth a report on a day without trading
+			// v1.32 (Y) / v1.33 (X): the shares held and the draws of the tickets carried get lines too, and are worth a
+			// report on a day without trading
+			List<Component> notes = new ArrayList<>();
 			Component stocks = StockService.reportLine(player, (int) (range[1] - range[0] + 1));
-			if (!sum.active() && stocks == null) continue;
-			report(player, sum, range[0], range[1], stocks).forEach(player::sendSystemMessage);
+			if (stocks != null) notes.add(stocks);
+			notes.addAll(LotteryService.reportLines(player, last, today));
+			if (!sum.active() && notes.isEmpty()) continue;
+			report(player, sum, range[0], range[1], notes).forEach(player::sendSystemMessage);
 		}
 	}
 
 	/**
 	 * The lines of a morning report covering the days {@code from}..{@code to} (0-based, shown from 1). The profit comes
 	 * first on its own line; the other figures follow with grey labels and white values, one short line each so that
-	 * they do not wrap in a default-width chat. {@code stocks}: the line on the shares held (v1.32), or {@code null}.
+	 * they do not wrap in a default-width chat. {@code notes}: the lines on the shares held (v1.32) and on the draws of the
+	 * lottery tickets carried (v1.33), shown after the trading (alone on a day without trading).
 	 */
-	public static List<Component> report(ServerPlayer player, LedgerMath.Day sum, long from, long to, Component stocks) {
+	public static List<Component> report(ServerPlayer player, LedgerMath.Day sum, long from, long to, List<Component> notes) {
 		List<Component> lines = new ArrayList<>();
 		lines.add((from >= to
 				? Component.translatable("notebook.ak_trade_expansion.report.header", to + 1)
 				: Component.translatable("notebook.ak_trade_expansion.report.header_days", from + 1, to + 1, to - from + 1))
 				.withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-		if (!sum.active()) { // v1.32: only the shares moved
-			if (stocks != null) lines.add(stocks);
+		if (!sum.active()) { // v1.32: only the shares moved, or a lottery was drawn
+			lines.addAll(notes);
 			return lines;
 		}
 		// Profit is not sales minus purchases (the cost of the goods sold is taken, plus requests and staff): say so on hover.
@@ -318,7 +324,7 @@ public final class LedgerService {
 					Component.literal(String.valueOf(best.items())).withStyle(ChatFormatting.WHITE), signed(best.profit()))
 					.withStyle(ChatFormatting.GRAY));
 		}
-		if (stocks != null) lines.add(stocks);
+		lines.addAll(notes);
 		if (!player.getInventory().contains(new ItemStack(ModItems.MERCHANT_NOTEBOOK))) {
 			lines.add(Component.translatable("notebook.ak_trade_expansion.report.hint").withStyle(ChatFormatting.DARK_GRAY));
 		}
