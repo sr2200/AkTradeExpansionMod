@@ -135,14 +135,20 @@ public final class AdventureService {
 		if (distance < config.minDistance) return null;
 		Identifier id = structure.unwrapKey().map(ResourceKey::identifier).orElse(null);
 		if (id == null) return null;
-		long reward = AdventureMath.requestReward(bounty ? config.bountyReward : config.exploreReward, distance, config.rewardPerThousandBlocks,
-				config.rewardMaxMultiplier);
+		// AB-10 (v1.38): some explorations ask to bring back a relic of the structure instead of just going inside.
+		Optional<AdventureRelics.Relic> relic = bounty || random.nextDouble() >= config.relicShare ? Optional.empty() : AdventureRelics.pick(id, random);
+		double base = bounty ? config.bountyReward : relic.map(r -> config.relicReward * r.rewardFactor()).orElse(config.exploreReward);
+		long reward = AdventureMath.requestReward(base, distance, config.rewardPerThousandBlocks, config.rewardMaxMultiplier);
 		if (reward <= 0) return null;
 		int difficulty = AdventureMath.difficulty(reward, TradeExpansionConfig.get().quest.difficultyThresholds.stream().mapToInt(Integer::intValue).toArray());
 		long deadline = now + Math.round(config.durationDays * PriceModel.TICKS_PER_DAY);
-		Request.Adventure.Kind kind = bounty ? Request.Adventure.Kind.BOUNTY : Request.Adventure.Kind.EXPLORE;
-		TradeExpansion.LOGGER.info("Market #{} posts a {} request: {} at {} ({} blocks, reward {})", market.id(), kind.getSerializedName(), id,
-				target.toShortString(), Math.round(distance), CoinItem.formatCopper(reward));
+		Request.Adventure.Kind kind = bounty ? Request.Adventure.Kind.BOUNTY : relic.isPresent() ? Request.Adventure.Kind.RELIC : Request.Adventure.Kind.EXPLORE;
+		TradeExpansion.LOGGER.info("Market #{} posts a {} request: {} at {} ({} blocks, reward {}){}", market.id(), kind.getSerializedName(), id,
+				target.toShortString(), Math.round(distance), CoinItem.formatCopper(reward), relic.map(r -> " for " + r.quantity() + " " + r.item()).orElse(""));
+		if (relic.isPresent()) {
+			return Request.adventure(market.takeRequestId(), id, relic.get().quantity(), reward, deadline, difficulty,
+					Request.Adventure.relic(target, relic.get().item()));
+		}
 		return Request.adventure(market.takeRequestId(), id, bounty ? config.bountyKills : 1, reward, deadline, difficulty,
 				new Request.Adventure(kind, target));
 	}
@@ -263,7 +269,10 @@ public final class AdventureService {
 		if (changed) registry.setDirty();
 	}
 
-	/** AB-2: whether {@code player} did the adventure of {@code request} (and may report it). */
+	/**
+	 * AB-2: whether {@code player} did the adventure of {@code request} (and may report it). A relic request (AB-10) is
+	 * done when the player holds the relics, which only {@link com.akf.tradeexpansion.quest.QuestService} can count.
+	 */
 	public static boolean done(Request request, UUID player) {
 		return request.adventure().map(a -> a.done().contains(player)).orElse(false);
 	}

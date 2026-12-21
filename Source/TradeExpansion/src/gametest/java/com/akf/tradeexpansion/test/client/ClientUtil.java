@@ -368,11 +368,12 @@ final class ClientUtil {
 		return market;
 	}
 
-	/** The settings every world case runs with: every market has a bank tab (so the layout check sees it too). */
+	/** The settings every world case runs with: every market has a bank tab (so the layout check sees it too), no collector. */
 	static void applyTestConfig(TestServerContext server) {
 		server.runOnServer(s -> {
 			TradeExpansionConfig config = ConfigManager.copy(TradeExpansionConfig.get());
 			config.bank.minMarketLevel = 1;
+			config.adventure.collector = false; // AB-9: a random collector's request would take a goods request's place (cases add their own)
 			ConfigManager.apply(config);
 		});
 	}

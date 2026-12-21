@@ -19,9 +19,24 @@ public final class AdventureNames {
 		return Identifier.withDefaultNamespace(kind == Request.Adventure.Kind.BOUNTY ? "crossbow" : "filled_map");
 	}
 
-	/** What an adventure request asks: "砂漠のピラミッドを調べる" / "略奪者の前哨基地の退治". */
+	/** The item shown for an adventure request: its relic (AB-10), or as {@link #icon(Request.Adventure.Kind)}. */
+	public static Identifier icon(Request.Adventure adventure) {
+		return adventure.relic().orElseGet(() -> icon(adventure.kind()));
+	}
+
+	/** The name of a relic (AB-10): trim templates get their pattern, like the collector's requests. */
+	public static Component relic(Identifier item) {
+		return CollectorRequests.name(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(item));
+	}
+
+	/** What an adventure request asks: "砂漠のピラミッドを調べる" / "略奪者の前哨基地の退治" / "森の洋館から鍛冶型（ヴェックスの装飾）を持ち帰る". */
 	public static Component title(Request request) {
-		Request.Adventure.Kind kind = request.adventure().orElseThrow().kind();
+		Request.Adventure adventure = request.adventure().orElseThrow();
+		Request.Adventure.Kind kind = adventure.kind();
+		if (kind == Request.Adventure.Kind.RELIC && adventure.relic().isPresent()) {
+			return Component.translatable("screen.ak_trade_expansion.quest.adventure.relic", structure(request.goods()), relic(adventure.relic().get()),
+					request.quantity());
+		}
 		return Component.translatable(kind == Request.Adventure.Kind.BOUNTY ? "screen.ak_trade_expansion.quest.adventure.bounty"
 				: "screen.ak_trade_expansion.quest.adventure.explore", structure(request.goods()));
 	}

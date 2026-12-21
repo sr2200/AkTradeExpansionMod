@@ -488,10 +488,19 @@ public final class QuestService {
 
 	/**
 	 * AB-2 (v1.35): reports an adventure request the player did: pays the reward like a delivered request (reputation,
-	 * development, ledger, rank) and removes the request. @return the reward, or -1 when the player has not done it
+	 * development, ledger, rank) and removes the request. A relic request (AB-10, v1.38) takes the relics the player holds
+	 * (accepted first). @return the reward, -1 when the player has not done it, -2 when the player lacks relics
 	 */
-	private static long report(ServerPlayer player, MarketRegistry registry, Market market, Request target, boolean card, long now) {
-		if (!AdventureService.done(target, player.getUUID())) return -1;
+	private static long report(ServerPlayer player, MarketRegistry registry, Market market, Request target, net.minecraft.world.Container extra,
+			boolean card, long now) {
+		if (target.adventure().get().kind() == Request.Adventure.Kind.RELIC) {
+			if (!target.accepted().contains(player.getUUID())) return -1;
+			InventoryUtil.Match relics = com.akf.tradeexpansion.adventure.AdventureRelics.match(target);
+			if (relics.item() == Items.AIR || InventoryUtil.count(player, relics, extra) < target.quantity()) return -2;
+			InventoryUtil.remove(player, relics, extra, target.quantity());
+		} else if (!AdventureService.done(target, player.getUUID())) {
+			return -1;
+		}
 		long reward = Reputation.reward(market, player.getUUID(), target, now);
 		reward = MerchantRanks.requestReward(player.level().getServer(), player.getUUID(), reward); // W-1: wealthy merchant
 		Payments.receive(player, reward, card);
@@ -510,7 +519,8 @@ public final class QuestService {
 		}
 		TradeService.broadcast(player.level().getServer(), registry, Set.of(market.id()), now);
 		TradeExpansionEvents.REQUEST_COMPLETED.invoker().onRequestCompleted(new TradeExpansionEvents.RequestCompleted(
-				player, TradeExpansionEvents.RequestKind.ADVENTURE, market.id(), market.id(), target.goods(), Identifier.withDefaultNamespace("filled_map"),
+				player, TradeExpansionEvents.RequestKind.ADVENTURE, market.id(), market.id(), target.goods(),
+				com.akf.tradeexpansion.adventure.AdventureNames.icon(target.adventure().get()),
 				target.quantity(), reward, card)); // S
 		return reward;
 	}
@@ -531,8 +541,8 @@ public final class QuestService {
 			refresh(player.level(), market, now);
 			Request target = market.requests().stream().filter(r -> r.id() == request.requestId() && !r.isTransport()).findFirst().orElse(null);
 			if (target != null && target.isAdventure()) { // AB-2 (v1.35): report a bounty or an exploration
-				reward = report(player, registry, market, target, request.useCard(), now);
-				ServerPlayNetworking.send(player, new QuestResultS2C(reward < 0 ? TradeResult.NOT_DONE_YET : TradeResult.SUCCESS,
+				reward = report(player, registry, market, target, menu.sellSlot(), request.useCard(), now);
+				ServerPlayNetworking.send(player, new QuestResultS2C(reward == -2 ? TradeResult.INSUFFICIENT_ITEMS : reward < 0 ? TradeResult.NOT_DONE_YET : TradeResult.SUCCESS,
 						QuestResultS2C.Kind.REPORT, Math.max(0, reward), 0));
 				BankService.sendAccount(player);
 				return;

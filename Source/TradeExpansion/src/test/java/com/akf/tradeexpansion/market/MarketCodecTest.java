@@ -85,6 +85,10 @@ class MarketCodecTest {
 		// AB-7 (v1.36): a relief request two players delivered to
 		m.requests().add(Request.relief(7, BREAD, 50, 1800, 90_000).withRelief(Request.Relief.EMPTY.add(PLAYER, "Alex", 10)
 				.add(OTHER, "Steve", 4).add(PLAYER, "Alex", 2)));
+		// AB-10 (v1.38): a relic request
+		Identifier mansion = Identifier.parse("minecraft:mansion");
+		Identifier vex = Identifier.parse("minecraft:vex_armor_trim_smithing_template");
+		m.requests().add(Request.adventure(8, mansion, 1, 900, 95_000, 2, Request.Adventure.relic(new BlockPos(-900, 70, 40), vex)).accept(PLAYER));
 
 		Market back = roundTrip(m);
 		assertEquals(5, back.id());
@@ -105,7 +109,7 @@ class MarketCodecTest {
 		assertEquals(900, bread.lastTradeGameTime());
 		assertEquals(List.of(1.0, 2.0), bread.history());
 		assertEquals(7, bread.lastSampleDay());
-		assertEquals(5, back.requests().size());
+		assertEquals(6, back.requests().size());
 		Request relief = back.requests().get(4);
 		assertEquals(BREAD, relief.goods());
 		assertEquals(50, relief.quantity());
@@ -115,6 +119,10 @@ class MarketCodecTest {
 		assertEquals("Steve", relief.relief().orElseThrow().given().get(1).name());
 		assertEquals(34, relief.left());
 		assertTrue(back.requests().getFirst().relief().isEmpty());
+		Request relic = back.requests().stream().filter(r -> r.id() == 8).findFirst().orElseThrow();
+		assertEquals(Request.Adventure.Kind.RELIC, relic.adventure().orElseThrow().kind());
+		assertEquals(Optional.of(vex), relic.adventure().orElseThrow().relic());
+		assertTrue(back.requests().stream().filter(r -> r.id() == 6).findFirst().orElseThrow().adventure().orElseThrow().relic().isEmpty());
 		Request adventure = back.requests().get(3);
 		assertEquals(outpost, adventure.goods());
 		assertEquals(List.of(PLAYER), adventure.accepted());

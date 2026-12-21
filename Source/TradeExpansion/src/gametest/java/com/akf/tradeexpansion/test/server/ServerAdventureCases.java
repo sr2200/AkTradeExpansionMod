@@ -1,5 +1,7 @@
 package com.akf.tradeexpansion.test.server;
 
+import com.akf.tradeexpansion.adventure.AdventureNames;
+import com.akf.tradeexpansion.adventure.AdventureRelics;
 import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.adventure.CollectorRequests;
 import com.akf.tradeexpansion.registry.ModItems;
@@ -122,6 +124,51 @@ final class ServerAdventureCases {
 					that(c.balance(player) - before >= 200, "the reward was %d", c.balance(player) - before);
 					that(market.requests().stream().noneMatch(r -> r.id() == request.id()), "the request is still listed after the report");
 					ServerAdvancementCases.done(c, player, "explored", "after reporting an exploration");
+					BoardS2C board = board(c, player, market);
+					that(board.feats().stream().anyMatch(f -> f.kind() == Feat.Kind.EXPLORE.ordinal()), "no exploration news on the board: %s", board.feats());
+				})));
+		cases.add(partial("adventure_relic", List.of("63-17"),
+				"遺跡の品の依頼（市場に直接入れた「試練の間から試練の鍵 ×3」）は、題が「～から～を持ち帰る」で絵が品、受ける前の報告は NOT_DONE_YET、受けると地図がもらえ、"
+						+ "2個では INSUFFICIENT_ITEMS で何も取られず、3個そろえて報告すると品が3個減って報酬が入り、依頼が消えて掲示板に探検のニュースが出ること。"
+						+ "表の品は構造物ごとに選ばれ（森の洋館はヴェックスの鍛冶型）、品の無い構造物（イグルー）は選ばれないこと（本当に依頼が生まれる所・遺跡で品を拾う所は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					Identifier vex = Identifier.withDefaultNamespace("vex_armor_trim_smithing_template");
+					that(AdventureRelics.available(Identifier.withDefaultNamespace("mansion")).stream().anyMatch(r -> r.item().equals(vex)),
+							"the mansion does not ask for the vex template: %s", AdventureRelics.available(Identifier.withDefaultNamespace("mansion")));
+					that(AdventureRelics.available(Identifier.withDefaultNamespace("igloo")).isEmpty(), "the igloo has relics");
+					c.openStall(player, stall);
+					long now = c.now();
+					Identifier key = Identifier.withDefaultNamespace("trial_key");
+					Request request = Request.adventure(market.takeRequestId(), Identifier.withDefaultNamespace("trial_chambers"), 3, 300,
+							now + 5 * PriceModel.TICKS_PER_DAY, 2, Request.Adventure.relic(stall.east(400), key));
+					market.requests().add(0, request);
+					that(AdventureNames.title(request).getContents() instanceof TranslatableContents t && t.getKey().equals("screen.ak_trade_expansion.quest.adventure.relic"),
+							"the title is %s", AdventureNames.title(request));
+					that(AdventureNames.icon(request.adventure().get()).equals(key), "the icon is %s", AdventureNames.icon(request.adventure().get()));
+					c.emptyInventory(player);
+					ServerCases.giveItems(player, Items.TRIAL_KEY, 3);
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), request.id(), false));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_DONE_YET, "reporting before accepting gave %s",
+							ServerChapterCases.questResult(c, player));
+					equal(3, c.count(player, Items.TRIAL_KEY), "keys after a refused report");
+					QuestService.accept(player, new QuestAcceptC2S(market.id(), request.id(), false));
+					equal(1, c.count(player, Items.FILLED_MAP), "maps after accepting");
+					c.emptyInventory(player);
+					ServerCases.giveItems(player, Items.TRIAL_KEY, 2);
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), request.id(), false));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.INSUFFICIENT_ITEMS, "reporting with 2 keys gave %s",
+							ServerChapterCases.questResult(c, player));
+					equal(2, c.count(player, Items.TRIAL_KEY), "keys after reporting with too few");
+					ServerCases.giveItems(player, Items.TRIAL_KEY, 2);
+					long before = c.balance(player);
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), request.id(), false));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "the report gave %s", ServerChapterCases.questResult(c, player));
+					equal(1, c.count(player, Items.TRIAL_KEY), "keys left after the report");
+					that(c.balance(player) - before >= 300, "the reward was %d", c.balance(player) - before);
+					that(market.requests().stream().noneMatch(r -> r.id() == request.id()), "the request is still listed after the report");
 					BoardS2C board = board(c, player, market);
 					that(board.feats().stream().anyMatch(f -> f.kind() == Feat.Kind.EXPLORE.ordinal()), "no exploration news on the board: %s", board.feats());
 				})));
@@ -313,7 +360,10 @@ final class ServerAdventureCases {
 				"収集家の依頼が1つの市場に1件だけ出て（題は「収集家：品」、絵は求める品）、ほかの品では納められず、求める品で納めると商品でなくても報酬（品の値打ち以上）が払われること。"
 						+ "設定で切ると出ないこと（交易画面の表示は見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
-					c.config(cfg -> cfg.adventure.collectorChance = 1.0);
+					c.config(cfg -> {
+						cfg.adventure.collector = true; // off in the other cases (ServerChecklistTests)
+						cfg.adventure.collectorChance = 1.0;
+					});
 					long now = MarketUpkeep.touch(c.level(), market);
 					QuestService.reroll(c.level(), market, now);
 					List<Request> wanted = market.requests().stream().filter(r -> r.goods().equals(CollectorRequests.KIND)).toList();

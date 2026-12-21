@@ -340,6 +340,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.collector` | `true` | — | 市場の依頼に、収集家が商品ではない珍しい品（古い金貨・土器の破片・鍛冶型・レコード）を求める依頼を出す | `"collector": false` |
 | `adventure.collectorChance` | `0.2` | 0〜1 | 依頼の空きが収集家の依頼になる確率（1つの市場に同時に1件まで） | `"collectorChance": 0.5` |
 | `adventure.collectorValue` | `1.0` | 0.01〜100 | 収集家が求める品の値打ちの倍率。報酬はこの値打ちから決まる | `"collectorValue": 2.0` |
+| `adventure.relicShare` | `0.5` | 0〜1 | 探検の依頼のうち、構造物の品（鍛冶型・試練の鍵など）を持ち帰る依頼にする割合（品のある構造物だけ） | `"relicShare": 0` |
+| `adventure.relicReward` | `300` | 0〜1,000,000 | 遺跡の品の依頼の報酬のもと（c）。品ごとの倍率を掛け、遠いほど増える | `"relicReward": 500` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
 
 ## 品不足（demand）

@@ -1125,6 +1125,10 @@ public final class TradeExpansionConfig {
 		public double collectorValue = 1.0;
 		/** AB-9: chance of ancient coins in ruins' chests and suspicious sand and gravel, × the rates of design AB-9 (0 = none). */
 		public double ancientCoins = 1.0;
+		/** AB-10 (v1.38): share of the exploration requests that ask to bring back a relic of the structure (when it has one). */
+		public double relicShare = 0.5;
+		/** AB-10: reward of a relic request at the market (× the relic's factor), grown with the distance like exploreReward. */
+		public double relicReward = 300;
 
 		public Adventure() {
 		}
@@ -1267,20 +1271,22 @@ public final class TradeExpansionConfig {
 			}
 		}
 
-		/** The fields of the collector and the ancient coins (AB-9). */
-		private record Part4(boolean collector, double collectorChance, double collectorValue, double ancientCoins) {
+		/** The fields of the collector and the ancient coins (AB-9), and of the relic requests (AB-10). */
+		private record Part4(boolean collector, double collectorChance, double collectorValue, double ancientCoins, double relicShare, double relicReward) {
 			static final MapCodec<Part4> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
 						Codec.BOOL.fieldOf("collector").orElse(d.collector).forGetter(Part4::collector),
 						Codec.DOUBLE.fieldOf("collectorChance").orElse(d.collectorChance).forGetter(Part4::collectorChance),
 						Codec.DOUBLE.fieldOf("collectorValue").orElse(d.collectorValue).forGetter(Part4::collectorValue),
-						Codec.DOUBLE.fieldOf("ancientCoins").orElse(d.ancientCoins).forGetter(Part4::ancientCoins)
+						Codec.DOUBLE.fieldOf("ancientCoins").orElse(d.ancientCoins).forGetter(Part4::ancientCoins),
+						Codec.DOUBLE.fieldOf("relicShare").orElse(d.relicShare).forGetter(Part4::relicShare),
+						Codec.DOUBLE.fieldOf("relicReward").orElse(d.relicReward).forGetter(Part4::relicReward)
 				).apply(i, Part4::new);
 			});
 
 			static Part4 of(Adventure a) {
-				return new Part4(a.collector, a.collectorChance, a.collectorValue, a.ancientCoins);
+				return new Part4(a.collector, a.collectorChance, a.collectorValue, a.ancientCoins, a.relicShare, a.relicReward);
 			}
 
 			void apply(Adventure a) {
@@ -1288,6 +1294,8 @@ public final class TradeExpansionConfig {
 				a.collectorChance = collectorChance;
 				a.collectorValue = collectorValue;
 				a.ancientCoins = ancientCoins;
+				a.relicShare = relicShare;
+				a.relicReward = relicReward;
 			}
 		}
 	}
