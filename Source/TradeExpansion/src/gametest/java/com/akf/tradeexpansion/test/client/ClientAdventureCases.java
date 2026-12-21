@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.test.client;
 
+import com.akf.tradeexpansion.adventure.CollectorRequests;
 import com.akf.tradeexpansion.adventure.AdventureNames;
 import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.adventure.Feat;
@@ -82,6 +83,14 @@ final class ClientAdventureCases {
 				Request relief = Request.relief(market.takeRequestId(), good, 40, 1_440, now + 3 * PriceModel.TICKS_PER_DAY)
 						.withRelief(Request.Relief.EMPTY.add(me, "me", 12));
 				market.requests().addFirst(relief);
+				// AB-9 (v1.37): a collector's request with a long title (a trim template gets its pattern's name)
+				net.minecraft.world.item.Item template = net.minecraft.world.item.Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE;
+				Identifier templateId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(template);
+				Request collector = Request.custom(market.takeRequestId(), CollectorRequests.KIND,
+						new Request.Custom(templateId.toString(), net.minecraft.network.chat.Component.translatable(
+								"quest.ak_trade_expansion.collector.title", CollectorRequests.name(template)), templateId),
+						1, 675, now + 5 * PriceModel.TICKS_PER_DAY, 2);
+				market.requests().addFirst(collector);
 				market.requests().addFirst(bounty);
 				market.requests().addFirst(explore);
 				// AB-8: a rumour of the other market (400 blocks east) when there is one (the case placement_hint founds it)
@@ -99,7 +108,7 @@ final class ClientAdventureCases {
 				market.feats().add(new Feat(Feat.Kind.BOUNTY, HERO, today - 1, Optional.of(OUTPOST)));
 				market.feats().add(new Feat(Feat.Kind.EXPLORE, HERO, today - 2, Optional.of(PYRAMID)));
 				MarketRegistry.get(server).setDirty();
-				return new int[] {explore.id(), bounty.id(), relief.id()};
+				return new int[] {explore.id(), bounty.id(), relief.id(), collector.id()};
 			});
 			MarketScreen screen = openTab(s, "tab.quest");
 			for (int id : new int[] {ids[0], ids[1]}) {
@@ -137,6 +146,14 @@ final class ClientAdventureCases {
 			check(panel.contains(squeeze(text(S + "quest.relief.gathered", 12, 40))), "the relief panel does not say 12 / 40: %s", panel);
 			check(panel.contains(squeeze(text(S + "quest.relief.mine", 12))), "the relief panel does not say what I brought: %s", panel);
 			screenshot(context, result, "63-10_relief_selected");
+			// AB-9: the collector's request: "収集家：鍛冶型（海岸の装飾）" with its reward
+			List<TextRecorder.Text> collectorRow = ClientBankQuestCases.requestRow(context, screen, ids[3]);
+			String collectorHead = text("quest.ak_trade_expansion.collector.title", "").substring(0, 3);
+			check(collectorRow.stream().anyMatch(t -> t.text().startsWith(collectorHead)), "the collector row does not start with \"%s\": %s",
+					collectorHead, strings(collectorRow));
+			check(strings(collectorRow).contains(CoinItem.formatCopper(675)), "the collector row has no reward: %s", strings(collectorRow));
+			ClientBankQuestCases.selectRequest(context, screen, ids[3]);
+			screenshot(context, result, "63-16_collector_selected");
 			context.setScreen(() -> null);
 
 			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {

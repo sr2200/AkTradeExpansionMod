@@ -75,8 +75,10 @@ public class TradeExpansion implements ModInitializer {
 		EmeraldCoinRecipe.init();
 		MintingRecipe.init();
 		CoinDrops.init();
+		com.akf.tradeexpansion.loot.AncientCoins.init(); // AB-9 (v1.37): ancient coins in ruins
 		AdventureService.init(); // AB (v1.35): bounty kills and explorers entering their structure
 		com.akf.tradeexpansion.adventure.ReliefService.init(); // AB-7 (v1.36): villagers dying make a village call for relief
+		com.akf.tradeexpansion.adventure.CollectorRequests.init(); // AB-9 (v1.37): the collector's requests
 		VillagerTradeToggle.init();
 		VillageStalls.init();
 		PlacementGuide.init();

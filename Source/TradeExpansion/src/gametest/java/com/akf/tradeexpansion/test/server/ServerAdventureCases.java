@@ -1,6 +1,13 @@
 package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.adventure.AdventureService;
+import com.akf.tradeexpansion.adventure.CollectorRequests;
+import com.akf.tradeexpansion.registry.ModItems;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import com.akf.tradeexpansion.adventure.Feat;
 import com.akf.tradeexpansion.adventure.ReliefService;
 import com.akf.tradeexpansion.market.MarketUpkeep;
@@ -42,6 +49,7 @@ import static com.akf.tradeexpansion.test.server.ServerCase.partial;
 /** Server cases of chapter 63 (adventures, design AB). */
 final class ServerAdventureCases {
 	private static final Identifier PYRAMID = Identifier.withDefaultNamespace("desert_pyramid");
+	private static final Identifier ANCIENT_COIN = Identifier.parse("ak_trade_expansion:ancient_coin");
 	private static final Identifier OUTPOST = Identifier.withDefaultNamespace("pillager_outpost");
 
 	private ServerAdventureCases() {
@@ -273,7 +281,82 @@ final class ServerAdventureCases {
 						that(board.feats().stream().noneMatch(f -> f.kind() == BoardS2C.FeatNews.RUMOR), "rumours with adventure.rumors off: %s", board.feats());
 					});
 				}));
+		cases.add(partial("adventure_ancient_coins", List.of("63-15"),
+				"遺跡のチェスト（埋もれた宝）の戦利品に古い金貨が2〜5枚入り、怪しげな砂（砂漠の井戸）は元の品の代わりに古い金貨1枚になること（設定の倍率を上げて確かめる）。"
+						+ "倍率0なら出ないこと。どの市場でも売却タブで古い金貨を売れること（本当の遺跡を探す・ブラシで掘るところは見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.config(cfg -> cfg.adventure.ancientCoins = 10);
+					for (int i = 0; i < 10; i++) {
+						List<ItemStack> chest = roll(c, "chests/buried_treasure", LootContextParamSets.CHEST, stall, player);
+						int coins = chest.stream().filter(s -> s.is(ModItems.ANCIENT_COIN)).mapToInt(ItemStack::getCount).sum();
+						that(coins >= 2 && coins <= 5, "ancient coins in a buried treasure: %d (%s)", coins, chest);
+						List<ItemStack> sand = roll(c, "archaeology/desert_well", LootContextParamSets.ARCHAEOLOGY, stall, player);
+						that(sand.size() == 1 && sand.getFirst().is(ModItems.ANCIENT_COIN) && sand.getFirst().getCount() == 1,
+								"suspicious sand gave %s", sand);
+					}
+					c.config(cfg -> cfg.adventure.ancientCoins = 0);
+					for (int i = 0; i < 20; i++) {
+						List<ItemStack> chest = roll(c, "chests/buried_treasure", LootContextParamSets.CHEST, stall, player);
+						that(chest.stream().noneMatch(s -> s.is(ModItems.ANCIENT_COIN)), "ancient coins with adventure.ancientCoins 0: %s", chest);
+					}
+					c.openStall(player, stall);
+					that(market.good(ANCIENT_COIN) != null, "the market does not buy ancient coins");
+					c.emptyInventory(player);
+					ServerCases.giveItems(player, ModItems.ANCIENT_COIN, 2);
+					long total = c.previewTotal(player, market, ANCIENT_COIN, false, 1);
+					that(total > 0, "an ancient coin sells for %d", total);
+					var r = c.tradeRaw(player, market.id(), ANCIENT_COIN, false, 1, total, false, false);
+					that(r == TradeResult.SUCCESS, "selling an ancient coin gave %s", r);
+					equal(1, c.count(player, ModItems.ANCIENT_COIN), "ancient coins left");
+				})));
+		cases.add(partial("adventure_collector", List.of("63-16"),
+				"収集家の依頼が1つの市場に1件だけ出て（題は「収集家：品」、絵は求める品）、ほかの品では納められず、求める品で納めると商品でなくても報酬（品の値打ち以上）が払われること。"
+						+ "設定で切ると出ないこと（交易画面の表示は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.config(cfg -> cfg.adventure.collectorChance = 1.0);
+					long now = MarketUpkeep.touch(c.level(), market);
+					QuestService.reroll(c.level(), market, now);
+					List<Request> wanted = market.requests().stream().filter(r -> r.goods().equals(CollectorRequests.KIND)).toList();
+					equal(1, wanted.size(), "collector requests at the market");
+					Request request = wanted.getFirst();
+					Request.Custom custom = request.custom().orElseThrow();
+					Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(custom.data()));
+					that(item != Items.AIR && custom.icon().equals(BuiltInRegistries.ITEM.getKey(item)), "the request wants %s with the icon %s", custom.data(), custom.icon());
+					that(custom.title().getContents() instanceof TranslatableContents t && t.getKey().equals("quest.ak_trade_expansion.collector.title"),
+							"the title is %s", custom.title());
+					CollectorRequests.Wish wish = CollectorRequests.WISHES.stream()
+							.filter(w -> w.item().map(item::equals).orElse(false) || w.tag().map(t -> new ItemStack(item).is(t)).orElse(false))
+							.findFirst().orElseThrow(() -> new AutotestCheck.Failed("no wish has " + item));
+					that(request.quantity() >= wish.min() && request.quantity() <= wish.max(), "quantity %d of %s", request.quantity(), item);
+					that(request.reward() >= wish.value() * request.quantity(), "reward %d for %d × %s", request.reward(), request.quantity(), wish.value());
+					c.emptyInventory(player);
+					ServerCases.giveItems(player, Items.DIRT, request.quantity());
+					c.openStall(player, stall);
+					c.command(player, "aktradeex reputation set 1000");
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), request.id(), false));
+					that(market.requests().contains(request), "delivered with dirt");
+					ServerCases.giveItems(player, item, request.quantity());
+					long before = c.balance(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), request.id(), false));
+					that(!market.requests().contains(request), "the collector's request is still there after delivering");
+					equal(0, c.count(player, item), "wanted items left");
+					that(c.balance(player) > before, "no reward: %d -> %d", before, c.balance(player));
+					c.config(cfg -> cfg.adventure.collector = false);
+					market.requests().removeIf(r -> r.goods().equals(CollectorRequests.KIND));
+					QuestService.reroll(c.level(), market, now);
+					that(market.requests().stream().noneMatch(r -> r.goods().equals(CollectorRequests.KIND)), "a collector request with adventure.collector off");
+				})));
 		return cases;
+	}
+
+	/** The items of one roll of the vanilla loot table {@code path} at {@code pos}. */
+	private static List<ItemStack> roll(ServerCtx c, String path, net.minecraft.util.context.ContextKeySet set, BlockPos pos, ServerPlayer player) {
+		var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, Identifier.withDefaultNamespace(path));
+		var table = c.level().getServer().reloadableRegistries().getLootTable(key);
+		var builder = new LootParams.Builder(c.level()).withParameter(LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(pos))
+				.withParameter(LootContextParams.THIS_ENTITY, player);
+		if (set == LootContextParamSets.ARCHAEOLOGY) builder.withParameter(LootContextParams.TOOL, new ItemStack(Items.BRUSH));
+		return new ArrayList<>(table.getRandomItems(builder.create(set)));
 	}
 
 	/** A villager at {@code pos} dies, killed by {@code killer} (or by no player when it is {@code null}). */

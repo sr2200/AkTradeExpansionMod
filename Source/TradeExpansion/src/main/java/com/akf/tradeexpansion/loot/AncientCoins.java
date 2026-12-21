@@ -1,0 +1,60 @@
+package com.akf.tradeexpansion.loot;
+
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.registry.ModItems;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Ancient coins in ruins (design AB-9, v1.37). Chests of ruins get a few coins at a chance; suspicious sand and gravel
+ * give a coin instead of their item at a chance (a brushed block keeps one item only). The chances are those below ×
+ * {@code adventure.ancientCoins}, read when the loot is rolled (no reload needed).
+ */
+public final class AncientCoins {
+	/** Chance and count of coins in one roll of a table. */
+	public record Roll(double chance, int min, int max, boolean replace) {
+	}
+
+	/** Loot table path (namespace minecraft) to its roll. */
+	public static final Map<String, Roll> TABLES = Map.ofEntries(
+			Map.entry("chests/desert_pyramid", new Roll(0.4, 1, 3, false)),
+			Map.entry("chests/jungle_temple", new Roll(0.4, 1, 3, false)),
+			Map.entry("chests/buried_treasure", new Roll(0.6, 2, 5, false)),
+			Map.entry("chests/shipwreck_treasure", new Roll(0.5, 1, 4, false)),
+			Map.entry("chests/underwater_ruin_big", new Roll(0.3, 1, 2, false)),
+			Map.entry("chests/underwater_ruin_small", new Roll(0.2, 1, 1, false)),
+			Map.entry("chests/woodland_mansion", new Roll(0.3, 1, 3, false)),
+			Map.entry("chests/ancient_city", new Roll(0.3, 1, 3, false)),
+			Map.entry("chests/ruined_portal", new Roll(0.15, 1, 1, false)),
+			Map.entry("chests/trial_chambers/reward", new Roll(0.15, 1, 2, false)),
+			Map.entry("chests/trial_chambers/reward_ominous", new Roll(0.25, 1, 3, false)),
+			Map.entry("archaeology/desert_pyramid", new Roll(0.15, 1, 1, true)),
+			Map.entry("archaeology/desert_well", new Roll(0.15, 1, 1, true)),
+			Map.entry("archaeology/ocean_ruin_cold", new Roll(0.15, 1, 1, true)),
+			Map.entry("archaeology/ocean_ruin_warm", new Roll(0.15, 1, 1, true)),
+			Map.entry("archaeology/trail_ruins_common", new Roll(0.15, 1, 1, true)),
+			Map.entry("archaeology/trail_ruins_rare", new Roll(0.2, 1, 1, true)));
+
+	private AncientCoins() {
+	}
+
+	public static void init() {
+		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> table.unwrapKey().ifPresent(key -> {
+			if (!key.identifier().getNamespace().equals("minecraft")) return;
+			Roll roll = TABLES.get(key.identifier().getPath());
+			if (roll != null) apply(roll, TradeExpansionConfig.get().adventure.ancientCoins, context.getRandom(), drops);
+		}));
+	}
+
+	/** Adds (or, for a brushed block, puts in place of its item) coins at the roll's chance × {@code multiplier}. */
+	public static void apply(Roll roll, double multiplier, RandomSource random, List<ItemStack> drops) {
+		if (multiplier <= 0 || random.nextDouble() >= Math.min(1.0, roll.chance() * multiplier)) return;
+		int count = roll.min() + (roll.max() > roll.min() ? random.nextInt(roll.max() - roll.min() + 1) : 0);
+		if (roll.replace()) drops.clear();
+		drops.add(new ItemStack(ModItems.ANCIENT_COIN, count));
+	}
+}

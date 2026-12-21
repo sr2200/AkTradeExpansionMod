@@ -2,7 +2,7 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.32+26.4、2026-12-21 20:22、277 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.35+26.4、2026-12-21 20:41、279 件中 0 件失敗
 - クライアント：バージョン 1.0.1-dev.1+26.4、2026-12-19 17:59、178 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
@@ -11,7 +11,7 @@
 - クライアント（JourneyMap）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:43、3 件中 0 件失敗
 - クライアント（Xaero's Minimap）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 0.3.17、2026-11-23 16:05、2 件中 0 件失敗
-- チェックリスト 574 項目のうち、今回 自動で完了 227・一部を確認 305・失敗 0
+- チェックリスト 576 項目のうち、今回 自動で完了 227・一部を確認 307・失敗 0
 
 ## すべての項目
 
@@ -275,6 +275,8 @@
 | 63-5 | `adventure_raid` | サーバー | ✔ | 襲撃に勝った時の処理（RaidMixin が呼ぶもの）を市場の近くで呼ぶと、設定どおりのお礼が財布に入り、評判と発展度が上がって、チャットと進捗「村の守り手」と掲示板のニュースが出ること。市場から遠い襲撃では何も出ないこと（本物の襲撃は起こしていない） |
 | 63-10・63-11・63-12 | `adventure_relief` | サーバー | ✔ | 市場の近くでプレイヤーが倒した村人は数えず、ほかの理由で1日に2人亡くなると、その市場が救援を求めて（チャット）、食料・材木の救援の依頼が2つ出て、掲示板に救援を求めるニュースが出ること。持っている分だけ届けると数が減って報酬と評判と進捗「救いの手」が入り、残りを届けると依頼が消えて、発展度と元気が上がり、チャットと掲示板の救援のニュースが出ること。依頼は受けられないこと（本物の襲撃や、2人で届けるところは見ていない） |
 | 63-13 | `adventure_rumor` | サーバー | ✔ | 掲示板の半径より遠い（700ブロック先）、まだ取引していない市場に品不足があると、掲示板にうわさ（方角と100ブロック単位の距離、品の名前、開けない行）が設定の数まで出て、設定で切ると出ないこと（本当に行って高く売るところ・取引した市場が外れるところは見ていない） |
+| 63-15 | `adventure_ancient_coins` | サーバー | ✔ | 遺跡のチェスト（埋もれた宝）の戦利品に古い金貨が2〜5枚入り、怪しげな砂（砂漠の井戸）は元の品の代わりに古い金貨1枚になること（設定の倍率を上げて確かめる）。倍率0なら出ないこと。どの市場でも売却タブで古い金貨を売れること（本当の遺跡を探す・ブラシで掘るところは見ていない） |
+| 63-16 | `adventure_collector` | サーバー | ✔ | 収集家の依頼が1つの市場に1件だけ出て（題は「収集家：品」、絵は求める品）、ほかの品では納められず、求める品で納めると商品でなくても報酬（品の値打ち以上）が払われること。設定で切ると出ないこと（交易画面の表示は見ていない） |
 | 40-1 | `notebook_recipe` | サーバー | ✔ | 全部 |
 | 40-2 | `notebook_opens` | サーバー | ✔ | 手帳を使うと、サーバーから「画面を開く」の印のついた手帳の中身が届くこと（画面とタブの表示は見ていない） |
 | 40-3 | `notebook_profit` | サーバー | ✔ | 市場で4個買って、自分で集めた2個と合わせて6個売ると、手帳の「今日」の売上・仕入れが取引の額になり、利益が「売った額 − 買った4個の値段」（集めた2個は仕入れ0）になり、よく儲かった品にその品が6個で出ること（画面の表示は見ていない） |
@@ -470,7 +472,7 @@
 | 59-2・59-3・59-10 | `stocks_tab` | クライアント | ✔ | 銀行タブの株で商会を選んで「1株買う」と株価と手数料が減って1株持ち、「1,000c分買う」で手数料込みで 1,000c に収まるだけの株が増え、「全部売る」で持ち株が無くなること（10株・上限・お金が足りない時・押せない時のツールチップは見ていない） |
 | 59-15 | `board_news_stocks` | クライアント | ✔ | 全部 |
 | 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
-| 63-1・63-7・63-8・63-10・63-13・63-14 | `quest_adventure` | クライアント | ✔ | 冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、救援の依頼（12 / 40 届いたもの）が「救援：○○ ×28」と緑で出て、選ぶと集まった数と自分の数が出て、掲示板に4種類の冒険のニュース・救援の呼びかけ・遠くの市場のうわさが出て、5つの大きさ×日本語・英語で文字とツールチップが重ならないこと（本当に生まれた依頼・地図・報告・届ける所は見ていない） |
+| 63-1・63-7・63-8・63-10・63-13・63-14・63-16 | `quest_adventure` | クライアント | ✔ | 冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、救援の依頼（12 / 40 届いたもの）が「救援：○○ ×28」と緑で出て、選ぶと集まった数と自分の数が出て、収集家の依頼（鍛冶型）が「収集家：」で始まり報酬があり、掲示板に4種類の冒険のニュース・救援の呼びかけ・遠くの市場のうわさが出て、5つの大きさ×日本語・英語で文字とツールチップが重ならないこと（本当に生まれた依頼・地図・報告・届ける所は見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -848,13 +850,14 @@
 - 2-2 `placement_hint`：[2-2_hint_join.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_join.png)
 - 2-2 `placement_hint`：[2-2_hint_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_refused.png)
 - 2-2 `placement_hint`：[2-2_hint_new.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_new.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14 `quest_adventure`：[63-1_adventure_rows.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_adventure_rows.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14 `quest_adventure`：[63-3_explore_done.png](../../Source/TradeExpansion/build/autotest/screenshots/63-3_explore_done.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14 `quest_adventure`：[63-1_bounty_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_bounty_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14 `quest_adventure`：[63-10_relief_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-10_relief_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14 `quest_adventure`：[63-7_board_feats_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_ja_jp.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14 `quest_adventure`：[63-8_adventure_en.png](../../Source/TradeExpansion/build/autotest/screenshots/63-8_adventure_en.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14 `quest_adventure`：[63-7_board_feats_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_en_us.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16 `quest_adventure`：[63-1_adventure_rows.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_adventure_rows.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16 `quest_adventure`：[63-3_explore_done.png](../../Source/TradeExpansion/build/autotest/screenshots/63-3_explore_done.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16 `quest_adventure`：[63-1_bounty_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_bounty_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16 `quest_adventure`：[63-10_relief_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-10_relief_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16 `quest_adventure`：[63-16_collector_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-16_collector_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16 `quest_adventure`：[63-7_board_feats_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_ja_jp.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16 `quest_adventure`：[63-8_adventure_en.png](../../Source/TradeExpansion/build/autotest/screenshots/63-8_adventure_en.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16 `quest_adventure`：[63-7_board_feats_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_en_us.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

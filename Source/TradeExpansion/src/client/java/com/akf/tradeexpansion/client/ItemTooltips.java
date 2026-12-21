@@ -46,7 +46,8 @@ public final class ItemTooltips {
 					crate.addTooltip(stack, mc.level == null ? null : MarketClock.now(mc.level), extra::add);
 				}
 				default -> {
-					return;
+					if (!stack.is(com.akf.tradeexpansion.registry.ModItems.ANCIENT_COIN)) return;
+					extra.add(Component.translatable("tooltip.ak_trade_expansion.ancient_coin").withStyle(net.minecraft.ChatFormatting.GRAY));
 				}
 			}
 			lines.addAll(Math.min(1, lines.size()), extra);

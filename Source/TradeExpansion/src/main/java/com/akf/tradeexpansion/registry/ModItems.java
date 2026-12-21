@@ -17,6 +17,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -33,6 +34,9 @@ public final class ModItems {
 
 	/** Token coin of design E-5 (not part of the wallet). */
 	public static final EmeraldCoinItem EMERALD_COIN = register("emerald_coin", EmeraldCoinItem::new, 64);
+
+	/** AB-9 (v1.37): ancient coin, found in ruins. Not money: markets buy it as goods, collectors pay more for it. */
+	public static final Item ANCIENT_COIN = register("ancient_coin", p -> new Item(p.rarity(Rarity.UNCOMMON)), 64);
 
 	/** Wallet (E-6) and bank card (E-8). */
 	public static final WalletItem WALLET = register("wallet", WalletItem::new, 1);

@@ -7,7 +7,7 @@ const D = root + '/Source/TradeExpansion/src/main/resources/data/ak_trade_expans
 const goodsDoc = fs.readFileSync(root + '/docs/goods-design.md', 'utf8');
 
 // names and categories from goods-design section 2
-const manualNames = { red_tulip: '赤いチューリップ', orange_tulip: '橙色のチューリップ', white_tulip: '白いチューリップ', pink_tulip: 'ピンクのチューリップ', emerald_coin: 'エメラルド貨' };
+const manualNames = { red_tulip: '赤いチューリップ', orange_tulip: '橙色のチューリップ', white_tulip: '白いチューリップ', pink_tulip: 'ピンクのチューリップ', emerald_coin: 'エメラルド貨', ancient_coin: '古い金貨' };
 const categories = [];
 let current = null;
 for (const line of goodsDoc.split('\n')) {
@@ -21,7 +21,7 @@ for (const line of goodsDoc.split('\n')) {
   ids.forEach((id, i) => { if (!manualNames[id]) manualNames[id] = names.length === ids.length ? names[i].trim() : cells[2]; current.ids.push(id); });
 }
 
-const coinCat = categories.find(c => c.title.startsWith('補助コイン')); if (coinCat) { coinCat.title = '補助コイン'; coinCat.ids.push('emerald_coin'); categories.push(categories.splice(categories.indexOf(coinCat), 1)[0]); }
+const coinCat = categories.find(c => c.title.startsWith('補助コイン')); if (coinCat) { coinCat.title = '補助コイン'; coinCat.ids.push('emerald_coin', 'ancient_coin'); categories.push(categories.splice(categories.indexOf(coinCat), 1)[0]); }
 const goods = {};
 for (const f of fs.readdirSync(D + 'ak_trade_expansion/goods')) goods[f.replace('.json', '')] = JSON.parse(fs.readFileSync(D + 'ak_trade_expansion/goods/' + f, 'utf8'));
 

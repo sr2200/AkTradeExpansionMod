@@ -168,6 +168,7 @@ final class ServerApiCases {
 						+ "報酬が払われて REQUEST_COMPLETED が来ること。登録を外すと、次に依頼を見直した時に消えること（交易画面の表示は見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 					listen();
+					c.config(cfg -> cfg.adventure.collector = false); // AB-9: the collector is a kind too, registered first
 					Identifier kind = Identifier.parse("ak_trade_expansion_test:named_paper");
 					RequestProvider.register(kind, new RequestProvider() {
 						@Override
