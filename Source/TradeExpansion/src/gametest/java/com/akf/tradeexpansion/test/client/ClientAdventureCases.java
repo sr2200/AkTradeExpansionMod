@@ -91,6 +91,11 @@ final class ClientAdventureCases {
 								"quest.ak_trade_expansion.collector.title", CollectorRequests.name(template)), templateId),
 						1, 675, now + 5 * PriceModel.TICKS_PER_DAY, 2);
 				market.requests().addFirst(collector);
+				// AB-10 (v1.38): a relic request the player accepted (none of the relic in hand)
+				Request relic = Request.adventure(market.takeRequestId(), Identifier.withDefaultNamespace("mansion"), 1, 1_260,
+						now + 5 * PriceModel.TICKS_PER_DAY, 3, Request.Adventure.relic(stall.offset(-1500, 0, 800),
+								Identifier.withDefaultNamespace("vex_armor_trim_smithing_template"))).accept(me);
+				market.requests().addFirst(relic);
 				market.requests().addFirst(bounty);
 				market.requests().addFirst(explore);
 				// AB-8: a rumour of the other market (400 blocks east) when there is one (the case placement_hint founds it)
@@ -108,7 +113,7 @@ final class ClientAdventureCases {
 				market.feats().add(new Feat(Feat.Kind.BOUNTY, HERO, today - 1, Optional.of(OUTPOST)));
 				market.feats().add(new Feat(Feat.Kind.EXPLORE, HERO, today - 2, Optional.of(PYRAMID)));
 				MarketRegistry.get(server).setDirty();
-				return new int[] {explore.id(), bounty.id(), relief.id(), collector.id()};
+				return new int[] {explore.id(), bounty.id(), relief.id(), collector.id(), relic.id()};
 			});
 			MarketScreen screen = openTab(s, "tab.quest");
 			for (int id : new int[] {ids[0], ids[1]}) {
@@ -154,6 +159,13 @@ final class ClientAdventureCases {
 			check(strings(collectorRow).contains(CoinItem.formatCopper(675)), "the collector row has no reward: %s", strings(collectorRow));
 			ClientBankQuestCases.selectRequest(context, screen, ids[3]);
 			screenshot(context, result, "63-16_collector_selected");
+			// AB-10: the relic request: its title, and how many relics are in hand
+			RequestView relicView = ClientBankQuestCases.request(context, screen, ids[4]);
+			check(relicView.request().adventure().flatMap(a -> a.relic()).isPresent(), "the relic request arrived as %s", relicView.request());
+			ClientBankQuestCases.selectRequest(context, screen, ids[4]);
+			panel = squeeze(ClientBankQuestCases.panel(context, screen));
+			check(panel.contains(squeeze(text(S + "quest.adventure.relics", 0, 1))), "the relic panel does not say 0 / 1: %s", panel);
+			screenshot(context, result, "63-17_relic_selected");
 			context.setScreen(() -> null);
 
 			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {

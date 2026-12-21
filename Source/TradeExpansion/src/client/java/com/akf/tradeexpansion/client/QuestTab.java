@@ -199,9 +199,18 @@ final class QuestTab {
 	/** AB-2 (v1.35): a bounty or exploration request. */
 	private static final int COLOR_ADVENTURE = 0xFFFFD27F;
 
-	/** AB-2: whether the viewing player did the adventure (and may report it). */
-	private static boolean doneByMe(RequestView r, Player player) {
-		return player != null && r.request().adventure().map(a -> a.done().contains(player.getUUID())).orElse(false);
+	/** AB-2: whether the viewing player did the adventure (and may report it). AB-10: a relic request accepted, with the relics held. */
+	private boolean doneByMe(RequestView r, Player player) {
+		if (player == null || r.request().adventure().isEmpty()) return false;
+		if (r.request().adventure().get().kind() == Request.Adventure.Kind.RELIC) {
+			return r.accepted() && relicsHeld(r, player) >= r.request().quantity();
+		}
+		return r.request().adventure().get().done().contains(player.getUUID());
+	}
+
+	/** AB-10 (v1.38): relics of the request the viewing player holds. */
+	private int relicsHeld(RequestView r, Player player) {
+		return InventoryUtil.count(player, com.akf.tradeexpansion.adventure.AdventureRelics.match(r.request()), screen.sellSlot());
 	}
 
 	/** AB-7 (v1.36): a relief request. */
@@ -315,10 +324,14 @@ final class QuestTab {
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes).getString(), px, y + 74, PANEL_W, COLOR_TEXT, false);
 		Player player = screen.player();
 		if (doneByMe(r, player)) {
-			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.done").getString(), px, y + 84, PANEL_W, 0xFF207020);
+			twoLineText(g, Component.translatable(a.kind() == Request.Adventure.Kind.RELIC ? "screen.ak_trade_expansion.quest.adventure.relic_done"
+					: "screen.ak_trade_expansion.quest.adventure.done").getString(), px, y + 84, PANEL_W, 0xFF207020);
 		} else if (!r.accepted()) {
 			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.hint." + a.kind().getSerializedName(),
 					r.request().quantity()).getString(), px, y + 84, PANEL_W, COLOR_GRAY);
+		} else if (a.kind() == Request.Adventure.Kind.RELIC && player != null) { // AB-10: how many relics are in hand
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.relics", relicsHeld(r, player), r.request().quantity())
+					.getString(), px, y + 84, PANEL_W, 0xFFA02020, false);
 		} else if (a.kind() == Request.Adventure.Kind.BOUNTY && player != null) {
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.kills", a.killsOf(player.getUUID()), r.request().quantity())
 					.getString(), px, y + 84, PANEL_W, 0xFFA02020, false);

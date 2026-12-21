@@ -105,7 +105,8 @@ final class ServerShopCases {
 					that(state.pressure() > pressure, "the market price did not fall: X %.2f -> %.2f", pressure, state.pressure());
 
 					// 61-4: too dear sells nothing
-					long dear = (long) Math.ceil(ref.value() * config.maxPriceRatio) + 1;
+					// Twice the limit: the market price recovers during the day (a cheap good's limit is only a coin or two above it).
+					long dear = (long) Math.ceil(ref.value() * config.maxPriceRatio * 2) + 1;
 					ShopService.handle(player, ShopRequestC2S.setPrice(pos, 0, dear, false));
 					that(listing.price == dear && !listing.follow, "the price was not set: %d", listing.price);
 					int left = shelf.container().getItem(0).getCount();

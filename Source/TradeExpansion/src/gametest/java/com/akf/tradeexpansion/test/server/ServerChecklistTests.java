@@ -42,6 +42,10 @@ public class ServerChecklistTests {
 			this.helper = helper;
 			this.cases = cases;
 			this.defaults = ConfigManager.copy(TradeExpansionConfig.get());
+			// AB-9: a collector's request (a random kind) would take the place of the goods requests many cases look at;
+			// the cases of the collector turn it on.
+			this.defaults.adventure.collector = false;
+			ConfigManager.apply(ConfigManager.copy(defaults));
 		}
 
 		void next() {
