@@ -337,6 +337,10 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.rumors` | `true` | — | 掲示板に、遠くのまだ取引していない市場の品不足のうわさを出す | `"rumors": false`（うわさなし） |
 | `adventure.rumorRadius` | `2000` | 100〜100,000 | この距離（ブロック）までの、掲示板の半径より遠い市場のうわさを出す | `"rumorRadius": 4000` |
 | `adventure.rumorCount` | `2` | 0〜5 | 1つの掲示板に出すうわさの数 | `"rumorCount": 3` |
+| `adventure.collector` | `true` | — | 市場の依頼に、収集家が商品ではない珍しい品（古い金貨・土器の破片・鍛冶型・レコード）を求める依頼を出す | `"collector": false` |
+| `adventure.collectorChance` | `0.2` | 0〜1 | 依頼の空きが収集家の依頼になる確率（1つの市場に同時に1件まで） | `"collectorChance": 0.5` |
+| `adventure.collectorValue` | `1.0` | 0.01〜100 | 収集家が求める品の値打ちの倍率。報酬はこの値打ちから決まる | `"collectorValue": 2.0` |
+| `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
 
 ## 品不足（demand）
 

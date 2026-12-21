@@ -267,7 +267,7 @@ final class QuestTab {
 			long left = r.request().deadline() - MarketClock.now(Minecraft.getInstance().level);
 			minutes = Math.max(0, (long) Math.ceil(left / (double) PriceModel.TICKS_PER_DAY * 20));
 		}
-		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes), px, y + 72, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes).getString(), px, y + 72, PANEL_W, COLOR_TEXT, false);
 		Player player = screen.player();
 		int held = player == null ? 0 : InventoryUtil.count(player, requestMatch(r), screen.sellSlot());
 		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.held", held), px, y + 84, held >= r.request().quantity() ? 0xFF207020 : 0xFFA02020, false);
@@ -367,7 +367,7 @@ final class QuestTab {
 			long left = r.request().deadline() - MarketClock.now(Minecraft.getInstance().level);
 			minutes = Math.max(0, (long) Math.ceil(left / (double) PriceModel.TICKS_PER_DAY * 20));
 		}
-		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes), px, y + 93, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes).getString(), px, y + 93, PANEL_W, COLOR_TEXT, false);
 		if (r.locked() && screen.snapshot() != null) {
 			int needed = screen.snapshot().reputation().hardQuestLevel();
 			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.locked", reputationName(needed)).getString(), px, y + 103, PANEL_W, COLOR_WARNING);

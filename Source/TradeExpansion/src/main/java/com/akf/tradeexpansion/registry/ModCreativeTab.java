@@ -31,6 +31,7 @@ public final class ModCreativeTab {
 						output.accept(ModItems.coin(type));
 					}
 					output.accept(ModItems.EMERALD_COIN);
+					output.accept(ModItems.ANCIENT_COIN);
 					output.accept(ModItems.WALLET);
 					output.accept(ModItems.MERCHANT_NOTEBOOK);
 					output.accept(ModItems.WAYBILL);

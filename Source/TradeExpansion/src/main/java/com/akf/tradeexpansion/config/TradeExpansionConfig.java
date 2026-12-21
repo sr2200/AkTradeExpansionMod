@@ -1117,17 +1117,26 @@ public final class TradeExpansionConfig {
 		public double rumorRadius = 2000;
 		/** AB-8: rumours on a board at most. */
 		public int rumorCount = 2;
+		/** AB-9 (v1.37): a collector at the markets posts requests for rare items that are not goods. */
+		public boolean collector = true;
+		/** AB-9: chance that a free request slot of a market gets a collector's request (one at a time per market). */
+		public double collectorChance = 0.2;
+		/** AB-9: the value of what a collector wants, × the list of design AB-9 (the reward comes from it). */
+		public double collectorValue = 1.0;
+		/** AB-9: chance of ancient coins in ruins' chests and suspicious sand and gravel, × the rates of design AB-9 (0 = none). */
+		public double ancientCoins = 1.0;
 
 		public Adventure() {
 		}
 
-		static final Codec<Adventure> CODEC = Codec.mapPair(Part1.CODEC, Codec.mapPair(Part2.CODEC, Part3.CODEC)).xmap(pair -> {
+		static final Codec<Adventure> CODEC = Codec.mapPair(Part1.CODEC, Codec.mapPair(Part2.CODEC, Codec.mapPair(Part3.CODEC, Part4.CODEC))).xmap(pair -> {
 			Adventure a = new Adventure();
 			pair.getFirst().apply(a);
 			pair.getSecond().getFirst().apply(a);
-			pair.getSecond().getSecond().apply(a);
+			pair.getSecond().getSecond().getFirst().apply(a);
+			pair.getSecond().getSecond().getSecond().apply(a);
 			return a;
-		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Part3.of(a)))).codec();
+		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Part4.of(a))))).codec();
 
 		/** The fields of the requests (the record codec takes 16 at most). */
 		private record Part1(boolean requests, int requestsPerMarket, double requestChance, double bountyShare, double durationDays,
@@ -1255,6 +1264,30 @@ public final class TradeExpansionConfig {
 				a.rumors = rumors;
 				a.rumorRadius = rumorRadius;
 				a.rumorCount = rumorCount;
+			}
+		}
+
+		/** The fields of the collector and the ancient coins (AB-9). */
+		private record Part4(boolean collector, double collectorChance, double collectorValue, double ancientCoins) {
+			static final MapCodec<Part4> CODEC = RecordCodecBuilder.mapCodec(i -> {
+				Adventure d = new Adventure();
+				return i.group(
+						Codec.BOOL.fieldOf("collector").orElse(d.collector).forGetter(Part4::collector),
+						Codec.DOUBLE.fieldOf("collectorChance").orElse(d.collectorChance).forGetter(Part4::collectorChance),
+						Codec.DOUBLE.fieldOf("collectorValue").orElse(d.collectorValue).forGetter(Part4::collectorValue),
+						Codec.DOUBLE.fieldOf("ancientCoins").orElse(d.ancientCoins).forGetter(Part4::ancientCoins)
+				).apply(i, Part4::new);
+			});
+
+			static Part4 of(Adventure a) {
+				return new Part4(a.collector, a.collectorChance, a.collectorValue, a.ancientCoins);
+			}
+
+			void apply(Adventure a) {
+				a.collector = collector;
+				a.collectorChance = collectorChance;
+				a.collectorValue = collectorValue;
+				a.ancientCoins = ancientCoins;
 			}
 		}
 	}

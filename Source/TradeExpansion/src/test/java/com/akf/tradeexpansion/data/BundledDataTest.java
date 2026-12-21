@@ -371,7 +371,7 @@ class BundledDataTest {
 	@Test
 	void goodsDecode() throws IOException {
 		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
-		assertEquals(156, goods.size()); // W-3 (v1.09): 8 specialties
+		assertEquals(157, goods.size()); // W-3 (v1.09): 8 specialties, AB-9 (v1.37): the ancient coin
 		GoodsDefinition emerald = goods.get("emerald_coin");
 		assertEquals(10, emerald.unit());
 		assertFalse(emerald.buy());
