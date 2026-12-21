@@ -15,7 +15,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  */
 public record QuestResultS2C(TradeResult result, Kind kind, long amount, int count) implements CustomPacketPayload {
 	public enum Kind {
-		DELIVER, TAKE_CARGO, DELIVER_CARGO
+		DELIVER, TAKE_CARGO, DELIVER_CARGO,
+		/** AB-2 (v1.35): an adventure request reported. */
+		REPORT
 	}
 
 	public static final Type<QuestResultS2C> TYPE = new Type<>(TradeExpansion.id("quest_result"));

@@ -1,5 +1,8 @@
 package com.akf.tradeexpansion.board;
 
+import com.akf.tradeexpansion.adventure.AdventureNames;
+import com.akf.tradeexpansion.adventure.AdventureService;
+import com.akf.tradeexpansion.adventure.Feat;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
@@ -130,7 +133,20 @@ public final class BoardService {
 			}
 		}
 		moves.sort(Comparator.comparingInt(BoardS2C.MoveNews::daysAgo));
-		ServerPlayNetworking.send(player, new BoardS2C(here.id(), (int) Math.round(radius), entries, news, events, moves));
+		// AB-5 (v1.35): what players did for the markets within the radius lately, newest first
+		List<BoardS2C.FeatNews> feats = new ArrayList<>();
+		long featDay = AdventureService.day(now);
+		for (Market m : registry.all()) {
+			if (!m.dimension().equals(here.dimension()) || m.horizontalDistanceTo(here.center()) > radius) continue;
+			for (Feat f : m.feats()) {
+				int daysAgo = (int) (featDay - f.day());
+				if (daysAgo < 0 || daysAgo >= AdventureService.NEWS_DAYS) continue;
+				feats.add(new BoardS2C.FeatNews(f.kind().ordinal(), f.player(), f.structure().map(AdventureNames::structure).orElse(Component.empty()),
+						MarketNames.name(m), m.id(), m.center().getX() - here.center().getX(), m.center().getZ() - here.center().getZ(), daysAgo));
+			}
+		}
+		feats.sort(Comparator.comparingInt(BoardS2C.FeatNews::daysAgo));
+		ServerPlayNetworking.send(player, new BoardS2C(here.id(), (int) Math.round(radius), entries, news, events, moves, feats));
 	}
 
 	private static BoardS2C.Good good(Market here, java.util.UUID uuid, long now, net.minecraft.resources.Identifier goodsId, GoodsDefinition def, GoodParams p, GoodState state,

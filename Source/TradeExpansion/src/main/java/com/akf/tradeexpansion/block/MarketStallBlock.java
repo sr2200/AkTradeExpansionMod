@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.block;
 
+import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketAccess;
@@ -112,6 +113,7 @@ public class MarketStallBlock extends HorizontalDirectionalBlock implements Enti
 				player.sendSystemMessage(tooCloseMessage(assignment));
 				return InteractionResult.FAIL;
 			}
+			if (assignment.created()) AdventureService.onMarketFounded(serverPlayer, market, assignment.nearestDistance()); // AB-4
 			if (name == null) return InteractionResult.TRY_WITH_EMPTY_HAND;
 			if (!MarketNames.canRename(serverPlayer, market)) {
 				player.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.rename_denied").withStyle(ChatFormatting.RED));
@@ -144,6 +146,7 @@ public class MarketStallBlock extends HorizontalDirectionalBlock implements Enti
 				player.sendSystemMessage(tooCloseMessage(assignment));
 				return InteractionResult.FAIL;
 			}
+			if (assignment.created()) AdventureService.onMarketFounded(serverPlayer, market, assignment.nearestDistance()); // AB-4
 
 			if (TradeExpansionConfig.get().trader.spawnOnOpen) stall.ensureTrader(serverLevel, market.id()); // A-5 ①
 			MarketAccess.open(serverPlayer, serverLevel, market, stall);

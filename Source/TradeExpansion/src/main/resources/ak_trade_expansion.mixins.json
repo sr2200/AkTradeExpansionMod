@@ -13,6 +13,7 @@
     "ServerPlayerMixin",
     "AbstractVillagerMixin",
     "ServerExplosionMixin",
+    "RaidMixin",
     "SlotAccessor"
   ],
   "injectors": {

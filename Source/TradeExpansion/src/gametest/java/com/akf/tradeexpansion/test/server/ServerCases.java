@@ -410,6 +410,7 @@ public final class ServerCases {
 		cases.addAll(ServerLotteryCases.all()); // X (v1.17): the lottery
 		cases.addAll(ServerStockCases.all()); // Y (v1.18): guild shares
 		cases.addAll(ServerShopCases.all()); // AA (v1.28): player shops
+		cases.addAll(ServerAdventureCases.all()); // AB (v1.35): adventures
 		cases.addAll(ServerNotebookCases.all());
 		cases.addAll(ServerWeatherCases.all()); // v0.82: rival centers near the players, the weather
 		cases.addAll(ServerEventCases.all()); // V: market events

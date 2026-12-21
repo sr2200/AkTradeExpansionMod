@@ -74,7 +74,9 @@ public enum TradeResult {
 	/** N-13 (v1.13): the look of the held item (a blueprint) cannot be used for this building; the chat says why. */
 	LOOK_REFUSED,
 	/** Q-6 (v1.12): an employee cannot stand where the player is (outside the market, or no floor / no room). */
-	STAFF_NO_PLACE;
+	STAFF_NO_PLACE,
+	/** AB-2 (v1.35): an adventure request reported before it was done. */
+	NOT_DONE_YET;
 
 	public static final StreamCodec<ByteBuf, TradeResult> STREAM_CODEC =
 			ByteBufCodecs.VAR_INT.map(i -> values()[i], TradeResult::ordinal);

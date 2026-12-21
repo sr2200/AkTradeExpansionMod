@@ -2,8 +2,8 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.18+26.4、2026-12-20 21:48、271 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.1+26.4、2026-12-19 17:59、177 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.29+26.4、2026-12-21 19:17、275 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.1+26.4、2026-12-19 17:59、178 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
@@ -11,7 +11,7 @@
 - クライアント（JourneyMap）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:43、3 件中 0 件失敗
 - クライアント（Xaero's Minimap）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 0.3.17、2026-11-23 16:05、2 件中 0 件失敗
-- チェックリスト 560 項目のうち、今回 自動で完了 227・一部を確認 292・失敗 0
+- チェックリスト 569 項目のうち、今回 自動で完了 227・一部を確認 300・失敗 0
 
 ## すべての項目
 
@@ -269,6 +269,10 @@
 | 61-2・61-7・61-8 | `shop_shelf_owner` | サーバー | ✔ | 持ち主でない人が右クリックすると品を入れる画面ではなく買う画面が開き、壊す速さが 0 で、持ち主の画面からの要求でない値段の変更は効かず、棚はホッパーが使う Container ではなく、保存して読み直すと品・値段・売上・持ち主が残り、壊すと品と売上のコインが落ち、設定 shop.enabled を OFF にすると画面は開くが日がたっても売れないこと（ホッパーを実際に置いてはいない） |
 | 61-10・61-11・61-12 | `shop_shelf_buy` | サーバー | ✔ | 持ち主でない人が右クリックすると買う画面が開いて値段と在庫が送られ、1個・まとめて（あるだけ）・数を入れて買え、現金なら所持金から、カードなら口座からカード手数料込みで払い、品が持ち物に入って棚から減り、持ち主の売上に手数料 5% を引いた額が入って持ち主に「○○が…買いました」が出て、市場の相場は動かないこと。在庫より多い・値段や品が変わった・お金が足りない・カードが無い・持ち物がいっぱい・クリエイティブは断られて何も変わらないこと（画面の見た目は見ていない） |
 | 61-14・61-15 | `shop_records` | サーバー | ✔ | 村人の客に売れると、持ち主の帳簿の今日の売上・品ごとの行（商品の ID）と商人の位の取引高が手数料を引いた額だけ増え、店の売上の合計が増えて進捗「いらっしゃいませ」が付き、ほかのプレイヤーが買うと帳簿に入って進捗「お客さまは旅の商人」が付き、市場の商品でない品は品の ID で帳簿に入り、店の売上の合計が 10,000c になると進捗「商売繁盛」が付くこと（手帳の画面・日報の文は見ていない） |
+| 63-6・63-7 | `adventure_discovery` | サーバー | ✔ | 市場の無い村の屋台（生成された屋台と同じ natural）を初めて開くと市場ができ、開いた人が発見者・名付け親になって、ほかの市場までの距離どおりの発見の報酬が財布に入り、評判が上がって金色のチャットと進捗「新しい村」が出て、掲示板の冒険のニュースに発見の行が出ること。2回目に開いても報酬は出ないこと（本物の村の屋台・名札・見た目は見ていない） |
+| 63-2・63-3・63-7 | `adventure_explore` | サーバー | ✔ | 探検の依頼（市場に直接入れたもの）を受けると探検の地図が1枚もらえ、もう一度受けても増えず、果たす前の報告は NOT_DONE_YET で断られ、果たした（構造物に入った扱いにした）後に報告すると報酬が財布に入って依頼が消え、進捗「地図の先へ」と掲示板の探検のニュースが出ること（本物の構造物に入る所・地図の見た目は見ていない） |
+| 63-4 | `adventure_bounty` | サーバー | ✔ | 討伐の懸賞（市場に直接入れたもの）を受けた人が目的地の近くでピリジャーを倒すと数が増え、遠くで倒した分は数えず、決まった数で果たした知らせが出て、報告すると報酬と進捗「賞金稼ぎ」が出ること。受けていない人が倒しても数えないこと（本物の前哨基地は見ていない） |
+| 63-5 | `adventure_raid` | サーバー | ✔ | 襲撃に勝った時の処理（RaidMixin が呼ぶもの）を市場の近くで呼ぶと、設定どおりのお礼が財布に入り、評判と発展度が上がって、チャットと進捗「村の守り手」と掲示板のニュースが出ること。市場から遠い襲撃では何も出ないこと（本物の襲撃は起こしていない） |
 | 40-1 | `notebook_recipe` | サーバー | ✔ | 全部 |
 | 40-2 | `notebook_opens` | サーバー | ✔ | 手帳を使うと、サーバーから「画面を開く」の印のついた手帳の中身が届くこと（画面とタブの表示は見ていない） |
 | 40-3 | `notebook_profit` | サーバー | ✔ | 市場で4個買って、自分で集めた2個と合わせて6個売ると、手帳の「今日」の売上・仕入れが取引の額になり、利益が「売った額 − 買った4個の値段」（集めた2個は仕入れ0）になり、よく儲かった品にその品が6個で出ること（画面の表示は見ていない） |
@@ -464,6 +468,7 @@
 | 59-1・59-8 | `stocks_tab` | クライアント | ✔ | 全部 |
 | 59-2・59-3・59-10 | `stocks_tab` | クライアント | ✔ | 銀行タブの株で商会を選んで「1株買う」と株価と手数料が減って1株持ち、「1,000c分買う」で手数料込みで 1,000c に収まるだけの株が増え、「全部売る」で持ち株が無くなること（10株・上限・お金が足りない時・押せない時のツールチップは見ていない） |
 | 59-15 | `board_news_stocks` | クライアント | ✔ | 全部 |
+| 63-1・63-7・63-8 | `quest_adventure` | クライアント | ✔ | 冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、掲示板に4種類の冒険のニュースが出て、5つの大きさ×日本語・英語で文字が重ならないこと（本当に生まれた依頼・地図・報告は見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -841,6 +846,12 @@
 - 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_auto.png)
 - 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_4.png)
 - 59-15 `board_news_stocks`：[59-15_board_to_stocks.png](../../Source/TradeExpansion/build/autotest/screenshots/59-15_board_to_stocks.png)
+- 63-1・63-7・63-8 `quest_adventure`：[63-1_adventure_rows.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_adventure_rows.png)
+- 63-1・63-7・63-8 `quest_adventure`：[63-3_explore_done.png](../../Source/TradeExpansion/build/autotest/screenshots/63-3_explore_done.png)
+- 63-1・63-7・63-8 `quest_adventure`：[63-1_bounty_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_bounty_selected.png)
+- 63-1・63-7・63-8 `quest_adventure`：[63-7_board_feats_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_ja_jp.png)
+- 63-1・63-7・63-8 `quest_adventure`：[63-8_adventure_en.png](../../Source/TradeExpansion/build/autotest/screenshots/63-8_adventure_en.png)
+- 63-1・63-7・63-8 `quest_adventure`：[63-7_board_feats_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_en_us.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

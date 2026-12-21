@@ -295,6 +295,37 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `quest.transportPerThousandBlocks` | `0.8` | 0〜10 | 距離1000ブロックごとに報酬倍率へ足す値 | `"transportPerThousandBlocks": 1.0` |
 | `quest.transportMaxMultiplier` | `2.0` | 0〜10 | 輸送依頼の報酬倍率の上限 | `"transportMaxMultiplier": 3.0` |
 
+## 冒険（adventure）
+
+タブ：掲示板・依頼・需要（依頼の設定の後）。構造物のリスト（`exploreStructures`・`bountyStructures`）は設定ファイルで直す。設計書 AB章
+
+| キー | 既定値 | 範囲 | 説明 | 設定例 |
+|---|---|---|---|---|
+| `adventure.requests` | `true` | true / false | 市場が討伐の懸賞と探検の依頼を出す | `"requests": false` |
+| `adventure.requestsPerMarket` | `1` | 0〜10 | 1つの市場が出す冒険の依頼の数。普通の依頼（`quest.maxPerMarket`）・輸送依頼とは別に数える。0 で出さない | `"requestsPerMarket": 2` |
+| `adventure.requestChance` | `0.6` | 0〜1 | 依頼を入れ替える時（`quest.refreshDays` ごと）に、空いた冒険の依頼の枠が埋まる確率 | `"requestChance": 1.0` |
+| `adventure.bountyShare` | `0.4` | 0〜1 | 冒険の依頼のうち討伐の懸賞になる割合（残りは探検）。どちらかの構造物がその次元に無ければ、もう片方になる | `"bountyShare": 0.5` |
+| `adventure.durationDays` | `5.0` | 0.25〜100 | 冒険の依頼の期限（ゲーム内の日数） | `"durationDays": 7` |
+| `adventure.searchesPerDay` | `8` | 0〜1000 | サーバー全体で1日（市場の時計）に構造物を探す回数の上限。探す処理は重いので回数を抑える。0 で冒険の依頼を出さない | `"searchesPerDay": 4` |
+| `adventure.searchRadiusChunks` | `50` | 4〜200 | 市場から何チャンクの範囲で構造物を探すか（バニラの探検家の地図は 100） | `"searchRadiusChunks": 80` |
+| `adventure.minDistance` | `150` | 0〜3000 | これより市場に近い構造物は目的地にしない（ブロック） | `"minDistance": 300` |
+| `adventure.exploreStructures` | 砂漠のピラミッドなど14種類 | 構造物の ID のリスト | 探検の依頼の目的地にする構造物。市場と同じ次元で生成されるものだけを使う。既定：`desert_pyramid`・`jungle_pyramid`・`igloo`・`swamp_hut`・`shipwreck`・`ocean_ruin_cold`・`ocean_ruin_warm`・`trail_ruins`・`trial_chambers`・`ancient_city`・`monument`・`mansion`（以上オーバーワールド）・`fortress`・`bastion_remnant`（ネザー）。名前空間を省くと `minecraft` | `"exploreStructures": ["minecraft:ancient_city"]` |
+| `adventure.bountyStructures` | `["minecraft:pillager_outpost"]` | 構造物の ID のリスト | 討伐の懸賞の目的地にする構造物 | `"bountyStructures": []`（懸賞を出さない） |
+| `adventure.bountyKills` | `5` | 1〜100 | 懸賞を果たすのに、目的地の近くで倒す略奪者（襲撃者の仲間：ピリジャー・ヴィンディケーター・エヴォーカー・ラヴェジャー・ウィッチなど）の数 | `"bountyKills": 10` |
+| `adventure.bountyRadius` | `80` | 16〜512 | 目的地からこの範囲（ブロック、水平）で倒した略奪者を数える | `"bountyRadius": 64` |
+| `adventure.exploreReward` | `150` | 0〜1,000,000 | 探検の依頼の報酬のもと（c）。報酬 = もと ×（1 ＋ `rewardPerThousandBlocks` × 距離 ÷ 1000、上限 `rewardMaxMultiplier`） | `"exploreReward": 300` |
+| `adventure.bountyReward` | `250` | 0〜1,000,000 | 討伐の懸賞の報酬のもと（c） | `"bountyReward": 400` |
+| `adventure.rewardPerThousandBlocks` | `1.0` | 0〜10 | 目的地までの距離 1000 ブロックごとに報酬に足す倍率 | `"rewardPerThousandBlocks": 0.5` |
+| `adventure.rewardMaxMultiplier` | `3.0` | 1〜20 | 距離で増える報酬の倍率の上限 | `"rewardMaxMultiplier": 2.0` |
+| `adventure.raidReward` | `300` | 0〜1,000,000 | 市場の近くで襲撃に勝った人（村の英雄）それぞれがもらうお礼のコイン（c）。0 で出さない | `"raidReward": 0` |
+| `adventure.raidReputation` | `100` | 0〜100,000 | 襲撃に勝った時に、その市場で上がる評判のポイント | `"raidReputation": 200` |
+| `adventure.raidDevelopment` | `300` | 0〜1,000,000 | 襲撃に勝った時に、その市場に入る発展度のポイント（村の発展が有効な時） | `"raidDevelopment": 0` |
+| `adventure.discovery` | `true` | true / false | 村の屋台を初めて使って市場ができた時、その人を発見者にして報酬を出す（クラフトした屋台では出ない） | `"discovery": false` |
+| `adventure.discoveryReward` | `100` | 0〜1,000,000 | 村を見つけた報酬のもと（c） | `"discoveryReward": 200` |
+| `adventure.discoveryPerThousandBlocks` | `100` | 0〜1,000,000 | いちばん近いほかの市場から 1000 ブロック離れるごとに足す報酬（c） | `"discoveryPerThousandBlocks": 200` |
+| `adventure.discoveryMaxReward` | `600` | 0〜1,000,000 | 村を見つけた報酬の上限（c）。その次元にほかの市場が無い時はこの額 | `"discoveryMaxReward": 1000` |
+| `adventure.discoveryReputation` | `50` | 0〜100,000 | 見つけた村の市場で上がる評判のポイント | `"discoveryReputation": 100` |
+
 ## 品不足（demand）
 
 タブ：掲示板・依頼・需要

@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.entity;
 
+import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.block.MarketStallBlockEntity;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.TraderPalette;
@@ -123,11 +124,13 @@ public class TraderEntity extends PathfinderMob {
 	}
 
 	/** The market to trade with, or {@code null} (no market near a free trader, or the stall refuses, A-5). */
-	private @Nullable Market resolveMarket(ServerLevel level) {
+	private @Nullable Market resolveMarket(ServerLevel level, @Nullable ServerPlayer player) {
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
 		if (stallPos != null) {
 			if (!(level.getBlockEntity(stallPos) instanceof MarketStallBlockEntity stall)) return null;
-			Market market = stall.resolveMarket(level).market();
+			MarketRegistry.Assignment assignment = stall.resolveMarket(level);
+			Market market = assignment.market();
+			if (market != null && assignment.created() && player != null) AdventureService.onMarketFounded(player, market, assignment.nearestDistance()); // AB-4
 			if (market != null) marketId = market.id();
 			return market;
 		}
@@ -144,7 +147,7 @@ public class TraderEntity extends PathfinderMob {
 	protected InteractionResult mobInteract(Player player, InteractionHand hand) {
 		if (player.getItemInHand(hand).is(net.minecraft.world.item.Items.NAME_TAG)) return super.mobInteract(player, hand);
 		if (level() instanceof ServerLevel level && player instanceof ServerPlayer serverPlayer) {
-			Market market = resolveMarket(level);
+			Market market = resolveMarket(level, serverPlayer);
 			if (market == null) {
 				player.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.trader_no_market").withStyle(ChatFormatting.RED));
 				return InteractionResult.FAIL;

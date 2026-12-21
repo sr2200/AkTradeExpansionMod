@@ -82,7 +82,14 @@ public final class TradeExpansionEvents {
 		/** Goods handed over at the market that asked for them (J-1). */
 		GOODS,
 		/** A cargo crate brought from another market (J-2). */
-		CARGO
+		CARGO,
+		/**
+		 * A bounty or exploration request reported at the market that posted it (AB-2): {@code goods} is the structure's
+		 * id, {@code item} {@code minecraft:filled_map}, {@code quantity} the raiders defeated (1 for an exploration).
+		 *
+		 * @since 1.1.0
+		 */
+		ADVENTURE
 	}
 
 	/**

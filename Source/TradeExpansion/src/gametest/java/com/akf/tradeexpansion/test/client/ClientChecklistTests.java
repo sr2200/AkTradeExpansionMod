@@ -226,6 +226,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientResidentMoreCases::favour));
 		cases.add(new ClientCase("board_resident_moves", List.of("60-8"), "引っ越しの記録（サーバーで足した、今日ここへ・2日前に東の市場へ）が掲示板のニュースにイベントの後で新しい順に並び、「○○がBへ引っ越し」が水色で、右に方角と距離・「今日」「2日前」が重ならずに出て、ツールチップに「○○がAからBへ引っ越しました」・引っ越す理由・開ける案内が出て、クリックで行き先の市場が開き、5つの大きさ×日本語・英語で文字とツールチップが重ならず画面に収まること（7日で消えること・本当に引っ越した時は見ていない）",
 				true, ClientResidentMoreCases::moves));
+		cases.add(new ClientCase("quest_adventure", List.of("63-1", "63-7", "63-8"), "冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、掲示板に4種類の冒険のニュースが出て、5つの大きさ×日本語・英語で文字が重ならないこと（本当に生まれた依頼・地図・報告は見ていない）",
+				true, ClientAdventureCases::requests));
 		cases.add(new ClientCase("villager_friend_discount", List.of("60-11"), "村人（12-1 の農民）を住人にして仲を顔なじみ（段階1）にすると、取引画面のコインの値段が、市場の商品でない鐘は 5% 安く（切り上げ）なって金色で出て、市場の商品のパンは変わらず、エメラルドをもらう取引には値段が出ないこと（屋台のおまけは見ていない）",
 				true, ClientResidentMoreCases::discount));
 		cases.add(new ClientCase("shop_screen", List.of("61-3", "61-9"), "店の棚（サーバーで置いて品と売上を入れたもの）を開くと、右の欄に選んだ品の相場「相場：1個 ○c」と売上が出て、「早く売る」「ふつう」「高く売る」のボタンに相場の 95%・105%・120% の値段が出て、「高く売る」を押すとサーバーの値段がその値段になって値段の欄にも入り、5つの大きさ×日本語・英語で文字が重ならないこと（値段の入力・村人の客が買う所・受け取るボタンは見ていない）",
