@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
  */
 class MarketCodecTest {
 	private static final UUID PLAYER = UUID.fromString("00000000-0000-0000-0000-000000000002");
+	private static final UUID OTHER = UUID.fromString("00000000-0000-0000-0000-000000000003");
 	private static final Identifier BREAD = Identifier.parse("ak_trade_expansion:bread");
 	private static final Identifier IRON = Identifier.parse("ak_trade_expansion:iron_ingot");
 
@@ -81,6 +82,9 @@ class MarketCodecTest {
 				.accept(PLAYER));
 		m.setDiscovery(new Market.Discovery(PLAYER, "Alex", 3));
 		m.feats().add(new Feat(Feat.Kind.BOUNTY, "Alex", 4, Optional.of(outpost)));
+		// AB-7 (v1.36): a relief request two players delivered to
+		m.requests().add(Request.relief(7, BREAD, 50, 1800, 90_000).withRelief(Request.Relief.EMPTY.add(PLAYER, "Alex", 10)
+				.add(OTHER, "Steve", 4).add(PLAYER, "Alex", 2)));
 
 		Market back = roundTrip(m);
 		assertEquals(5, back.id());
@@ -101,7 +105,16 @@ class MarketCodecTest {
 		assertEquals(900, bread.lastTradeGameTime());
 		assertEquals(List.of(1.0, 2.0), bread.history());
 		assertEquals(7, bread.lastSampleDay());
-		assertEquals(4, back.requests().size());
+		assertEquals(5, back.requests().size());
+		Request relief = back.requests().get(4);
+		assertEquals(BREAD, relief.goods());
+		assertEquals(50, relief.quantity());
+		assertEquals(1800, relief.reward());
+		assertEquals(12, relief.relief().orElseThrow().of(PLAYER));
+		assertEquals(4, relief.relief().orElseThrow().of(OTHER));
+		assertEquals("Steve", relief.relief().orElseThrow().given().get(1).name());
+		assertEquals(34, relief.left());
+		assertTrue(back.requests().getFirst().relief().isEmpty());
 		Request adventure = back.requests().get(3);
 		assertEquals(outpost, adventure.goods());
 		assertEquals(List.of(PLAYER), adventure.accepted());

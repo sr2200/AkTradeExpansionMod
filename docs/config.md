@@ -325,6 +325,18 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.discoveryPerThousandBlocks` | `100` | 0〜1,000,000 | いちばん近いほかの市場から 1000 ブロック離れるごとに足す報酬（c） | `"discoveryPerThousandBlocks": 200` |
 | `adventure.discoveryMaxReward` | `600` | 0〜1,000,000 | 村を見つけた報酬の上限（c）。その次元にほかの市場が無い時はこの額 | `"discoveryMaxReward": 1000` |
 | `adventure.discoveryReputation` | `50` | 0〜100,000 | 見つけた村の市場で上がる評判のポイント | `"discoveryReputation": 100` |
+| `adventure.relief` | `true` | — | 村人が亡くなった村が救援を求め、食料・材木の救援の依頼を出す | `"relief": false`（救援なし） |
+| `adventure.reliefDeaths` | `2` | 1〜100 | 1日（ゲーム内）にこの数の村人が市場の近くで亡くなると救援を求める。プレイヤーが倒した村人は数えない | `"reliefDeaths": 4` |
+| `adventure.reliefGoods` | `2` | 1〜5 | 1回の救援で求める品の数（品ごとに救援の依頼が1つ） | `"reliefGoods": 1` |
+| `adventure.reliefValue` | `1500` | 10〜1,000,000 | 救援の依頼1つの量。基準価格でこの値打ち（c）になる数にする（8〜128個） | `"reliefValue": 3000`（多めに求める） |
+| `adventure.reliefDays` | `3.0` | 0.25〜100 | 救援を求める日数（ゲーム内日） | `"reliefDays": 5.0` |
+| `adventure.reliefRewardRatio` | `1.2` | 0〜10 | 届けた1個の報酬 ＝ その品の基準価格 × この値 | `"reliefRewardRatio": 1.0` |
+| `adventure.reliefReputationMultiplier` | `3.0` | 0〜100 | 届けた時に上がる評判を、同じ額を売った時のこの倍にする | `"reliefReputationMultiplier": 5.0` |
+| `adventure.reliefDevelopmentRatio` | `1.0` | 0〜100 | 救援の依頼が集まった時の発展度 ＝ 品の値打ち × この値（届けた人に、届けた数の割合で分ける） | `"reliefDevelopmentRatio": 2.0` |
+| `adventure.reliefVigor` | `20` | 0〜100 | 救援の依頼が集まった時に戻る村の元気 | `"reliefVigor": 30` |
+| `adventure.rumors` | `true` | — | 掲示板に、遠くのまだ取引していない市場の品不足のうわさを出す | `"rumors": false`（うわさなし） |
+| `adventure.rumorRadius` | `2000` | 100〜100,000 | この距離（ブロック）までの、掲示板の半径より遠い市場のうわさを出す | `"rumorRadius": 4000` |
+| `adventure.rumorCount` | `2` | 0〜5 | 1つの掲示板に出すうわさの数 | `"rumorCount": 3` |
 
 ## 品不足（demand）
 

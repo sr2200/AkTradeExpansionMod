@@ -364,27 +364,40 @@ final class BoardTab {
 		}
 	}
 
-	/** AB-5 (v1.35): icons of the feats ({@code Feat.Kind} order: discovery, raid, bounty, explore). */
+	/**
+	 * AB-5 (v1.35): icons of the feats ({@code Feat.Kind} order: discovery, raid, bounty, explore, v1.36 relief), then
+	 * those of a call for relief and a rumour (v1.36).
+	 */
 	private static final net.minecraft.world.item.Item[] FEAT_ICONS = {net.minecraft.world.item.Items.COMPASS, net.minecraft.world.item.Items.SHIELD,
-			net.minecraft.world.item.Items.CROSSBOW, net.minecraft.world.item.Items.FILLED_MAP};
-	private static final String[] FEAT_KEYS = {"discovery", "raid", "bounty", "explore"};
+			net.minecraft.world.item.Items.CROSSBOW, net.minecraft.world.item.Items.FILLED_MAP, net.minecraft.world.item.Items.HAY_BLOCK,
+			net.minecraft.world.item.Items.BELL, net.minecraft.world.item.Items.PAPER};
+	private static final String[] FEAT_KEYS = {"discovery", "raid", "bounty", "explore", "relief", "appeal", "rumor"};
+	/** Index of FEAT_KEYS of a call for relief and a rumour. */
+	private static final int FEAT_APPEAL = 5;
+	private static final int FEAT_RUMOR = 6;
+	private static final int COLOR_APPEAL = 0xFFFFA060;
+	private static final int COLOR_RUMOR = 0xFFC0C0C0;
 
 	/** AB-5 (v1.35): one news row of the board (what a player did for a market). */
 	private void extractFeatNews(GuiGraphicsExtractor g, BoardS2C.FeatNews n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
-		int kind = Math.clamp(n.kind(), 0, FEAT_KEYS.length - 1);
+		int kind = n.kind() == BoardS2C.FeatNews.APPEAL ? FEAT_APPEAL : n.kind() == BoardS2C.FeatNews.RUMOR ? FEAT_RUMOR
+				: Math.clamp(n.kind(), 0, FEAT_APPEAL - 1);
 		g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
 		g.item(new ItemStack(FEAT_ICONS[kind]), bx + 2, rowY + 1);
 		int y = rowY + 5;
 		String where = n.dx() == 0 && n.dz() == 0 ? Component.translatable("screen.ak_trade_expansion.board.news.here").getString()
 				: Component.translatable("screen.ak_trade_expansion.board.where", direction(n.dx(), n.dz()),
 						(int) Math.round(Math.sqrt((double) n.dx() * n.dx() + (double) n.dz() * n.dz()))).getString();
-		Component when = n.daysAgo() <= 0 ? Component.translatable("screen.ak_trade_expansion.board.move.today")
+		// AB-7 / AB-8 (v1.36): a call for relief tells the days left, a rumour only where
+		Component when = kind == FEAT_RUMOR ? Component.empty()
+				: kind == FEAT_APPEAL ? Component.translatable("screen.ak_trade_expansion.board.feat.days_left", n.daysAgo())
+				: n.daysAgo() <= 0 ? Component.translatable("screen.ak_trade_expansion.board.move.today")
 				: Component.translatable("screen.ak_trade_expansion.board.move.days_ago", n.daysAgo());
-		String right = where + " " + when.getString();
+		String right = kind == FEAT_RUMOR ? where : where + " " + when.getString();
 		int rx = bx + screen.listW - 8 - screen.screenFont().width(right);
 		g.text(screen.screenFont(), right, rx, y, COLOR_GOLD);
 		Component text = Component.translatable("screen.ak_trade_expansion.board.feat." + FEAT_KEYS[kind], n.player(), n.market(), n.structure());
-		screen.fit(g, text.getString(), bx + 20, y, rx - bx - 24, 0xFFFFD27F, true);
+		screen.fit(g, text.getString(), bx + 20, y, rx - bx - 24, kind == FEAT_APPEAL ? COLOR_APPEAL : kind == FEAT_RUMOR ? COLOR_RUMOR : 0xFFFFD27F, true);
 		if (over && mouseX < bx + screen.listW - SCROLLBAR_W) {
 			List<Component> lines = new ArrayList<>();
 			lines.add(Component.translatable("screen.ak_trade_expansion.board.feat." + FEAT_KEYS[kind] + ".tooltip", n.player(), n.market(), n.structure(), when));

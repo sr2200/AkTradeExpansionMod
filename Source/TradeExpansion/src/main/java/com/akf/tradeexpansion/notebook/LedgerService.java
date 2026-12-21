@@ -163,6 +163,29 @@ public final class LedgerService {
 		MerchantRanks.check(server, player.getUUID(), ledger, book);
 	}
 
+	/**
+	 * AB-7 (v1.36): {@code items} of {@code goods} delivered to a relief request for {@code reward}: income on today's page,
+	 * but not a delivered request (that counts once, when the request is filled: {@link #onReliefFilled}).
+	 */
+	public static void onReliefDelivered(ServerPlayer player, Identifier goods, int items, long reward) {
+		MinecraftServer server = player.level().getServer();
+		Ledger ledger = Ledger.get(server);
+		Ledger.Book book = ledger.book(player.getUUID());
+		page(server, book).quest(reward, book.basis(goods).take(items));
+		ledger.setDirty();
+	}
+
+	/** AB-7: a relief request was filled: one delivered request (W-1) for every player who delivered to it. */
+	public static void onReliefFilled(MinecraftServer server, java.util.Collection<UUID> players) {
+		Ledger ledger = Ledger.get(server);
+		for (UUID uuid : players) {
+			Ledger.Book book = ledger.book(uuid);
+			book.requests++;
+			MerchantRanks.check(server, uuid, ledger, book);
+		}
+		ledger.setDirty();
+	}
+
 	/** J-2: a transport request's cargo was delivered (the reward only; the deposit coming back is not income). */
 	public static void onCargoDelivered(ServerPlayer player, long reward) {
 		onRequestDelivered(player, null, 0, reward);

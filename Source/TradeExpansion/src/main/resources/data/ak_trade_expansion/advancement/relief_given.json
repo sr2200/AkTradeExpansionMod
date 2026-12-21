@@ -1,0 +1,30 @@
+{
+  "parent": "ak_trade_expansion:first_quest",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "relief_given"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:hay_block"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.relief_given.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.relief_given.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

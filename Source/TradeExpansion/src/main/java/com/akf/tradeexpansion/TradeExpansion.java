@@ -76,6 +76,7 @@ public class TradeExpansion implements ModInitializer {
 		MintingRecipe.init();
 		CoinDrops.init();
 		AdventureService.init(); // AB (v1.35): bounty kills and explorers entering their structure
+		com.akf.tradeexpansion.adventure.ReliefService.init(); // AB-7 (v1.36): villagers dying make a village call for relief
 		VillagerTradeToggle.init();
 		VillageStalls.init();
 		PlacementGuide.init();

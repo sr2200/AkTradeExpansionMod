@@ -1093,16 +1093,41 @@ public final class TradeExpansionConfig {
 		public double discoveryPerThousandBlocks = 100;
 		public double discoveryMaxReward = 600;
 		public double discoveryReputation = 50;
+		/** AB-7 (v1.36): villagers dying near a market (not killed by players) make it call for relief. */
+		public boolean relief = true;
+		/** AB-7: villagers that die within a day near a market before it calls for relief. */
+		public int reliefDeaths = 2;
+		/** AB-7: goods a call for relief asks for (one relief request each). */
+		public int reliefGoods = 2;
+		/** AB-7: value of one relief request at its base price (copper); the quantity is this ÷ the base price. */
+		public double reliefValue = 1500;
+		/** AB-7: in-game days a call for relief lasts. */
+		public double reliefDays = 3.0;
+		/** AB-7: coins paid per delivered unit, × its base price. */
+		public double reliefRewardRatio = 1.2;
+		/** AB-7: reputation of a delivery, × the reputation of selling as much (reputation.pointsPerCoin). */
+		public double reliefReputationMultiplier = 3.0;
+		/** AB-7: development points when a relief request is filled, × its value, shared by who delivered. */
+		public double reliefDevelopmentRatio = 1.0;
+		/** AB-7: vigor (K-2) the village gets back when a relief request is filled. */
+		public double reliefVigor = 20;
+		/** AB-8 (v1.36): the boards tell rumours of far markets short of goods. */
+		public boolean rumors = true;
+		/** AB-8: rumours come from markets up to this far (blocks), beyond the board's radius. */
+		public double rumorRadius = 2000;
+		/** AB-8: rumours on a board at most. */
+		public int rumorCount = 2;
 
 		public Adventure() {
 		}
 
-		static final Codec<Adventure> CODEC = Codec.mapPair(Part1.CODEC, Part2.CODEC).xmap(pair -> {
+		static final Codec<Adventure> CODEC = Codec.mapPair(Part1.CODEC, Codec.mapPair(Part2.CODEC, Part3.CODEC)).xmap(pair -> {
 			Adventure a = new Adventure();
 			pair.getFirst().apply(a);
-			pair.getSecond().apply(a);
+			pair.getSecond().getFirst().apply(a);
+			pair.getSecond().getSecond().apply(a);
 			return a;
-		}, a -> Pair.of(Part1.of(a), Part2.of(a))).codec();
+		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Part3.of(a)))).codec();
 
 		/** The fields of the requests (the record codec takes 16 at most). */
 		private record Part1(boolean requests, int requestsPerMarket, double requestChance, double bountyShare, double durationDays,
@@ -1188,6 +1213,48 @@ public final class TradeExpansionConfig {
 				a.discoveryPerThousandBlocks = discoveryPerThousandBlocks;
 				a.discoveryMaxReward = discoveryMaxReward;
 				a.discoveryReputation = discoveryReputation;
+			}
+		}
+
+		/** The fields of relief and rumours (v1.36). */
+		private record Part3(boolean relief, int reliefDeaths, int reliefGoods, double reliefValue, double reliefDays, double reliefRewardRatio,
+				double reliefReputationMultiplier, double reliefDevelopmentRatio, double reliefVigor, boolean rumors, double rumorRadius, int rumorCount) {
+			static final MapCodec<Part3> CODEC = RecordCodecBuilder.mapCodec(i -> {
+				Adventure d = new Adventure();
+				return i.group(
+						Codec.BOOL.fieldOf("relief").orElse(d.relief).forGetter(Part3::relief),
+						Codec.INT.fieldOf("reliefDeaths").orElse(d.reliefDeaths).forGetter(Part3::reliefDeaths),
+						Codec.INT.fieldOf("reliefGoods").orElse(d.reliefGoods).forGetter(Part3::reliefGoods),
+						Codec.DOUBLE.fieldOf("reliefValue").orElse(d.reliefValue).forGetter(Part3::reliefValue),
+						Codec.DOUBLE.fieldOf("reliefDays").orElse(d.reliefDays).forGetter(Part3::reliefDays),
+						Codec.DOUBLE.fieldOf("reliefRewardRatio").orElse(d.reliefRewardRatio).forGetter(Part3::reliefRewardRatio),
+						Codec.DOUBLE.fieldOf("reliefReputationMultiplier").orElse(d.reliefReputationMultiplier).forGetter(Part3::reliefReputationMultiplier),
+						Codec.DOUBLE.fieldOf("reliefDevelopmentRatio").orElse(d.reliefDevelopmentRatio).forGetter(Part3::reliefDevelopmentRatio),
+						Codec.DOUBLE.fieldOf("reliefVigor").orElse(d.reliefVigor).forGetter(Part3::reliefVigor),
+						Codec.BOOL.fieldOf("rumors").orElse(d.rumors).forGetter(Part3::rumors),
+						Codec.DOUBLE.fieldOf("rumorRadius").orElse(d.rumorRadius).forGetter(Part3::rumorRadius),
+						Codec.INT.fieldOf("rumorCount").orElse(d.rumorCount).forGetter(Part3::rumorCount)
+				).apply(i, Part3::new);
+			});
+
+			static Part3 of(Adventure a) {
+				return new Part3(a.relief, a.reliefDeaths, a.reliefGoods, a.reliefValue, a.reliefDays, a.reliefRewardRatio, a.reliefReputationMultiplier,
+						a.reliefDevelopmentRatio, a.reliefVigor, a.rumors, a.rumorRadius, a.rumorCount);
+			}
+
+			void apply(Adventure a) {
+				a.relief = relief;
+				a.reliefDeaths = reliefDeaths;
+				a.reliefGoods = reliefGoods;
+				a.reliefValue = reliefValue;
+				a.reliefDays = reliefDays;
+				a.reliefRewardRatio = reliefRewardRatio;
+				a.reliefReputationMultiplier = reliefReputationMultiplier;
+				a.reliefDevelopmentRatio = reliefDevelopmentRatio;
+				a.reliefVigor = reliefVigor;
+				a.rumors = rumors;
+				a.rumorRadius = rumorRadius;
+				a.rumorCount = rumorCount;
 			}
 		}
 	}

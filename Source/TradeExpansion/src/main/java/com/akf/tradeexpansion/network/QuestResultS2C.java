@@ -17,7 +17,9 @@ public record QuestResultS2C(TradeResult result, Kind kind, long amount, int cou
 	public enum Kind {
 		DELIVER, TAKE_CARGO, DELIVER_CARGO,
 		/** AB-2 (v1.35): an adventure request reported. */
-		REPORT
+		REPORT,
+		/** AB-7 (v1.36): goods delivered to a relief request ({@code count}: units). */
+		RELIEF
 	}
 
 	public static final Type<QuestResultS2C> TYPE = new Type<>(TradeExpansion.id("quest_result"));

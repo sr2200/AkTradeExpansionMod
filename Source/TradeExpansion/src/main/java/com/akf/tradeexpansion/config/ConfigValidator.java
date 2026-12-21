@@ -94,6 +94,16 @@ public final class ConfigValidator {
 		ad.discoveryPerThousandBlocks = clamp("adventure.discoveryPerThousandBlocks", ad.discoveryPerThousandBlocks, 0, 1_000_000);
 		ad.discoveryMaxReward = clamp("adventure.discoveryMaxReward", ad.discoveryMaxReward, 0, 1_000_000);
 		ad.discoveryReputation = clamp("adventure.discoveryReputation", ad.discoveryReputation, 0, 100_000);
+		ad.reliefDeaths = clamp("adventure.reliefDeaths", ad.reliefDeaths, 1, 100);
+		ad.reliefGoods = clamp("adventure.reliefGoods", ad.reliefGoods, 1, 5);
+		ad.reliefValue = clamp("adventure.reliefValue", ad.reliefValue, 10, 1_000_000);
+		ad.reliefDays = clamp("adventure.reliefDays", ad.reliefDays, 0.25, 100);
+		ad.reliefRewardRatio = clamp("adventure.reliefRewardRatio", ad.reliefRewardRatio, 0, 10);
+		ad.reliefReputationMultiplier = clamp("adventure.reliefReputationMultiplier", ad.reliefReputationMultiplier, 0, 100);
+		ad.reliefDevelopmentRatio = clamp("adventure.reliefDevelopmentRatio", ad.reliefDevelopmentRatio, 0, 100);
+		ad.reliefVigor = clamp("adventure.reliefVigor", ad.reliefVigor, 0, 100);
+		ad.rumorRadius = clamp("adventure.rumorRadius", ad.rumorRadius, 100, 100_000);
+		ad.rumorCount = clamp("adventure.rumorCount", ad.rumorCount, 0, 5);
 		TradeExpansionConfig.Stocks sk = c.stocks; // Y
 		sk.initialPrice = clamp("stocks.initialPrice", sk.initialPrice, 1, 1_000_000);
 		sk.tradeFee = clamp("stocks.tradeFee", sk.tradeFee, 0, 0.5);

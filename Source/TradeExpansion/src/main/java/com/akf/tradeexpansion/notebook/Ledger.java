@@ -107,6 +107,11 @@ public final class Ledger extends SavedData {
 			return reportOff;
 		}
 
+		/** AB-8 (v1.36): whether the player traded at market {@code id}. */
+		public boolean tradedAt(long id) {
+			return markets.contains(id);
+		}
+
 		public java.util.Set<Identifier> seen() {
 			return java.util.Collections.unmodifiableSet(seen);
 		}

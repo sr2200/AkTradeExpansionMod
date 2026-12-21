@@ -73,10 +73,11 @@ final class QuestTab {
 	boolean adventure = r != null && r.request().isAdventure(); // AB-2 (v1.35): report instead of deliver
 	deliverButton.setVisible(visible && !transport);
 	deliverButton.setMessage(Component.translatable(adventure ? "screen.ak_trade_expansion.quest.adventure.report" : "screen.ak_trade_expansion.quest.deliver"));
+	boolean relief = r != null && r.request().isRelief(); // AB-7 (v1.36): any number up to what is still wanted
 	deliverButton.active = !screen.pending && r != null && player != null && !r.locked()
-			&& (adventure ? doneByMe(r, player) : InventoryUtil.count(player, requestMatch(r), screen.sellSlot()) >= r.request().quantity());
+			&& (adventure ? doneByMe(r, player) : InventoryUtil.count(player, requestMatch(r), screen.sellSlot()) >= (relief ? 1 : r.request().quantity()));
 	// J-2: on a transport request the button takes the cargo crate (unless another player already took it).
-	acceptButton.setVisible(visible && r != null && !r.locked()
+	acceptButton.setVisible(visible && r != null && !r.locked() && !relief
 			&& (transport ? !r.request().taken() || r.accepted() : adventure || screen.snapshot() != null && screen.snapshot().reputation().enabled()));
 	acceptButton.active = r != null && !r.accepted() && !screen.pending;
 	acceptButton.setMessage(Component.translatable(transport
@@ -106,6 +107,7 @@ final class QuestTab {
 			screen.status(switch (result.kind()) {
 				case DELIVER -> Component.translatable("screen.ak_trade_expansion.quest.delivered", amount);
 				case REPORT -> Component.translatable("screen.ak_trade_expansion.quest.adventure.reported", amount);
+				case RELIEF -> Component.translatable("screen.ak_trade_expansion.quest.relief.delivered", result.count(), amount);
 				case TAKE_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.taken", amount);
 				case DELIVER_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.delivered", result.count(), amount);
 			}, true);
@@ -161,7 +163,9 @@ final class QuestTab {
 			if (r.request().id() == selectedRequest) g.fill(rx, y, rx + screen.listW, y + ROW_H, 0xFF6F6F9F);
 			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.item()));
 			g.item(stack, rx + 2, y + 1);
-			String label = r.request().isAdventure() ? requestName(r, stack) : requestName(r, stack) + " ×" + r.request().quantity();
+			String label = r.request().isAdventure() ? requestName(r, stack)
+					: r.request().isRelief() ? Component.translatable("screen.ak_trade_expansion.quest.relief", requestName(r, stack) + " ×" + r.request().left()).getString()
+					: requestName(r, stack) + " ×" + r.request().quantity();
 			if (r.request().resident().isPresent()) { // Z-3 (v1.25): a named resident's own favour
 				label = Component.translatable("screen.ak_trade_expansion.quest.resident", Component.translatable(
 						ResidentMath.nameKey(r.request().resident().get().name())), label).getString();
@@ -179,7 +183,8 @@ final class QuestTab {
 			if (r.accepted()) g.text(screen.screenFont(), "✔", starsX - 8, y + 5, doneByMe(r, screen.player()) ? COLOR_GOLD : COLOR_GREEN);
 			// V-6 (v1.06): a request for a good a market event makes short is orange, with the event under the mouse
 			int labelColor = othersCargo ? COLOR_GRAY : r.request().event().isPresent() ? COLOR_ORANGE
-					: r.request().resident().isPresent() ? COLOR_RESIDENT : r.request().isAdventure() ? COLOR_ADVENTURE : COLOR_WHITE;
+					: r.request().resident().isPresent() ? COLOR_RESIDENT : r.request().isAdventure() ? COLOR_ADVENTURE
+					: r.request().isRelief() ? COLOR_RELIEF : COLOR_WHITE;
 			screen.fit(g, label, rx + 20, y + 5, Math.min(100 + screen.wide, starsX - 8 - 4 - (rx + 20)), labelColor, true);
 			if (mouseX >= rx + 2 && mouseX < rx + 18 && mouseY >= y && mouseY < y + ROW_H) {
 				if (r.request().isCustom()) g.setTooltipForNextFrame(screen.screenFont(), r.request().custom().get().title(), mouseX, mouseY);
@@ -198,6 +203,9 @@ final class QuestTab {
 	private static boolean doneByMe(RequestView r, Player player) {
 		return player != null && r.request().adventure().map(a -> a.done().contains(player.getUUID())).orElse(false);
 	}
+
+	/** AB-7 (v1.36): a relief request. */
+	private static final int COLOR_RELIEF = 0xFF9FE09F;
 
 	/** Z-3 (v1.25): a request a named resident asked as a favour. */
 	private static final int COLOR_RESIDENT = 0xFFFF9FE0;
@@ -231,7 +239,7 @@ final class QuestTab {
 		if (r.request().isCustom()) { // S-8: what another mod's kind wants, next to its icon
 			screen.fit(g, r.request().custom().get().title().getString() + " ×" + r.request().quantity(), px + 18, y + 40, PANEL_W - 18, COLOR_TEXT, false);
 		} else if (!r.request().isAdventure()) { // AB-2: the panel shows what to do instead
-			g.text(screen.screenFont(), "×" + r.request().quantity(), px + 18, y + 40, COLOR_TEXT, false);
+			g.text(screen.screenFont(), "×" + r.request().left(), px + 18, y + 40, COLOR_TEXT, false); // AB-7: what is still wanted
 		}
 		if (r.request().resident().isPresent()) { // Z-3 (v1.25)
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.resident.panel",
@@ -247,6 +255,10 @@ final class QuestTab {
 		}
 		if (r.request().isAdventure()) {
 			extractAdventurePanel(g, px, y, r, r.request().adventure().get());
+			return;
+		}
+		if (r.request().isRelief()) {
+			extractReliefPanel(g, px, y, r, r.request().relief().get());
 			return;
 		}
 		g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.reward", CoinItem.formatCopper(r.request().reward())), px, y + 60, COLOR_TEXT, false);
@@ -313,6 +325,32 @@ final class QuestTab {
 		} else {
 			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.go").getString(), px, y + 84, PANEL_W, 0xFFA02020);
 		}
+	}
+
+	/**
+	 * AB-7 (v1.36): the village calls for relief; units gathered from everybody and from the viewing player, the reward of
+	 * one unit, time left and units held. The accept button is hidden, so the lines go down to it.
+	 */
+	private void extractReliefPanel(GuiGraphicsExtractor g, int px, int y, RequestView r, Request.Relief relief) {
+		twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.relief.panel").getString(), px, y + 52, PANEL_W, 0xFF207020);
+		Player player = screen.player();
+		int quantity = r.request().quantity();
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.relief.gathered", quantity - r.request().left(), quantity).getString(),
+				px, y + 72, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.relief.mine", player == null ? 0 : relief.of(player.getUUID())).getString(),
+				px, y + 81, PANEL_W, COLOR_TEXT, false);
+		long perUnit = (long) Math.ceil(r.request().reward() / (double) Math.max(1, quantity) - 1e-9);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.relief.reward", CoinItem.formatCopper(perUnit)).getString(),
+				px, y + 90, PANEL_W, COLOR_TEXT, false);
+		long minutes = 0;
+		if (Minecraft.getInstance() != null && Minecraft.getInstance().level != null) {
+			long left = r.request().deadline() - MarketClock.now(Minecraft.getInstance().level);
+			minutes = Math.max(0, (long) Math.ceil(left / (double) PriceModel.TICKS_PER_DAY * 20));
+		}
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes).getString(), px, y + 99, PANEL_W, COLOR_TEXT, false);
+		int held = player == null ? 0 : InventoryUtil.count(player, requestMatch(r), screen.sellSlot());
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.held", held).getString(), px, y + 108, PANEL_W,
+				held > 0 ? 0xFF207020 : 0xFFA02020, false);
 	}
 
 	/** J-2 (v0.35): destination, direction / distance, reward, deposit and time left of a transport request. */
