@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:first_quest",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "bounty_done"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:crossbow"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.bounty_done.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.bounty_done.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

@@ -138,6 +138,17 @@ const ADVANCEMENTS = [
     ja: ['当たり！', '宝くじかスクラッチで賞金をもらう'], en: ['A Winner!', 'Win a prize with a lottery ticket or a scratch card'] },
   { id: 'lottery_jackpot', parent: 'lottery_won', icon: 'minecraft:gold_block', criterion: event('lottery_first_prize'), frame: 'challenge', hidden: true, xp: 100,
     ja: ['大当たり', '宝くじかスクラッチで1等を当てる'], en: ['Jackpot', 'Win the first prize of the lottery or a scratch card'] },
+  // v1.35 (AB): adventures
+  { id: 'village_found', parent: 'peddler', icon: 'minecraft:compass', criterion: event('village_found', 1), xp: 20,
+    ja: ['新しい村', '村の屋台を初めて使って、新しい市場を開く'], en: ['A New Village', 'Open a village stall nobody used yet, founding its market'] },
+  { id: 'pathfinder', parent: 'village_found', icon: 'minecraft:recovery_compass', criterion: event('village_found', 5), frame: 'challenge', xp: 100,
+    ja: ['開拓者', '5つの村を見つける'], en: ['Pathfinder', 'Find 5 villages'] },
+  { id: 'explored', parent: 'first_quest', icon: 'minecraft:filled_map', criterion: event('explored'), xp: 30,
+    ja: ['地図の先へ', '探検の依頼を果たして報告する'], en: ['Beyond the Map', 'Report an exploration request'] },
+  { id: 'bounty_done', parent: 'first_quest', icon: 'minecraft:crossbow', criterion: event('bounty_done'), frame: 'goal', xp: 50,
+    ja: ['賞金稼ぎ', '討伐の懸賞を果たして報告する'], en: ['Bounty Hunter', 'Report a bounty'] },
+  { id: 'raid_defended', parent: 'first_quest', icon: 'minecraft:shield', criterion: event('raid_defended'), frame: 'goal', xp: 50,
+    ja: ['村の守り手', '市場のある村を襲撃から守る'], en: ['Guardian of the Market', 'Defend a village with a market from a raid'] },
 ];
 
 const key = (id, part) => `advancements.${NS}.${id}.${part}`;

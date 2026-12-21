@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.quest;
 
+import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.api.RequestProvider;
@@ -95,7 +96,7 @@ public final class QuestService {
 		maxRequests += FacilityBonuses.extraRequestSlots(market); // N-12 (v0.98)
 		int maxTransport = config.transportPerMarket + (hall ? FacilityEffects.count(market, FacilityKind.QUEST_HALL, 1, dev.questHallExtraTransport) : 0);
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
-		while (market.requests().stream().filter(r -> !r.isTransport()).count() < maxRequests) {
+		while (market.requests().stream().filter(r -> !r.isTransport() && !r.isAdventure()).count() < maxRequests) {
 			Request request = createForEvent(registry, market, random, now); // V-6 (v1.06)
 			if (request == null) request = createCustom(market, random, now);
 			if (request == null) request = create(registry, market, random, now);
@@ -111,6 +112,7 @@ public final class QuestService {
 				changed = true;
 			}
 		}
+		changed |= AdventureService.fill(level.getServer(), market, random, now); // AB-2 (v1.35)
 		return changed;
 	}
 
@@ -346,6 +348,7 @@ public final class QuestService {
 			}
 			if (r.accepted().contains(player.getUUID())) return;
 			requests.set(i, r.accept(player.getUUID()));
+			if (r.isAdventure()) AdventureService.giveMap(player, market, r); // AB-2: a map to the target
 			registry.setDirty();
 			TradeService.broadcast(player.level().getServer(), registry, Set.of(market.id()), now);
 			return;
@@ -483,6 +486,35 @@ public final class QuestService {
 		BankService.sendAccount(player);
 	}
 
+	/**
+	 * AB-2 (v1.35): reports an adventure request the player did: pays the reward like a delivered request (reputation,
+	 * development, ledger, rank) and removes the request. @return the reward, or -1 when the player has not done it
+	 */
+	private static long report(ServerPlayer player, MarketRegistry registry, Market market, Request target, boolean card, long now) {
+		if (!AdventureService.done(target, player.getUUID())) return -1;
+		long reward = Reputation.reward(market, player.getUUID(), target, now);
+		reward = MerchantRanks.requestReward(player.level().getServer(), player.getUUID(), reward); // W-1: wealthy merchant
+		Payments.receive(player, reward, card);
+		Reputation.onDeliver(market, player.getUUID(), target, now);
+		Development.onRequest(market, player, reward, now); // N-2
+		LedgerService.onRequestDelivered(player, null, target.quantity(), reward); // T
+		TradeAdvancements.event(player, TradeAdvancements.QUEST_DELIVERED, target.difficulty()); // R
+		AdventureService.onReported(player, market, target, now);
+		TradeAdvancements.checkMarket(player, market, now);
+		TradeAdvancements.checkWealth(player);
+		market.requests().remove(target);
+		registry.setDirty();
+		if (TradeExpansionConfig.get().log.trades) {
+			TradeExpansion.LOGGER.info("{} REPORT {} {} @market#{} reward={}{}", player.getPlainTextName(), target.adventure().get().kind().getSerializedName(),
+					target.goods(), market.id(), CoinItem.formatCopper(reward), card ? " (card)" : "");
+		}
+		TradeService.broadcast(player.level().getServer(), registry, Set.of(market.id()), now);
+		TradeExpansionEvents.REQUEST_COMPLETED.invoker().onRequestCompleted(new TradeExpansionEvents.RequestCompleted(
+				player, TradeExpansionEvents.RequestKind.ADVENTURE, market.id(), market.id(), target.goods(), Identifier.withDefaultNamespace("filled_map"),
+				target.quantity(), reward, card)); // S
+		return reward;
+	}
+
 	public static void deliver(ServerPlayer player, QuestDeliverC2S request) {
 		MarketRegistry registry = MarketRegistry.get(player.level().getServer());
 		Market market = registry.get(request.marketId());
@@ -498,6 +530,13 @@ public final class QuestService {
 			long now = MarketClock.now(player.level());
 			refresh(player.level(), market, now);
 			Request target = market.requests().stream().filter(r -> r.id() == request.requestId() && !r.isTransport()).findFirst().orElse(null);
+			if (target != null && target.isAdventure()) { // AB-2 (v1.35): report a bounty or an exploration
+				reward = report(player, registry, market, target, request.useCard(), now);
+				ServerPlayNetworking.send(player, new QuestResultS2C(reward < 0 ? TradeResult.NOT_DONE_YET : TradeResult.SUCCESS,
+						QuestResultS2C.Kind.REPORT, Math.max(0, reward), 0));
+				BankService.sendAccount(player);
+				return;
+			}
 			boolean custom = target != null && target.isCustom();
 			GoodsDefinition def = target == null || custom ? null : GoodsCatalog.get(target.goods());
 			// S-8: a request of another mod's kind takes what its provider accepts; it is shown with its icon.

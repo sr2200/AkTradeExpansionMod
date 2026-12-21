@@ -1,0 +1,48 @@
+package com.akf.tradeexpansion.adventure;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.StringRepresentable;
+
+import java.util.Optional;
+
+/**
+ * AB-5 (v1.35): something a player did for a market, shown as news on the boards around it for a few days.
+ *
+ * @param kind      what was done
+ * @param player    the player's name (as it was then)
+ * @param day       the day of the market clock ({@code AdventureService.day})
+ * @param structure BOUNTY / EXPLORE: the structure
+ */
+public record Feat(Kind kind, String player, long day, Optional<Identifier> structure) {
+	public enum Kind implements StringRepresentable {
+		/** AB-4: found the village (founded its market). */
+		DISCOVERY("discovery"),
+		/** AB-3: defended the village from a raid. */
+		RAID("raid"),
+		/** AB-2: reported a bounty. */
+		BOUNTY("bounty"),
+		/** AB-2: reported an exploration. */
+		EXPLORE("explore");
+
+		public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
+		private final String name;
+
+		Kind(String name) {
+			this.name = name;
+		}
+
+		@Override
+		public String getSerializedName() {
+			return name;
+		}
+	}
+
+	public static final Codec<Feat> CODEC = RecordCodecBuilder.create(i -> i.group(
+			Kind.CODEC.fieldOf("kind").forGetter(Feat::kind),
+			Codec.STRING.fieldOf("player").forGetter(Feat::player),
+			Codec.LONG.fieldOf("day").forGetter(Feat::day),
+			Identifier.CODEC.optionalFieldOf("structure").forGetter(Feat::structure)
+	).apply(i, Feat::new));
+}

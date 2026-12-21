@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.network;
 
+import com.akf.tradeexpansion.adventure.AdventureNames;
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.BulkDiscount;
@@ -558,9 +559,10 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		});
 		List<RequestView> requests = new ArrayList<>();
 		for (Request r : market.requests()) {
-			GoodsDefinition def = r.isCustom() ? null : GoodsCatalog.get(r.goods());
-			if (def == null && !r.isCustom()) continue;
-			Identifier item = r.isCustom() ? r.custom().get().icon() : def.item(); // S-8: another mod's kind shows its icon
+			GoodsDefinition def = r.isCustom() || r.isAdventure() ? null : GoodsCatalog.get(r.goods());
+			if (def == null && !r.isCustom() && !r.isAdventure()) continue;
+			// S-8: another mod's kind shows its icon; AB-2: an adventure a map (exploration) or a crossbow (bounty)
+			Identifier item = r.isCustom() ? r.custom().get().icon() : r.isAdventure() ? AdventureNames.icon(r.adventure().get().kind()) : def.item();
 			requests.add(new RequestView(r.withReward(Reputation.reward(market, uuid, r, gameTime)), item, r.accepted().contains(uuid),
 					!Reputation.canDeliver(market, uuid, r, gameTime), TransportView.of(registry, market, r)));
 		}

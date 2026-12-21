@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.quest;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -10,6 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.StringRepresentable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,9 +31,106 @@ import java.util.UUID;
  *                   kind's {@link com.akf.tradeexpansion.api.RequestProvider} decides which items count
  * @param event      V-6 (v1.06): the market event this request was posted for (its goods are short around here)
  * @param resident   Z-3 (v1.25): the named resident who asked this favour
+ * @param adventure  AB-2 (v1.35): present for a bounty or exploration request: {@code goods} is then the structure's id,
+ *                   {@code quantity} the kills a bounty needs (1 to explore)
  */
 public record Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
-		Optional<Transport> transport, Optional<Custom> custom, Optional<Identifier> event, Optional<Asker> resident) {
+		Optional<Transport> transport, Optional<Custom> custom, Optional<Identifier> event, Optional<Asker> resident,
+		Optional<Adventure> adventure) {
+	/**
+	 * AB-2 (v1.35): a bounty or exploration request.
+	 *
+	 * @param kind   what to do there
+	 * @param target where the structure is (the position the map points to)
+	 * @param done   players who did it (they may report it at the market; the first report ends the request)
+	 * @param kills  BOUNTY: raiders each accepting player defeated near the target so far
+	 */
+	public record Adventure(Kind kind, BlockPos target, List<UUID> done, List<Kills> kills) {
+		public enum Kind implements StringRepresentable {
+			EXPLORE("explore"),
+			BOUNTY("bounty");
+
+			public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
+			private final String name;
+
+			Kind(String name) {
+				this.name = name;
+			}
+
+			@Override
+			public String getSerializedName() {
+				return name;
+			}
+		}
+
+		/** BOUNTY: raiders {@code player} defeated near the target. */
+		public record Kills(UUID player, int count) {
+			public static final Codec<Kills> CODEC = RecordCodecBuilder.create(i -> i.group(
+					UUIDUtil.CODEC.fieldOf("player").forGetter(Kills::player),
+					Codec.INT.fieldOf("count").forGetter(Kills::count)
+			).apply(i, Kills::new));
+			public static final StreamCodec<ByteBuf, Kills> STREAM_CODEC = StreamCodec.composite(
+					UUIDUtil.STREAM_CODEC, Kills::player,
+					ByteBufCodecs.VAR_INT, Kills::count,
+					Kills::new);
+		}
+
+		public static final Codec<Adventure> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Kind.CODEC.fieldOf("kind").forGetter(Adventure::kind),
+				BlockPos.CODEC.fieldOf("target").forGetter(Adventure::target),
+				UUIDUtil.CODEC.listOf().optionalFieldOf("done", List.of()).forGetter(Adventure::done),
+				Kills.CODEC.listOf().optionalFieldOf("kills", List.of()).forGetter(Adventure::kills)
+		).apply(i, Adventure::new));
+		public static final StreamCodec<ByteBuf, Adventure> STREAM_CODEC = StreamCodec.composite(
+				ByteBufCodecs.idMapper(i -> Kind.values()[i], Kind::ordinal), Adventure::kind,
+				BlockPos.STREAM_CODEC, Adventure::target,
+				UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()), Adventure::done,
+				Kills.STREAM_CODEC.apply(ByteBufCodecs.list()), Adventure::kills,
+				Adventure::new);
+
+		public Adventure {
+			target = target.immutable();
+			done = List.copyOf(done);
+			kills = List.copyOf(kills);
+		}
+
+		public Adventure(Kind kind, BlockPos target) {
+			this(kind, target, List.of(), List.of());
+		}
+
+		/** BOUNTY: raiders {@code player} defeated near the target so far. */
+		public int killsOf(UUID player) {
+			for (Kills k : kills) {
+				if (k.player().equals(player)) return k.count();
+			}
+			return 0;
+		}
+
+		/** BOUNTY: one more raider defeated by {@code player}. */
+		public Adventure addKill(UUID player) {
+			List<Kills> list = new ArrayList<>();
+			boolean found = false;
+			for (Kills k : kills) {
+				if (k.player().equals(player)) {
+					list.add(new Kills(player, k.count() + 1));
+					found = true;
+				} else {
+					list.add(k);
+				}
+			}
+			if (!found) list.add(new Kills(player, 1));
+			return new Adventure(kind, target, done, list);
+		}
+
+		/** {@code player} did it. */
+		public Adventure markDone(UUID player) {
+			if (done.contains(player)) return this;
+			List<UUID> list = new ArrayList<>(done);
+			list.add(player);
+			return new Adventure(kind, target, list, kills);
+		}
+	}
+
 	/**
 	 * Z-3 (v1.25): the resident who asked a favour.
 	 *
@@ -97,13 +196,35 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 			Transport.CODEC.optionalFieldOf("transport").forGetter(Request::transport),
 			Custom.CODEC.optionalFieldOf("custom").forGetter(Request::custom),
 			Identifier.CODEC.optionalFieldOf("event").forGetter(Request::event),
-			Asker.CODEC.optionalFieldOf("resident").forGetter(Request::resident)
+			Asker.CODEC.optionalFieldOf("resident").forGetter(Request::resident),
+			Adventure.CODEC.optionalFieldOf("adventure").forGetter(Request::adventure)
 	).apply(i, Request::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, Request> STREAM_CODEC = StreamCodec.ofMember(Request::write, Request::read);
 
 	public Request {
 		accepted = List.copyOf(accepted);
+	}
+
+	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
+			Optional<Transport> transport, Optional<Custom> custom, Optional<Identifier> event, Optional<Asker> resident) {
+		this(id, goods, quantity, reward, deadline, difficulty, accepted, transport, custom, event, resident, Optional.empty());
+	}
+
+	/** AB-2: a bounty or exploration request for the structure {@code structure}. */
+	public static Request adventure(int id, Identifier structure, int quantity, long reward, long deadline, int difficulty, Adventure adventure) {
+		return new Request(id, structure, quantity, reward, deadline, difficulty, List.of(), Optional.empty(), Optional.empty(), Optional.empty(),
+				Optional.empty(), Optional.of(adventure));
+	}
+
+	/** AB-2: a bounty or exploration request. */
+	public boolean isAdventure() {
+		return adventure.isPresent();
+	}
+
+	/** AB-2: this request with another adventure state (kills, players who did it). */
+	public Request withAdventure(Adventure state) {
+		return new Request(id, goods, quantity, reward, deadline, difficulty, accepted, transport, custom, event, resident, Optional.of(state));
 	}
 
 	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty) {
@@ -149,12 +270,12 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 		if (accepted.contains(player)) return this;
 		List<UUID> players = new ArrayList<>(accepted);
 		players.add(player);
-		return new Request(id, goods, quantity, reward, deadline, difficulty, players, transport, custom, event, resident);
+		return new Request(id, goods, quantity, reward, deadline, difficulty, players, transport, custom, event, resident, adventure);
 	}
 
 	/** The same request with another reward (the reward a player sees with their reputation bonus). */
 	public Request withReward(long newReward) {
-		return new Request(id, goods, quantity, newReward, deadline, difficulty, accepted, transport, custom, event, resident);
+		return new Request(id, goods, quantity, newReward, deadline, difficulty, accepted, transport, custom, event, resident, adventure);
 	}
 
 	private void write(RegistryFriendlyByteBuf buf) {
@@ -169,12 +290,14 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 		ByteBufCodecs.optional(Custom.STREAM_CODEC).encode(buf, custom);
 		ByteBufCodecs.optional(Identifier.STREAM_CODEC).encode(buf, event);
 		ByteBufCodecs.optional(Asker.STREAM_CODEC).encode(buf, resident);
+		ByteBufCodecs.optional(Adventure.STREAM_CODEC).encode(buf, adventure);
 	}
 
 	private static Request read(RegistryFriendlyByteBuf buf) {
 		return new Request(buf.readVarInt(), Identifier.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(),
 				buf.readVarInt(), UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf),
 				ByteBufCodecs.optional(Transport.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Custom.STREAM_CODEC).decode(buf),
-				ByteBufCodecs.optional(Identifier.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Asker.STREAM_CODEC).decode(buf));
+				ByteBufCodecs.optional(Identifier.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Asker.STREAM_CODEC).decode(buf),
+				ByteBufCodecs.optional(Adventure.STREAM_CODEC).decode(buf));
 	}
 }

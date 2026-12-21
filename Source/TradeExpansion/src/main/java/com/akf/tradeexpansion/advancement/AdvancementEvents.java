@@ -77,11 +77,20 @@ public interface AdvancementEvents {
 	String LOTTERY_FIRST_PRIZE = "lottery_first_prize";
 	/** N-14 (v1.34): put the merchant's crest up on a building the player built. */
 	String CREST_RAISED = "crest_raised";
+	/** AB-4 (v1.35): found a village (founded its market); value: villages the player found in total. */
+	String VILLAGE_FOUND = "village_found";
+	/** AB-3 (v1.35): defended a village with a market from a raid. */
+	String RAID_DEFENDED = "raid_defended";
+	/** AB-2 (v1.35): reported an exploration request. */
+	String EXPLORED = "explored";
+	/** AB-2 (v1.35): reported a bounty request. */
+	String BOUNTY_DONE = "bounty_done";
 
 	Set<String> ALL = Set.of(TRADE, BULK_BUY, SELL_STOPPED, SHORTAGE_SOLD, RIVAL_SOLD, MARKETS, TRADE_NETHER, TRADE_END, WEALTH,
 			BANK_DEPOSIT, CARD_ISSUED, QUEST_DELIVERED, CARGO_DELIVERED, REPUTATION, DONATED, FACILITIES, FACILITY_KINDS,
 			FACILITY_LEVEL, FACILITY_TALL, FACILITIES_MAX_LEVEL, STAFF_HIRED, STAFF_PROFIT, ROUTE_OPENED, RAILWAY_RUN, ROUTES,
 			RANK, ENCYCLOPEDIA, ENCYCLOPEDIA_CATEGORIES, ENCYCLOPEDIA_COMPLETE, SPECIALTY_SOLD, SHOP_TAKINGS, SHOP_CUSTOMER,
 			SHARES_BOUGHT, STOCK_PROFIT, LOTTERY_BOUGHT, LOTTERY_WON, LOTTERY_FIRST_PRIZE,
-			CREST_RAISED);
+			CREST_RAISED,
+			VILLAGE_FOUND, RAID_DEFENDED, EXPLORED, BOUNTY_DONE);
 }

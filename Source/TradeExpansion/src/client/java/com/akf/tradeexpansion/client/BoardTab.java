@@ -151,6 +151,7 @@ final class BoardTab {
 			int newsCount = board.newsCount();
 			int eventCount = board.events().size();
 			int moveCount = board.moves().size();
+			int featCount = board.feats().size(); // AB-5 (v1.35)
 			for (int row = 0; row < screen.rows && screen.scroll + row < newsCount + board.markets().size(); row++) {
 				int rowY = by + row * ROW_H;
 				boolean over = mouseX >= bx && mouseX < bx + screen.listW && mouseY >= rowY && mouseY < rowY + ROW_H;
@@ -158,7 +159,9 @@ final class BoardTab {
 					int index = screen.scroll + row;
 					if (index < eventCount) extractEventNews(g, board.events().get(index), bx, rowY, over, mouseX, mouseY);
 					else if (index < eventCount + moveCount) extractMoveNews(g, board.moves().get(index - eventCount), bx, rowY, over, mouseX, mouseY);
-					else extractNews(g, board.news().get(index - eventCount - moveCount), bx, rowY, over, mouseX, mouseY);
+					else if (index < eventCount + moveCount + featCount) {
+						extractFeatNews(g, board.feats().get(index - eventCount - moveCount), bx, rowY, over, mouseX, mouseY);
+					} else extractNews(g, board.news().get(index - eventCount - moveCount - featCount), bx, rowY, over, mouseX, mouseY);
 					continue;
 				}
 				BoardS2C.Entry e = board.markets().get(screen.scroll + row - newsCount);
@@ -355,6 +358,37 @@ final class BoardTab {
 			lines.add(Component.translatable("screen.ak_trade_expansion.board.move.tooltip", n.name(), n.from(), n.to(), when));
 			lines.add(Component.translatable("screen.ak_trade_expansion.board.move.reason").withColor(COLOR_GRAY));
 			if (board.markets().stream().anyMatch(e -> e.id() == n.toId())) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.board.news.open").withColor(COLOR_GRAY));
+			}
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+	}
+
+	/** AB-5 (v1.35): icons of the feats ({@code Feat.Kind} order: discovery, raid, bounty, explore). */
+	private static final net.minecraft.world.item.Item[] FEAT_ICONS = {net.minecraft.world.item.Items.COMPASS, net.minecraft.world.item.Items.SHIELD,
+			net.minecraft.world.item.Items.CROSSBOW, net.minecraft.world.item.Items.FILLED_MAP};
+	private static final String[] FEAT_KEYS = {"discovery", "raid", "bounty", "explore"};
+
+	/** AB-5 (v1.35): one news row of the board (what a player did for a market). */
+	private void extractFeatNews(GuiGraphicsExtractor g, BoardS2C.FeatNews n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
+		int kind = Math.clamp(n.kind(), 0, FEAT_KEYS.length - 1);
+		g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
+		g.item(new ItemStack(FEAT_ICONS[kind]), bx + 2, rowY + 1);
+		int y = rowY + 5;
+		String where = n.dx() == 0 && n.dz() == 0 ? Component.translatable("screen.ak_trade_expansion.board.news.here").getString()
+				: Component.translatable("screen.ak_trade_expansion.board.where", direction(n.dx(), n.dz()),
+						(int) Math.round(Math.sqrt((double) n.dx() * n.dx() + (double) n.dz() * n.dz()))).getString();
+		Component when = n.daysAgo() <= 0 ? Component.translatable("screen.ak_trade_expansion.board.move.today")
+				: Component.translatable("screen.ak_trade_expansion.board.move.days_ago", n.daysAgo());
+		String right = where + " " + when.getString();
+		int rx = bx + screen.listW - 8 - screen.screenFont().width(right);
+		g.text(screen.screenFont(), right, rx, y, COLOR_GOLD);
+		Component text = Component.translatable("screen.ak_trade_expansion.board.feat." + FEAT_KEYS[kind], n.player(), n.market(), n.structure());
+		screen.fit(g, text.getString(), bx + 20, y, rx - bx - 24, 0xFFFFD27F, true);
+		if (over && mouseX < bx + screen.listW - SCROLLBAR_W) {
+			List<Component> lines = new ArrayList<>();
+			lines.add(Component.translatable("screen.ak_trade_expansion.board.feat." + FEAT_KEYS[kind] + ".tooltip", n.player(), n.market(), n.structure(), when));
+			if (board.markets().stream().anyMatch(e -> e.id() == n.marketId())) {
 				lines.add(Component.translatable("screen.ak_trade_expansion.board.news.open").withColor(COLOR_GRAY));
 			}
 			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));

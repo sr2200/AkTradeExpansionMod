@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion;
 
+import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.command.TradeExpansionCommand;
 import com.akf.tradeexpansion.config.ConfigManager;
@@ -74,6 +75,7 @@ public class TradeExpansion implements ModInitializer {
 		EmeraldCoinRecipe.init();
 		MintingRecipe.init();
 		CoinDrops.init();
+		AdventureService.init(); // AB (v1.35): bounty kills and explorers entering their structure
 		VillagerTradeToggle.init();
 		VillageStalls.init();
 		PlacementGuide.init();

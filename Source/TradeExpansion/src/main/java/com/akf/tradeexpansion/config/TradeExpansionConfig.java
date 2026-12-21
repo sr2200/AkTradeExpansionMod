@@ -72,6 +72,8 @@ public final class TradeExpansionConfig {
 	public Residents residents = new Residents();
 	/** AA (v1.28): player shops (the shop shelf). Decoded by the third part of {@link #CODEC}. */
 	public Shop shop = new Shop();
+	/** AB (v1.35): adventures (bounty and exploration requests, raids, finding villages). Decoded by the third part of {@link #CODEC}. */
+	public Adventure adventure = new Adventure();
 
 	public TradeExpansionConfig(Currency currency, Price price, Recovery recovery, Distance distance, Market market, Wallet wallet,
 			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client, Freight freight,
@@ -151,13 +153,15 @@ public final class TradeExpansionConfig {
 
 	public static final Codec<TradeExpansionConfig> CODEC = Codec.mapPair(Codec.mapPair(MAIN_CODEC, Extra.CODEC),
 			Codec.mapPair(section("stocks", Stocks.CODEC, new Stocks()),
-					Codec.mapPair(section("residents", Residents.CODEC, new Residents()), section("shop", Shop.CODEC, new Shop())))).xmap(outer -> {
+					Codec.mapPair(section("residents", Residents.CODEC, new Residents()),
+							Codec.mapPair(section("shop", Shop.CODEC, new Shop()), section("adventure", Adventure.CODEC, new Adventure()))))).xmap(outer -> {
 		Pair<TradeExpansionConfig, Extra> pair = outer.getFirst();
 		TradeExpansionConfig c = pair.getFirst();
 		Extra e = pair.getSecond();
 		c.stocks = outer.getSecond().getFirst();
 		c.residents = outer.getSecond().getSecond().getFirst();
-		c.shop = outer.getSecond().getSecond().getSecond();
+		c.shop = outer.getSecond().getSecond().getSecond().getFirst();
+		c.adventure = outer.getSecond().getSecond().getSecond().getSecond();
 		c.board = e.board();
 		c.quest = e.quest();
 		c.demand = e.demand();
@@ -176,7 +180,7 @@ public final class TradeExpansionConfig {
 		c.events = e.events();
 		return c;
 	}, c -> Pair.of(Pair.of(c, new Extra(c.board, c.quest, c.demand, c.trader, c.villager, c.consumables, c.goods, c.reputation, c.development, c.rivals, c.trend,
-			c.staff, c.route, c.notebook, c.weather, c.events)), Pair.of(c.stocks, Pair.of(c.residents, c.shop)))).codec();
+			c.staff, c.route, c.notebook, c.weather, c.events)), Pair.of(c.stocks, Pair.of(c.residents, Pair.of(c.shop, c.adventure))))).codec();
 
 	private static volatile TradeExpansionConfig current = defaults();
 
@@ -1043,6 +1047,149 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("maxPriceRatio").orElse(d.maxPriceRatio).forGetter(c -> c.maxPriceRatio)
 			).apply(i, Shop::new);
 		});
+	}
+
+	/** AB (v1.35): adventures. */
+	public static final class Adventure {
+		/** AB-2: markets post bounty and exploration requests. */
+		public boolean requests = true;
+		/** AB-2: adventure requests per market, on top of quest.maxPerMarket and the transport requests (0 = none). */
+		public int requestsPerMarket = 1;
+		/** AB-2: chance that a free adventure slot gets a request at each refresh. */
+		public double requestChance = 0.6;
+		/** AB-2: share of the adventure requests that are bounties (the rest explore), when both can be made. */
+		public double bountyShare = 0.4;
+		/** AB-2: in-game days an adventure request stays. */
+		public double durationDays = 5.0;
+		/** AB-2: structure searches a day on the whole server (they are slow), 0 = no adventure requests. */
+		public int searchesPerDay = 8;
+		/** AB-2: how far a structure is searched for (chunks around the market). */
+		public int searchRadiusChunks = 50;
+		/** AB-2: the target lies at least this far from the market (blocks). */
+		public double minDistance = 150;
+		/** AB-2: structures an exploration request may send players to (those of the market's dimension are used). */
+		public List<String> exploreStructures = new ArrayList<>(List.of("minecraft:desert_pyramid", "minecraft:jungle_pyramid",
+				"minecraft:igloo", "minecraft:swamp_hut", "minecraft:shipwreck", "minecraft:ocean_ruin_cold", "minecraft:ocean_ruin_warm",
+				"minecraft:trail_ruins", "minecraft:trial_chambers", "minecraft:ancient_city", "minecraft:monument", "minecraft:mansion",
+				"minecraft:fortress", "minecraft:bastion_remnant"));
+		/** AB-2: structures a bounty request asks to clear. */
+		public List<String> bountyStructures = new ArrayList<>(List.of("minecraft:pillager_outpost"));
+		/** AB-2: raiders to defeat near the target for a bounty. */
+		public int bountyKills = 5;
+		/** AB-2: kills count within this many blocks (horizontally) of the bounty's target. */
+		public double bountyRadius = 80;
+		/** AB-2: reward of an exploration / bounty request at the market, grown by perThousandBlocks of the distance. */
+		public double exploreReward = 150;
+		public double bountyReward = 250;
+		public double rewardPerThousandBlocks = 1.0;
+		public double rewardMaxMultiplier = 3.0;
+		/** AB-3: a player who wins a raid near a market (a hero of the village) gets these. */
+		public long raidReward = 300;
+		public double raidReputation = 100;
+		public double raidDevelopment = 300;
+		/** AB-4: the player who founds a market by opening a village stall first gets these. */
+		public boolean discovery = true;
+		public double discoveryReward = 100;
+		public double discoveryPerThousandBlocks = 100;
+		public double discoveryMaxReward = 600;
+		public double discoveryReputation = 50;
+
+		public Adventure() {
+		}
+
+		static final Codec<Adventure> CODEC = Codec.mapPair(Part1.CODEC, Part2.CODEC).xmap(pair -> {
+			Adventure a = new Adventure();
+			pair.getFirst().apply(a);
+			pair.getSecond().apply(a);
+			return a;
+		}, a -> Pair.of(Part1.of(a), Part2.of(a))).codec();
+
+		/** The fields of the requests (the record codec takes 16 at most). */
+		private record Part1(boolean requests, int requestsPerMarket, double requestChance, double bountyShare, double durationDays,
+				int searchesPerDay, int searchRadiusChunks, double minDistance, List<String> exploreStructures, List<String> bountyStructures,
+				int bountyKills, double bountyRadius, double exploreReward, double bountyReward, double rewardPerThousandBlocks,
+				double rewardMaxMultiplier) {
+			static final MapCodec<Part1> CODEC = RecordCodecBuilder.mapCodec(i -> {
+				Adventure d = new Adventure();
+				return i.group(
+						Codec.BOOL.fieldOf("requests").orElse(d.requests).forGetter(Part1::requests),
+						Codec.INT.fieldOf("requestsPerMarket").orElse(d.requestsPerMarket).forGetter(Part1::requestsPerMarket),
+						Codec.DOUBLE.fieldOf("requestChance").orElse(d.requestChance).forGetter(Part1::requestChance),
+						Codec.DOUBLE.fieldOf("bountyShare").orElse(d.bountyShare).forGetter(Part1::bountyShare),
+						Codec.DOUBLE.fieldOf("durationDays").orElse(d.durationDays).forGetter(Part1::durationDays),
+						Codec.INT.fieldOf("searchesPerDay").orElse(d.searchesPerDay).forGetter(Part1::searchesPerDay),
+						Codec.INT.fieldOf("searchRadiusChunks").orElse(d.searchRadiusChunks).forGetter(Part1::searchRadiusChunks),
+						Codec.DOUBLE.fieldOf("minDistance").orElse(d.minDistance).forGetter(Part1::minDistance),
+						Codec.STRING.listOf().fieldOf("exploreStructures").orElse(d.exploreStructures).forGetter(Part1::exploreStructures),
+						Codec.STRING.listOf().fieldOf("bountyStructures").orElse(d.bountyStructures).forGetter(Part1::bountyStructures),
+						Codec.INT.fieldOf("bountyKills").orElse(d.bountyKills).forGetter(Part1::bountyKills),
+						Codec.DOUBLE.fieldOf("bountyRadius").orElse(d.bountyRadius).forGetter(Part1::bountyRadius),
+						Codec.DOUBLE.fieldOf("exploreReward").orElse(d.exploreReward).forGetter(Part1::exploreReward),
+						Codec.DOUBLE.fieldOf("bountyReward").orElse(d.bountyReward).forGetter(Part1::bountyReward),
+						Codec.DOUBLE.fieldOf("rewardPerThousandBlocks").orElse(d.rewardPerThousandBlocks).forGetter(Part1::rewardPerThousandBlocks),
+						Codec.DOUBLE.fieldOf("rewardMaxMultiplier").orElse(d.rewardMaxMultiplier).forGetter(Part1::rewardMaxMultiplier)
+				).apply(i, Part1::new);
+			});
+
+			static Part1 of(Adventure a) {
+				return new Part1(a.requests, a.requestsPerMarket, a.requestChance, a.bountyShare, a.durationDays, a.searchesPerDay,
+						a.searchRadiusChunks, a.minDistance, List.copyOf(a.exploreStructures), List.copyOf(a.bountyStructures), a.bountyKills,
+						a.bountyRadius, a.exploreReward, a.bountyReward, a.rewardPerThousandBlocks, a.rewardMaxMultiplier);
+			}
+
+			void apply(Adventure a) {
+				a.requests = requests;
+				a.requestsPerMarket = requestsPerMarket;
+				a.requestChance = requestChance;
+				a.bountyShare = bountyShare;
+				a.durationDays = durationDays;
+				a.searchesPerDay = searchesPerDay;
+				a.searchRadiusChunks = searchRadiusChunks;
+				a.minDistance = minDistance;
+				a.exploreStructures = new ArrayList<>(exploreStructures);
+				a.bountyStructures = new ArrayList<>(bountyStructures);
+				a.bountyKills = bountyKills;
+				a.bountyRadius = bountyRadius;
+				a.exploreReward = exploreReward;
+				a.bountyReward = bountyReward;
+				a.rewardPerThousandBlocks = rewardPerThousandBlocks;
+				a.rewardMaxMultiplier = rewardMaxMultiplier;
+			}
+		}
+
+		/** The fields of raids and finding villages. */
+		private record Part2(long raidReward, double raidReputation, double raidDevelopment, boolean discovery, double discoveryReward,
+				double discoveryPerThousandBlocks, double discoveryMaxReward, double discoveryReputation) {
+			static final MapCodec<Part2> CODEC = RecordCodecBuilder.mapCodec(i -> {
+				Adventure d = new Adventure();
+				return i.group(
+						Codec.LONG.fieldOf("raidReward").orElse(d.raidReward).forGetter(Part2::raidReward),
+						Codec.DOUBLE.fieldOf("raidReputation").orElse(d.raidReputation).forGetter(Part2::raidReputation),
+						Codec.DOUBLE.fieldOf("raidDevelopment").orElse(d.raidDevelopment).forGetter(Part2::raidDevelopment),
+						Codec.BOOL.fieldOf("discovery").orElse(d.discovery).forGetter(Part2::discovery),
+						Codec.DOUBLE.fieldOf("discoveryReward").orElse(d.discoveryReward).forGetter(Part2::discoveryReward),
+						Codec.DOUBLE.fieldOf("discoveryPerThousandBlocks").orElse(d.discoveryPerThousandBlocks).forGetter(Part2::discoveryPerThousandBlocks),
+						Codec.DOUBLE.fieldOf("discoveryMaxReward").orElse(d.discoveryMaxReward).forGetter(Part2::discoveryMaxReward),
+						Codec.DOUBLE.fieldOf("discoveryReputation").orElse(d.discoveryReputation).forGetter(Part2::discoveryReputation)
+				).apply(i, Part2::new);
+			});
+
+			static Part2 of(Adventure a) {
+				return new Part2(a.raidReward, a.raidReputation, a.raidDevelopment, a.discovery, a.discoveryReward, a.discoveryPerThousandBlocks,
+						a.discoveryMaxReward, a.discoveryReputation);
+			}
+
+			void apply(Adventure a) {
+				a.raidReward = raidReward;
+				a.raidReputation = raidReputation;
+				a.raidDevelopment = raidDevelopment;
+				a.discovery = discovery;
+				a.discoveryReward = discoveryReward;
+				a.discoveryPerThousandBlocks = discoveryPerThousandBlocks;
+				a.discoveryMaxReward = discoveryMaxReward;
+				a.discoveryReputation = discoveryReputation;
+			}
+		}
 	}
 
 	/** X: the lottery. */

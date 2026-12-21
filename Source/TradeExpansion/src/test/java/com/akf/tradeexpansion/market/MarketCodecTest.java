@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.akf.tradeexpansion.adventure.Feat;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.quest.Request;
@@ -73,6 +74,13 @@ class MarketCodecTest {
 		m.addReroll();
 		m.addReroll();
 		m.eventMultipliers().put(BREAD, 0.75);
+		// AB (v1.35): an adventure request, the finder of the village and a feat
+		Identifier outpost = Identifier.parse("minecraft:pillager_outpost");
+		m.requests().add(Request.adventure(6, outpost, 5, 500, 80_000, 2,
+				new Request.Adventure(Request.Adventure.Kind.BOUNTY, new BlockPos(300, 70, -40)).addKill(PLAYER).addKill(PLAYER).markDone(PLAYER))
+				.accept(PLAYER));
+		m.setDiscovery(new Market.Discovery(PLAYER, "Alex", 3));
+		m.feats().add(new Feat(Feat.Kind.BOUNTY, "Alex", 4, Optional.of(outpost)));
 
 		Market back = roundTrip(m);
 		assertEquals(5, back.id());
@@ -93,7 +101,18 @@ class MarketCodecTest {
 		assertEquals(900, bread.lastTradeGameTime());
 		assertEquals(List.of(1.0, 2.0), bread.history());
 		assertEquals(7, bread.lastSampleDay());
-		assertEquals(3, back.requests().size());
+		assertEquals(4, back.requests().size());
+		Request adventure = back.requests().get(3);
+		assertEquals(outpost, adventure.goods());
+		assertEquals(List.of(PLAYER), adventure.accepted());
+		Request.Adventure a = adventure.adventure().orElseThrow();
+		assertEquals(Request.Adventure.Kind.BOUNTY, a.kind());
+		assertEquals(new BlockPos(300, 70, -40), a.target());
+		assertEquals(2, a.killsOf(PLAYER));
+		assertEquals(List.of(PLAYER), a.done());
+		assertTrue(back.requests().getFirst().adventure().isEmpty());
+		assertEquals(new Market.Discovery(PLAYER, "Alex", 3), back.discovery());
+		assertEquals(List.of(new Feat(Feat.Kind.BOUNTY, "Alex", 4, Optional.of(outpost))), back.feats());
 		assertEquals(List.of(PLAYER), back.requests().getFirst().accepted());
 		assertEquals(new Request.Transport(9, 120), back.requests().get(1).transport().orElseThrow());
 		assertTrue(back.requests().getFirst().event().isEmpty());
@@ -167,6 +186,8 @@ class MarketCodecTest {
 		assertNull(m.name());
 		assertEquals(0, m.lastLevelCheckGameTime());
 		assertTrue(m.requests().isEmpty());
+		assertNull(m.discovery()); // AB (v1.35)
+		assertTrue(m.feats().isEmpty());
 		assertTrue(m.shortages().isEmpty());
 		assertEquals(Long.MIN_VALUE, m.shortagePeriod());
 		assertEquals(1, m.takeRequestId());

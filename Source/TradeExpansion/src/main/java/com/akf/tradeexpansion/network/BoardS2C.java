@@ -17,8 +17,8 @@ import java.util.List;
  * @param marketId the market whose screen asked
  * @param radius   the radius actually used, in blocks ({@code board.radius} of the server, times the tavern's multiplier)
  */
-public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News> news, List<EventNews> events, List<MoveNews> moves)
-		implements CustomPacketPayload {
+public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News> news, List<EventNews> events, List<MoveNews> moves,
+		List<FeatNews> feats) implements CustomPacketPayload {
 	public static final Type<BoardS2C> TYPE = new Type<>(TradeExpansion.id("board"));
 
 	/**
@@ -163,9 +163,40 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 				MoveNews::new);
 	}
 
-	/** Rows of news on the board: market events first, then the moves of residents (Z-2), then the rival campaigns. */
+	/** The board without the feats of players (as before v1.35). */
+	public BoardS2C(long marketId, int radius, List<Entry> markets, List<News> news, List<EventNews> events, List<MoveNews> moves) {
+		this(marketId, radius, markets, news, events, moves, List.of());
+	}
+
+	/**
+	 * AB-5 (v1.35): one feat of a player for a market around (found its village, defended it from a raid, reported a
+	 * bounty or an exploration).
+	 *
+	 * @param kind      {@code Feat.Kind} ordinal
+	 * @param player    the player's name
+	 * @param structure BOUNTY / EXPLORE: the structure's name, else empty
+	 * @param market    the market's name
+	 * @param daysAgo   days before today (0 = today)
+	 */
+	public record FeatNews(int kind, String player, Component structure, Component market, long marketId, int dx, int dz, int daysAgo) {
+		static final StreamCodec<RegistryFriendlyByteBuf, FeatNews> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, FeatNews::kind,
+				ByteBufCodecs.STRING_UTF8, FeatNews::player,
+				ComponentSerialization.STREAM_CODEC, FeatNews::structure,
+				ComponentSerialization.STREAM_CODEC, FeatNews::market,
+				ByteBufCodecs.VAR_LONG, FeatNews::marketId,
+				ByteBufCodecs.VAR_INT, FeatNews::dx,
+				ByteBufCodecs.VAR_INT, FeatNews::dz,
+				ByteBufCodecs.VAR_INT, FeatNews::daysAgo,
+				FeatNews::new);
+	}
+
+	/**
+	 * Rows of news on the board: market events first, then the moves of residents (Z-2), the feats of players (AB-5),
+	 * then the rival campaigns.
+	 */
 	public int newsCount() {
-		return events.size() + moves.size() + news.size();
+		return events.size() + moves.size() + feats.size() + news.size();
 	}
 
 	/** The center market of news row {@code index} ({@link #newsCount}), or -1. */
@@ -175,12 +206,14 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 		index -= events.size();
 		if (index < moves.size()) return moves.get(index).toId();
 		index -= moves.size();
+		if (index < feats.size()) return feats.get(index).marketId();
+		index -= feats.size();
 		return index < news.size() ? news.get(index).marketId() : -1;
 	}
 
 	/** Y (v1.32): the guild of news row {@code index} when it is a rival campaign, or {@code null}. */
 	public Identifier newsGuild(int index) {
-		int i = index - events.size() - moves.size();
+		int i = index - events.size() - moves.size() - feats.size();
 		return i >= 0 && i < news.size() ? news.get(i).guild() : null;
 	}
 
@@ -191,6 +224,7 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 			News.CODEC.apply(ByteBufCodecs.list()), BoardS2C::news,
 			EventNews.CODEC.apply(ByteBufCodecs.list()), BoardS2C::events,
 			MoveNews.CODEC.apply(ByteBufCodecs.list()), BoardS2C::moves,
+			FeatNews.CODEC.apply(ByteBufCodecs.list()), BoardS2C::feats,
 			BoardS2C::new);
 
 	@Override

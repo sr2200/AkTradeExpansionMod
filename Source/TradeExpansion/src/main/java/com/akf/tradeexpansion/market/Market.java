@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.market;
 
+import com.akf.tradeexpansion.adventure.Feat;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DemandMath;
 import com.akf.tradeexpansion.core.EventMath;
@@ -83,7 +84,7 @@ public final class Market {
 	 */
 	private record Growth(double vigor, int fulfilled, long lastVisit, double rainMultiplier, long vigorTime, List<EventEffect> events,
 			List<BlockPos> stations, List<Resident> residents, List<UUID> departed, List<Resident> arrivals, List<Resident.Move> moves,
-			int freeBeds) {
+			int freeBeds, Optional<Discovery> discovery, List<Feat> feats) {
 		static final MapCodec<Growth> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.DOUBLE.optionalFieldOf("vigor", DemandMath.VIGOR_MAX).forGetter(Growth::vigor),
 				Codec.INT.optionalFieldOf("shortages_fulfilled", 0).forGetter(Growth::fulfilled),
@@ -96,8 +97,25 @@ public final class Market {
 				UUIDUtil.CODEC.listOf().optionalFieldOf("departed", List.of()).forGetter(Growth::departed),
 				Resident.CODEC.listOf().optionalFieldOf("arrivals", List.of()).forGetter(Growth::arrivals),
 				Resident.Move.CODEC.listOf().optionalFieldOf("moves", List.of()).forGetter(Growth::moves),
-				Codec.INT.optionalFieldOf("free_beds", -1).forGetter(Growth::freeBeds)
+				Codec.INT.optionalFieldOf("free_beds", -1).forGetter(Growth::freeBeds),
+				Discovery.CODEC.optionalFieldOf("discovery").forGetter(Growth::discovery),
+				Feat.CODEC.listOf().optionalFieldOf("feats", List.of()).forGetter(Growth::feats)
 		).apply(i, Growth::new));
+	}
+
+	/**
+	 * AB-4 (v1.35): the player who found the village (opened its stall first, founding the market).
+	 *
+	 * @param player the player
+	 * @param name   their name then
+	 * @param day    the day of the market clock
+	 */
+	public record Discovery(UUID player, String name, long day) {
+		static final Codec<Discovery> CODEC = RecordCodecBuilder.create(i -> i.group(
+				UUIDUtil.CODEC.fieldOf("player").forGetter(Discovery::player),
+				Codec.STRING.fieldOf("name").forGetter(Discovery::name),
+				Codec.LONG.fieldOf("day").forGetter(Discovery::day)
+		).apply(i, Discovery::new));
 	}
 
 	/** V: the multiplier of B of one good from the market events, copied when the market is touched. */
@@ -219,6 +237,8 @@ public final class Market {
 		m.arrivals.addAll(growth.arrivals());
 		m.moves.addAll(growth.moves());
 		m.freeBeds = growth.freeBeds();
+		m.discovery = growth.discovery().orElse(null);
+		m.feats.addAll(growth.feats());
 		a.shelved().forEach(sh -> m.shelved.put(sh.goods(), sh));
 		m.specials.addAll(a.specials());
 		m.specialDay = a.specialDay();
@@ -239,7 +259,7 @@ public final class Market {
 	}, m -> Pair.of(m, Pair.of(new Assortment(List.copyOf(m.shelved.values()), List.copyOf(m.specials), m.specialDay,
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
-			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds)))).codec();
+			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -281,6 +301,10 @@ public final class Market {
 	private final List<Resident.Move> moves = new ArrayList<>();
 	/** Z-2: beds minus villagers at the last level check, -1 = not measured yet. */
 	private int freeBeds = -1;
+	/** AB-4 (v1.35): who found the village ({@code null} = nobody: crafted, or founded before v1.35). */
+	private Discovery discovery;
+	/** AB-5: recent feats of players for this market, oldest first. */
+	private final List<Feat> feats = new ArrayList<>();
 	/** C-4: custom name ({@code null} = automatic) and the player allowed to change it. */
 	private String name;
 	private UUID namer;
@@ -364,6 +388,20 @@ public final class Market {
 	/** Z-2: residents on their way here, shown when the market is loaded (mutable). */
 	public List<Resident> arrivals() {
 		return arrivals;
+	}
+
+	/** AB-4: who found the village, or {@code null}. */
+	public Discovery discovery() {
+		return discovery;
+	}
+
+	public void setDiscovery(Discovery discovery) {
+		this.discovery = discovery;
+	}
+
+	/** AB-5: recent feats of players for this market, oldest first (mutable). */
+	public List<Feat> feats() {
+		return feats;
 	}
 
 	/** Z-2: recent moves to this market, oldest first (mutable). */
