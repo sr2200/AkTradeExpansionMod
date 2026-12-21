@@ -3,6 +3,9 @@ package com.akf.tradeexpansion.board;
 import com.akf.tradeexpansion.adventure.AdventureNames;
 import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.adventure.Feat;
+import com.akf.tradeexpansion.adventure.ReliefService;
+import com.akf.tradeexpansion.adventure.RumorService;
+import com.akf.tradeexpansion.quest.Request;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
@@ -141,11 +144,26 @@ public final class BoardService {
 			for (Feat f : m.feats()) {
 				int daysAgo = (int) (featDay - f.day());
 				if (daysAgo < 0 || daysAgo >= AdventureService.NEWS_DAYS) continue;
-				feats.add(new BoardS2C.FeatNews(f.kind().ordinal(), f.player(), f.structure().map(AdventureNames::structure).orElse(Component.empty()),
+				Component what = f.structure().map(id -> f.kind() == Feat.Kind.RELIEF ? ReliefService.goodsName(id) : AdventureNames.structure(id))
+						.orElse(Component.empty());
+				feats.add(new BoardS2C.FeatNews(f.kind().ordinal(), f.player(), what,
 						MarketNames.name(m), m.id(), m.center().getX() - here.center().getX(), m.center().getZ() - here.center().getZ(), daysAgo));
 			}
 		}
 		feats.sort(Comparator.comparingInt(BoardS2C.FeatNews::daysAgo));
+		// AB-7 (v1.36): markets within the radius calling for relief come first
+		List<BoardS2C.FeatNews> appeals = new ArrayList<>();
+		for (Market m : registry.all()) {
+			if (!m.dimension().equals(here.dimension()) || m.horizontalDistanceTo(here.center()) > radius) continue;
+			List<Request> relief = ReliefService.requests(m).stream().filter(r -> r.deadline() >= now && r.left() > 0).toList();
+			if (relief.isEmpty()) continue;
+			long left = relief.stream().mapToLong(Request::deadline).max().orElse(now) - now;
+			appeals.add(new BoardS2C.FeatNews(BoardS2C.FeatNews.APPEAL, "", ReliefService.join(relief.stream().map(r -> ReliefService.goodsName(r.goods())).toList()),
+					MarketNames.name(m), m.id(), m.center().getX() - here.center().getX(), m.center().getZ() - here.center().getZ(),
+					(int) Math.max(1, Math.ceil(left / (double) PriceModel.TICKS_PER_DAY))));
+		}
+		feats.addAll(0, appeals);
+		feats.addAll(RumorService.rumors(player, registry, here, radius, now)); // AB-8 (v1.36)
 		ServerPlayNetworking.send(player, new BoardS2C(here.id(), (int) Math.round(radius), entries, news, events, moves, feats));
 	}
 

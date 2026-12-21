@@ -149,6 +149,9 @@ const ADVANCEMENTS = [
     ja: ['賞金稼ぎ', '討伐の懸賞を果たして報告する'], en: ['Bounty Hunter', 'Report a bounty'] },
   { id: 'raid_defended', parent: 'first_quest', icon: 'minecraft:shield', criterion: event('raid_defended'), frame: 'goal', xp: 50,
     ja: ['村の守り手', '市場のある村を襲撃から守る'], en: ['Guardian of the Market', 'Defend a village with a market from a raid'] },
+  // v1.36 (AB-7): relief
+  { id: 'relief_given', parent: 'first_quest', icon: 'minecraft:hay_block', criterion: event('relief_given'), xp: 20,
+    ja: ['救いの手', '救援を求める村に品を届ける'], en: ['A Helping Hand', 'Bring goods to a village calling for relief'] },
 ];
 
 const key = (id, part) => `advancements.${NS}.${id}.${part}`;

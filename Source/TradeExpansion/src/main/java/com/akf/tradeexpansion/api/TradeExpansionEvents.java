@@ -89,7 +89,14 @@ public final class TradeExpansionEvents {
 		 *
 		 * @since 1.1.0
 		 */
-		ADVENTURE
+		ADVENTURE,
+		/**
+		 * A relief request filled (AB-7): fired once, for the player who delivered the last units; {@code quantity} is the
+		 * whole quantity and {@code reward} what that player got for their last delivery.
+		 *
+		 * @since 1.1.0
+		 */
+		RELIEF
 	}
 
 	/**

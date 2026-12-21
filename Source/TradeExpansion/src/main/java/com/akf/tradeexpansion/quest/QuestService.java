@@ -96,7 +96,7 @@ public final class QuestService {
 		maxRequests += FacilityBonuses.extraRequestSlots(market); // N-12 (v0.98)
 		int maxTransport = config.transportPerMarket + (hall ? FacilityEffects.count(market, FacilityKind.QUEST_HALL, 1, dev.questHallExtraTransport) : 0);
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
-		while (market.requests().stream().filter(r -> !r.isTransport() && !r.isAdventure()).count() < maxRequests) {
+		while (market.requests().stream().filter(r -> !r.isTransport() && !r.isAdventure() && !r.isRelief()).count() < maxRequests) {
 			Request request = createForEvent(registry, market, random, now); // V-6 (v1.06)
 			if (request == null) request = createCustom(market, random, now);
 			if (request == null) request = create(registry, market, random, now);
@@ -346,7 +346,7 @@ public final class QuestService {
 				takeCargo(player, registry, market, i, request.useCard(), now);
 				return;
 			}
-			if (r.accepted().contains(player.getUUID())) return;
+			if (r.accepted().contains(player.getUUID()) || r.isRelief()) return; // AB-7: relief requests are not accepted, just delivered
 			requests.set(i, r.accept(player.getUUID()));
 			if (r.isAdventure()) AdventureService.giveMap(player, market, r); // AB-2: a map to the target
 			registry.setDirty();
@@ -534,6 +534,19 @@ public final class QuestService {
 				reward = report(player, registry, market, target, request.useCard(), now);
 				ServerPlayNetworking.send(player, new QuestResultS2C(reward < 0 ? TradeResult.NOT_DONE_YET : TradeResult.SUCCESS,
 						QuestResultS2C.Kind.REPORT, Math.max(0, reward), 0));
+				BankService.sendAccount(player);
+				return;
+			}
+			if (target != null && target.isRelief()) { // AB-7 (v1.36): deliver what the player holds, up to what is still wanted
+				long[] done = MarketMenu.creativeBlocked(player) ? null
+						: com.akf.tradeexpansion.adventure.ReliefService.deliver(player, registry, market, target, menu.sellSlot(), request.useCard(), now);
+				if (done != null) {
+					TradeAdvancements.checkMarket(player, market, now);
+					TradeService.broadcast(player.level().getServer(), registry, Set.of(market.id()), now);
+				}
+				ServerPlayNetworking.send(player, new QuestResultS2C(MarketMenu.creativeBlocked(player) ? TradeResult.CREATIVE_NOT_ALLOWED
+						: done == null ? TradeResult.INSUFFICIENT_ITEMS : TradeResult.SUCCESS, QuestResultS2C.Kind.RELIEF,
+						done == null ? 0 : done[1], done == null ? 0 : (int) done[0]));
 				BankService.sendAccount(player);
 				return;
 			}

@@ -39,4 +39,35 @@ class AdventureMathTest {
 		assertTrue(AdventureMath.near(10, 10, 0, 0, 15));
 		assertFalse(AdventureMath.near(20, 0, 0, 0, 15));
 	}
+
+	@Test
+	void reliefQuantityIsTheValueAtTheBasePrice() {
+		assertEquals(50, AdventureMath.reliefQuantity(1500, 30, 8, 128));
+		assertEquals(8, AdventureMath.reliefQuantity(1500, 1000, 8, 128)); // at least min
+		assertEquals(128, AdventureMath.reliefQuantity(1500, 1, 8, 128)); // at most max
+		assertEquals(128, AdventureMath.reliefQuantity(1500, 0, 8, 128));
+	}
+
+	@Test
+	void reliefRewardIsRoundedUp() {
+		assertEquals(36, AdventureMath.reliefReward(30, 1, 1.2));
+		assertEquals(4, AdventureMath.reliefReward(3, 1, 1.2)); // 3.6
+		assertEquals(0, AdventureMath.reliefReward(30, 0, 1.2));
+	}
+
+	@Test
+	void reliefIsDueWhenEnoughVillagersDiedWithinADay() {
+		long day = 24000;
+		assertFalse(AdventureMath.reliefDue(new long[] {100_000}, 100_000, day, 2));
+		assertTrue(AdventureMath.reliefDue(new long[] {90_000, 100_000}, 100_000, day, 2));
+		assertFalse(AdventureMath.reliefDue(new long[] {70_000, 100_000}, 100_000, day, 2)); // the first is more than a day old
+		assertFalse(AdventureMath.reliefDue(new long[] {}, 100_000, day, 0));
+	}
+
+	@Test
+	void rumorDistanceIsRoughlyTold() {
+		assertEquals(1200, AdventureMath.rumorDistance(1234));
+		assertEquals(1300, AdventureMath.rumorDistance(1250));
+		assertEquals(100, AdventureMath.rumorDistance(20));
+	}
 }

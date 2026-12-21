@@ -1,8 +1,8 @@
 package com.akf.tradeexpansion.core;
 
 /**
- * Numbers of the adventures (design AB): rewards of the bounty and exploration requests, of finding a village and of
- * defending one from a raid. Minecraft-independent.
+ * Numbers of the adventures (design AB): rewards of the bounty and exploration requests, of finding a village, of
+ * defending one from a raid and of relief (AB-7), and the rumours (AB-8). Minecraft-independent.
  */
 public final class AdventureMath {
 	/** AB-2: adventure requests never need the reputation of a 3-star request. */
@@ -33,6 +33,37 @@ public final class AdventureMath {
 		if (Double.isInfinite(distance) || Double.isNaN(distance)) return (long) Math.floor(Math.max(0, max));
 		double reward = Math.max(0, base) + Math.max(0, perThousandBlocks) * Math.max(0, distance) / 1000;
 		return (long) Math.floor(Math.min(Math.max(0, max), reward));
+	}
+
+	/** AB-7 (v1.36): units a relief request asks for: round(value ÷ base price), between {@code min} and {@code max}. */
+	public static int reliefQuantity(double value, double basePrice, int min, int max) {
+		if (basePrice <= 0) return max;
+		long units = Math.round(Math.max(0, value) / basePrice);
+		return (int) Math.clamp(units, min, max);
+	}
+
+	/** AB-7: coins for delivering {@code units} to a relief request: ceil(base price × units × ratio). */
+	public static long reliefReward(double basePrice, int units, double ratio) {
+		return (long) Math.ceil(Math.max(0, basePrice) * Math.max(0, units) * Math.max(0, ratio) - 1e-9);
+	}
+
+	/**
+	 * AB-7: whether a market calls for relief: {@code deaths} holds the times (ticks, oldest first) villagers died near it;
+	 * those older than a day before {@code now} no longer count. True when at least {@code needed} are left.
+	 */
+	public static boolean reliefDue(long[] deaths, long now, long day, int needed) {
+		int count = 0;
+		for (long t : deaths) {
+			if (t > now - day && t <= now) count++;
+		}
+		return needed > 0 && count >= needed;
+	}
+
+	/**
+	 * AB-8 (v1.36): the distance a rumour tells, rounded to 100 blocks (a rumour is not exact): at least 100.
+	 */
+	public static int rumorDistance(double distance) {
+		return (int) Math.max(100, Math.round(Math.max(0, distance) / 100.0) * 100);
 	}
 
 	/** AB-2: whether {@code (x, z)} is within {@code radius} blocks (horizontally) of {@code (tx, tz)}. */

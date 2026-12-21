@@ -4,6 +4,9 @@ import com.akf.tradeexpansion.adventure.AdventureNames;
 import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.adventure.Feat;
 import com.akf.tradeexpansion.client.MarketScreen;
+import com.akf.tradeexpansion.config.ConfigManager;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
@@ -40,6 +43,8 @@ final class ClientAdventureCases {
 	private static final Identifier OUTPOST = Identifier.withDefaultNamespace("pillager_outpost");
 	/** QuestTab.COLOR_ADVENTURE. */
 	private static final int RGB_ADVENTURE = 0xFFD27F;
+	/** QuestTab.COLOR_RELIEF. */
+	private static final int RGB_RELIEF = 0x9FE09F;
 	/** The player name of the feats of this case (other feats are left alone). */
 	private static final String HERO = "AdventureTester";
 	private static final int[][] SIZES = {{854, 480, 0}, {1920, 1080, 1}, {1920, 1080, 2}, {1920, 1080, 3}, {1920, 1080, 4}};
@@ -72,18 +77,32 @@ final class ClientAdventureCases {
 						new Request.Adventure(Request.Adventure.Kind.EXPLORE, stall.offset(-700, 0, 300)).markDone(me)).accept(me);
 				Request bounty = Request.adventure(market.takeRequestId(), OUTPOST, 5, 25_200, now + 5 * PriceModel.TICKS_PER_DAY, 2,
 						new Request.Adventure(Request.Adventure.Kind.BOUNTY, stall.offset(900, 0, -1200)));
+				// AB-7 (v1.36): a relief request the player brought part of
+				Identifier good = market.goods().keySet().iterator().next();
+				Request relief = Request.relief(market.takeRequestId(), good, 40, 1_440, now + 3 * PriceModel.TICKS_PER_DAY)
+						.withRelief(Request.Relief.EMPTY.add(me, "me", 12));
+				market.requests().addFirst(relief);
 				market.requests().addFirst(bounty);
 				market.requests().addFirst(explore);
+				// AB-8: a rumour of the other market (400 blocks east) when there is one (the case placement_hint founds it)
+				TradeExpansionConfig config = ConfigManager.copy(TradeExpansionConfig.get());
+				config.board.radius = 300;
+				ConfigManager.apply(config);
+				MarketRegistry.get(server).all().stream().filter(m -> m != market && m.dimension().equals(market.dimension())).findFirst()
+						.ifPresent(far -> {
+							MarketUpkeep.touch(server.overworld(), far);
+							if (far.shortages().isEmpty()) far.shortages().put(far.goods().keySet().iterator().next(), 1.5);
+						});
 				long today = AdventureService.day(now);
 				market.feats().add(new Feat(Feat.Kind.DISCOVERY, HERO, today, Optional.empty()));
 				market.feats().add(new Feat(Feat.Kind.RAID, HERO, today, Optional.empty()));
 				market.feats().add(new Feat(Feat.Kind.BOUNTY, HERO, today - 1, Optional.of(OUTPOST)));
 				market.feats().add(new Feat(Feat.Kind.EXPLORE, HERO, today - 2, Optional.of(PYRAMID)));
 				MarketRegistry.get(server).setDirty();
-				return new int[] {explore.id(), bounty.id()};
+				return new int[] {explore.id(), bounty.id(), relief.id()};
 			});
 			MarketScreen screen = openTab(s, "tab.quest");
-			for (int id : ids) {
+			for (int id : new int[] {ids[0], ids[1]}) {
 				RequestView r = ClientBankQuestCases.request(context, screen, id);
 				check(r.request().isAdventure(), "the adventure request %d arrived without its adventure: %s", id, r.request());
 				String title = AdventureNames.title(r.request()).getString();
@@ -105,6 +124,19 @@ final class ClientAdventureCases {
 			String hint = squeeze(text(S + "quest.adventure.hint.bounty", 5));
 			check(panel.contains(hint.substring(0, Math.min(hint.length(), 8))), "the panel of the bounty does not say \"%s\": %s", hint, panel);
 			screenshot(context, result, "63-1_bounty_selected");
+			// AB-7: the relief request: "救援：○○ ×28" in green, and what was gathered in the panel
+			RequestView relief = ClientBankQuestCases.request(context, screen, ids[2]);
+			check(relief.request().isRelief() && relief.request().left() == 28, "the relief request arrived as %s", relief.request());
+			List<TextRecorder.Text> reliefRow = ClientBankQuestCases.requestRow(context, screen, ids[2]);
+			TextRecorder.Text reliefHead = reliefRow.stream().filter(t -> t.text().startsWith(text(S + "quest.relief", "").substring(0, 2)))
+					.findFirst().orElseThrow(() -> new AssertionError("the relief row does not start with \"救援\": " + strings(reliefRow)));
+			check((reliefHead.color() & 0xFFFFFF) == RGB_RELIEF, "the relief row is %06X, not green", reliefHead.color() & 0xFFFFFF);
+			check(reliefHead.text().contains("28") || strings(reliefRow).contains("×28"), "the relief row does not say ×28: %s", strings(reliefRow));
+			ClientBankQuestCases.selectRequest(context, screen, ids[2]);
+			panel = squeeze(ClientBankQuestCases.panel(context, screen));
+			check(panel.contains(squeeze(text(S + "quest.relief.gathered", 12, 40))), "the relief panel does not say 12 / 40: %s", panel);
+			check(panel.contains(squeeze(text(S + "quest.relief.mine", 12))), "the relief panel does not say what I brought: %s", panel);
+			screenshot(context, result, "63-10_relief_selected");
 			context.setScreen(() -> null);
 
 			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
@@ -129,6 +161,7 @@ final class ClientAdventureCases {
 				BoardS2C b = ClientDisplayCases.board(context, board);
 				long mine = b.feats().stream().filter(f -> f.player().equals(HERO)).count();
 				check(mine == 4, "the board has %d feats of the case, not 4: %s", mine, b.feats());
+				check(b.feats().stream().anyMatch(f -> f.kind() == BoardS2C.FeatNews.APPEAL), "no call for relief on the board: %s", b.feats());
 				int first = b.events().size() + b.moves().size();
 				for (int[] size : SIZES) {
 					resize(context, size);
@@ -136,6 +169,20 @@ final class ClientAdventureCases {
 					String where = String.format("%s %dx%d GUI %s board(feats)", language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
 					ClientChecklistTests.checkLayout(context, result, where, false, problems, null);
 					if (size == SIZES[0]) screenshot(context, result, "63-7_board_feats_" + language);
+					// the rows of the feats under the mouse: their tooltips fit
+					int y = context.computeOnClient(c -> topPos(board)) + constant(MarketScreen.class, "LIST_Y");
+					int x = listX(context, board);
+					int rowH = constant(MarketScreen.class, "ROW_H");
+					for (int row = 0; row < Math.min(b.feats().size(), 6); row++) {
+						moveTo(context, x + 60, y + row * rowH + 8);
+						context.waitTicks(2);
+						try {
+							ClientDisplayCases.tip(context);
+						} catch (AssertionError e) {
+							problems.add(where + " row " + row + ": " + e.getMessage());
+						}
+					}
+					mouseAway(context);
 				}
 				context.setScreen(() -> null);
 			}
@@ -143,8 +190,11 @@ final class ClientAdventureCases {
 			resetWindow(context);
 			s.world.getServer().runOnServer(server -> {
 				MarketRegistry registry = MarketRegistry.get(server);
+				TradeExpansionConfig config = ConfigManager.copy(TradeExpansionConfig.get());
+				config.board.radius = new TradeExpansionConfig.Board().radius;
+				ConfigManager.apply(config);
 				for (Market m : registry.all()) {
-					m.requests().removeIf(Request::isAdventure);
+					m.requests().removeIf(r -> r.isAdventure() || r.isRelief());
 					m.feats().removeIf(f -> f.player().equals(HERO));
 				}
 				registry.setDirty();

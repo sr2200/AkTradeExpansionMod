@@ -170,15 +170,24 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 
 	/**
 	 * AB-5 (v1.35): one feat of a player for a market around (found its village, defended it from a raid, reported a
-	 * bounty or an exploration).
+	 * bounty or an exploration, v1.36: filled a relief request). v1.36 also sends a market calling for relief
+	 * ({@link #APPEAL}) and a rumour of a far market ({@link #RUMOR}) this way.
 	 *
-	 * @param kind      {@code Feat.Kind} ordinal
-	 * @param player    the player's name
-	 * @param structure BOUNTY / EXPLORE: the structure's name, else empty
-	 * @param market    the market's name
-	 * @param daysAgo   days before today (0 = today)
+	 * @param kind      {@code Feat.Kind} ordinal, {@link #APPEAL} or {@link #RUMOR}
+	 * @param player    the player's name (empty for an appeal or a rumour)
+	 * @param structure BOUNTY / EXPLORE: the structure's name; RELIEF: the goods' name; APPEAL: the goods wanted; RUMOR:
+	 *                  the goods said to be dear there; else empty
+	 * @param market    the market's name (empty for a rumour: the village is not named)
+	 * @param marketId  the market's id (-1 for a rumour)
+	 * @param dx        x of the market minus x of this one (a rumour: rounded)
+	 * @param daysAgo   days before today (0 = today); APPEAL: days left; RUMOR: 0
 	 */
 	public record FeatNews(int kind, String player, Component structure, Component market, long marketId, int dx, int dz, int daysAgo) {
+		/** AB-7 (v1.36): a market around calls for relief. */
+		public static final int APPEAL = 100;
+		/** AB-8 (v1.36): a rumour of a far market that pays well for some goods. */
+		public static final int RUMOR = 101;
+
 		static final StreamCodec<RegistryFriendlyByteBuf, FeatNews> CODEC = StreamCodec.composite(
 				ByteBufCodecs.VAR_INT, FeatNews::kind,
 				ByteBufCodecs.STRING_UTF8, FeatNews::player,

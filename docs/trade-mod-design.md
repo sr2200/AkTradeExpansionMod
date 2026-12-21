@@ -1,9 +1,9 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4 / Fabric）
 
-- 版：v1.35（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-21
+- 版：v1.36（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-21
 - 対象：Minecraft Java Edition 26.4、Java 25（v1.00 までは 26.3）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4 に移した）：Fabric Loader 0.20.1、Fabric API 0.169.3+26.4、Loom 1.19-SNAPSHOT（実際に解決されたのは 1.19.3、`net.fabricmc.fabric-loom`）、Gradle 9.8.2、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
-- 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1）をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
+- 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
 - Mod名：**AK Trade Expansion**（v0.25 で「Trade Expansion」から変更。Mod ID・アイテムID・コマンド・設定ファイル名・パッケージ名は変えていない）
 - 配布ファイル：jar は `ak_trade_expansion-<バージョン>.jar`、配布用 zip は `AKTradeExpansion-<バージョン>.zip`（v0.25）
 - ライセンス：GNU LGPL v2.1 のみ（`LGPL-2.1-only`。リポジトリ直下の [LICENSE](../LICENSE)）
@@ -970,7 +970,7 @@ MarketRegistry
 - 【v0.74】`signposts`：交易路の道標（次元 `dimension`・座標 `pos` の一覧、C-5。省略時は無し）。
 - 【v1.04】`railways`：鉄道（次元 `dimension`・市場 `market_a`・`market_b`・最後に走った市場の時刻 `last_run` の一覧、C-6。省略時は無し）。トロッコには `ak_trade_expansion:rail_departure`（最後に通った駅の市場 `market`・ゲームの時刻 `game_time`）を Fabric のデータアタッチメントで保存する。
 - 【v1.25】市場の `residents`：名前の付いた住人の一覧（Z-1。省略時は無し）。1人ごとに `entity`（村人のエンティティの UUID）・`name`（名前の番号）・`from`（引っ越してきた元の市場。省略時 -1 ＝遠くから）・`arrived`（来た市場の時計の時刻）・`cause`（`inn`・`shortage`・`moved`）・`settled`（取引をして定住した、Z-2。省略時 false）・`id`（住人そのもの。引っ越してもそのまま。省略時は `entity`、Z-3）・`favorite`（好きな品の商品 ID）・`bonds`（プレイヤーごとの仲：`player`・`points`・`since`（市場の時計の時刻）・`gift_day`（最後に贈り物をした日）・`rewarded`（お礼を渡した段階））・`request_day`（最後に頼みごとをした日）。ほかに `departed`（読み込まれていない間に出ていった村人の UUID の一覧）・`arrivals`（この市場へ向かっている住人。項目は `residents` と同じ）・`moves`（最近この市場へ引っ越してきた記録：名前 `name`・元の市場 `from`・日 `day`。7日分）・`free_beds`（最後に規模を測った時のベッドの数 − 村人の数。省略時 -1 ＝まだ測っていない）。どれも省略可能。
-- 【v1.35】市場の `discovery`（村を見つけた人：`player`・`name`・`day`、AB-4）と `feats`（冒険のニュース：`kind`・`player`・`day`・`structure`、AB-5）。依頼の `adventure`（`kind`・`target`・`done`・`kills`、AB-2）。どれも省略可能。村人の側は名前（カスタム名）とエンティティのタグ `ak_trade_expansion.resident` を持つ。
+- 【v1.35】市場の `discovery`（村を見つけた人：`player`・`name`・`day`、AB-4）と `feats`（冒険のニュース：`kind`・`player`・`day`・`structure`、AB-5）。依頼の `adventure`（`kind`・`target`・`done`・`kills`、AB-2）。【v1.36】依頼の `relief`（`given`：`player`・`name`・`count` のリスト、AB-7）、`feats` の種類 `relief`。どれも省略可能。村人の側は名前（カスタム名）とエンティティのタグ `ak_trade_expansion.resident` を持つ。
 - 【v1.08】市場の `station_blocks`：その市場の駅のブロックの座標の一覧（C-8。省略時は無し）。送り状の中身はアイテムのデータコンポーネント `ak_trade_expansion:waybill`（C-7）。
 - 【v0.66 で整理】上の図より後に足した市場の項目（どれも省略可能で、`schema_version` は 2 のまま）：`measured_level`（N-3）、`shelved`（D-4）、`specials`・`special_day`（D-5）、`reputation`・`bonus_specials`（M章）、`development`・`development_since`・`contributors`・`facilities`・`facility_donations`・`markers`（N-7）、`trends`・`trend_period`（P章）、`rival_day`（O-6）、`rerolls`（D-1、v0.77。`market reroll` の回数）。ワールド全体の項目：`rival_day`・`next_campaign_id`・`campaigns`（O-6）、`next_employee_id`・`employees`（Q-4）、`clock_offset`。保存の往復は `MarketCodecTest` で確かめる。
 - 書き込み：取引時に `setDirty()`。保存はバニラの自動保存に任せる。
@@ -1013,7 +1013,7 @@ MarketRegistry
 | `TradableItemsS2C`（v0.47） | S→C | 市場で扱う品の ID の一覧（どれかの商品定義が買う・売る品） | 参加した時・データパックの再読み込みの後・`/aktradeex reload` の後 | 実装済（I章） |
 | `PriceLookupC2S` / `PriceLookupS2C`（v0.47） | C→S / S→C | 品の ID ／ 品の ID・半径（`board.radius`）・市場ごとの（ID・表示名・距離・プレイヤーからの dx/dz・単位・買値・売値（-1 は不可）・在庫・品不足の印）。近い順に最大5つの市場 | レシピ表示 Mod の「市場の相場」のページを表示している間（5秒ごと） | 実装済（I章） |
 | `StaffRequestC2S` / `StaffS2C`（v0.48） | C→S / S→C | 市場ID・操作（一覧・行き先・雇う・設定・休ませる・お金と品の出し入れ・解雇）・雇い人の番号・品・行き先・数・買値の上限・売値の下限・金額・カード払い ／ 操作の結果・雇う条件と費用・自分の雇い人の一覧（様子・所持金・荷・合計・最近のできごと）・ここで雇える品・行き先の一覧（名前・方角・距離・今の売値）。行き先と雇い人ごとに、港による移動時間の倍率と見張り塔による事故の確率の倍率（v0.59、目安の表示に使う。移動時間は `StaffMath.travelTicks` をサーバーと共通で使う）。【v0.79】学舎のある市場では、品を決めた運び屋の行き先ごとに学舎の見立て `Outlook`（その品の品不足・流行・商会の動きと残り日数、N-4。【v1.05】市場イベントの名前・倍率・残り日数も、V-5） | 「雇い人」タブを開いた時・開いている間5秒ごと・操作した時 | 実装済（Q章） |
-| `QuestDeliverC2S` / `QuestResultS2C` | C→S / S→C | 市場ID, 依頼の番号, カード払いか ／ 結果コード, 種類（納品・荷箱の受け取り・荷箱の届け、v0.35。【v1.35】冒険の依頼の報告）, 金額（報酬・払った保証金・受け取った報酬＋保証金）, 届けた荷箱の数 | 依頼タブの「納品する」（【v1.35】冒険の依頼では「報告する」、AB-2。`VersionCheck.PROTOCOL` を 4 にした） | 実装済（段階13） |
+| `QuestDeliverC2S` / `QuestResultS2C` | C→S / S→C | 市場ID, 依頼の番号, カード払いか ／ 結果コード, 種類（納品・荷箱の受け取り・荷箱の届け、v0.35。【v1.35】冒険の依頼の報告。【v1.36】救援の依頼に届けた）, 金額（報酬・払った保証金・受け取った報酬＋保証金）, 届けた荷箱の数（【v1.36】救援では届けた数） | 依頼タブの「納品する」（【v1.35】冒険の依頼では「報告する」、AB-2。`VersionCheck.PROTOCOL` を 4 にした。【v1.36】救援の依頼では持っている分だけ届ける、AB-7。依頼に `relief` を足し、`PROTOCOL` を 5 にした） | 実装済（段階13） |
 | `QuestAcceptC2S` | C→S | 市場ID, 依頼の番号, カード払いか（v0.35） | 「依頼を受ける」（v0.29、J章・M章）。輸送依頼では「荷箱を受け取る」（保証金を払う、v0.35、J-2）。結果は輸送依頼の時だけ `QuestResultS2C` で返す | 実装済 |
 | `CargoDeliverC2S` | C→S | 市場ID, カード払いか | 依頼タブの「荷箱を届ける」（v0.35、J-2）。インベントリにあるこの市場あての荷箱をすべて届ける。結果は `QuestResultS2C` | 実装済 |
 | `DevelopmentRequestC2S` / `DevelopmentResultS2C` | C→S / S→C | 市場ID, 操作（コインの寄付・資材の寄付・建てる・杭をもらう・【v0.86】段階を上げる（金額が方向）、N-11）, 金額, 建物のID, カード払いか ／ 結果コード, 操作, 金額または個数, 増えた・使った発展度 | 「発展」タブ（v0.37、N-6）。スナップショットには発展度・寄付した人・建物の一覧など（`DevelopmentView`、N-7）を足した | 実装済 |
@@ -1268,6 +1268,18 @@ MarketRegistry
 | 冒険 | `adventure.discoveryPerThousandBlocks` | 100 | 0〜1,000,000 | 【v1.35】いちばん近いほかの市場から 1000 ブロックごとに足す報酬（c） |
 | 冒険 | `adventure.discoveryMaxReward` | 600 | 0〜1,000,000 | 【v1.35】村を見つけた報酬の上限（c） |
 | 冒険 | `adventure.discoveryReputation` | 50 | 0〜100,000 | 【v1.35】見つけた村の市場で上がる評判 |
+| 冒険 | `adventure.relief` | true | — | 【v1.36】村人が亡くなった村が救援を求める（AB-7） |
+| 冒険 | `adventure.reliefDeaths` | 2 | 1〜100 | 【v1.36】1日にこの数の村人が亡くなると救援を求める（プレイヤーが倒した分は数えない） |
+| 冒険 | `adventure.reliefGoods` | 2 | 1〜5 | 【v1.36】1回の救援で求める品の数（品ごとに依頼が1つ） |
+| 冒険 | `adventure.reliefValue` | 1500 | 10〜1,000,000 | 【v1.36】救援の依頼1つの量を、基準価格でのこの値打ち（c）にする（8〜128個） |
+| 冒険 | `adventure.reliefDays` | 3.0 | 0.25〜100 | 【v1.36】救援を求める日数 |
+| 冒険 | `adventure.reliefRewardRatio` | 1.2 | 0〜10 | 【v1.36】届けた1個の報酬 ＝ 基準価格 × この値 |
+| 冒険 | `adventure.reliefReputationMultiplier` | 3.0 | 0〜100 | 【v1.36】届けた時の評判 ＝ 報酬 × `reputation.pointsPerCoin` × この値 |
+| 冒険 | `adventure.reliefDevelopmentRatio` | 1.0 | 0〜100 | 【v1.36】依頼が集まった時の発展度 ＝ 品の値打ち × この値（届けた数で分ける） |
+| 冒険 | `adventure.reliefVigor` | 20 | 0〜100 | 【v1.36】依頼が集まった時に戻る村の元気（K-2） |
+| 冒険 | `adventure.rumors` | true | — | 【v1.36】掲示板に遠くの市場のうわさを出す（AB-8） |
+| 冒険 | `adventure.rumorRadius` | 2000 | 100〜100,000 | 【v1.36】この距離（ブロック）までの、掲示板の半径より遠い市場のうわさを出す |
+| 冒険 | `adventure.rumorCount` | 2 | 0〜5 | 【v1.36】1つの掲示板に出すうわさの数 |
 | 市場イベント | `events.enabled` | true | bool | 【v0.96】市場イベント（V章）。OFF で新しく起きず、進んでいるものも効かない |
 | 市場イベント | `events.priceUp` / `events.priceDown` | true / true | bool | 【v0.96】値上がり・値下がりのイベントをそれぞれ起こす。両方 OFF で何も起きない（`events start` のコマンドは別） |
 | 市場イベント | `events.forecast` | true | bool | 【v0.96】始まる前の日に、掲示板のニュースとチャットで予報を出す（イベントはいつも前の日に選ぶ。OFF でも始まる日は同じ） |
@@ -2337,7 +2349,7 @@ AK Evolving Blueprints で育てた家の設計図など、ほかの Mod の品�
 
 ### R. 進捗【v0.49 追加】
 
-Mod 専用の進捗タブ「商いの始まり」を足す。進捗はデータパック（`data/ak_trade_expansion/advancement/*.json`、v1.35 で57個。v1.09 で8個、v1.35 で冒険の5個を足した）で、`tools/advancements/genadv.js` が JSON と言語ファイルの title・description をまとめて作る（表を直したらスクリプトを実行し直す）。報酬は経験値だけ（コインを報酬にすると経済の調整が崩れるため）。
+Mod 専用の進捗タブ「商いの始まり」を足す。進捗はデータパック（`data/ak_trade_expansion/advancement/*.json`、v1.36 で58個。v1.09 で8個、v1.35 で冒険の5個、v1.36 で救援の1個を足した）で、`tools/advancements/genadv.js` が JSON と言語ファイルの title・description をまとめて作る（表を直したらスクリプトを実行し直す）。報酬は経験値だけ（コインを報酬にすると経済の調整が崩れるため）。
 
 #### R-1 トリガー
 
@@ -2471,7 +2483,7 @@ Fabric API の `Event` で作る。どれもサーバーのスレッドで、変
 |---|---|---|
 | `TRADE` | プレイヤーの取引が成立した後。交易画面の売買（`Source.SCREEN`）と、まとめて売る（`Source.SELL_ALL`、商品ごとに1回） | `Trade`：プレイヤー、市場 ID、商品 ID、アイテム ID、買ったか、取引単位の数、アイテムの数、合計（銅貨換算）、カード払いか、`Source` |
 | `STAFF_TRADE`【v0.91】 | 雇い人（Q章）が市場で売り買いした後（商品と市場ごとに1回）。運び屋の仕入れ・売り・帰りの荷、番頭の売り | `StaffTrade`：サーバー、持ち主の UUID と名前（持ち主はオフラインのこともある）、雇い人の番号、役（`StaffRole.CARRIER`／`CLERK`）、市場 ID、商品 ID、アイテム ID、買ったか、取引単位の数、アイテムの数、合計 |
-| `REQUEST_COMPLETED`【v0.91】 | プレイヤーが依頼を納品した後（依頼ごとに1回。荷箱をまとめて配った時は1箱ごと） | `RequestCompleted`：プレイヤー、種類（`RequestKind.GOODS`：品の依頼 J-1／`CARGO`：運送の依頼 J-2／`ADVENTURE`：冒険の依頼 AB-2（1.1.0 から。商品 ID は構造物の ID、アイテム ID は `minecraft:filled_map`））、納品した市場 ID、元の市場 ID（CARGO は荷箱を受け取った市場、GOODS は納品した市場と同じ）、商品 ID、アイテム ID、数、報酬（CARGO は戻ってくる保証金を入れない。嵐の割り増し U-3 は入れる）、カードの口座に入ったか |
+| `REQUEST_COMPLETED`【v0.91】 | プレイヤーが依頼を納品した後（依頼ごとに1回。荷箱をまとめて配った時は1箱ごと） | `RequestCompleted`：プレイヤー、種類（`RequestKind.GOODS`：品の依頼 J-1／`CARGO`：運送の依頼 J-2／`ADVENTURE`：冒険の依頼 AB-2（1.1.0 から。商品 ID は構造物の ID、アイテム ID は `minecraft:filled_map`）／`RELIEF`：救援の依頼が集まった AB-7（1.1.0 から。最後に届けた人に1回、数は依頼の全部の数、報酬はその人の最後の届けの分））、納品した市場 ID、元の市場 ID（CARGO は荷箱を受け取った市場、GOODS は納品した市場と同じ）、商品 ID、アイテム ID、数、報酬（CARGO は戻ってくる保証金を入れない。嵐の割り増し U-3 は入れる）、カードの口座に入ったか |
 | `MARKETS_CHANGED` | 市場の状態が変わった後（その市場の画面を開いている人に新しいスナップショットを送る時、`TradeService.broadcast`）。取引と波及先・まとめて売る・雇い人・依頼・発展・商会・管理コマンド・`clock advance`（全市場）・`recordExternalTrade`（S-3） | サーバー、変わった市場の ID の集合 |
 
 - `STAFF_TRADE` は、雇い人の売買で相場が動いた時に呼ぶ（その後で `MARKETS_CHANGED` も来る）。雇い人の所持金・ログが更新されるのはこのイベントの後。
@@ -3167,7 +3179,7 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 
 ### AB. 冒険と市場【v1.35 追加】
 
-市場の仕組みと冒険をつなぐ。値打ちの元は「一度きり」「場所に結びつく」ものにし（モブの素材はトラップで大量に集まるので、戦闘の素材を高く売れるようにはしない）、冒険の成果は今ある仕組み（依頼・掲示板・評判・発展度・進捗）の入り口に流す。ideas.md の「L. 冒険と市場」の段階1（討伐の懸賞・探検の依頼・村の発見）を形にしたもの。設定は `adventure`（G章）。
+市場の仕組みと冒険をつなぐ。値打ちの元は「一度きり」「場所に結びつく」ものにし（モブの素材はトラップで大量に集まるので、戦闘の素材を高く売れるようにはしない）、冒険の成果は今ある仕組み（依頼・掲示板・評判・発展度・進捗）の入り口に流す。ideas.md の「L. 冒険と市場」の段階1（討伐の懸賞・探検の依頼・村の発見、【v1.36】困っている村の救援・遠くの市場のうわさ）を形にしたもの。設定は `adventure`（G章）。
 
 #### AB-1. 全体
 
@@ -3177,7 +3189,9 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 | 襲撃のお礼（AB-3） | 市場の近くで襲撃（レイド）に勝つと、村の英雄それぞれにその市場からお礼が出る（依頼にはしない。襲撃は予告できないため） |
 | 村の発見（AB-4） | 村の屋台を初めて使って新しい市場ができた時、その人を発見者にして報酬を出す |
 | 冒険のニュース（AB-5） | 発見・襲撃・懸賞・探検は、掲示板のニュースに出る |
-| 実装 | `adventure/AdventureService`（依頼を作る・地図・進み具合・襲撃・発見）、`adventure/AdventureNames`（構造物の名前・依頼の題・アイコン）、`adventure/Feat`（ニュース）、`core/AdventureMath`（報酬の計算）、`mixin/RaidMixin`（襲撃の勝ち）、`quest/Request.Adventure` |
+| 【v1.36】救援（AB-7） | 村人が亡くなった村が救援を求め、食料・材木の救援の依頼が出る。誰でも何個でも届けられ、集まると村が立ち直る |
+| 【v1.36】うわさ（AB-8） | 掲示板に、遠くのまだ取引していない市場の品不足が「遠くの村では革が高いらしい」と出る |
+| 実装 | `adventure/AdventureService`（依頼を作る・地図・進み具合・襲撃・発見）、`adventure/AdventureNames`（構造物の名前・依頼の題・アイコン）、`adventure/Feat`（ニュース）、`core/AdventureMath`（報酬の計算）、`mixin/RaidMixin`（襲撃の勝ち）、`quest/Request.Adventure`、【v1.36】`adventure/ReliefService`（救援）・`adventure/RumorService`（うわさ）・`quest/Request.Relief` |
 
 #### AB-2. 討伐の懸賞と探検の依頼
 
@@ -3222,9 +3236,10 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 
 | 項目 | 内容 |
 |---|---|
-| 記録 | 発見（AB-4）・襲撃のお礼（AB-3）・懸賞と探検の報告（AB-2）のたびに、その市場の `feats` に（種類 `discovery`／`raid`／`bounty`／`explore`・プレイヤーの名前・日・構造物）を足す。5日より古いものは足す時に消す |
+| 記録 | 発見（AB-4）・襲撃のお礼（AB-3）・懸賞と探検の報告（AB-2）・【v1.36】救援が集まった時（AB-7）に、その市場の `feats` に（種類 `discovery`／`raid`／`bounty`／`explore`／`relief`・プレイヤーの名前・日・構造物（救援は品の ID））を足す。5日より古いものは足す時に消す |
 | 掲示板 | 掲示板の半径（I章、酒場の倍率込み）の中にある同じ次元の市場の、5日以内の記録を新しい順に、ニュースの行（市場イベント・住人の引っ越しの後、商会のニュースの前）に出す。左に絵（発見はコンパス、襲撃は盾、懸賞は弩、探検は地図）、「Alexが平原の村 #3を発見」「Alexが平原の村 #3を襲撃から守った」「Alexが略奪者の前哨基地を退治」「Alexが砂漠のピラミッドを調べた」、右に方角と距離と「今日」「N日前」。マウスを乗せると詳しい文。押すとその市場の商品の一覧を開く（掲示板に出ている市場なら） |
-| 通信 | `BoardS2C` に `feats`（種類・名前・構造物の名前・市場の名前・市場 ID・相対座標・何日前） |
+| 通信 | `BoardS2C` に `feats`（種類・名前・構造物の名前・市場の名前・市場 ID・相対座標・何日前）。【v1.36】救援の呼びかけ（種類 100、何日前の欄は残りの日数）とうわさ（種類 101、市場 ID は -1）も同じ形で送る |
+| 【v1.36】並び | 救援の呼びかけ（AB-7）を先頭に、記録を新しい順に、最後にうわさ（AB-8） |
 
 #### AB-6. 気をつけること
 
@@ -3232,6 +3247,35 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 - 前哨基地では略奪者が湧き続けるので、懸賞の数は `bountyKills` で決まった数に達したら終わり（それ以上倒しても増えない）。
 - 構造物を探す処理は依頼の入れ替えの時だけ（画面を開いた時などの遅延評価、J章）。重いと感じたら `searchesPerDay`・`searchRadiusChunks` を下げる。
 - 今後の案（段階2・3）は ideas.md の L章（ネザー・エンドの名産品・前線の市場・博物館・遺跡の品・探検家・地図の買い取りなど）。
+- 【v1.36】救援の報酬は品の値打ちの 1.2 倍で、売るより少し得なだけにしてある（村人を死なせて救援を起こしても、品を用意する手間に見合う儲けは出ない）。プレイヤーが倒した村人は数えない。
+
+#### AB-7. 困っている村の救援【v1.36 追加】
+
+ideas.md の「困っている村を助ける（救援）」。村の発展（N章）と元気（K-2）を、ほかの人と協力して戻す。
+
+| 項目 | 内容 |
+|---|---|
+| きっかけ | 市場の半径（`market.levelRadius`、64）の中で村人（`Villager`）が亡くなるのを数え、1日（ゲーム内）のうちに `adventure.reliefDeaths`（2）人に達すると、その市場が救援を求める。プレイヤーが倒した村人は数えない（ゾンビ・襲撃・落下・溶岩などは数える）。もう救援を求めている間は新しく求めない。亡くなった数はサーバーのメモリにだけ持つ（入り直すと数え直し） |
+| 救援の依頼 | その市場が扱う、プレイヤーが売れる消耗品（`ak_trade_expansion:consumables`：食料・松明・燃料・原木・板材。取引単位1・付加情報なし・今日の掘り出し物を除く）から `adventure.reliefGoods`（2）品を選び、品ごとに救援の依頼を1つ出す。数は「`adventure.reliefValue`（1,500c）÷ その市場での基準価格 B」（8〜128個）、報酬は「B × 数 × `adventure.reliefRewardRatio`（1.2）」（切り上げ）、期限は `adventure.reliefDays`（3日）。難しさは ★1。ふつうの依頼の数には入らない |
+| 知らせ | 市場から 128 ブロック以内の人にチャット（「平原の村 #3で村人が亡くなり、救援を求めています（パン・オークの原木）。交易画面の依頼タブから届けられます」）。掲示板（I章）の半径の中の市場なら、ニュースの先頭に「平原の村 #3が救援を求めている（パン・オークの原木）」と残りの日数（AB-5） |
+| 届ける | 依頼タブで救援の依頼を選んで「納品する」。持っている分を、まだ要る数まで届ける（1個からでよい。受ける必要はなく、受けるボタンは出ない）。何人で届けても合わせて数える。届けた分の報酬「報酬 × 届けた数 ÷ 数」（切り上げ、評判の報酬の上乗せ M・豪商の上乗せ W-1 込み）が財布かカードの口座に入り、評判が「その額 × `reputation.pointsPerCoin` × `adventure.reliefReputationMultiplier`（3）」上がり、ふつうの依頼と同じく発展度（N-2、`development.questRewardRatio`）と元気（K-2）も少し上がる。手帳（T）には依頼の収入として載る |
+| 集まった時 | 依頼が消え、「数 × B × `adventure.reliefDevelopmentRatio`（1.0）」の発展度を、届けた人に届けた数の割合で分けて入れる（N-2 の倍率込み。発展しない次元では入らない）。村の元気が `adventure.reliefVigor`（20）戻る。届けた人（どこにいても）と市場の近くの人にチャット（「平原の村 #3の救援（パン）が集まりました。村が立ち直ります（発展度 +N、村の元気 N）」）。掲示板のニュースに「平原の村 #3に救援のパンが集まった」（いちばん多く届けた人の名前をツールチップに）。届けた人それぞれの「届けた依頼の数」（W-1）が1つ増える。API の `REQUEST_COMPLETED`（種類 `RELIEF`、最後に届けた人）が1回呼ばれる |
+| 期限切れ | 集まらないまま期限が過ぎると、依頼が消えるだけ（罰はない。届けた分の報酬はもう払ってある） |
+| 画面 | 依頼タブの一覧に「救援：パン ×28」（まだ要る数）を薄い緑で。右の欄に絵と「×28」、「何個でも届けられます」、「集まった数：12 / 40」「うち自分：4」「報酬：1個 36c」、残り時間、所持数。結果の文は「救援に 3 個届けました（報酬 108c）」 |
+| 進捗 | 「救いの手」（救援の依頼に品を届ける） |
+| 保存 | 依頼（`requests`）の `relief{given[{player, name, count}]}`（F-1）。省略可 |
+| 通信 | 依頼（`Request`）の最後に `relief`（届けた人ごとの数）。`QuestResultS2C` の種類に `RELIEF`（`count` は届けた数） |
+
+#### AB-8. 遠くの市場のうわさ【v1.36 追加】
+
+ideas.md の「遠くの市場の噂」。名産品（W-3）より軽い旅の理由。
+
+| 項目 | 内容 |
+|---|---|
+| 選び方 | 掲示板を開いた時、同じ次元で、掲示板の半径（I章）より遠く `adventure.rumorRadius`（2,000）ブロック以内の、その人がまだ取引したことのない（W-1 の取引した市場に入っていない）市場を候補にする。候補をその人・その日・その掲示板で決まる順に並べ、品不足（K章）のある市場から、その品不足の品を1つずつ、最大 `adventure.rumorCount`（2）件 |
+| 表示 | 掲示板のニュースの最後に、紙の絵と「遠くの村では革が高いらしい」（灰色）、右に方角と距離（100 ブロック単位に丸める）。市場の名前は出さず、押しても開かない。ツールチップ「旅人のうわさ：この方角の遠くの、まだ取引したことのない村では、革が品不足で高く売れるらしい」 |
+| 本当か | 品不足（K章）なので、行けば本当にその品が 1.5〜2.0 倍で売れる。ただし品不足の期間（3日）が終わる・ほかの人が満たすと消えるので、「らしい」 |
+| 設定 | `adventure.rumors`（true）で切れる |
 
 ---
 
@@ -3990,6 +4034,7 @@ src/main/resources/
 | v1.25 | 2026-12-19 | 村の住人を足した（Z章新設・Q65、F-1、F-2、G章）：宿屋の完成・段階の上げで来た村人と、品不足を満たして来た村人に名前（64人分、訳のキー）を付けて、市場の保存データ `residents` に住人として覚え、近くのプレイヤーにチャットで知らせる。名前は見ると頭の上に出る。死んだ住人は忘れる。設定 `residents.enabled`。引っ越し（Z-2）：取引をしていない住人が、1日に世界で1人まで、にぎやかさ（規模・建物の数・元気）が1以上高く空いたベッドのある近くの市場へ引っ越す。読み込まれていない村の間は出ていった人・着く予定を保存し、読み込まれた時に消える・現れる。チャットと掲示板のニュース（`BoardS2C` に引っ越しの一覧）で知らせる。設定 `residents.moving`・`moveChancePerDay`・`moveRadius`。なじみの村人（Z-3）：住人ごとに好きな品があり、しゃがんで右クリックで渡すと仲が深まる（1日1回、30日で半分に減る、10・30・60 点で顔なじみ・友だち・親友）。段階ごとにお礼のコイン、その住人との取引の値引き（1段階 5%、市場の商品は除く）、その市場の屋台のおまけ（1段階 1%、評判に足す）、友だちからは報酬 1.5 倍の頼みごと（依頼に `resident` を足した）。設定 `residents.friendship`・`giftPoints`・`friendshipHalfLifeDays`・`tradeDiscountPerLevel`・`stallBonusPerLevel`。住人の一覧（Z-4）：交易画面の発展タブの「住人（N人）」で、住人と向かっている人の一覧（来たわけ・好きな品・仲・方角と距離）と、選んだ住人の詳しい情報を出す（スナップショットの `DevelopmentView` に `ResidentsView` を足した） |
 | v1.26 | 2026-12-19 | 株価がどの商会も下がっていくかたよりを直した（Y-2・Y-3・Y-5）：取引高の分を、取引高の平均との比の log から、取引の水準 x = ln(1 + v/F) とふだんの水準 u の差（±1 まで）に変え、u も同じ差で寄せるようにした（取引のしかたにかかわらず平均 0）。保存 `stocks` の商会に `volume_level_average` を足した（F-1、無い時は `volume_average` から作る）。商会の動きの成績で、狙いの X₀ に中心の押しの重み w（見張り塔）を掛け、相場のずれの上限より大きくしないようにした |
 | v1.27 | 2026-12-19 | 設計書を整理した：先頭の「版」に入っていた v0.66〜v1.26 の変更の一覧を消し（付録B と重なっていた）、「実装状況」に C-5〜C-8・V・W を足した。0章（ローダーの選定）と、5章の開発を始めた頃の話（最初の目標は段階3、OneDrive の注意、JUnit の足し方）と先頭の注意書きを、付録C（開発を始めた時の記録）に移した。1章の説明を Q1〜Q65 に直した。付録B の v1.22 と v1.23 の順を直した |
+| v1.36 | 2026-12-21 | 困っている村の救援（AB-7）と遠くの市場のうわさ（AB-8）を足した（ideas.md L章の段階1の残り。F-1・F-2・G章・R章・S-1）：市場の近くで1日に村人が2人亡くなる（プレイヤーが倒した分は数えない）と、その市場が食料・材木の救援の依頼を2つ出し、誰でも何個でも届けられる（届けた分の報酬・評判、集まると発展度を届けた数で分け、元気 +20、掲示板のニュース）。掲示板に救援の呼びかけと、掲示板の半径より遠い、まだ取引していない市場の品不足のうわさ（方角と 100 ブロック単位の距離）を出す。設定 `adventure` に12項目、保存に省略可能な依頼の `relief`、`QuestResultS2C` の種類 `RELIEF`、`BoardS2C` の冒険のニュースの種類 100・101（`VersionCheck.PROTOCOL` を 5 に）、API の `RequestKind.RELIEF`、進捗「救いの手」（`relief_given`）、`AdventureMathTest` に4件 |
 | v1.35 | 2026-12-21 | 冒険と市場（AB章 新設、ideas.md L章の段階1。F-1・F-2・G章・J章・R章・S-1）：市場の依頼に討伐の懸賞（前哨基地の近くで略奪者を倒す）と探検の依頼（構造物に入る）を足した。受けると目的地の地図がもらえ、果たして依頼を出した市場で「報告する」と報酬。襲撃に勝った村の英雄に近くの市場からお礼（コイン・評判・発展度）。村の屋台を初めて使って市場を作った人を発見者にして報酬と名付けの権利。どれも掲示板のニュースに出る。設定 `adventure`（24項目）、保存に省略可能な `discovery`・`feats`・依頼の `adventure`、結果コード `NOT_DONE_YET`、`QuestResultS2C` の種類 `REPORT`、`BoardS2C` に冒険のニュース（`VersionCheck.PROTOCOL` を 4 に）、API の `RequestKind.ADVENTURE`、進捗5つ（`village_found`・`raid_defended`・`explored`・`bounty_done`）、`AdventureMathTest` |
 | v1.34 | 2026-12-20 | 商人の紋（N-14 新設、R章）：自分が建てた建物の看板を旗で右クリックすると、その建物の見た目の旗がその旗（色と模様）になり、これから建てる建物にも掲げる（同じ旗でもう一度で外す。建てた人だけ。効果は無い）。建物に省略可能な `builder`・`builder_name`・`crest`、帳簿に省略可能な `crest` を足した。進捗「わが紋」と出来事 `crest_raised`。通信は変わらない |
 | v1.33 | 2026-12-20 | 宝くじの続き（X-5 新設、X-4、R章、T-2）：進捗「夢を買う」（買う）・「当たり！」（賞金をもらう）・「大当たり」（1等、隠し）と出来事 `lottery_bought`・`lottery_won`・`lottery_first_prize`、朝の日報に持っている券の回の当選番号の行（前の日報の後の抽選だけ、`LotteryMath.drawnSince`。日報の前に今日の抽選を済ませる）。抽選の記録に省略可能な `day` を足した。通信は変わらない |

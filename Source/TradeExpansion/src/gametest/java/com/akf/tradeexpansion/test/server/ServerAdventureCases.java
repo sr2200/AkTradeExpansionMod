@@ -2,6 +2,10 @@ package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.adventure.Feat;
+import com.akf.tradeexpansion.adventure.ReliefService;
+import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.network.QuestResultS2C;
+import net.minecraft.world.entity.npc.villager.Villager;
 import com.akf.tradeexpansion.board.BoardService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.AdventureMath;
@@ -164,7 +168,121 @@ final class ServerAdventureCases {
 					BoardS2C board = board(c, player, market);
 					that(board.feats().stream().anyMatch(f -> f.kind() == Feat.Kind.RAID.ordinal()), "no raid news on the board: %s", board.feats());
 				})));
+		cases.add(partial("adventure_relief", List.of("63-10", "63-11", "63-12"),
+				"市場の近くでプレイヤーが倒した村人は数えず、ほかの理由で1日に2人亡くなると、その市場が救援を求めて（チャット）、食料・材木の救援の依頼が2つ出て、"
+						+ "掲示板に救援を求めるニュースが出ること。持っている分だけ届けると数が減って報酬と評判と進捗「救いの手」が入り、残りを届けると依頼が消えて、"
+						+ "発展度と元気が上がり、チャットと掲示板の救援のニュースが出ること。依頼は受けられないこと（本物の襲撃や、2人で届けるところは見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.config(cfg -> cfg.adventure.reliefValue = 100); // small requests (8 units)
+					ReliefService.clearDeaths();
+					market.requests().removeIf(Request::isRelief);
+					c.openStall(player, stall);
+					c.forget(player);
+					killVillager(c, stall.east(3), player);
+					killVillager(c, stall.east(3), player);
+					that(ReliefService.requests(market).isEmpty(), "villagers killed by a player made a call for relief: %s", market.requests());
+					killVillager(c, stall.east(3), null);
+					that(ReliefService.requests(market).isEmpty(), "one death made a call for relief");
+					killVillager(c, stall.east(3), null);
+					List<Request> relief = ReliefService.requests(market);
+					equal(2, relief.size(), "relief requests after two deaths");
+					that(c.gotMessage(player, "message.ak_trade_expansion.relief.call"), "no call for relief: %s", c.messages(player));
+					BoardS2C board = board(c, player, market);
+					that(board.feats().stream().anyMatch(f -> f.kind() == BoardS2C.FeatNews.APPEAL && f.marketId() == market.id()),
+							"no call for relief on the board: %s", board.feats());
+					Request first = relief.getFirst();
+					that(first.quantity() >= 8, "the request wants %d", first.quantity());
+					QuestService.accept(player, new QuestAcceptC2S(market.id(), first.id(), false));
+					that(find(market, first.id()).accepted().isEmpty(), "a relief request was accepted");
+					// part of it
+					ServerAdvancementCases.notYet(c, player, "relief_given");
+					double reputation = Reputation.points(market, player.getUUID(), c.now());
+					long before = c.balance(player);
+					player.getInventory().add(new ItemStack(c.item(first.goods()), 3));
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), first.id(), false));
+					QuestResultS2C result = c.payloads(player, QuestResultS2C.class).getLast();
+					that(result.result() == TradeResult.SUCCESS && result.kind() == QuestResultS2C.Kind.RELIEF && result.count() == 3,
+							"delivering 3 gave %s", result);
+					equal(first.quantity() - 3, find(market, first.id()).left(), "units still wanted");
+					equal(0, c.count(player, c.item(first.goods())), "units left in the inventory");
+					that(c.balance(player) > before, "no reward for a delivery");
+					that(Reputation.points(market, player.getUUID(), c.now()) > reputation, "the reputation did not rise");
+					ServerAdvancementCases.done(c, player, "relief_given", "after bringing relief");
+					// the rest, and more than wanted
+					double development = market.development();
+					double vigor = market.vigor();
+					player.getInventory().add(new ItemStack(c.item(first.goods()), first.quantity() - 3 + 5));
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), first.id(), false));
+					result = c.payloads(player, QuestResultS2C.class).getLast();
+					that(result.result() == TradeResult.SUCCESS && result.count() == first.quantity() - 3, "delivering the rest gave %s", result);
+					equal(5, c.count(player, c.item(first.goods())), "units left over");
+					that(market.requests().stream().noneMatch(r -> r.id() == first.id()), "the filled request is still listed");
+					that(c.gotMessage(player, "message.ak_trade_expansion.relief.filled_grow") || c.gotMessage(player, "message.ak_trade_expansion.relief.filled"),
+							"no message that the relief came: %s", c.messages(player));
+					if (com.akf.tradeexpansion.development.Development.enabled(market)) {
+						that(market.development() > development, "the development did not rise");
+						that(market.vigor() > vigor || vigor >= 100, "the vigor did not rise (%s → %s)", vigor, market.vigor());
+					}
+					that(market.feats().stream().anyMatch(f -> f.kind() == Feat.Kind.RELIEF && f.player().equals(player.getPlainTextName())),
+							"no relief feat: %s", market.feats());
+					board = board(c, player, market);
+					that(board.feats().stream().anyMatch(f -> f.kind() == Feat.Kind.RELIEF.ordinal()), "no relief news on the board: %s", board.feats());
+					// with an empty hand nothing is delivered
+					Request second = ReliefService.requests(market).getFirst();
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), second.id(), false));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.INSUFFICIENT_ITEMS, "delivering nothing gave %s",
+							ServerChapterCases.questResult(c, player));
+					market.requests().removeIf(Request::isRelief);
+				})));
+		cases.add(partial("adventure_rumor", List.of("63-13"),
+				"掲示板の半径より遠い（700ブロック先）、まだ取引していない市場に品不足があると、掲示板にうわさ（方角と100ブロック単位の距離、品の名前、開けない行）が設定の数まで出て、"
+						+ "設定で切ると出ないこと（本当に行って高く売るところ・取引した市場が外れるところは見ていない）",
+				ctx -> {
+					BlockPos stall = ctx.center();
+					BlockPos farStall = stall.east(700); // beyond the board's radius (512), within adventure.rumorRadius
+					ctx.village(stall, 3, 3);
+					// Beds only there: villagers spawned before the far chunks load would turn up in a later case.
+					ctx.floor(farStall);
+					ctx.village(farStall, 3, 0);
+					ctx.later(ServerCases.SETTLE, c -> {
+						ServerPlayer player = c.player(stall.south(2));
+						c.placeStall(player, stall);
+						Market market = c.marketAt(stall);
+						// no villagers at the far market: the beds are enough there
+						c.config(cfg -> cfg.market.newMarketRequires = TradeExpansionConfig.NewMarketRequires.BEDS);
+						ServerPlayer founder = c.player(farStall.south(2));
+						c.placeStall(founder, farStall);
+						Market far = c.marketAt(farStall);
+						that(market != null && far != null, "the markets were not founded: %s / %s %s", market, far, c.messages(founder));
+						MarketUpkeep.touch(c.level(), far);
+						if (far.shortages().isEmpty()) far.shortages().put(far.goods().keySet().iterator().next(), 1.5);
+						c.openStall(player, stall);
+						BoardS2C board = board(c, player, market);
+						that(board.markets().stream().noneMatch(e -> e.id() == far.id()), "the far market is on the board");
+						List<BoardS2C.FeatNews> rumors = board.feats().stream().filter(f -> f.kind() == BoardS2C.FeatNews.RUMOR).toList();
+						that(!rumors.isEmpty() && rumors.size() <= TradeExpansionConfig.get().adventure.rumorCount, "rumours on the board: %s", board.feats());
+						that(rumors.stream().anyMatch(r -> r.dx() == 700 && r.dz() == 0), "no rumour of the market 700 blocks east: %s", rumors);
+						for (BoardS2C.FeatNews r : rumors) {
+							that(r.marketId() == -1 && r.player().isEmpty() && !r.structure().getString().isEmpty(), "a rumour is %s", r);
+						}
+						c.config(cfg -> cfg.adventure.rumors = false);
+						board = board(c, player, market);
+						that(board.feats().stream().noneMatch(f -> f.kind() == BoardS2C.FeatNews.RUMOR), "rumours with adventure.rumors off: %s", board.feats());
+					});
+				}));
 		return cases;
+	}
+
+	/** A villager at {@code pos} dies, killed by {@code killer} (or by no player when it is {@code null}). */
+	private static void killVillager(ServerCtx c, BlockPos pos, ServerPlayer killer) {
+		c.floor(pos);
+		Villager villager = EntityTypes.VILLAGER.spawn(c.level(), pos, EntitySpawnReason.COMMAND);
+		that(villager != null, "no villager");
+		villager.hurtServer(c.level(), killer == null ? c.level().damageSources().generic() : killer.damageSources().playerAttack(killer), 1000);
+		that(!villager.isAlive(), "the villager survived");
 	}
 
 	private static BoardS2C board(ServerCtx c, ServerPlayer player, Market market) {
