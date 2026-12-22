@@ -14,6 +14,7 @@ import com.akf.tradeexpansion.data.MarketEvents;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.item.WalletItem;
+import com.akf.tradeexpansion.market.Frontier;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.menu.MarketLayout;
 import com.akf.tradeexpansion.menu.MarketMenu;
@@ -1193,10 +1194,14 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		g.fill(center, ry + 6, center + 1, ry + 12, COLOR_LIGHT);
 
 		if (hovered && mouseX < rx + 18) g.setTooltipForNextFrame(font, stack, mouseX, mouseY);
-		else if (hovered && !available) g.setTooltipForNextFrame(font, wrap(unavailableReason(view, buy)), Optional.empty(), mouseX, tooltipY(mouseY));
-		else if (hovered) {
-			List<Component> lines = rowTooltip(view);
-			if (!lines.isEmpty()) g.setTooltipForNextFrame(font, wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+		else if (hovered && !available) {
+			List<Component> lines = wrap(unavailableReason(view, buy));
+			rowTooltipLines = lines.size();
+			g.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, tooltipY(mouseY));
+		} else if (hovered) {
+			List<Component> lines = wrap(rowTooltip(view));
+			rowTooltipLines = lines.size();
+			if (!lines.isEmpty()) g.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, tooltipY(mouseY));
 		}
 	}
 
@@ -1217,10 +1222,22 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		view.event().ifPresent(e -> lines.add(Component.translatable("screen.ak_trade_expansion.event.tooltip", // V-5
 				MarketEvents.name(e.event()), multiplier(e.multiplier()), daysLeftText(e.daysLeft()))
 				.withColor(e.multiplier() > 1 ? COLOR_RED : COLOR_GREEN)));
+		if (view.frontierMultiplier() > 1.0) { // AB-11 (v1.40): supplies at a frontier market
+			lines.add(Component.translatable("screen.ak_trade_expansion.frontier.supply", multiplier(view.frontierMultiplier()),
+					Frontier.structureName(snapshot.frontier())).withColor(COLOR_ORANGE));
+		}
 		if (view.rainMultiplier() != 1.0) { // U (v0.82): a rainy spell
 			lines.add(Component.translatable("screen.ak_trade_expansion.weather.rain.tooltip", multiplier(view.rainMultiplier())).withColor(COLOR_RAIN));
 		}
 		if (TradeExpansionConfig.get().client.showDebugTooltip) lines.addAll(debugLines(view));
+		return lines;
+	}
+
+	/** AB-11 (v1.40): the title's tooltip at a frontier market. */
+	private List<Component> frontierTooltip() {
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.translatable("screen.ak_trade_expansion.frontier.title", Frontier.structureName(snapshot.frontier())).withColor(COLOR_ORANGE));
+		lines.add(Component.translatable("screen.ak_trade_expansion.frontier.desc"));
 		return lines;
 	}
 
@@ -1539,6 +1556,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int x = 8 + titleWidth;
 		int mx = mouseX - leftPos;
 		int my = mouseY - topPos;
+		if (snapshot != null && !snapshot.frontier().isEmpty() && mx >= 8 && mx < x && my >= 4 && my < 16) { // AB-11 (v1.40)
+			g.setTooltipForNextFrame(font, wrap(frontierTooltip()), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
 		if (repLabel != null) {
 			g.text(font, separator, x, 6, COLOR_GRAY, false);
 			int rx = x + font.width(separator);
@@ -1667,6 +1687,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	public void extractRenderState(GuiGraphicsExtractor g) {
 		int mouseX = g.mouseX();
 		int mouseY = g.mouseY();
+		rowTooltipLines = -1;
 		super.extractRenderState(g);
 		if (!tradeTab() || snapshot == null || sellAllOpen) return;
 		int rx = leftPos + LIST_X;
@@ -1675,21 +1696,29 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int index = scroll + (mouseY - ry) / ROW_H;
 		List<GoodView> goods = visibleGoods();
 		if (index >= goods.size()) return;
-		List<Component> tooltip = rowTooltip(goods.get(index));
-		if (tooltip.isEmpty()) {
+		// The lines of the tooltip the row really set this frame: an unavailable good shows why instead of rowTooltip, so
+		// counting rowTooltip put the graph a line too high on the tooltip now and then.
+		int lines = rowTooltipLines >= 0 ? rowTooltipLines : wrap(rowTooltip(goods.get(index))).size();
+		if (lines == 0) {
 			extractGraph(g, goods.get(index), mouseX + 10, mouseY + 6);
 		} else if (mouseX - 10 - GRAPH_W >= 4) {
 			// The tooltip is right of the cursor: the graph goes to the left.
 			extractGraph(g, goods.get(index), mouseX - 10 - GRAPH_W, mouseY + 6);
 		} else {
 			// No room on the left (a small screen): below the tooltip, or above it when that does not fit (16-11).
-			int lines = wrap(tooltip).size();
-			int tipTop = tooltipY(mouseY) - 12 - 4;
-			int tipBottom = tooltipY(mouseY) - 12 + lines * 10 + 2 + 4;
+			// Where vanilla puts it (DefaultTooltipPositioner): 12 above the mouse, moved up when it would run off the bottom.
+			int tipH = lines * 10 + (lines > 1 ? 2 : 0);
+			int tipY = tooltipY(mouseY) - 12;
+			if (tipY + tipH + 3 > height) tipY = height - tipH - 3;
+			int tipTop = tipY - 4;
+			int tipBottom = tipY + tipH + 4;
 			int gy = tipBottom + 2 + GRAPH_H + 4 <= height ? tipBottom + 2 : Math.max(4, tipTop - 2 - GRAPH_H);
 			extractGraph(g, goods.get(index), mouseX + 12, gy);
 		}
 	}
+
+	/** Lines of the goods row tooltip set in this frame, or -1 when none was set (reset at the start of each frame). */
+	private int rowTooltipLines = -1;
 
 	private static final int GRAPH_W = 120;
 	private static final int GRAPH_H = 64;

@@ -64,6 +64,11 @@ public final class ModItems {
 	public static final SpecialtyItem COFFEE_BEANS = specialty("coffee_beans", "jungle");
 	public static final SpecialtyItem HERBS = specialty("herbs", "swamp");
 	public static final SpecialtyItem PEARL = specialty("pearl", "coast");
+	/** v1.40: specialties of the Nether and the End, bought high in the Overworld (merchant.specialtyOtherDimensionMultiplier). */
+	public static final SpecialtyItem BLAZE_PEPPER = specialty("blaze_pepper", "nether");
+	public static final SpecialtyItem CRIMSON_TRUFFLE = specialty("crimson_truffle", "nether");
+	public static final SpecialtyItem CHORUS_CANDY = specialty("chorus_candy", "end");
+	public static final SpecialtyItem ENDER_GLASS = specialty("ender_glass", "end");
 
 	private ModItems() {
 	}

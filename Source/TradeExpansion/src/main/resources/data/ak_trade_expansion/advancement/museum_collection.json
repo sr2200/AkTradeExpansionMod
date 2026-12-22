@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:museum_donated",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "museum_collection"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:item_frame"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.museum_collection.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.museum_collection.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 100
+  }
+}

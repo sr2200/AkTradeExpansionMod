@@ -1,0 +1,21 @@
+{
+  "item": "ak_trade_expansion:chorus_candy",
+  "base_price": 120,
+  "elasticity": 32,
+  "target_stock": 16,
+  "auto_add": [
+    {
+      "type": "ak_trade_expansion:any_of",
+      "terms": [
+        {
+          "type": "ak_trade_expansion:dimension",
+          "dimension": "minecraft:overworld"
+        },
+        {
+          "type": "ak_trade_expansion:dimension",
+          "dimension": "minecraft:the_end"
+        }
+      ]
+    }
+  ]
+}

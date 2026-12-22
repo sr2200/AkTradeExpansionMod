@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:far_specialty",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "specialty_other_dimension"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_trade_expansion:blaze_pepper"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.other_dimension_specialty.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.other_dimension_specialty.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

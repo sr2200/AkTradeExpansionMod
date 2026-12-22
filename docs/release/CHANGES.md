@@ -18,15 +18,26 @@
 - **遠くの市場のうわさ**：掲示板のニュースに、遠く（掲示板の範囲の外）の、まだ取引したことのない村のうわさが出るようになりました（「遠くの村では革が高いらしい」と方角・おおよその距離）。その村では本当にその品が品不足で、高く売れます
 - **古い金貨と収集家**：遺跡のチェスト（埋もれた宝・難破船の宝・砂漠のピラミッド・ジャングルの寺院・森の洋館・古代都市・試練の間の報酬など）に、ときどき新しいアイテム「**古い金貨**」が入るようになりました。怪しげな砂・砂利をブラシで掘っても出ることがあります。お金としては使えませんが、どの市場でも売れます（続けて売ると値が下がります）。市場の依頼タブには、ときどき**収集家**の依頼（「収集家：古い金貨 ×4」「収集家：鍛冶型（海洋風の装飾）」「収集家：レコード（C418 - cat）」、土器の破片など）が出て、市場では売れない珍しい品を高く引き取ってもらえます（1つの市場に1件まで）
 - **遺跡の品の依頼**：探検の依頼に、「森の洋館から鍛冶型（ヴェックス風の装飾）を持ち帰る」「試練の間から試練の鍵 ×3を持ち帰る」のような、遺跡でしか手に入らない品を持ち帰る依頼が出るようになりました（探検の依頼の半分くらい）。受けると地図がもらえ、品をそろえて依頼を出した市場で「報告する」と、品と引き換えにふつうの探検より多い報酬がもらえます
-- 冒険の設定 `adventure.requests`・`requestsPerMarket`・`requestChance`・`bountyShare`・`durationDays`・`searchesPerDay`・`searchRadiusChunks`・`minDistance`・`exploreStructures`・`bountyStructures`・`bountyKills`・`bountyRadius`・`exploreReward`・`bountyReward`・`rewardPerThousandBlocks`・`rewardMaxMultiplier`・`raidReward`・`raidReputation`・`raidDevelopment`・`discovery`・`discoveryReward`・`discoveryPerThousandBlocks`・`discoveryMaxReward`・`discoveryReputation`・`relief`・`reliefDeaths`・`reliefGoods`・`reliefValue`・`reliefDays`・`reliefRewardRatio`・`reliefReputationMultiplier`・`reliefDevelopmentRatio`・`reliefVigor`・`rumors`・`rumorRadius`・`rumorCount`・`collector`・`collectorChance`・`collectorValue`・`ancientCoins`・`relicShare`・`relicReward` を足しました。この版のサーバーには、この版のクライアントで入ってください（通信の形が変わりました）
+- **ネザーとエンドの名産品**：新しい名産品「火炎唐辛子」「深紅のトリュフ」（ネザーの市場で買える）と「コーラスの砂糖漬け」「虚空のガラス細工」（エンドの市場で買える）を足しました。オーバーワールドの市場へ運ぶと、距離によらず基準価格の **2.5倍**で買い取ってもらえます。進捗「異界の名産」を足しました。設定 `merchant.specialtyOtherDimensionMultiplier` を足しました
+- **前線の市場**：ネザー要塞・砦の遺跡・古代都市・森の洋館の近く（160ブロック以内）の市場は**前線の市場**になり、食料・松明・矢などの補給品を**基準価格の 1.5倍**で売り買いするようになりました。ふつうより2品多く、補給品を扱います。前からある市場も、初めて開いた時に調べてチャットで知らせます。市場名にマウスを乗せると近くの構造物が出ます。進捗「前線への補給」を足しました
+- **博物館**：村の建物に「**博物館**」（24種類目）を足しました。完成した博物館の看板を、**土器の破片・防具の装飾の鍛冶型・レコード**を持って右クリックすると寄贈でき、飾られます（1つの博物館に1種類1つ）。新しい展示ごとに、その村の発展度と評判が上がり、部門（破片・鍛冶型・レコード）の最後の1つをそろえると10倍上がります。素手で看板を右クリックすると、チャットに部門ごとの数が出ます。進捗「学芸員」「収蔵品の完成」を足しました
+- 冒険の設定 `adventure.requests`・`requestsPerMarket`・`requestChance`・`bountyShare`・`durationDays`・`searchesPerDay`・`searchRadiusChunks`・`minDistance`・`exploreStructures`・`bountyStructures`・`bountyKills`・`bountyRadius`・`exploreReward`・`bountyReward`・`rewardPerThousandBlocks`・`rewardMaxMultiplier`・`raidReward`・`raidReputation`・`raidDevelopment`・`discovery`・`discoveryReward`・`discoveryPerThousandBlocks`・`discoveryMaxReward`・`discoveryReputation`・`relief`・`reliefDeaths`・`reliefGoods`・`reliefValue`・`reliefDays`・`reliefRewardRatio`・`reliefReputationMultiplier`・`reliefDevelopmentRatio`・`reliefVigor`・`rumors`・`rumorRadius`・`rumorCount`・`collector`・`collectorChance`・`collectorValue`・`ancientCoins`・`relicShare`・`relicReward`・`frontier`・`frontierStructures`・`frontierRadius`・`frontierMultiplier`・`frontierExtraGoods`・`museumDevelopment`・`museumReputation`・`museumCollectionMultiplier` を足しました。この版のサーバーには、この版のクライアントで入ってください（通信の形が変わりました）
 - **商人の紋**：模様を付けた旗を手に持って、自分が建てた村の建物の**看板を右クリック**すると、その建物の旗がすべてその旗（色と模様）になります（旗は減りません）。紋は覚えておかれ、そのあと自分が建てる建物にも完成した時に掲げられます。旗の無い建物（Lv1 の多くと工事中の建物）は、完成した時や Lv2 になった時に掲げます。同じ旗でもう一度右クリックすると外れて元の旗に戻ります。掲げられるのは建てた人だけで、効果は無い見た目だけのものです。進捗「わが紋」を足しました
 - **宝くじの続き**：進捗「夢を買う」（宝くじかスクラッチを買う）・「当たり！」（賞金をもらう）・隠し進捗「大当たり」（1等を当てる）を足しました。定期くじの券を持ったまま抽選があると、次の**朝の日報**に「宝くじ 第3回の当選番号 427」が出ます（当たったかは券を使って確かめます。売り買いしなかった日も届きます）。
 - **商会の株の続き**：進捗「株主」（株を買う）と「売り抜け」（手数料を引いても買った時より高く売る）を足しました。株を持っていると、**朝の日報**に持ち株の値打ちと前の日からの動きが出ます（マウスを乗せると商会ごと。売り買いしなかった日も、株を持っていれば日報が届きます）。掲示板の商会のニュースを **Shift＋クリック**すると、銀行タブの株の画面に飛んで、その商会が選ばれます。
 - **自分の店**：新しいブロック「**店の棚**」（作業台で、木のハーフブロック・板材・チェスト・エメラルドから作ります）を市場の中に置くと、自分の店になります。9つの枠に品を入れて値段を付けておくと、その村の**村人の客**が時間とともに買っていき、手数料 5% を引いた売上が棚に貯まります（右下の「受け取る」で財布へ）。離れていても、次に開いた時にその間の分がまとめて売れ、「前に見てから N個売れて…」と知らされます。品を選ぶと、その品の**相場**と、**おすすめの値段**が3つ（早く売る＝相場の 95%・ふつう＝105%・高く売る＝120%）、それぞれ1日に何個くらい売れそうかと一緒に出て、ボタンで選べます（自分で数字を入れることもできます）。「相場に合わせる」を ON にすると、相場が動いても同じ割合の値段になります。相場の 1.5 倍以上の値段では売れず、村が大きいほど客が多くなります。売れた品はその市場の相場が少し下がります。ほかのプレイヤーが店の棚を右クリックすると**買う画面**が開き、並んでいる品を「1個買う」「まとめて買う」（1スタック分、少なければあるだけ）か、数を入れて買えます。代金は交易画面と同じく現金かカードで払え、手数料 5% を引いた額が持ち主の売上に入り、持ち主に「○○が…を買いました」と知らされます（ほかのプレイヤーが買っても相場は動きません）。店で売れた分は、商人の手帳の帳簿（売上・利益・よく儲かった品）と商人の位の取引高にも入ります。店の進捗「いらっしゃいませ」「お客さまは旅の商人」「商売繁盛」も足しました。品を入れたり値段を決めたり壊したりできるのは置いた人だけで、壊すと中の品と売上が落ちます。設定 `shop.enabled`・`shop.dailyBudget`・`shop.feeRate`・`shop.maxPriceRatio` を足しました
 
+### 変更
+
+- 依頼タブで住人の頼みごとを選んだ時、右の欄の見出しを「○○の頼みごと」と短くしました（小さな画面で縮んで読めなかったため）。「届けるとその住人との仲が深まります」はマウスを乗せると出ます
+- 掲示板の市場イベントの予報の行から、右の「明日から」を外しました（見出しの「予報」と同じことなので）。その分、見出しが「…」で切れにくくなりました。「明日から」はマウスを乗せると出ます
+- 設定ファイル `config/ak_trade_expansion.json` の項目の並びが、通貨（`currency`）から始まる順になりました（中身と書き方は変わりません）
+
 ### 修正
 
 - 英語で遊んでいる時、依頼タブで依頼を選ぶと右の欄の残り時間が欄からはみ出すことがあったのを直しました
+- 交易画面で、小さな画面で品の行にマウスを乗せた時、値段のグラフがツールチップに重なることがあったのを直しました（品が今は買えない・売れない時や、ツールチップが画面の下にはみ出しそうな時）
+- 乗合馬車の画面が、狭い画面で収まるようにしました（行き先の数と画面の幅を画面に合わせ、何件目を見ているかは上の行の右に出します）
 
 ## 1.0.0（2026-12-19）
 

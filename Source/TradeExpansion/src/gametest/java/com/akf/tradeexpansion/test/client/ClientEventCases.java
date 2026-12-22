@@ -114,7 +114,7 @@ final class ClientEventCases {
 		TextRecorder.Text head = row.stream().filter(t -> !t.text().isEmpty() && (t.text().equals(full) || full.startsWith(t.text().replace("…", ""))))
 				.findFirst().orElseThrow(() -> new AssertionError(what + ": the news row does not say \"" + full + "\": " + strings(row)));
 		check((head.color() & 0xFFFFFF) == rgb, "%s: the headline is %06X, not %s", what, head.color() & 0xFFFFFF, n.raises() ? "red" : "green");
-		String right = where(n) + " " + (n.forecast() ? text("screen." + NS + ".board.event.tomorrow") : daysLeft(n.daysLeft()));
+		String right = n.forecast() ? where(n) : where(n) + " " + daysLeft(n.daysLeft());
 		TextRecorder.Text r = row.stream().filter(t -> t.text().equals(right)).findFirst()
 				.orElseThrow(() -> new AssertionError(what + ": the news row has no \"" + right + "\": " + strings(row)));
 		check(head.x1() <= r.x0(), "%s: the headline (to x %d) runs into \"%s\" (from x %d)", what, head.x1(), right, r.x0());
@@ -147,7 +147,7 @@ final class ClientEventCases {
 	/**
 	 * 47-2 / 47-3: an event running at the stall's market (lowering prices if one can) and a forecast one at the market
 	 * 400 blocks east (raising prices if one can). The board lists both first, nearest first: the headline in green /
-	 * red, "この市場 あと N 日" and "東 400m 明日から" at the right; the tooltips explain them and the forecast's says a
+	 * red, "この市場 あと N 日" and "東 400m" at the right (a forecast says no "明日から"); the tooltips explain them and the forecast's says a
 	 * click opens its market, which it does. The trade screen's goods row of the running event says "豊作：基準価格
 	 * ×0.91（あと N 日）" in its color. Then the board with both rows and the tooltip of each at every size, in Japanese
 	 * and English.

@@ -314,8 +314,9 @@ final class BoardTab {
 		String where = n.dx() == 0 && n.dz() == 0 ? Component.translatable("screen.ak_trade_expansion.board.news.here").getString()
 				: Component.translatable("screen.ak_trade_expansion.board.where", direction(n.dx(), n.dz()),
 						(int) Math.round(Math.sqrt((double) n.dx() * n.dx() + (double) n.dz() * n.dz()))).getString();
-		Component when = n.forecast() ? Component.translatable("screen.ak_trade_expansion.board.event.tomorrow") : daysLeftText(n.daysLeft());
-		String right = where + " " + when.getString();
+		// A forecast says "forecast" in its headline and "from tomorrow" in its tooltip: the right keeps only where, so the
+		// headline is not cut short.
+		String right = n.forecast() ? where : where + " " + daysLeftText(n.daysLeft()).getString();
 		int rx = bx + screen.listW - 8 - screen.screenFont().width(right);
 		g.text(screen.screenFont(), right, rx, y, COLOR_GOLD);
 		String key = "screen.ak_trade_expansion.board.event." + (n.forecast() ? "forecast." : "") + (n.raises() ? "up" : "down");

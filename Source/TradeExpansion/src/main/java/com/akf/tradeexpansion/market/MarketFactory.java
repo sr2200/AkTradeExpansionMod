@@ -99,11 +99,17 @@ public final class MarketFactory {
 		market.setLastLevelCheckGameTime(now);
 		market.setProfileId(MarketProfiles.choose(context, random));
 		SpecialtyPrices.invalidate(); // W-3: the profile decides the specialties it stocks
+		Frontier.check(level, market); // AB-11 (v1.40): a frontier market lists supplies first
 
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		int target = goodsTarget(market, market.level());
 		MarketProfile profile = MarketProfiles.get(market.profileId());
 		List<String> selected;
+		// AB-11 (v1.40): a frontier market's extra goods are supplies, listed first (so they are the last to be shelved)
+		List<Identifier> supplies = Frontier.supplies(market);
+		supplies = supplies.subList(0, Math.min(supplies.size(), Frontier.extraGoods(market)));
+		for (Identifier id : supplies) addGood(market, id, random, neighbors, now);
+		target -= supplies.size();
 		if (profile != null) {
 			selected = GoodsSelector.select(profile.alwaysGoods(), profile.selectorPools(), market.level(), target, random);
 		} else {
@@ -206,6 +212,7 @@ public final class MarketFactory {
 		int target = MarketLevel.goodsCount(level, config.market.minGoods, config.market.maxGoods);
 		if (market.hasFacility(FacilityKind.MARKET_HALL)) target += FacilityEffects.count(market, FacilityKind.MARKET_HALL, 0, config.development.marketHallExtraGoods); // N-11
 		target += FacilityBonuses.extraGoods(market); // N-12 (v0.98): goods the buildings bring
+		target += Frontier.extraGoods(market); // AB-11 (v1.40): the supplies of a frontier market
 		return target;
 	}
 
@@ -221,6 +228,9 @@ public final class MarketFactory {
 		Random bonusRandom = new Random(goodsSeed(level, market) ^ market.level() ^ 0x5EEDL);
 		List<Identifier> bonus = new ArrayList<>(FacilityBonuses.goods(market));
 		java.util.Collections.shuffle(bonus, bonusRandom);
+		// AB-11 (v1.40): a frontier market's supplies before the buildings' goods
+		List<Identifier> supplies = Frontier.supplies(market);
+		bonus.addAll(0, supplies.subList(0, Math.min(supplies.size(), Frontier.extraGoods(market))));
 		for (Identifier id : bonus) {
 			if (market.regularGoods().size() >= target) break;
 			if (GoodsCatalog.get(id) == null || market.regularGoods().contains(id)) continue;

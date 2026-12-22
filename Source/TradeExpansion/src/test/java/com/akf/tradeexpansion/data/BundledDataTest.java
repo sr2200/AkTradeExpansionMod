@@ -91,8 +91,9 @@ class BundledDataTest {
 		Map<String, Specialties> specialties = decodeAll("specialty", Specialties.CODEC);
 		Map<String, MarketProfile> profiles = decodeAll("market_profile", MarketProfile.CODEC);
 		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
-		assertEquals(8, specialties.size());
+		assertEquals(12, specialties.size()); // v1.40: two of the Nether, two of the End
 		java.util.Set<String> origins = new java.util.HashSet<>();
+		java.util.Map<String, Integer> perDimension = new java.util.HashMap<>();
 		for (Map.Entry<String, Specialties> e : specialties.entrySet()) {
 			Specialties s = e.getValue();
 			assertEquals(e.getKey(), s.goods().getPath());
@@ -101,12 +102,16 @@ class BundledDataTest {
 			assertEquals("ak_trade_expansion", def.item().getNamespace(), e.getKey());
 			assertTrue(def.autoAdd().isPresent() && def.buy() && def.sell(), e.getKey());
 			assertFalse(s.origins().isEmpty(), e.getKey());
+			perDimension.merge(s.dimension().getPath(), 1, Integer::sum);
 			for (net.minecraft.resources.Identifier p : s.origins()) {
 				assertTrue(profiles.containsKey(p.getPath()), e.getKey() + ": unknown profile " + p);
-				assertTrue(origins.add(p.getPath()), "two specialties of one profile: " + p);
+				// v1.40: the Nether's and the End's two specialties share their dimension's profile
+				if (s.dimension().getPath().equals("overworld")) assertTrue(origins.add(p.getPath()), "two specialties of one profile: " + p);
+				else assertEquals("default_" + s.dimension().getPath(), p.getPath(), e.getKey());
 			}
 			assertTrue(groups.get("specialty").goods().contains(s.goods()), "not in the specialty group: " + e.getKey());
 		}
+		assertEquals(Map.of("overworld", 8, "the_nether", 2, "the_end", 2), perDimension);
 	}
 
 	@Test
@@ -203,9 +208,9 @@ class BundledDataTest {
 	@Test
 	void facilitiesDecode() throws IOException {
 		Map<String, FacilityDefinition> facilities = decodeAll("facility", FacilityDefinition.CODEC);
-		assertEquals(23, facilities.size());
-		assertEquals(23, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
-		assertEquals(23, FacilityKind.builtIns().size());
+		assertEquals(24, facilities.size());
+		assertEquals(24, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
+		assertEquals(24, FacilityKind.builtIns().size());
 		assertEquals(6, facilities.get("harbor").landRows());
 		assertEquals(-1, facilities.get("bank").landRows());
 		for (Map.Entry<String, FacilityDefinition> e : facilities.entrySet()) {
@@ -371,7 +376,7 @@ class BundledDataTest {
 	@Test
 	void goodsDecode() throws IOException {
 		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
-		assertEquals(157, goods.size()); // W-3 (v1.09): 8 specialties, AB-9 (v1.37): the ancient coin
+		assertEquals(161, goods.size()); // W-3 (v1.09): 8 specialties, AB-9 (v1.37): the ancient coin, v1.40: 4 of the Nether / End
 		GoodsDefinition emerald = goods.get("emerald_coin");
 		assertEquals(10, emerald.unit());
 		assertFalse(emerald.buy());

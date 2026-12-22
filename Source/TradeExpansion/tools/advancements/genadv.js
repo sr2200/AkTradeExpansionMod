@@ -119,6 +119,9 @@ const ADVANCEMENTS = [
     ja: ['万物の目利き', '図鑑のすべての品を記録する'], en: ['Connoisseur of Everything', 'Record every goods in the encyclopedia'] },
   { id: 'far_specialty', parent: 'peddler', icon: `${NS}:spice`, criterion: event('specialty_sold', 150), frame: 'goal', xp: 50,
     ja: ['遠くの名産', '名産品を、値段が1.5倍以上になる遠くの市場で売る'], en: ['Exotic Wares', 'Sell a specialty at a market so far away it pays 1.5 times as much'] },
+  // v1.40 (W-3): specialties of the Nether and the End
+  { id: 'other_dimension_specialty', parent: 'far_specialty', icon: `${NS}:blaze_pepper`, criterion: event('specialty_other_dimension'), frame: 'goal', xp: 50,
+    ja: ['異界の名産', 'ネザーかエンドの名産品を、オーバーワールドの市場で売る'], en: ['Otherworldly Wares', 'Sell a Nether or End specialty at an Overworld market'] },
   // v1.31 (AA): the player's shop shelf
   { id: 'shopkeeper', parent: 'first_trade', icon: `${NS}:shop_shelf`, criterion: event('shop_takings', 1), xp: 20,
     ja: ['いらっしゃいませ', '自分の店の棚で品が売れる'], en: ['Open for Business', 'Sell something from your own shop shelf'] },
@@ -152,6 +155,13 @@ const ADVANCEMENTS = [
   // v1.36 (AB-7): relief
   { id: 'relief_given', parent: 'first_quest', icon: 'minecraft:hay_block', criterion: event('relief_given'), xp: 20,
     ja: ['救いの手', '救援を求める村に品を届ける'], en: ['A Helping Hand', 'Bring goods to a village calling for relief'] },
+  // v1.40 (AB-11 / AB-12): frontier markets and museums
+  { id: 'frontier_supplied', parent: 'first_quest', icon: 'minecraft:torch', criterion: event('frontier_supplied'), xp: 30,
+    ja: ['前線への補給', '前線の市場で補給品を売る'], en: ['Supply Line', 'Sell supplies at a frontier market'] },
+  { id: 'museum_donated', parent: 'first_quest', icon: 'minecraft:decorated_pot', criterion: event('museum_donated', 1), xp: 20,
+    ja: ['学芸員', '博物館に遺物を寄贈する'], en: ['Curator', 'Donate a relic to a museum'] },
+  { id: 'museum_collection', parent: 'museum_donated', icon: 'minecraft:item_frame', criterion: event('museum_collection'), frame: 'challenge', xp: 100,
+    ja: ['収蔵品の完成', '博物館の展示の1つの部門をすべてそろえる'], en: ['Complete Collection', 'Complete one section of a museum'] },
 ];
 
 const key = (id, part) => `advancements.${NS}.${id}.${part}`;

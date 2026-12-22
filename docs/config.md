@@ -165,6 +165,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `merchant.interestCapMultiplier` | `1.5` | 1〜100 | 大商人：銀行の利息がつく残高の上限の倍率 | `"interestCapMultiplier": 2.0` |
 | `merchant.specialtyBonusPer1000` | `0.3` | 0〜10 | 名産品を産地の市場から 1,000 ブロック離れた市場で売る時に、値段に足す割合 | `"specialtyBonusPer1000": 0.5` |
 | `merchant.specialtyMaxMultiplier` | `2.0` | 1〜10 | 名産品の距離による値段の倍率の上限 | `"specialtyMaxMultiplier": 3.0` |
+| `merchant.specialtyOtherDimensionMultiplier` | `2.5` | 1〜10 | ネザー・エンドの名産品をオーバーワールドの市場で売る時の値段の倍率（距離によらない） | `"specialtyOtherDimensionMultiplier": 3.0` |
 
 ## 銀行（bank）
 
@@ -297,7 +298,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 ## 冒険（adventure）
 
-タブ：掲示板・依頼・需要（依頼の設定の後）。構造物のリスト（`exploreStructures`・`bountyStructures`）は設定ファイルで直す。設計書 AB章
+タブ：掲示板・依頼・需要（依頼の設定の後）。構造物のリスト（`exploreStructures`・`bountyStructures`・`frontierStructures`）は設定ファイルで直す。設計書 AB章
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
@@ -342,6 +343,14 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.collectorValue` | `1.0` | 0.01〜100 | 収集家が求める品の値打ちの倍率。報酬はこの値打ちから決まる | `"collectorValue": 2.0` |
 | `adventure.relicShare` | `0.5` | 0〜1 | 探検の依頼のうち、構造物の品（鍛冶型・試練の鍵など）を持ち帰る依頼にする割合（品のある構造物だけ） | `"relicShare": 0` |
 | `adventure.relicReward` | `300` | 0〜1,000,000 | 遺跡の品の依頼の報酬のもと（c）。品ごとの倍率を掛け、遠いほど増える | `"relicReward": 500` |
+| `adventure.frontier` | `true` | — | 危険な構造物の近くの市場を前線の市場にし、食料・松明・矢などの補給品を高く買い取らせる | `"frontier": false` |
+| `adventure.frontierStructures` | ネザー要塞など4種類 | 構造物の ID のリスト | 前線の市場にする構造物。既定：`fortress`・`bastion_remnant`（ネザー）・`ancient_city`・`mansion`（オーバーワールド）。名前空間を省くと `minecraft` | `"frontierStructures": ["minecraft:fortress"]` |
+| `adventure.frontierRadius` | `160` | 16〜1024 | 市場の中心からこのブロック数以内に構造物があれば前線の市場になる（市場ができた時に1回だけ調べる） | `"frontierRadius": 256` |
+| `adventure.frontierMultiplier` | `1.5` | 1〜10 | 前線の市場での補給品の基準価格の倍率（売り買いとも） | `"frontierMultiplier": 2.0` |
+| `adventure.frontierExtraGoods` | `2` | 0〜10 | 前線の市場が、ふつうの品の数に加えて扱う補給品の数 | `"frontierExtraGoods": 4` |
+| `adventure.museumDevelopment` | `40` | 0〜100,000 | 博物館に新しい品を寄贈した人が、その村に入れる発展度 | `"museumDevelopment": 100` |
+| `adventure.museumReputation` | `10` | 0〜1,000 | 博物館に新しい品を寄贈した時に上がる、その市場の評判 | `"museumReputation": 20` |
+| `adventure.museumCollectionMultiplier` | `10` | 1〜100 | 博物館の部門（土器の破片・鍛冶型・レコード）の最後の1つを寄贈した時の、発展度と評判の倍率 | `"museumCollectionMultiplier": 5` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
 
 ## 品不足（demand）

@@ -61,6 +61,8 @@ public interface AdvancementEvents {
 	String ENCYCLOPEDIA_COMPLETE = "encyclopedia_complete";
 	/** W-3: sold a specialty; value: its price multiplier for the distance from its origin, in percent. */
 	String SPECIALTY_SOLD = "specialty_sold";
+	/** W-3 (v1.40): sold a specialty of another dimension (the Nether's or the End's) in the Overworld. */
+	String SPECIALTY_OTHER_DIMENSION = "specialty_other_dimension";
 	/** AA (v1.31): something sold from the player's shop shelf; value: the shop's takings in total (copper). */
 	String SHOP_TAKINGS = "shop_takings";
 	/** AA (v1.31): another player bought from the player's shop shelf; value: items other players bought in total. */
@@ -87,12 +89,18 @@ public interface AdvancementEvents {
 	String BOUNTY_DONE = "bounty_done";
 	/** AB-7 (v1.36): delivered goods to a village calling for relief. */
 	String RELIEF_GIVEN = "relief_given";
+	/** AB-11 (v1.40): sold supplies at a frontier market. */
+	String FRONTIER_SUPPLIED = "frontier_supplied";
+	/** AB-12 (v1.40): donated pieces to a museum; value: the pieces the museum shows after it. */
+	String MUSEUM_DONATED = "museum_donated";
+	/** AB-12: completed a collection of a museum (every piece of one kind). */
+	String MUSEUM_COLLECTION = "museum_collection";
 
 	Set<String> ALL = Set.of(TRADE, BULK_BUY, SELL_STOPPED, SHORTAGE_SOLD, RIVAL_SOLD, MARKETS, TRADE_NETHER, TRADE_END, WEALTH,
 			BANK_DEPOSIT, CARD_ISSUED, QUEST_DELIVERED, CARGO_DELIVERED, REPUTATION, DONATED, FACILITIES, FACILITY_KINDS,
 			FACILITY_LEVEL, FACILITY_TALL, FACILITIES_MAX_LEVEL, STAFF_HIRED, STAFF_PROFIT, ROUTE_OPENED, RAILWAY_RUN, ROUTES,
-			RANK, ENCYCLOPEDIA, ENCYCLOPEDIA_CATEGORIES, ENCYCLOPEDIA_COMPLETE, SPECIALTY_SOLD, SHOP_TAKINGS, SHOP_CUSTOMER,
+			RANK, ENCYCLOPEDIA, ENCYCLOPEDIA_CATEGORIES, ENCYCLOPEDIA_COMPLETE, SPECIALTY_SOLD, SPECIALTY_OTHER_DIMENSION, SHOP_TAKINGS, SHOP_CUSTOMER,
 			SHARES_BOUGHT, STOCK_PROFIT, LOTTERY_BOUGHT, LOTTERY_WON, LOTTERY_FIRST_PRIZE,
 			CREST_RAISED,
-			VILLAGE_FOUND, RAID_DEFENDED, EXPLORED, BOUNTY_DONE, RELIEF_GIVEN);
+			VILLAGE_FOUND, RAID_DEFENDED, EXPLORED, BOUNTY_DONE, RELIEF_GIVEN, FRONTIER_SUPPLIED, MUSEUM_DONATED, MUSEUM_COLLECTION);
 }

@@ -2,9 +2,13 @@ package com.akf.tradeexpansion.config;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.core.BulkDiscount;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.MapLike;
+import com.mojang.serialization.RecordBuilder;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.util.StringRepresentable;
 
@@ -12,6 +16,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * Settings of design chapter G, stored in {@code config/ak_trade_expansion.json} as one JSON object per category
@@ -34,7 +42,6 @@ public final class TradeExpansionConfig {
 	public Command command;
 	public Vanilla vanilla;
 	public Client client;
-	// Sections added after the 16-field limit of RecordCodecBuilder: decoded by EXTRA_CODEC and merged in.
 	public Board board = new Board();
 	public Quest quest = new Quest();
 	public Demand demand = new Demand();
@@ -66,13 +73,13 @@ public final class TradeExpansionConfig {
 	public Merchant merchant = new Merchant();
 	/** X: the lottery (drawn tickets and scratch cards). */
 	public Lottery lottery = new Lottery();
-	/** Y: guild shares. Decoded by the third part of {@link #CODEC} (both record codecs are full). */
+	/** Y: guild shares. */
 	public Stocks stocks = new Stocks();
-	/** Z (v1.25): named residents who come to and move between markets. Decoded by the third part of {@link #CODEC}. */
+	/** Z (v1.25): named residents who come to and move between markets. */
 	public Residents residents = new Residents();
-	/** AA (v1.28): player shops (the shop shelf). Decoded by the third part of {@link #CODEC}. */
+	/** AA (v1.28): player shops (the shop shelf). */
 	public Shop shop = new Shop();
-	/** AB (v1.35): adventures (bounty and exploration requests, raids, finding villages). Decoded by the third part of {@link #CODEC}. */
+	/** AB (v1.35): adventures (bounty and exploration requests, raids, finding villages). */
 	public Adventure adventure = new Adventure();
 
 	public TradeExpansionConfig(Currency currency, Price price, Recovery recovery, Distance distance, Market market, Wallet wallet,
@@ -108,79 +115,93 @@ public final class TradeExpansionConfig {
 		return codec.fieldOf(name).orElse(defaults);
 	}
 
-	private static final MapCodec<TradeExpansionConfig> MAIN_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-			section("currency", Currency.CODEC, new Currency()).forGetter(c -> c.currency),
-			section("price", Price.CODEC, new Price()).forGetter(c -> c.price),
-			section("recovery", Recovery.CODEC, new Recovery()).forGetter(c -> c.recovery),
-			section("distance", Distance.CODEC, new Distance()).forGetter(c -> c.distance),
-			section("market", Market.CODEC, new Market()).forGetter(c -> c.market),
-			section("wallet", Wallet.CODEC, new Wallet()).forGetter(c -> c.wallet),
-			section("bank", Bank.CODEC, new Bank()).forGetter(c -> c.bank),
-			section("trade", Trade.CODEC, new Trade()).forGetter(c -> c.trade),
-			section("worldgen", Worldgen.CODEC, new Worldgen()).forGetter(c -> c.worldgen),
-			section("log", Log.CODEC, new Log()).forGetter(c -> c.log),
-			section("command", Command.CODEC, new Command()).forGetter(c -> c.command),
-			section("vanilla", Vanilla.CODEC, new Vanilla()).forGetter(c -> c.vanilla),
-			section("client", Client.CODEC, new Client()).forGetter(c -> c.client),
-			section("freight", Freight.CODEC, new Freight()).forGetter(c -> c.freight),
-			section("merchant", Merchant.CODEC, new Merchant()).forGetter(c -> c.merchant),
-			section("lottery", Lottery.CODEC, new Lottery()).forGetter(c -> c.lottery)
-	).apply(i, TradeExpansionConfig::new));
+	/**
+	 * One category of the file: its key, codec and default, and how it is read from and put into the config. A missing
+	 * or broken category takes its default ({@link #section}).
+	 */
+	private record Section<T>(String name, Codec<T> codec, Supplier<T> defaults, Function<TradeExpansionConfig, T> get,
+			BiConsumer<TradeExpansionConfig, T> set) {
+		MapCodec<T> mapCodec() {
+			return section(name, codec, defaults.get());
+		}
 
-	/** Sections of stages 10 / 13 / 14 (design A-5, I, J, K, H). */
-	private record Extra(Board board, Quest quest, Demand demand, Trader trader, Villager villager, Consumables consumables,
-			Map<String, GoodsOverride> goods, Reputation reputation, Development development, Rivals rivals, Trend trend,
-			Staff staff, Route route, Notebook notebook, Weather weather, Events events) {
-		static final MapCodec<Extra> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-				section("board", Board.CODEC, new Board()).forGetter(Extra::board),
-				section("quest", Quest.CODEC, new Quest()).forGetter(Extra::quest),
-				section("demand", Demand.CODEC, new Demand()).forGetter(Extra::demand),
-				section("trader", Trader.CODEC, new Trader()).forGetter(Extra::trader),
-				section("villager", Villager.CODEC, new Villager()).forGetter(Extra::villager),
-				section("consumables", Consumables.CODEC, new Consumables()).forGetter(Extra::consumables),
-				section("goods", Codec.unboundedMap(Codec.STRING, GoodsOverride.CODEC), Map.<String, GoodsOverride>of()).forGetter(Extra::goods),
-				section("reputation", Reputation.CODEC, new Reputation()).forGetter(Extra::reputation),
-				section("development", Development.CODEC, new Development()).forGetter(Extra::development),
-				section("rivals", Rivals.CODEC, new Rivals()).forGetter(Extra::rivals),
-				section("trend", Trend.CODEC, new Trend()).forGetter(Extra::trend),
-				section("staff", Staff.CODEC, new Staff()).forGetter(Extra::staff),
-				section("route", Route.CODEC, new Route()).forGetter(Extra::route),
-				section("notebook", Notebook.CODEC, new Notebook()).forGetter(Extra::notebook),
-				section("weather", Weather.CODEC, new Weather()).forGetter(Extra::weather),
-				section("events", Events.CODEC, new Events()).forGetter(Extra::events)
-		).apply(i, Extra::new));
+		<O> void decode(DynamicOps<O> ops, MapLike<O> input, TradeExpansionConfig into) {
+			set.accept(into, mapCodec().decode(ops, input).result().orElseGet(defaults));
+		}
+
+		<O> RecordBuilder<O> encode(TradeExpansionConfig from, DynamicOps<O> ops, RecordBuilder<O> prefix) {
+			return mapCodec().encode(get.apply(from), ops, prefix);
+		}
 	}
 
-	public static final Codec<TradeExpansionConfig> CODEC = Codec.mapPair(Codec.mapPair(MAIN_CODEC, Extra.CODEC),
-			Codec.mapPair(section("stocks", Stocks.CODEC, new Stocks()),
-					Codec.mapPair(section("residents", Residents.CODEC, new Residents()),
-							Codec.mapPair(section("shop", Shop.CODEC, new Shop()), section("adventure", Adventure.CODEC, new Adventure()))))).xmap(outer -> {
-		Pair<TradeExpansionConfig, Extra> pair = outer.getFirst();
-		TradeExpansionConfig c = pair.getFirst();
-		Extra e = pair.getSecond();
-		c.stocks = outer.getSecond().getFirst();
-		c.residents = outer.getSecond().getSecond().getFirst();
-		c.shop = outer.getSecond().getSecond().getSecond().getFirst();
-		c.adventure = outer.getSecond().getSecond().getSecond().getSecond();
-		c.board = e.board();
-		c.quest = e.quest();
-		c.demand = e.demand();
-		c.trader = e.trader();
-		c.villager = e.villager();
-		c.consumables = e.consumables();
-		c.goods = new TreeMap<>(e.goods());
-		c.reputation = e.reputation();
-		c.development = e.development();
-		c.rivals = e.rivals();
-		c.trend = e.trend();
-		c.staff = e.staff();
-		c.route = e.route();
-		c.notebook = e.notebook();
-		c.weather = e.weather();
-		c.events = e.events();
-		return c;
-	}, c -> Pair.of(Pair.of(c, new Extra(c.board, c.quest, c.demand, c.trader, c.villager, c.consumables, c.goods, c.reputation, c.development, c.rivals, c.trend,
-			c.staff, c.route, c.notebook, c.weather, c.events)), Pair.of(c.stocks, Pair.of(c.residents, Pair.of(c.shop, c.adventure))))).codec();
+	private static <T> Section<T> of(String name, Codec<T> codec, Supplier<T> defaults, Function<TradeExpansionConfig, T> get,
+			BiConsumer<TradeExpansionConfig, T> set) {
+		return new Section<>(name, codec, defaults, get, set);
+	}
+
+	/**
+	 * The categories in the order they are written. A new category is one line here (and its field above); this
+	 * replaced record codecs nested with mapPair to get past their 16-field limit (the file did not change).
+	 */
+	private static final List<Section<?>> SECTIONS = List.of(
+			of("currency", Currency.CODEC, Currency::new, c -> c.currency, (c, v) -> c.currency = v),
+			of("price", Price.CODEC, Price::new, c -> c.price, (c, v) -> c.price = v),
+			of("recovery", Recovery.CODEC, Recovery::new, c -> c.recovery, (c, v) -> c.recovery = v),
+			of("distance", Distance.CODEC, Distance::new, c -> c.distance, (c, v) -> c.distance = v),
+			of("market", Market.CODEC, Market::new, c -> c.market, (c, v) -> c.market = v),
+			of("wallet", Wallet.CODEC, Wallet::new, c -> c.wallet, (c, v) -> c.wallet = v),
+			of("bank", Bank.CODEC, Bank::new, c -> c.bank, (c, v) -> c.bank = v),
+			of("trade", Trade.CODEC, Trade::new, c -> c.trade, (c, v) -> c.trade = v),
+			of("worldgen", Worldgen.CODEC, Worldgen::new, c -> c.worldgen, (c, v) -> c.worldgen = v),
+			of("log", Log.CODEC, Log::new, c -> c.log, (c, v) -> c.log = v),
+			of("command", Command.CODEC, Command::new, c -> c.command, (c, v) -> c.command = v),
+			of("vanilla", Vanilla.CODEC, Vanilla::new, c -> c.vanilla, (c, v) -> c.vanilla = v),
+			of("client", Client.CODEC, Client::new, c -> c.client, (c, v) -> c.client = v),
+			of("freight", Freight.CODEC, Freight::new, c -> c.freight, (c, v) -> c.freight = v),
+			of("merchant", Merchant.CODEC, Merchant::new, c -> c.merchant, (c, v) -> c.merchant = v),
+			of("lottery", Lottery.CODEC, Lottery::new, c -> c.lottery, (c, v) -> c.lottery = v),
+			of("board", Board.CODEC, Board::new, c -> c.board, (c, v) -> c.board = v),
+			of("quest", Quest.CODEC, Quest::new, c -> c.quest, (c, v) -> c.quest = v),
+			of("demand", Demand.CODEC, Demand::new, c -> c.demand, (c, v) -> c.demand = v),
+			of("trader", Trader.CODEC, Trader::new, c -> c.trader, (c, v) -> c.trader = v),
+			of("villager", Villager.CODEC, Villager::new, c -> c.villager, (c, v) -> c.villager = v),
+			of("consumables", Consumables.CODEC, Consumables::new, c -> c.consumables, (c, v) -> c.consumables = v),
+			of("goods", Codec.unboundedMap(Codec.STRING, GoodsOverride.CODEC), Map::<String, GoodsOverride>of, c -> c.goods,
+					(c, v) -> c.goods = new TreeMap<>(v)),
+			of("reputation", Reputation.CODEC, Reputation::new, c -> c.reputation, (c, v) -> c.reputation = v),
+			of("development", Development.CODEC, Development::new, c -> c.development, (c, v) -> c.development = v),
+			of("rivals", Rivals.CODEC, Rivals::new, c -> c.rivals, (c, v) -> c.rivals = v),
+			of("trend", Trend.CODEC, Trend::new, c -> c.trend, (c, v) -> c.trend = v),
+			of("staff", Staff.CODEC, Staff::new, c -> c.staff, (c, v) -> c.staff = v),
+			of("route", Route.CODEC, Route::new, c -> c.route, (c, v) -> c.route = v),
+			of("notebook", Notebook.CODEC, Notebook::new, c -> c.notebook, (c, v) -> c.notebook = v),
+			of("weather", Weather.CODEC, Weather::new, c -> c.weather, (c, v) -> c.weather = v),
+			of("events", Events.CODEC, Events::new, c -> c.events, (c, v) -> c.events = v),
+			of("stocks", Stocks.CODEC, Stocks::new, c -> c.stocks, (c, v) -> c.stocks = v),
+			of("residents", Residents.CODEC, Residents::new, c -> c.residents, (c, v) -> c.residents = v),
+			of("shop", Shop.CODEC, Shop::new, c -> c.shop, (c, v) -> c.shop = v),
+			of("adventure", Adventure.CODEC, Adventure::new, c -> c.adventure, (c, v) -> c.adventure = v));
+
+	public static final Codec<TradeExpansionConfig> CODEC = new MapCodec<TradeExpansionConfig>() {
+		@Override
+		public <O> Stream<O> keys(DynamicOps<O> ops) {
+			return SECTIONS.stream().map(section -> ops.createString(section.name()));
+		}
+
+		@Override
+		public <O> DataResult<TradeExpansionConfig> decode(DynamicOps<O> ops, MapLike<O> input) {
+			TradeExpansionConfig config = defaults();
+			for (Section<?> section : SECTIONS) section.decode(ops, input, config);
+			return DataResult.success(config);
+		}
+
+		@Override
+		public <O> RecordBuilder<O> encode(TradeExpansionConfig input, DynamicOps<O> ops, RecordBuilder<O> prefix) {
+			RecordBuilder<O> builder = prefix;
+			for (Section<?> section : SECTIONS) builder = section.encode(input, ops, builder);
+			return builder;
+		}
+	}.codec();
 
 	private static volatile TradeExpansionConfig current = defaults();
 
@@ -880,12 +901,14 @@ public final class TradeExpansionConfig {
 		public double specialtyBonusPer1000 = 0.3;
 		/** W-3: highest multiplier of a specialty's price far from its origin. */
 		public double specialtyMaxMultiplier = 2.0;
+		/** W-3 (v1.40): multiplier of a specialty sold in another dimension than its origin's (Nether and End specialties). */
+		public double specialtyOtherDimensionMultiplier = 2.5;
 
 		public Merchant() {
 		}
 
 		Merchant(boolean ranks, double rankRequirementMultiplier, double cargoRewardBonus, int extraStaff, double requestRewardBonus,
-				double interestCapMultiplier, double specialtyBonusPer1000, double specialtyMaxMultiplier) {
+				double interestCapMultiplier, double specialtyBonusPer1000, double specialtyMaxMultiplier, double specialtyOtherDimensionMultiplier) {
 			this.ranks = ranks;
 			this.rankRequirementMultiplier = rankRequirementMultiplier;
 			this.cargoRewardBonus = cargoRewardBonus;
@@ -894,6 +917,7 @@ public final class TradeExpansionConfig {
 			this.interestCapMultiplier = interestCapMultiplier;
 			this.specialtyBonusPer1000 = specialtyBonusPer1000;
 			this.specialtyMaxMultiplier = specialtyMaxMultiplier;
+			this.specialtyOtherDimensionMultiplier = specialtyOtherDimensionMultiplier;
 		}
 
 		static final Codec<Merchant> CODEC = RecordCodecBuilder.create(i -> {
@@ -906,7 +930,8 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("requestRewardBonus").orElse(d.requestRewardBonus).forGetter(c -> c.requestRewardBonus),
 					Codec.DOUBLE.fieldOf("interestCapMultiplier").orElse(d.interestCapMultiplier).forGetter(c -> c.interestCapMultiplier),
 					Codec.DOUBLE.fieldOf("specialtyBonusPer1000").orElse(d.specialtyBonusPer1000).forGetter(c -> c.specialtyBonusPer1000),
-					Codec.DOUBLE.fieldOf("specialtyMaxMultiplier").orElse(d.specialtyMaxMultiplier).forGetter(c -> c.specialtyMaxMultiplier)
+					Codec.DOUBLE.fieldOf("specialtyMaxMultiplier").orElse(d.specialtyMaxMultiplier).forGetter(c -> c.specialtyMaxMultiplier),
+					Codec.DOUBLE.fieldOf("specialtyOtherDimensionMultiplier").orElse(d.specialtyOtherDimensionMultiplier).forGetter(c -> c.specialtyOtherDimensionMultiplier)
 			).apply(i, Merchant::new);
 		});
 	}
@@ -1129,6 +1154,23 @@ public final class TradeExpansionConfig {
 		public double relicShare = 0.5;
 		/** AB-10: reward of a relic request at the market (× the relic's factor), grown with the distance like exploreReward. */
 		public double relicReward = 300;
+		/** AB-11 (v1.40): markets near a dangerous structure are frontier markets (supplies fetch more). */
+		public boolean frontier = true;
+		/** AB-11: the structures that make a market near them a frontier market. */
+		public List<String> frontierStructures = new ArrayList<>(List.of("minecraft:fortress", "minecraft:bastion_remnant",
+				"minecraft:ancient_city", "minecraft:mansion"));
+		/** AB-11: blocks from the market's center to the structure. */
+		public int frontierRadius = 160;
+		/** AB-11: multiplier of B of the supplies (item tag ak_trade_expansion:frontier_supplies) at a frontier market. */
+		public double frontierMultiplier = 1.5;
+		/** AB-11: supplies a frontier market deals in over D-4's count (chosen before the profile's goods). */
+		public int frontierExtraGoods = 2;
+		/** AB-12 (v1.40): development points the donor puts into the market for each new exhibit of its museum. */
+		public double museumDevelopment = 40;
+		/** AB-12: reputation points with the market for each new exhibit. */
+		public double museumReputation = 10;
+		/** AB-12: the development points and reputation of a new exhibit × this when it completes a section of the museum. */
+		public double museumCollectionMultiplier = 10;
 
 		public Adventure() {
 		}
@@ -1271,8 +1313,10 @@ public final class TradeExpansionConfig {
 			}
 		}
 
-		/** The fields of the collector and the ancient coins (AB-9), and of the relic requests (AB-10). */
-		private record Part4(boolean collector, double collectorChance, double collectorValue, double ancientCoins, double relicShare, double relicReward) {
+		/** The fields of the collector and the ancient coins (AB-9), the relic requests (AB-10), the frontier markets (AB-11) and the museum (AB-12). */
+		private record Part4(boolean collector, double collectorChance, double collectorValue, double ancientCoins, double relicShare, double relicReward,
+				boolean frontier, List<String> frontierStructures, int frontierRadius, double frontierMultiplier, int frontierExtraGoods,
+				double museumDevelopment, double museumReputation, double museumCollectionMultiplier) {
 			static final MapCodec<Part4> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1281,12 +1325,22 @@ public final class TradeExpansionConfig {
 						Codec.DOUBLE.fieldOf("collectorValue").orElse(d.collectorValue).forGetter(Part4::collectorValue),
 						Codec.DOUBLE.fieldOf("ancientCoins").orElse(d.ancientCoins).forGetter(Part4::ancientCoins),
 						Codec.DOUBLE.fieldOf("relicShare").orElse(d.relicShare).forGetter(Part4::relicShare),
-						Codec.DOUBLE.fieldOf("relicReward").orElse(d.relicReward).forGetter(Part4::relicReward)
+						Codec.DOUBLE.fieldOf("relicReward").orElse(d.relicReward).forGetter(Part4::relicReward),
+						Codec.BOOL.fieldOf("frontier").orElse(d.frontier).forGetter(Part4::frontier),
+						Codec.STRING.listOf().fieldOf("frontierStructures").orElse(d.frontierStructures).forGetter(Part4::frontierStructures),
+						Codec.INT.fieldOf("frontierRadius").orElse(d.frontierRadius).forGetter(Part4::frontierRadius),
+						Codec.DOUBLE.fieldOf("frontierMultiplier").orElse(d.frontierMultiplier).forGetter(Part4::frontierMultiplier),
+						Codec.INT.fieldOf("frontierExtraGoods").orElse(d.frontierExtraGoods).forGetter(Part4::frontierExtraGoods),
+						Codec.DOUBLE.fieldOf("museumDevelopment").orElse(d.museumDevelopment).forGetter(Part4::museumDevelopment),
+						Codec.DOUBLE.fieldOf("museumReputation").orElse(d.museumReputation).forGetter(Part4::museumReputation),
+						Codec.DOUBLE.fieldOf("museumCollectionMultiplier").orElse(d.museumCollectionMultiplier).forGetter(Part4::museumCollectionMultiplier)
 				).apply(i, Part4::new);
 			});
 
 			static Part4 of(Adventure a) {
-				return new Part4(a.collector, a.collectorChance, a.collectorValue, a.ancientCoins, a.relicShare, a.relicReward);
+				return new Part4(a.collector, a.collectorChance, a.collectorValue, a.ancientCoins, a.relicShare, a.relicReward,
+						a.frontier, List.copyOf(a.frontierStructures), a.frontierRadius, a.frontierMultiplier, a.frontierExtraGoods,
+						a.museumDevelopment, a.museumReputation, a.museumCollectionMultiplier);
 			}
 
 			void apply(Adventure a) {
@@ -1296,6 +1350,14 @@ public final class TradeExpansionConfig {
 				a.ancientCoins = ancientCoins;
 				a.relicShare = relicShare;
 				a.relicReward = relicReward;
+				a.frontier = frontier;
+				a.frontierStructures = new ArrayList<>(frontierStructures);
+				a.frontierRadius = frontierRadius;
+				a.frontierMultiplier = frontierMultiplier;
+				a.frontierExtraGoods = frontierExtraGoods;
+				a.museumDevelopment = museumDevelopment;
+				a.museumReputation = museumReputation;
+				a.museumCollectionMultiplier = museumCollectionMultiplier;
 			}
 		}
 	}

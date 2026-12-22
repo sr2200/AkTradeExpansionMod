@@ -1,0 +1,7 @@
+{
+  "goods": "ak_trade_expansion:blaze_pepper",
+  "origins": [
+    "ak_trade_expansion:default_the_nether"
+  ],
+  "dimension": "minecraft:the_nether"
+}

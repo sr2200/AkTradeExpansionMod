@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class FacilityKindTest {
 	@Test
 	void builtInKindsKeepTheirNames() {
-		assertEquals(23, FacilityKind.builtIns().size());
+		assertEquals(24, FacilityKind.builtIns().size());
 		assertSame(FacilityKind.PARK, FacilityKind.byName("park"));
 		assertSame(FacilityKind.PARK, FacilityKind.byName("ak_trade_expansion:park"));
 		assertEquals("park", FacilityKind.PARK.getSerializedName());

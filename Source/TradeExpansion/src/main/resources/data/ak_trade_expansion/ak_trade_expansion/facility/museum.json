@@ -1,0 +1,29 @@
+{
+  "kind": "museum",
+  "order": 24,
+  "icon": "minecraft:decorated_pot",
+  "cost": 2500,
+  "structure": "museum",
+  "wanted": [
+    {
+      "item": "minecraft:stone_bricks",
+      "count": 64,
+      "value": 2
+    },
+    {
+      "item": "minecraft:glass",
+      "count": 16,
+      "value": 2
+    },
+    {
+      "item": "minecraft:decorated_pot",
+      "count": 4,
+      "value": 20
+    },
+    {
+      "item": "minecraft:brush",
+      "count": 1,
+      "value": 30
+    }
+  ]
+}

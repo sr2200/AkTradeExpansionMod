@@ -137,6 +137,7 @@ public final class LedgerService {
 		mergeMarkets(trade.player(), book);
 		Encyclopedia.record(trade.player(), book, trade.goods());
 		if (!trade.buy()) specialtySold(trade.player(), server, trade.marketId(), trade.goods());
+		if (!trade.buy()) frontierSupplied(trade.player(), server, trade.marketId(), trade.goods());
 		ledger.setDirty();
 		MerchantRanks.check(server, trade.player().getUUID(), ledger, book);
 	}
@@ -149,6 +150,15 @@ public final class LedgerService {
 		double m = SpecialtyPrices.multiplier(market, goodsId);
 		TradeAdvancements.event(player, TradeAdvancements.SPECIALTY_SOLD,
 				Math.round(m * 100));
+		if (SpecialtyPrices.fromOtherDimension(market, goodsId)) TradeAdvancements.event(player, TradeAdvancements.SPECIALTY_OTHER_DIMENSION, 1);
+	}
+
+	/** R (AB-11, v1.40): supplies sold at a frontier market for more. */
+	private static void frontierSupplied(ServerPlayer player, MinecraftServer server, long marketId, Identifier goodsId) {
+		Market market = MarketRegistry.get(server).get(marketId);
+		if (market != null && com.akf.tradeexpansion.market.Frontier.raised(market, goodsId)) {
+			TradeAdvancements.event(player, TradeAdvancements.FRONTIER_SUPPLIED, 1);
+		}
 	}
 
 	/** J: a delivery request was fulfilled with {@code items} items of {@code goods} for {@code reward}. */

@@ -178,7 +178,8 @@ public final class ConfigScreen {
 				.option(doubleField("merchant.requestRewardBonus", d.merchant.requestRewardBonus, () -> edit.merchant.requestRewardBonus, v -> edit.merchant.requestRewardBonus = v, 0, 10))
 				.option(doubleField("merchant.interestCapMultiplier", d.merchant.interestCapMultiplier, () -> edit.merchant.interestCapMultiplier, v -> edit.merchant.interestCapMultiplier = v, 1, 100))
 				.option(doubleField("merchant.specialtyBonusPer1000", d.merchant.specialtyBonusPer1000, () -> edit.merchant.specialtyBonusPer1000, v -> edit.merchant.specialtyBonusPer1000 = v, 0, 10))
-				.option(doubleField("merchant.specialtyMaxMultiplier", d.merchant.specialtyMaxMultiplier, () -> edit.merchant.specialtyMaxMultiplier, v -> edit.merchant.specialtyMaxMultiplier = v, 1, 10));
+				.option(doubleField("merchant.specialtyMaxMultiplier", d.merchant.specialtyMaxMultiplier, () -> edit.merchant.specialtyMaxMultiplier, v -> edit.merchant.specialtyMaxMultiplier = v, 1, 10))
+				.option(doubleField("merchant.specialtyOtherDimensionMultiplier", d.merchant.specialtyOtherDimensionMultiplier, () -> edit.merchant.specialtyOtherDimensionMultiplier, v -> edit.merchant.specialtyOtherDimensionMultiplier = v, 1, 10));
 
 		ConfigCategory.Builder bank = category("bank")
 				.option(intField("bank.minMarketLevel", d.bank.minMarketLevel, () -> edit.bank.minMarketLevel, v -> edit.bank.minMarketLevel = v, 1, 5))
@@ -303,7 +304,14 @@ public final class ConfigScreen {
 				.option(doubleField("adventure.collectorValue", add.collectorValue, () -> ad.collectorValue, v -> ad.collectorValue = v, 0.01, 100))
 				.option(doubleField("adventure.ancientCoins", add.ancientCoins, () -> ad.ancientCoins, v -> ad.ancientCoins = v, 0, 10))
 				.option(doubleField("adventure.relicShare", add.relicShare, () -> ad.relicShare, v -> ad.relicShare = v, 0, 1))
-				.option(doubleField("adventure.relicReward", add.relicReward, () -> ad.relicReward, v -> ad.relicReward = v, 0, 1_000_000));
+				.option(doubleField("adventure.relicReward", add.relicReward, () -> ad.relicReward, v -> ad.relicReward = v, 0, 1_000_000))
+				.option(bool("adventure.frontier", add.frontier, () -> ad.frontier, v -> ad.frontier = v))
+				.option(intField("adventure.frontierRadius", add.frontierRadius, () -> ad.frontierRadius, v -> ad.frontierRadius = v, 16, 1024))
+				.option(doubleField("adventure.frontierMultiplier", add.frontierMultiplier, () -> ad.frontierMultiplier, v -> ad.frontierMultiplier = v, 1, 10))
+				.option(intField("adventure.frontierExtraGoods", add.frontierExtraGoods, () -> ad.frontierExtraGoods, v -> ad.frontierExtraGoods = v, 0, 10))
+				.option(doubleField("adventure.museumDevelopment", add.museumDevelopment, () -> ad.museumDevelopment, v -> ad.museumDevelopment = v, 0, 100_000))
+				.option(doubleField("adventure.museumReputation", add.museumReputation, () -> ad.museumReputation, v -> ad.museumReputation = v, 0, 1000))
+				.option(doubleField("adventure.museumCollectionMultiplier", add.museumCollectionMultiplier, () -> ad.museumCollectionMultiplier, v -> ad.museumCollectionMultiplier = v, 1, 100));
 		village.option(intField("demand.maxShortages", d.demand.maxShortages, () -> demand.maxShortages, v -> demand.maxShortages = v, 0, 10))
 				.option(doubleField("demand.durationDays", d.demand.durationDays, () -> demand.durationDays, v -> demand.durationDays = v, 0.5, 30))
 				.option(doubleField("demand.minMultiplier", d.demand.minMultiplier, () -> demand.minMultiplier, v -> demand.minMultiplier = v, 1, 5))

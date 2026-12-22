@@ -146,7 +146,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientBoardCases::theaterTrends));
 		cases.add(new ClientCase("board_no_markets", List.of("20-5"), "近くに市場が無い時（board.radius 150）も「この市場の座標」が出て、押すとこの市場の名前と座標が自分のチャットに出ること（JourneyMap なし）",
 				true, ClientBoardCases::noMarkets, List.of("35-2"), "1人用の世界で、近くに市場が無い時の「半径 ◯ ブロック以内にほかの市場はありません」の数字が board.radius で、酒場のある村ではサーバーが使った半径（tavernBoardMultiplier 倍）になること（サーバーと自分の設定が違う時は見ていない）"));
-		cases.add(new ClientCase("board_market_event", List.of("47-2", "47-3"), "この市場で進んでいるイベントと、400 ブロック東の市場の明日からのイベント（予報）が、掲示板の一番上に近い順に並び、見出し（値下がりは緑・値上がりは赤）と「この市場 あと N 日」「東 400m 明日から」が重ならずに出て、ツールチップに名前・説明・中心の倍率・「始まってから3日かけて…」・この市場の値段も動くこと・クリックで開けることが出て、クリックでその市場の商品が開くこと。交易画面のイベントの品の行のツールチップに「豊作：基準価格 ×0.9x（あと N 日）」が色つきで出ること。日本語と英語、854×480 と 1920×1080 の GUI 1〜4 で掲示板の文字が重ならず、はみ出さず、ツールチップが画面に収まること（品のアイコンの見た目・前の日のチャット・中心から離れた市場の倍率は見ていない。チャットと倍率はサーバーのテストで見ている）",
+		cases.add(new ClientCase("board_market_event", List.of("47-2", "47-3"), "この市場で進んでいるイベントと、400 ブロック東の市場の明日からのイベント（予報）が、掲示板の一番上に近い順に並び、見出し（値下がりは緑・値上がりは赤）と「この市場 あと N 日」予報の「東 400m」（「明日から」は書かない）が重ならずに出て、ツールチップに名前・説明・中心の倍率・「始まってから3日かけて…」・この市場の値段も動くこと・クリックで開けることが出て、クリックでその市場の商品が開くこと。交易画面のイベントの品の行のツールチップに「豊作：基準価格 ×0.9x（あと N 日）」が色つきで出ること。日本語と英語、854×480 と 1920×1080 の GUI 1〜4 で掲示板の文字が重ならず、はみ出さず、ツールチップが画面に収まること（品のアイコンの見た目・前の日のチャット・中心から離れた市場の倍率は見ていない。チャットと倍率はサーバーのテストで見ている）",
 				true, ClientEventCases::board));
 		cases.add(new ClientCase("shortage_left_and_vigor", List.of("9-5"), "5個売った品不足の品の行のツールチップに、オレンジの品不足の行の下に灰色で「あと N 個売ると品不足が満たされ、村が育つ」が出ること（売って満たすこと・チャットはサーバーのテストで見ている）",
 				true, ClientScreenMoreCases::shortageAndVigor, List.of("9-6"), "「発展」タブの上の行に「元気 N」が点数と段階の間に重ならずに出て、80 は緑・30 は黄・10 は赤になり、マウスで元気・50 より下の時だけ「貯まる発展度が ×0.9N」・満たした回数とあと何回で村人が来るか・説明が出ること（元気が下がること・上がることはサーバーのテストで見ている）"));
@@ -161,7 +161,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		cases.add(new ClientCase("sell_all_limits_and_other_player", List.of("18-4", "18-5"), null, true, ClientSellAllCases::limitsAndOtherPlayer));
 		cases.add(new ClientCase("goods_order", List.of("31-1"), null, true, ClientDisplayCases::goodsOrder));
 		cases.add(new ClientCase("town_tab", List.of("22-20", "22-21", "31-3"), null, true, ClientDisplayCases::townTab,
-				List.of("28-1", "29-1", "34-1", "34-2"), "噴水広場・公園を含む23種類の建物が出て、入りきらない時はホイールでスクロールでき、スクロールした後もクリックで正しい建物が選ばれること。行のツールチップに大きさ、選んだ建物の名前の右に大きさが出て、マウスで詳しい大きさが出ること（倉庫で。砂漠と平原の高さの違い・行の見え方は画像で見る）"));
+				List.of("28-1", "29-1", "34-1", "34-2"), "噴水広場・公園を含む24種類の建物が出て、入りきらない時はホイールでスクロールでき、スクロールした後もクリックで正しい建物が選ばれること。行のツールチップに大きさ、選んだ建物の名前の右に大きさが出て、マウスで詳しい大きさが出ること（倉庫で。砂漠と平原の高さの違い・行の見え方は画像で見る）"));
 		cases.add(new ClientCase("exchange_tab", List.of("8-6"), null, true, ClientDisplayCases::exchange));
 		cases.add(new ClientCase("wallet_screen", List.of("7-4"), null, true, ClientDisplayCases::wallet));
 		cases.add(new ClientCase("wallet_offhand_and_limits", List.of("7-12"), null, true, ClientWindowCases::wallet));
@@ -222,7 +222,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientTownCases::otherPlayerDonates));
 		cases.add(new ClientCase("town_effect_text", List.of("22-21b"), null, true, ClientTownCases::effectText));
 		cases.add(new ClientCase("town_residents", List.of("60-13"), null, true, ClientResidentCases::list));
-		cases.add(new ClientCase("quest_resident_favour", List.of("60-12"), "友だちの住人の頼みごと（サーバーで足した依頼）が依頼タブに「○○の頼み：△△ ×N」と桃色で出て報酬があり、選ぶと右の欄に「○○からの頼みごと（届けると仲が深まる）」が出て、5つの大きさ×日本語・英語で文字が重ならないこと（贈り物で頼みごとが出ること・届けた時は見ていない）",
+		cases.add(new ClientCase("quest_resident_favour", List.of("60-12"), "友だちの住人の頼みごと（サーバーで足した依頼）が依頼タブに「○○の頼み：△△ ×N」と桃色で出て報酬があり、選ぶと右の欄に「○○の頼みごと」が出て（説明はツールチップ）、5つの大きさ×日本語・英語で文字が重ならないこと（贈り物で頼みごとが出ること・届けた時は見ていない）",
 				true, ClientResidentMoreCases::favour));
 		cases.add(new ClientCase("board_resident_moves", List.of("60-8"), "引っ越しの記録（サーバーで足した、今日ここへ・2日前に東の市場へ）が掲示板のニュースにイベントの後で新しい順に並び、「○○がBへ引っ越し」が水色で、右に方角と距離・「今日」「2日前」が重ならずに出て、ツールチップに「○○がAからBへ引っ越しました」・引っ越す理由・開ける案内が出て、クリックで行き先の市場が開き、5つの大きさ×日本語・英語で文字とツールチップが重ならず画面に収まること（7日で消えること・本当に引っ越した時は見ていない）",
 				true, ClientResidentMoreCases::moves));
@@ -236,6 +236,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientShopCases::look));
 		cases.add(new ClientCase("shop_buy_screen", List.of("61-10", "61-13"), "ほかのプレイヤーの店の棚（サーバーで置いて品を2つ入れたもの）を開くと買う画面が開き、左の一覧に品と「○c・残りN」、右に「1個 ○c」が出て、「1個買う」を押すとサーバーの棚が1個減って一覧の残りも減り、5つの大きさ×日本語・英語で文字が重ならないこと（まとめて買う・数の入力・カードでの支払いは見ていない）",
 				true, ClientShopCases::buyScreen));
+		cases.add(new ClientCase("coach_screen", List.of("51-6"), null, true, ClientCoachCases::screen));
 		cases.add(new ClientCase("town_build_reasons", List.of("22-22", "22-25"), null, true, ClientTownCases::buildReasons,
 				List.of("22-23b"), "資材が足りない時に「建てる」のツールチップが「資材があと N 個必要です」になり（資材が4種類の建物でも、右の欄に4つとも数が出て、ツールチップに足りない資材ごとの数が出る）、development.requireMaterials を OFF にすると押せること（資材の数の倍率は見ていない）"));
 		cases.add(new ClientCase("town_materials_and_stake", List.of("22-23"), "「資材を寄付（N）」の数が持っている資材の数で、押すと資材が減り、発展度が増え、残りの数が減ること（上限まで寄付した後は見ていない）",
@@ -372,7 +373,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 	/** The pictures of the buildings (runClientGameTestLooks; a person looks at them). */
 	private static List<ClientCase> looksCases() {
 		return List.of(new ClientCase("building_looks", List.of("22-50", "22-52", "22-53", "22-54", "22-55", "22-56", "28-2", "28-3", "28-4", "28-5", "28-6", "29-2", "29-14"),
-				"23種類の建物を7種類の見た目で、完成の時と同じく構造物を置いて、正面の斜め上から撮った画像（161枚、look_<見た目>_<建物>.png）があり、どの建物にも看板があること（材料と形の見た目・扉や窓や屋根の向き・水の張り方は画像で見る。向きは1つ。鐘を鳴らせる・寝られる・村人が来るは見ていない）",
+				"24種類の建物を7種類の見た目で、完成の時と同じく構造物を置いて、正面の斜め上から撮った画像（161枚、look_<見た目>_<建物>.png）があり、どの建物にも看板があること（材料と形の見た目・扉や窓や屋根の向き・水の張り方は画像で見る。向きは1つ。鐘を鳴らせる・寝られる・村人が来るは見ていない）",
 				true, ClientLookCases::buildings));
 	}
 

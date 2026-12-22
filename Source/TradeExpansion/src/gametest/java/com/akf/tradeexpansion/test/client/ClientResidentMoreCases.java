@@ -118,7 +118,7 @@ final class ClientResidentMoreCases {
 
 	/**
 	 * 60-12: a favour a friend asked (a request with the resident) is listed in the quest tab as "○○の頼み：△△ ×N" in
-	 * pink, and selected, the panel says "○○からの頼みごと（届けると仲が深まる）". Then the tab with the favour selected at
+	 * pink, and selected, the panel says "○○の頼みごと". Then the tab with the favour selected at
 	 * every size, in Japanese and English.
 	 */
 	static void favour(Session s, CaseResult.Builder result) {

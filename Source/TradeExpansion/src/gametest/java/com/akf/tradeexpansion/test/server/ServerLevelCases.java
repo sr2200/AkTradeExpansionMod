@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -227,6 +228,69 @@ final class ServerLevelCases {
 						if (i < kinds.size() - 1) ServerAdvancementCases.notYet(c, player, "grand_village");
 					}
 					ServerAdvancementCases.done(c, player, "grand_village", "after raising all five buildings to level 3");
+				})));
+		cases.add(partial("museum_donation", List.of("63-23"),
+				"博物館を建てて看板を土器の破片で右クリックすると、破片が1つ減って展示に入り、発展度と評判が上がって進捗「学芸員」が取れること。同じ品をもう一度では減らず断られ、"
+						+ "鍛冶型・レコードも寄贈でき、商品でも遺物でもない品では展示に入らないこと。部門の最後の1つでは発展度が設定の倍率（10倍）だけ多く入り、進捗「収集品の完成」が取れること。"
+						+ "展示は保存し直しても残ること（看板の見た目・音・チャットの文の見た目は見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					builder(c, player, market);
+					Identifier museumId = TradeExpansion.id("museum");
+					buildAndComplete(c, player, market, museumId);
+					Facility f = market.facilities().get(museumId);
+					var sherds = com.akf.tradeexpansion.adventure.Museum.Section.SHERDS;
+					List<String> sherdItems = sherds.items();
+					that(sherdItems.size() >= 2, "only %d pottery sherds can be donated", sherdItems.size());
+					net.minecraft.world.item.Item sherd = BuiltInRegistries.ITEM.getValue(Identifier.parse(sherdItems.get(0)));
+					ServerAdvancementCases.notYet(c, player, "museum_donated");
+					double dev0 = points(c, market);
+					double rep0 = com.akf.tradeexpansion.market.Reputation.points(market, player.getUUID(), c.now());
+					player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(sherd, 2));
+					c.forget(player);
+					c.click(player, f.core(), net.minecraft.core.Direction.UP);
+					that(c.gotMessage(player, "message.ak_trade_expansion.museum.donated"), "no \"donated\" message: %s", c.messages(player));
+					that(market.museum().equals(List.of(sherdItems.get(0))), "the museum shows %s", market.museum());
+					that(player.getMainHandItem().getCount() == 1, "the sherd was not taken: %s", player.getMainHandItem());
+					double dev1 = points(c, market);
+					double rep1 = com.akf.tradeexpansion.market.Reputation.points(market, player.getUUID(), c.now());
+					that(dev1 > dev0 && rep1 > rep0, "development %s -> %s, reputation %s -> %s", dev0, dev1, rep0, rep1);
+					ServerAdvancementCases.done(c, player, "museum_donated", "after the first donation");
+
+					// The same sherd again: refused, nothing taken.
+					c.forget(player);
+					c.click(player, f.core(), net.minecraft.core.Direction.UP);
+					that(c.gotMessage(player, "message.ak_trade_expansion.museum.already"), "no \"already shown\" message: %s", c.messages(player));
+					that(player.getMainHandItem().getCount() == 1 && market.museum().size() == 1, "the same sherd was taken again");
+
+					// A trim template and a disc; a plain item is no relic.
+					for (String id : List.of(com.akf.tradeexpansion.adventure.Museum.Section.TRIMS.items().get(0),
+							com.akf.tradeexpansion.adventure.Museum.Section.DISCS.items().get(0))) {
+						player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id))));
+						c.click(player, f.core(), net.minecraft.core.Direction.UP);
+						that(market.museum().contains(id) && player.getMainHandItem().isEmpty(), "%s was not donated: %s", id, market.museum());
+					}
+					that(com.akf.tradeexpansion.adventure.Museum.sectionOf(new ItemStack(Items.DIRT)) == null, "dirt is a relic");
+					player.closeContainer();
+
+					// The last sherd completes the section: x10.
+					ServerAdvancementCases.notYet(c, player, "museum_collection");
+					for (int i = 1; i < sherdItems.size() - 1; i++) market.museum().add(sherdItems.get(i));
+					String last = sherdItems.get(sherdItems.size() - 1);
+					player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(last))));
+					double dev2 = points(c, market);
+					c.forget(player);
+					c.click(player, f.core(), net.minecraft.core.Direction.UP);
+					double dev3 = points(c, market);
+					that(c.gotMessage(player, "message.ak_trade_expansion.museum.complete"), "no \"section complete\" message: %s", c.messages(player));
+					that(dev3 - dev2 > (dev1 - dev0) * 5, "the completing exhibit gave %s development points, the first %s", dev3 - dev2, dev1 - dev0);
+					that(com.akf.tradeexpansion.adventure.Museum.shown(market, sherds) == sherdItems.size(), "the sherds are not complete");
+					ServerAdvancementCases.done(c, player, "museum_collection", "after completing the sherds");
+					player.closeContainer();
+
+					// Saved and loaded again
+					var encoded = Market.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, market).getOrThrow();
+					Market back = Market.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, encoded).getOrThrow();
+					that(back.museum().equals(market.museum()), "the museum after loading: %s", back.museum());
 				})));
 		cases.add(partial("merchant_crest", List.of("62-1", "62-2", "62-3"),
 				"自分が建てた倉庫の看板を模様のある旗で右クリックすると、建てた人と紋が覚えられて進捗「わが紋」が取れ、Lv2 に上げると建物の旗がすべてその旗（色と模様）になり、"
