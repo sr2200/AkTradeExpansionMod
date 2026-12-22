@@ -149,6 +149,7 @@ public final class LedgerService {
 		double m = SpecialtyPrices.multiplier(market, goodsId);
 		TradeAdvancements.event(player, TradeAdvancements.SPECIALTY_SOLD,
 				Math.round(m * 100));
+		if (SpecialtyPrices.fromOtherDimension(market, goodsId)) TradeAdvancements.event(player, TradeAdvancements.SPECIALTY_OTHER_DIMENSION, 1);
 	}
 
 	/** J: a delivery request was fulfilled with {@code items} items of {@code goods} for {@code reward}. */

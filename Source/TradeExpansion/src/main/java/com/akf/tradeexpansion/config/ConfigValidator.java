@@ -63,6 +63,7 @@ public final class ConfigValidator {
 		me.interestCapMultiplier = clamp("merchant.interestCapMultiplier", me.interestCapMultiplier, 1, 100);
 		me.specialtyBonusPer1000 = clamp("merchant.specialtyBonusPer1000", me.specialtyBonusPer1000, 0, 10);
 		me.specialtyMaxMultiplier = clamp("merchant.specialtyMaxMultiplier", me.specialtyMaxMultiplier, 1, 10);
+		me.specialtyOtherDimensionMultiplier = clamp("merchant.specialtyOtherDimensionMultiplier", me.specialtyOtherDimensionMultiplier, 1, 10);
 		TradeExpansionConfig.Lottery lo = c.lottery; // X
 		lo.ticketPrice = clamp("lottery.ticketPrice", lo.ticketPrice, 1, 1_000_000);
 		lo.scratchPrice = clamp("lottery.scratchPrice", lo.scratchPrice, 1, 1_000_000);

@@ -15,13 +15,19 @@ import java.util.Map;
  * {@code auto_add}) only buys it, paying more the farther it is from the nearest market of the origin
  * ({@code com.akf.tradeexpansion.market.SpecialtyPrices}).
  *
- * @param goods   the goods id
- * @param origins market profiles where it is stocked
+ * @param goods     the goods id
+ * @param origins   market profiles where it is stocked
+ * @param dimension (v1.40) the dimension of its origin markets: sold in another dimension, it fetches
+ *                  {@code merchant.specialtyOtherDimensionMultiplier} instead of a price by the distance (Nether and End
+ *                  specialties). Optional, the Overworld when left out
  */
-public record Specialties(Identifier goods, List<Identifier> origins) {
+public record Specialties(Identifier goods, List<Identifier> origins, Identifier dimension) {
+	public static final Identifier OVERWORLD = Identifier.withDefaultNamespace("overworld");
+
 	public static final Codec<Specialties> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Identifier.CODEC.fieldOf("goods").forGetter(Specialties::goods),
-			Identifier.CODEC.listOf().fieldOf("origins").forGetter(Specialties::origins)
+			Identifier.CODEC.listOf().fieldOf("origins").forGetter(Specialties::origins),
+			Identifier.CODEC.optionalFieldOf("dimension", OVERWORLD).forGetter(Specialties::dimension)
 	).apply(i, Specialties::new));
 
 	private static Map<Identifier, Specialties> byGoods = Map.of();
@@ -44,6 +50,11 @@ public record Specialties(Identifier goods, List<Identifier> origins) {
 
 	public static int generation() {
 		return generation;
+	}
+
+	/** Whether its origin is in another dimension than {@code dimension} (the id of a level's dimension). */
+	public boolean fromOtherDimension(Identifier dimension) {
+		return !this.dimension.equals(dimension);
 	}
 
 	/** Whether markets of {@code profile} stock it. */

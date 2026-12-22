@@ -28,6 +28,9 @@ public class SpecialtyItem extends Item {
 	public void addTooltip(ItemStack stack, Consumer<Component> lines) {
 		lines.accept(Component.translatable("tooltip.ak_trade_expansion.specialty",
 				Component.translatable("tooltip.ak_trade_expansion.specialty.origin." + origin)).withStyle(ChatFormatting.GOLD));
-		lines.accept(Component.translatable("tooltip.ak_trade_expansion.specialty.hint").withStyle(ChatFormatting.GRAY));
+		// v1.40: the Nether's and the End's are worth most in the Overworld, not far from their origin
+		boolean otherDimension = origin.equals("nether") || origin.equals("end");
+		lines.accept(Component.translatable("tooltip.ak_trade_expansion.specialty.hint" + (otherDimension ? ".other_dimension" : ""))
+				.withStyle(ChatFormatting.GRAY));
 	}
 }

@@ -12,7 +12,8 @@ import java.util.Map;
 /**
  * W-3: the prices of the regional specialties at each market. A market of an origin profile stocks the specialty as any
  * other goods. Any other market only buys it: no stock of its own (T = r = 0) and a price raised by the distance to the
- * nearest market of the origin in the same dimension ({@link MerchantMath#specialtyMultiplier}). The distances are
+ * nearest market of the origin in the same dimension ({@link MerchantMath#specialtyMultiplier}), or (v1.40) a fixed
+ * multiplier when the origin is in another dimension. The distances are
  * cached per market and worked out again when a market is created or removed, or the data is reloaded.
  */
 public final class SpecialtyPrices {
@@ -84,7 +85,15 @@ public final class SpecialtyPrices {
 	public static double multiplier(Market market, Identifier goodsId) {
 		if (!buysOnly(market, goodsId)) return 1.0;
 		TradeExpansionConfig.Merchant c = TradeExpansionConfig.get().merchant;
+		// v1.40: a specialty of the Nether or the End, brought to the Overworld: one price for the trip between dimensions
+		if (fromOtherDimension(market, goodsId)) return Math.max(1.0, c.specialtyOtherDimensionMultiplier);
 		return MerchantMath.specialtyMultiplier(distance(market, goodsId), c.specialtyBonusPer1000, c.specialtyMaxMultiplier);
+	}
+
+	/** v1.40: whether {@code goodsId} is a specialty whose origin is in another dimension than {@code market}. */
+	public static boolean fromOtherDimension(Market market, Identifier goodsId) {
+		Specialties s = Specialties.get(goodsId);
+		return s != null && s.fromOtherDimension(market.dimension().identifier());
 	}
 
 	/** The params of a specialty at a market that only buys it: no stock of its own (T = r = 0); others unchanged. */

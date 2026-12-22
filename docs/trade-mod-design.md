@@ -1217,6 +1217,7 @@ MarketRegistry
 | 商人の位と名産品 | `merchant.interestCapMultiplier` | 1.5 | 1〜100 | 【v1.09】大商人：利息がつく残高の上限の倍率 |
 | 商人の位と名産品 | `merchant.specialtyBonusPer1000` | 0.3 | 0〜10 | 【v1.09】名産品を産地から 1,000 ブロック離れた市場で売る時に値段に足す割合（W-3） |
 | 商人の位と名産品 | `merchant.specialtyMaxMultiplier` | 2.0 | 1〜10 | 【v1.09】名産品の距離の倍率の上限 |
+| 商人の位と名産品 | `merchant.specialtyOtherDimensionMultiplier` | 2.5 | 1〜10 | 【v1.40】産地と違う次元の市場で名産品を売る時の倍率（距離によらない。ネザー・エンドの名産品、W-3） |
 | 宝くじ | `lottery.enabled` | true | bool | 【v1.17】宝くじ（X章）。OFF で銀行タブに出ず、買えない（持っている券の引き換えとスクラッチは使える） |
 | 宝くじ | `lottery.ticketPrice` | 100 | 1〜1,000,000 | 【v1.17】定期くじ1枚の値段（c） |
 | 宝くじ | `lottery.scratchPrice` | 100 | 1〜1,000,000 | 【v1.17】スクラッチ1枚の値段（c） |
@@ -2907,10 +2908,11 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 
 | 項目 | 内容 |
 |---|---|
-| 品 | Mod のアイテム8つ（重ねられる数 64、使い道は売るだけ）。香辛料（砂漠の村）・チーズ（平原の村）・草木染めの布（サバンナの村）・毛皮（雪原の村）・ベリーのジャム（タイガの村）・コーヒー豆（ジャングルの市場）・薬草（沼地の市場）・真珠（海辺の市場）。基準価格は 20〜60c |
+| 品 | Mod のアイテム8つ（【v1.40】ネザー・エンドの4つを足して12。重ねられる数 64、使い道は売るだけ）。香辛料（砂漠の村）・チーズ（平原の村）・草木染めの布（サバンナの村）・毛皮（雪原の村）・ベリーのジャム（タイガの村）・コーヒー豆（ジャングルの市場）・薬草（沼地の市場）・真珠（海辺の市場）。基準価格は 20〜60c |
 | 並ぶ市場 | 商品の `auto_add`（D-2）でオーバーワールドのすべての市場に並ぶ（N の数には入らない）。前からある市場にも、次に触れた時に足す |
 | 産地 | `data/<ns>/ak_trade_expansion/specialty/<名前>.json`：`goods`（商品 ID）・`origins`（産地の市場プロファイルの一覧）。産地の市場ではふつうの商品と同じに在庫を持ち、買える |
 | ほかの市場 | 買い取るだけ：在庫を持たない（目標在庫 T と入荷 r を 0。プレイヤーが売った分だけ在庫になり、消費で減る）。B に距離の倍率 `1 + merchant.specialtyBonusPer1000 ×（同じ次元でいちばん近い産地の市場の中心までの距離）÷ 1000`（既定 1,000 ブロックごとに 3割、上限 `merchant.specialtyMaxMultiplier` 既定 2倍）を掛ける。産地の市場がまだ無ければ上限の倍率。売らない：プレイヤーが売った分の在庫も買えず、交易画面の購入の一覧に出さない（`Market.sells`。掲示板・相場の問い合わせ・商人の手帳の価格メモ・API の買値も「買えない」） |
+| 【v1.40】ネザー・エンドの名産品 | 火炎唐辛子（基準価格 80c）・深紅のトリュフ（110c）はネザーの市場（`default_the_nether`）、コーラスの砂糖漬け（120c）・虚空のガラス細工（160c）はエンドの市場（`default_the_end`）が産地。名産品のデータに産地の次元 `dimension`（省略するとオーバーワールド）を書き、産地と違う次元の市場では距離の代わりに `merchant.specialtyOtherDimensionMultiplier`（既定 2.5）を掛ける。商品の `auto_add` はオーバーワールドと産地の次元（`any_of`）。テクスチャは `tools/icon/genspecialty.js`。進捗「異界の名産」（オーバーワールドの市場で売る、出来事 `specialty_other_dimension`） |
 | 説明 | アイテムのツールチップ：「名産品（産地：砂漠の村）」「産地の市場でだけ買える。ほかの市場では、産地から遠いほど高く売れる」 |
 | 進捗（R） | 名産品を、値段が 1.5 倍以上になる遠くの市場で売る |
 
@@ -2918,7 +2920,7 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 - 名産品は `auto_add` の商品なので、品不足・流行・商会・依頼・雇い人・乗合馬車の運賃の対象にはならない（ほかの `auto_add` の商品と同じ）。図鑑の分類は「名産品」。
 - 実装：`market/SpecialtyPrices`（距離・倍率・T と r を 0 にする。`Market.params` と `basePriceFor` から呼ぶ）、`data/Specialties`（データ）、`item/SpecialtyItem`、`core/MerchantMath.specialtyMultiplier`。テクスチャは `tools/icon/genspecialty.js`。
 
-- 設定（G章、設定画面の「商人の手帳」タブ）：`merchant.ranks`・`rankRequirementMultiplier`・`cargoRewardBonus`・`extraStaff`・`requestRewardBonus`・`interestCapMultiplier`・`specialtyBonusPer1000`・`specialtyMaxMultiplier`。どれもサーバーの設定で、クライアントに同期しない（位の条件と特典は `NotebookS2C`、値段は B としてスナップショットで届く）。
+- 設定（G章、設定画面の「商人の手帳」タブ）：`merchant.ranks`・`rankRequirementMultiplier`・`cargoRewardBonus`・`extraStaff`・`requestRewardBonus`・`interestCapMultiplier`・`specialtyBonusPer1000`・`specialtyMaxMultiplier`・【v1.40】`specialtyOtherDimensionMultiplier`。どれもサーバーの設定で、クライアントに同期しない（位の条件と特典は `NotebookS2C`、値段は B としてスナップショットで届く）。
 - 検証：ゲーム内の自動テスト（チェックリスト 52章 `specialty`、53・54章 `encyclopedia_and_rank`・クライアント `notebook_rank_encyclopedia`）、単体テスト `MerchantMathTest`・`BundledDataTest.specialtiesDecode`。
 
 ### X. 宝くじ【v1.17 追加、Q63】

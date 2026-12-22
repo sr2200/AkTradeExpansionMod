@@ -11,6 +11,7 @@ import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketOrigin;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.market.SpecialtyPrices;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.core.BlockPos;
@@ -102,6 +103,47 @@ final class ServerDimensionCases {
 				moved = sell(c, player, overworld, linked, good, 10);
 				that(moved[0] > 0, "selling did not lower the Overworld price (X %+.3f)", moved[0]);
 				that(Math.abs(moved[1]) < 1e-9, "the Nether market moved by X %+.5f with linkNetherToOverworld off", moved[1]);
+			});
+		}));
+		cases.add(full("nether_end_specialties", List.of("63-20"), ctx -> {
+			// v1.40 (W-3): the Nether's specialties are stocked by the Nether market and only bought, for
+			// merchant.specialtyOtherDimensionMultiplier (2.5), in the Overworld; the End's are not in the Nether at all.
+			ServerLevel nether = ctx.dimension(Level.NETHER);
+			BlockPos home = ctx.center();
+			BlockPos far = netherPos(ctx);
+			ctx.village(home, 3, 3);
+			room(ctx, nether, far, 3, c -> {
+				Market overworld = found(c, c.level(), home);
+				Market inNether = found(c, nether, far);
+				Identifier pepper = TradeExpansion.id("blaze_pepper");
+				Identifier truffle = TradeExpansion.id("crimson_truffle");
+				Identifier candy = TradeExpansion.id("chorus_candy");
+				for (Identifier id : List.of(pepper, truffle)) {
+					that(inNether.good(id) != null && inNether.sells(id, GoodsCatalog.get(id)), "the Nether market does not stock %s", id);
+					that(inNether.params(id).targetStock() > 0, "the Nether market keeps no stock of %s", id);
+					that(SpecialtyPrices.multiplier(inNether, id) == 1.0, "%s costs x%s at its origin", id, SpecialtyPrices.multiplier(inNether, id));
+					that(overworld.good(id) != null && !overworld.sells(id, GoodsCatalog.get(id)), "the Overworld market sells %s or lacks it", id);
+					that(Math.abs(SpecialtyPrices.multiplier(overworld, id) - 2.5) < 1e-9, "%s fetches x%s in the Overworld, not x2.5", id,
+							SpecialtyPrices.multiplier(overworld, id));
+				}
+				that(inNether.good(candy) == null, "the Nether market deals in the End's %s", candy);
+				that(overworld.good(candy) != null && Math.abs(SpecialtyPrices.multiplier(overworld, candy) - 2.5) < 1e-9,
+						"the End's %s is not bought for x2.5 in the Overworld", candy);
+
+				// Sold in the Overworld: the money of the price x2.5.
+				ServerPlayer player = c.player(home.south(2));
+				c.openStall(player, home);
+				c.emptyInventory(player);
+				player.getInventory().add(new ItemStack(ModItems.BLAZE_PEPPER, 2));
+				long before = ServerChapterCases.walletBalance(player);
+				long total = c.trade(player, overworld, pepper, false, 2);
+				that(total > 0 && ServerChapterCases.walletBalance(player) == before + total && player.getInventory().countItem(ModItems.BLAZE_PEPPER) == 0,
+						"selling 2 blaze peppers in the Overworld: wallet %d -> %d (expected +%d)", before, ServerChapterCases.walletBalance(player), total);
+
+				c.config(cfg -> cfg.merchant.specialtyOtherDimensionMultiplier = 1.0);
+				that(SpecialtyPrices.multiplier(overworld, pepper) == 1.0, "with specialtyOtherDimensionMultiplier 1 the multiplier is %s",
+						SpecialtyPrices.multiplier(overworld, pepper));
+				c.config(cfg -> cfg.merchant.specialtyOtherDimensionMultiplier = new TradeExpansionConfig.Merchant().specialtyOtherDimensionMultiplier);
 			});
 		}));
 		cases.add(full("advancements_nether_and_end", List.of("27-4"), ctx -> {

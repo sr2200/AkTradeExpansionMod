@@ -901,12 +901,14 @@ public final class TradeExpansionConfig {
 		public double specialtyBonusPer1000 = 0.3;
 		/** W-3: highest multiplier of a specialty's price far from its origin. */
 		public double specialtyMaxMultiplier = 2.0;
+		/** W-3 (v1.40): multiplier of a specialty sold in another dimension than its origin's (Nether and End specialties). */
+		public double specialtyOtherDimensionMultiplier = 2.5;
 
 		public Merchant() {
 		}
 
 		Merchant(boolean ranks, double rankRequirementMultiplier, double cargoRewardBonus, int extraStaff, double requestRewardBonus,
-				double interestCapMultiplier, double specialtyBonusPer1000, double specialtyMaxMultiplier) {
+				double interestCapMultiplier, double specialtyBonusPer1000, double specialtyMaxMultiplier, double specialtyOtherDimensionMultiplier) {
 			this.ranks = ranks;
 			this.rankRequirementMultiplier = rankRequirementMultiplier;
 			this.cargoRewardBonus = cargoRewardBonus;
@@ -915,6 +917,7 @@ public final class TradeExpansionConfig {
 			this.interestCapMultiplier = interestCapMultiplier;
 			this.specialtyBonusPer1000 = specialtyBonusPer1000;
 			this.specialtyMaxMultiplier = specialtyMaxMultiplier;
+			this.specialtyOtherDimensionMultiplier = specialtyOtherDimensionMultiplier;
 		}
 
 		static final Codec<Merchant> CODEC = RecordCodecBuilder.create(i -> {
@@ -927,7 +930,8 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("requestRewardBonus").orElse(d.requestRewardBonus).forGetter(c -> c.requestRewardBonus),
 					Codec.DOUBLE.fieldOf("interestCapMultiplier").orElse(d.interestCapMultiplier).forGetter(c -> c.interestCapMultiplier),
 					Codec.DOUBLE.fieldOf("specialtyBonusPer1000").orElse(d.specialtyBonusPer1000).forGetter(c -> c.specialtyBonusPer1000),
-					Codec.DOUBLE.fieldOf("specialtyMaxMultiplier").orElse(d.specialtyMaxMultiplier).forGetter(c -> c.specialtyMaxMultiplier)
+					Codec.DOUBLE.fieldOf("specialtyMaxMultiplier").orElse(d.specialtyMaxMultiplier).forGetter(c -> c.specialtyMaxMultiplier),
+					Codec.DOUBLE.fieldOf("specialtyOtherDimensionMultiplier").orElse(d.specialtyOtherDimensionMultiplier).forGetter(c -> c.specialtyOtherDimensionMultiplier)
 			).apply(i, Merchant::new);
 		});
 	}

@@ -165,6 +165,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `merchant.interestCapMultiplier` | `1.5` | 1〜100 | 大商人：銀行の利息がつく残高の上限の倍率 | `"interestCapMultiplier": 2.0` |
 | `merchant.specialtyBonusPer1000` | `0.3` | 0〜10 | 名産品を産地の市場から 1,000 ブロック離れた市場で売る時に、値段に足す割合 | `"specialtyBonusPer1000": 0.5` |
 | `merchant.specialtyMaxMultiplier` | `2.0` | 1〜10 | 名産品の距離による値段の倍率の上限 | `"specialtyMaxMultiplier": 3.0` |
+| `merchant.specialtyOtherDimensionMultiplier` | `2.5` | 1〜10 | ネザー・エンドの名産品をオーバーワールドの市場で売る時の値段の倍率（距離によらない） | `"specialtyOtherDimensionMultiplier": 3.0` |
 
 ## 銀行（bank）
 

@@ -119,6 +119,9 @@ const ADVANCEMENTS = [
     ja: ['万物の目利き', '図鑑のすべての品を記録する'], en: ['Connoisseur of Everything', 'Record every goods in the encyclopedia'] },
   { id: 'far_specialty', parent: 'peddler', icon: `${NS}:spice`, criterion: event('specialty_sold', 150), frame: 'goal', xp: 50,
     ja: ['遠くの名産', '名産品を、値段が1.5倍以上になる遠くの市場で売る'], en: ['Exotic Wares', 'Sell a specialty at a market so far away it pays 1.5 times as much'] },
+  // v1.40 (W-3): specialties of the Nether and the End
+  { id: 'other_dimension_specialty', parent: 'far_specialty', icon: `${NS}:blaze_pepper`, criterion: event('specialty_other_dimension'), frame: 'goal', xp: 50,
+    ja: ['異界の名産', 'ネザーかエンドの名産品を、オーバーワールドの市場で売る'], en: ['Otherworldly Wares', 'Sell a Nether or End specialty at an Overworld market'] },
   // v1.31 (AA): the player's shop shelf
   { id: 'shopkeeper', parent: 'first_trade', icon: `${NS}:shop_shelf`, criterion: event('shop_takings', 1), xp: 20,
     ja: ['いらっしゃいませ', '自分の店の棚で品が売れる'], en: ['Open for Business', 'Sell something from your own shop shelf'] },

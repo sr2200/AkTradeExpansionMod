@@ -178,7 +178,8 @@ public final class ConfigScreen {
 				.option(doubleField("merchant.requestRewardBonus", d.merchant.requestRewardBonus, () -> edit.merchant.requestRewardBonus, v -> edit.merchant.requestRewardBonus = v, 0, 10))
 				.option(doubleField("merchant.interestCapMultiplier", d.merchant.interestCapMultiplier, () -> edit.merchant.interestCapMultiplier, v -> edit.merchant.interestCapMultiplier = v, 1, 100))
 				.option(doubleField("merchant.specialtyBonusPer1000", d.merchant.specialtyBonusPer1000, () -> edit.merchant.specialtyBonusPer1000, v -> edit.merchant.specialtyBonusPer1000 = v, 0, 10))
-				.option(doubleField("merchant.specialtyMaxMultiplier", d.merchant.specialtyMaxMultiplier, () -> edit.merchant.specialtyMaxMultiplier, v -> edit.merchant.specialtyMaxMultiplier = v, 1, 10));
+				.option(doubleField("merchant.specialtyMaxMultiplier", d.merchant.specialtyMaxMultiplier, () -> edit.merchant.specialtyMaxMultiplier, v -> edit.merchant.specialtyMaxMultiplier = v, 1, 10))
+				.option(doubleField("merchant.specialtyOtherDimensionMultiplier", d.merchant.specialtyOtherDimensionMultiplier, () -> edit.merchant.specialtyOtherDimensionMultiplier, v -> edit.merchant.specialtyOtherDimensionMultiplier = v, 1, 10));
 
 		ConfigCategory.Builder bank = category("bank")
 				.option(intField("bank.minMarketLevel", d.bank.minMarketLevel, () -> edit.bank.minMarketLevel, v -> edit.bank.minMarketLevel = v, 1, 5))

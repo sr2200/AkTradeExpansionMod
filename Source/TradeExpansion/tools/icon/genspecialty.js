@@ -120,6 +120,57 @@ const DRAW = {
     c.set(10, 8, C.pearlShade); c.set(9, 9, C.pearlShade); c.set(10, 9, C.pearlShade); c.set(8, 9, C.pearlPink); c.set(10, 7, C.pearlPink);
     c.outline(C.out);
   },
+  // v1.40 (Nether): two glowing red-orange peppers with green stems, a flame-coloured tip.
+  blaze_pepper(c) {
+    const C = { red: hex('#D8361C'), light: hex('#FF7A2E'), dark: hex('#8E1A0C'), tip: hex('#FFD040'), stem: hex('#4E8A2A'), stemDark: hex('#2E5A1A'), out: hex('#3A0C06') };
+    // the back pepper, leaning right
+    for (let i = 0; i <= 8; i++) c.rect(9 + Math.round(i * 0.35), 4 + i, 11 + Math.round(i * 0.35), 4 + i, C.dark);
+    c.rect(10, 3, 11, 3, C.stemDark); c.set(11, 2, C.stemDark);
+    // the front pepper, curving to the lower left
+    for (let i = 0; i <= 9; i++) {
+      const x = 5 - Math.round(i * 0.25) + (i > 6 ? -1 : 0);
+      c.rect(x, 5 + i, x + 3 - (i > 7 ? 1 : 0), 5 + i, C.red);
+      c.set(x + 1, 5 + i, C.light);
+    }
+    c.set(3, 14, C.tip); c.set(2, 14, C.tip);
+    c.rect(5, 3, 8, 4, C.stem); c.set(7, 2, C.stem); c.set(8, 1, C.stemDark);
+    c.outline(C.out);
+  },
+  // v1.40 (Nether): a crimson truffle, a knobbly red-brown lump with glowing spots, on a little warped leaf.
+  crimson_truffle(c) {
+    const C = { body: hex('#8E2430'), light: hex('#C24452'), dark: hex('#5A121C'), spot: hex('#FF9A5A'), leaf: hex('#1E9A8A'), leafDark: hex('#14645A'), out: hex('#2A060C') };
+    c.ellipse(4, 13, 3, 1.5, C.leaf); c.ellipse(12, 13.5, 3, 1.2, C.leafDark);
+    c.ellipse(8, 8.5, 5.5, 5, C.body);
+    c.ellipse(6, 6.5, 2.5, 2, C.light);
+    c.ellipse(10.5, 11, 3, 2, C.dark);
+    c.set(4, 9, C.dark); c.set(12, 6, C.dark); c.set(8, 4, C.light);
+    c.set(7, 9, C.spot); c.set(10, 7, C.spot); c.set(5, 11, C.spot); c.set(11, 9, C.spot);
+    c.outline(C.out);
+  },
+  // v1.40 (End): a jar of candied chorus fruit, purple pieces in syrup, a cloth lid tied with string.
+  chorus_candy(c) {
+    const C = { glass: hex('#D8D0E8'), glassShade: hex('#A898C0'), syrup: hex('#E8C870'), fruit: hex('#9A5AB8'), fruitLight: hex('#C88AE0'),
+      fruitDark: hex('#5E2E78'), lid: hex('#E8E0F0'), tie: hex('#7A4A9A'), out: hex('#2A1838') };
+    c.rect(4, 5, 11, 14, C.glass);
+    c.rect(4, 7, 11, 14, C.syrup);
+    c.set(5, 8, C.fruit); c.set(6, 8, C.fruitLight); c.set(8, 9, C.fruit); c.set(9, 9, C.fruitDark); c.set(10, 8, C.fruit);
+    c.set(5, 11, C.fruitDark); c.set(6, 11, C.fruit); c.set(8, 12, C.fruitLight); c.set(9, 12, C.fruit); c.set(10, 11, C.fruit);
+    c.set(6, 13, C.fruit); c.set(9, 13, C.fruitDark);
+    c.rect(4, 5, 4, 14, C.glassShade); c.rect(11, 5, 11, 14, C.glassShade);
+    c.rect(3, 2, 12, 3, C.lid); c.rect(5, 1, 10, 1, C.lid); c.rect(4, 4, 11, 4, C.tie);
+    c.outline(C.out);
+  },
+  // v1.40 (End): void glasswork, a small faceted vase of pale purple glass with a dark star inside.
+  ender_glass(c) {
+    const C = { glass: hex('#B8A0E0'), light: hex('#E8DCFF'), dark: hex('#6A4AA0'), core: hex('#1E1030'), star: hex('#7AE8D0'), out: hex('#1A0E2A') };
+    c.ellipse(8, 10, 5, 4.5, C.glass);
+    c.rect(6, 3, 9, 6, C.glass); c.rect(5, 2, 10, 2, C.light);
+    c.ellipse(8, 10.5, 2.5, 2, C.core);
+    c.set(8, 10, C.star); c.set(7, 10, C.star); c.set(8, 11, C.star); c.set(9, 9, C.star);
+    c.rect(4, 8, 4, 11, C.light); c.set(5, 7, C.light); c.set(6, 4, C.light);
+    c.rect(12, 9, 12, 12, C.dark); c.rect(6, 14, 10, 14, C.dark); c.set(9, 5, C.dark);
+    c.outline(C.out);
+  },
 };
 
 function png(px) {

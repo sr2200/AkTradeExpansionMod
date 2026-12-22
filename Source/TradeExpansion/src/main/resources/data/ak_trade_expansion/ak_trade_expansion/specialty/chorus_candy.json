@@ -1,0 +1,7 @@
+{
+  "goods": "ak_trade_expansion:chorus_candy",
+  "origins": [
+    "ak_trade_expansion:default_the_end"
+  ],
+  "dimension": "minecraft:the_end"
+}
