@@ -14,6 +14,7 @@ import com.akf.tradeexpansion.data.MarketEvents;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.item.WalletItem;
+import com.akf.tradeexpansion.market.Frontier;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.menu.MarketLayout;
 import com.akf.tradeexpansion.menu.MarketMenu;
@@ -1221,10 +1222,22 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		view.event().ifPresent(e -> lines.add(Component.translatable("screen.ak_trade_expansion.event.tooltip", // V-5
 				MarketEvents.name(e.event()), multiplier(e.multiplier()), daysLeftText(e.daysLeft()))
 				.withColor(e.multiplier() > 1 ? COLOR_RED : COLOR_GREEN)));
+		if (view.frontierMultiplier() > 1.0) { // AB-11 (v1.40): supplies at a frontier market
+			lines.add(Component.translatable("screen.ak_trade_expansion.frontier.supply", multiplier(view.frontierMultiplier()),
+					Frontier.structureName(snapshot.frontier())).withColor(COLOR_ORANGE));
+		}
 		if (view.rainMultiplier() != 1.0) { // U (v0.82): a rainy spell
 			lines.add(Component.translatable("screen.ak_trade_expansion.weather.rain.tooltip", multiplier(view.rainMultiplier())).withColor(COLOR_RAIN));
 		}
 		if (TradeExpansionConfig.get().client.showDebugTooltip) lines.addAll(debugLines(view));
+		return lines;
+	}
+
+	/** AB-11 (v1.40): the title's tooltip at a frontier market. */
+	private List<Component> frontierTooltip() {
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.translatable("screen.ak_trade_expansion.frontier.title", Frontier.structureName(snapshot.frontier())).withColor(COLOR_ORANGE));
+		lines.add(Component.translatable("screen.ak_trade_expansion.frontier.desc"));
 		return lines;
 	}
 
@@ -1543,6 +1556,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int x = 8 + titleWidth;
 		int mx = mouseX - leftPos;
 		int my = mouseY - topPos;
+		if (snapshot != null && !snapshot.frontier().isEmpty() && mx >= 8 && mx < x && my >= 4 && my < 16) { // AB-11 (v1.40)
+			g.setTooltipForNextFrame(font, wrap(frontierTooltip()), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
 		if (repLabel != null) {
 			g.text(font, separator, x, 6, COLOR_GRAY, false);
 			int rx = x + font.width(separator);

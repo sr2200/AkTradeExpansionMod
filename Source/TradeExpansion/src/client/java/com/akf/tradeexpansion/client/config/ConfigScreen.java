@@ -304,7 +304,11 @@ public final class ConfigScreen {
 				.option(doubleField("adventure.collectorValue", add.collectorValue, () -> ad.collectorValue, v -> ad.collectorValue = v, 0.01, 100))
 				.option(doubleField("adventure.ancientCoins", add.ancientCoins, () -> ad.ancientCoins, v -> ad.ancientCoins = v, 0, 10))
 				.option(doubleField("adventure.relicShare", add.relicShare, () -> ad.relicShare, v -> ad.relicShare = v, 0, 1))
-				.option(doubleField("adventure.relicReward", add.relicReward, () -> ad.relicReward, v -> ad.relicReward = v, 0, 1_000_000));
+				.option(doubleField("adventure.relicReward", add.relicReward, () -> ad.relicReward, v -> ad.relicReward = v, 0, 1_000_000))
+				.option(bool("adventure.frontier", add.frontier, () -> ad.frontier, v -> ad.frontier = v))
+				.option(intField("adventure.frontierRadius", add.frontierRadius, () -> ad.frontierRadius, v -> ad.frontierRadius = v, 16, 1024))
+				.option(doubleField("adventure.frontierMultiplier", add.frontierMultiplier, () -> ad.frontierMultiplier, v -> ad.frontierMultiplier = v, 1, 10))
+				.option(intField("adventure.frontierExtraGoods", add.frontierExtraGoods, () -> ad.frontierExtraGoods, v -> ad.frontierExtraGoods = v, 0, 10));
 		village.option(intField("demand.maxShortages", d.demand.maxShortages, () -> demand.maxShortages, v -> demand.maxShortages = v, 0, 10))
 				.option(doubleField("demand.durationDays", d.demand.durationDays, () -> demand.durationDays, v -> demand.durationDays = v, 0.5, 30))
 				.option(doubleField("demand.minMultiplier", d.demand.minMultiplier, () -> demand.minMultiplier, v -> demand.minMultiplier = v, 1, 5))

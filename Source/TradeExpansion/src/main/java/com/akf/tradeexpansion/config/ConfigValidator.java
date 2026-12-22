@@ -110,6 +110,9 @@ public final class ConfigValidator {
 		ad.ancientCoins = clamp("adventure.ancientCoins", ad.ancientCoins, 0, 10);
 		ad.relicShare = clamp("adventure.relicShare", ad.relicShare, 0, 1);
 		ad.relicReward = clamp("adventure.relicReward", ad.relicReward, 0, 1_000_000);
+		ad.frontierRadius = clamp("adventure.frontierRadius", ad.frontierRadius, 16, 1024);
+		ad.frontierMultiplier = clamp("adventure.frontierMultiplier", ad.frontierMultiplier, 1, 10);
+		ad.frontierExtraGoods = clamp("adventure.frontierExtraGoods", ad.frontierExtraGoods, 0, 10);
 		TradeExpansionConfig.Stocks sk = c.stocks; // Y
 		sk.initialPrice = clamp("stocks.initialPrice", sk.initialPrice, 1, 1_000_000);
 		sk.tradeFee = clamp("stocks.tradeFee", sk.tradeFee, 0, 0.5);

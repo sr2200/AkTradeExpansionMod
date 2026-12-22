@@ -89,6 +89,12 @@ public interface AdvancementEvents {
 	String BOUNTY_DONE = "bounty_done";
 	/** AB-7 (v1.36): delivered goods to a village calling for relief. */
 	String RELIEF_GIVEN = "relief_given";
+	/** AB-11 (v1.40): sold supplies at a frontier market. */
+	String FRONTIER_SUPPLIED = "frontier_supplied";
+	/** AB-12 (v1.40): donated pieces to a museum; value: the pieces the museum shows after it. */
+	String MUSEUM_DONATED = "museum_donated";
+	/** AB-12: completed a collection of a museum (every piece of one kind). */
+	String MUSEUM_COLLECTION = "museum_collection";
 
 	Set<String> ALL = Set.of(TRADE, BULK_BUY, SELL_STOPPED, SHORTAGE_SOLD, RIVAL_SOLD, MARKETS, TRADE_NETHER, TRADE_END, WEALTH,
 			BANK_DEPOSIT, CARD_ISSUED, QUEST_DELIVERED, CARGO_DELIVERED, REPUTATION, DONATED, FACILITIES, FACILITY_KINDS,
@@ -96,5 +102,5 @@ public interface AdvancementEvents {
 			RANK, ENCYCLOPEDIA, ENCYCLOPEDIA_CATEGORIES, ENCYCLOPEDIA_COMPLETE, SPECIALTY_SOLD, SPECIALTY_OTHER_DIMENSION, SHOP_TAKINGS, SHOP_CUSTOMER,
 			SHARES_BOUGHT, STOCK_PROFIT, LOTTERY_BOUGHT, LOTTERY_WON, LOTTERY_FIRST_PRIZE,
 			CREST_RAISED,
-			VILLAGE_FOUND, RAID_DEFENDED, EXPLORED, BOUNTY_DONE, RELIEF_GIVEN);
+			VILLAGE_FOUND, RAID_DEFENDED, EXPLORED, BOUNTY_DONE, RELIEF_GIVEN, FRONTIER_SUPPLIED, MUSEUM_DONATED, MUSEUM_COLLECTION);
 }

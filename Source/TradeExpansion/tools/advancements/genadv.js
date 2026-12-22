@@ -155,6 +155,13 @@ const ADVANCEMENTS = [
   // v1.36 (AB-7): relief
   { id: 'relief_given', parent: 'first_quest', icon: 'minecraft:hay_block', criterion: event('relief_given'), xp: 20,
     ja: ['救いの手', '救援を求める村に品を届ける'], en: ['A Helping Hand', 'Bring goods to a village calling for relief'] },
+  // v1.40 (AB-11 / AB-12): frontier markets and museums
+  { id: 'frontier_supplied', parent: 'first_quest', icon: 'minecraft:torch', criterion: event('frontier_supplied'), xp: 30,
+    ja: ['前線への補給', '前線の市場で補給品を売る'], en: ['Supply Line', 'Sell supplies at a frontier market'] },
+  { id: 'museum_donated', parent: 'first_quest', icon: 'minecraft:decorated_pot', criterion: event('museum_donated', 1), xp: 20,
+    ja: ['学芸員', '博物館に遺物を寄贈する'], en: ['Curator', 'Donate a relic to a museum'] },
+  { id: 'museum_collection', parent: 'museum_donated', icon: 'minecraft:item_frame', criterion: event('museum_collection'), frame: 'challenge', xp: 100,
+    ja: ['収蔵品の完成', '博物館の展示の1つの部門をすべてそろえる'], en: ['Complete Collection', 'Complete one section of a museum'] },
 ];
 
 const key = (id, part) => `advancements.${NS}.${id}.${part}`;

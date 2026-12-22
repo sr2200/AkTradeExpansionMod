@@ -12,6 +12,7 @@ import com.akf.tradeexpansion.development.Facility;
 import com.akf.tradeexpansion.development.FacilityBuilder;
 import com.akf.tradeexpansion.development.FacilityKind;
 import com.akf.tradeexpansion.market.MarketNames;
+import com.akf.tradeexpansion.market.Frontier;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.Reputation;
 import net.minecraft.network.chat.Component;
@@ -68,10 +69,11 @@ import java.util.List;
  * @param staffTab     Q (v0.48.2): show the staff tab: staff is on, or the player still has employees (to take their money and goods back)
  * @param mint         N-4: minting at the market's mint (exchange tab)
  * @param outlook      v0.79: with a school, how long the shortages and trends of the market still last
+ * @param frontier     AB-11 (v1.40): the dangerous structure near a frontier market, "" for other markets
  */
 public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, int level, List<GoodView> goods,
 		List<RequestView> requests, BulkDiscount bulkDiscount, ReputationView reputation, DevelopmentView development,
-		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook) implements CustomPacketPayload {
+		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier) implements CustomPacketPayload {
 	public static final Type<MarketSnapshotS2C> TYPE = new Type<>(TradeExpansion.id("market_snapshot"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MarketSnapshotS2C> CODEC = StreamCodec.ofMember(MarketSnapshotS2C::write, MarketSnapshotS2C::read);
 
@@ -90,11 +92,12 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param shortageLeft  K-2 (v0.78): units still to sell to fulfill the shortage (0 = not short or cannot be fulfilled)
 	 * @param rainMultiplier U (v0.82): multiplier of B of a rainy spell (1 = none)
 	 * @param event         V: the market event felt most on this good here
+	 * @param frontierMultiplier AB-11 (v1.40): multiplier of B of a supply at a frontier market (1 = none)
 	 */
 	public record GoodView(Identifier goods, Identifier item, int unit, GoodParams params, double pressure, double stock, boolean buy, boolean sell,
 			boolean shortage, boolean special, DataComponentPatch patch, boolean acceptDamaged, List<Double> history,
 			double shortageMultiplier, List<TrendView> trends, Optional<RivalView> rival, int shortageLeft, double rainMultiplier,
-			Optional<EventView> event) {
+			Optional<EventView> event, double frontierMultiplier) {
 		/** Which stacks count as this good (client-side counting and preview), without its valuation (S-7). */
 		public InventoryUtil.Match match() {
 			return new InventoryUtil.Match(BuiltInRegistries.ITEM.getValue(item), patch, acceptDamaged);
@@ -151,6 +154,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			buf.writeVarInt(shortageLeft);
 			buf.writeDouble(rainMultiplier);
 			ByteBufCodecs.optional(EventView.CODEC).encode(buf, event);
+			buf.writeDouble(frontierMultiplier);
 		}
 
 		private static GoodView read(RegistryFriendlyByteBuf buf) {
@@ -174,8 +178,9 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			int shortageLeft = buf.readVarInt();
 			double rainMultiplier = buf.readDouble();
 			Optional<EventView> event = ByteBufCodecs.optional(EventView.CODEC).decode(buf);
+			double frontierMultiplier = buf.readDouble();
 			return new GoodView(goods, item, unit, params, pressure, stock, buy, sell, shortage, special, patch, acceptDamaged, history,
-					shortageMultiplier, trends, rival, shortageLeft, rainMultiplier, event);
+					shortageMultiplier, trends, rival, shortageLeft, rainMultiplier, event, frontierMultiplier);
 		}
 	}
 
@@ -555,7 +560,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			views.add(new GoodView(goodsId, def.item(), def.unit(), params, state.pressure(), state.stock(), market.sells(goodsId, def), def.sell(),
 					market.shortages().containsKey(goodsId), market.isSpecial(goodsId), GoodsCatalog.patch(goodsId), def.acceptsDamaged() && def.unit() == 1,
 					List.copyOf(state.history()), market.shortages().getOrDefault(goodsId, 1.0), TrendView.of(market, goodsId), rival,
-					DemandService.left(market, goodsId), market.rainMultiplierFor(goodsId), event));
+					DemandService.left(market, goodsId), market.rainMultiplierFor(goodsId), event, Frontier.multiplier(market, def)));
 		});
 		List<RequestView> requests = new ArrayList<>();
 		for (Request r : market.requests()) {
@@ -574,7 +579,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		return new MarketSnapshotS2C(market.id(), market.center(), gameTime, market.level(), views, requests,
 				TradeExpansionConfig.get().trade.bulkDiscount(), reputation, developmentView(market, player, gameTime), TrendView.of(market),
 				TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid)), MintView.of(market),
-				OutlookView.of(player.level(), market, gameTime));
+				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "");
 	}
 
 	/**
@@ -757,6 +762,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		buf.writeBoolean(staffTab);
 		MintView.CODEC.encode(buf, mint);
 		OutlookView.CODEC.encode(buf, outlook);
+		buf.writeUtf(frontier);
 	}
 
 	private static MarketSnapshotS2C read(RegistryFriendlyByteBuf buf) {
@@ -776,7 +782,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		List<TrendView> trends = TrendView.CODEC.apply(ByteBufCodecs.list()).decode(buf);
 		boolean staffTab = buf.readBoolean();
 		return new MarketSnapshotS2C(marketId, center, gameTime, level, goods, requests, new BulkDiscount(tiers), reputation, development, trends,
-				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf));
+				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf());
 	}
 
 	@Override

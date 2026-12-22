@@ -80,11 +80,11 @@ public final class Market {
 	 * last player visit (O-3) and the rain multiplier of the crops (U); v0.90 when the vigor last recovered (K-2); V the
 	 * multipliers of B of the market events felt here; C-8 the station blocks (where the coach arrives); Z (v1.25) the
 	 * named residents, the villagers that moved away while unloaded, residents on their way here, recent moves here and
-	 * the free beds of the last level check.
+	 * the free beds of the last level check; AB (v1.35) the finder and the adventure news; AB-11 (v1.40) the frontier.
 	 */
 	private record Growth(double vigor, int fulfilled, long lastVisit, double rainMultiplier, long vigorTime, List<EventEffect> events,
 			List<BlockPos> stations, List<Resident> residents, List<UUID> departed, List<Resident> arrivals, List<Resident.Move> moves,
-			int freeBeds, Optional<Discovery> discovery, List<Feat> feats) {
+			int freeBeds, Optional<Discovery> discovery, List<Feat> feats, Optional<String> frontier) {
 		static final MapCodec<Growth> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.DOUBLE.optionalFieldOf("vigor", DemandMath.VIGOR_MAX).forGetter(Growth::vigor),
 				Codec.INT.optionalFieldOf("shortages_fulfilled", 0).forGetter(Growth::fulfilled),
@@ -99,7 +99,8 @@ public final class Market {
 				Resident.Move.CODEC.listOf().optionalFieldOf("moves", List.of()).forGetter(Growth::moves),
 				Codec.INT.optionalFieldOf("free_beds", -1).forGetter(Growth::freeBeds),
 				Discovery.CODEC.optionalFieldOf("discovery").forGetter(Growth::discovery),
-				Feat.CODEC.listOf().optionalFieldOf("feats", List.of()).forGetter(Growth::feats)
+				Feat.CODEC.listOf().optionalFieldOf("feats", List.of()).forGetter(Growth::feats),
+				Codec.STRING.optionalFieldOf("frontier").forGetter(Growth::frontier)
 		).apply(i, Growth::new));
 	}
 
@@ -239,6 +240,7 @@ public final class Market {
 		m.freeBeds = growth.freeBeds();
 		m.discovery = growth.discovery().orElse(null);
 		m.feats.addAll(growth.feats());
+		m.frontier = growth.frontier().orElse(null);
 		a.shelved().forEach(sh -> m.shelved.put(sh.goods(), sh));
 		m.specials.addAll(a.specials());
 		m.specialDay = a.specialDay();
@@ -259,7 +261,7 @@ public final class Market {
 	}, m -> Pair.of(m, Pair.of(new Assortment(List.copyOf(m.shelved.values()), List.copyOf(m.specials), m.specialDay,
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
-			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats))))).codec();
+			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -303,6 +305,8 @@ public final class Market {
 	private int freeBeds = -1;
 	/** AB-4 (v1.35): who found the village ({@code null} = nobody: crafted, or founded before v1.35). */
 	private Discovery discovery;
+	/** AB-11 (v1.40): the dangerous structure near the market ("" when none, null when not looked for yet). */
+	private String frontier;
 	/** AB-5: recent feats of players for this market, oldest first. */
 	private final List<Feat> feats = new ArrayList<>();
 	/** C-4: custom name ({@code null} = automatic) and the player allowed to change it. */
@@ -393,6 +397,20 @@ public final class Market {
 	/** AB-4: who found the village, or {@code null}. */
 	public Discovery discovery() {
 		return discovery;
+	}
+
+	/** AB-11 (v1.40): the id of the dangerous structure near the market, "" when none, {@code null} when not looked for yet. */
+	public String frontier() {
+		return frontier;
+	}
+
+	/** AB-11: whether this is a frontier market (a dangerous structure near it). */
+	public boolean isFrontier() {
+		return frontier != null && !frontier.isEmpty();
+	}
+
+	public void setFrontier(String frontier) {
+		this.frontier = frontier;
 	}
 
 	public void setDiscovery(Discovery discovery) {
@@ -832,7 +850,8 @@ public final class Market {
 		if (specials.contains(goodsId)) events *= specialPriceMultiplier(); // D-5
 		// V-4: what happens at the market moves B by ×0.4..×2.5 at most, on top of the profile's multiplier
 		double multiplier = profileMultiplier(goodsId, def) * EventMath.clampCombined(events)
-				* SpecialtyPrices.multiplier(this, goodsId); // W-3: a specialty far from its origin
+				* SpecialtyPrices.multiplier(this, goodsId) // W-3: a specialty far from its origin
+				* Frontier.multiplier(this, def); // AB-11 (v1.40): supplies at a frontier market
 		GoodParams params = SpecialtyPrices.apply(this, goodsId, def.params(state.priceFactor(), multiplier, TradeExpansionConfig.get()));
 		if (hasFacility(FacilityKind.WAREHOUSE)) params = warehouse(params);
 		if (hasFacility(FacilityKind.CLOCK_TOWER)) params = clockTower(params);
@@ -885,7 +904,8 @@ public final class Market {
 		if (p != null) return p.basePrice();
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		if (def == null) return 0;
-		return def.basePrice() * profileMultiplier(goodsId, def) * SpecialtyPrices.multiplier(this, goodsId) * TradeExpansionConfig.get().price.globalMultiplier;
+		return def.basePrice() * profileMultiplier(goodsId, def) * SpecialtyPrices.multiplier(this, goodsId) * Frontier.multiplier(this, def)
+				* TradeExpansionConfig.get().price.globalMultiplier;
 	}
 
 	/** Lazy recovery of every good up to {@code gameTime} (B-3). */

@@ -6,12 +6,14 @@ import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.data.MarketProfile;
 import com.akf.tradeexpansion.data.MarketProfiles;
+import com.akf.tradeexpansion.market.Frontier;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketFactory;
 import com.akf.tradeexpansion.market.MarketOrigin;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.SpecialtyPrices;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.core.BlockPos;
@@ -145,6 +147,48 @@ final class ServerDimensionCases {
 						SpecialtyPrices.multiplier(overworld, pepper));
 				c.config(cfg -> cfg.merchant.specialtyOtherDimensionMultiplier = new TradeExpansionConfig.Merchant().specialtyOtherDimensionMultiplier);
 			});
+		}));
+		cases.add(full("frontier_market", List.of("63-21"), ctx -> {
+			// v1.40 (AB-11): a market near a dangerous structure lists frontierExtraGoods (2) more goods, supplies first,
+			// and pays frontierMultiplier (x1.5) for them. The test world has no such structure: the market is made one.
+			BlockPos home = ctx.center();
+			ctx.village(home, 3, 3);
+			Market market = found(ctx, ctx.level(), home);
+			that(market.frontier() != null, "the new market was not checked for a frontier structure");
+			market.setFrontier("minecraft:fortress");
+			that(market.isFrontier(), "setFrontier did not make a frontier market");
+			int before = market.regularGoods().size();
+			MarketFactory.resize(ctx.level(), market, List.of());
+			that(market.regularGoods().size() == before + 2, "the frontier market lists %d goods, not %d + 2", market.regularGoods().size(), before);
+			List<Identifier> supplies = market.regularGoods().stream().filter(id -> Frontier.raised(market, id)).toList();
+			that(supplies.size() >= 2, "a frontier market lists %d supplies, not 2 or more: %s", supplies.size(), market.regularGoods());
+			Identifier supply = supplies.get(0);
+			double raised = market.basePriceFor(supply);
+			ctx.config(cfg -> cfg.adventure.frontierMultiplier = 1.0);
+			double plain = market.basePriceFor(supply);
+			ctx.config(cfg -> cfg.adventure.frontierMultiplier = new TradeExpansionConfig.Adventure().frontierMultiplier);
+			that(Math.abs(raised / plain - 1.5) < 1e-6, "the supply %s costs x%s at the frontier, not x1.5", supply, raised / plain);
+			Identifier other = market.regularGoods().stream().filter(id -> !Frontier.isSupply(GoodsCatalog.get(id))).findFirst().orElseThrow();
+			that(!Frontier.raised(market, other), "%s, not a supply, fetches more at the frontier", other);
+
+			ServerPlayer player = ctx.player(home.south(2));
+			ctx.openStall(player, home);
+			MarketSnapshotS2C snapshot = MarketSnapshotS2C.of(market, player, ctx.level().getGameTime());
+			that(snapshot.frontier().equals("minecraft:fortress"), "the snapshot's frontier is '%s'", snapshot.frontier());
+			var view = snapshot.goods().stream().filter(g -> g.goods().equals(supply)).findFirst().orElseThrow();
+			that(Math.abs(view.frontierMultiplier() - 1.5) < 1e-9, "the snapshot gives the supply x%s", view.frontierMultiplier());
+
+			// Selling a supply there: the advancement "frontier_supplied"
+			ServerAdvancementCases.notYet(ctx, player, "frontier_supplied");
+			ctx.emptyInventory(player);
+			player.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(GoodsCatalog.get(supply).item()), 2));
+			long total = ctx.trade(player, market, supply, false, 2);
+			that(total > 0, "selling 2 of the supply %s failed", supply);
+			ServerAdvancementCases.done(ctx, player, "frontier_supplied", "selling a supply at a frontier market");
+
+			ctx.config(cfg -> cfg.adventure.frontier = false);
+			that(!Frontier.raised(market, supply) && Frontier.extraGoods(market) == 0, "with adventure.frontier off the supply still fetches more");
+			ctx.config(cfg -> cfg.adventure.frontier = true);
 		}));
 		cases.add(full("advancements_nether_and_end", List.of("27-4"), ctx -> {
 			ServerLevel nether = ctx.dimension(Level.NETHER);

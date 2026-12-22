@@ -1154,6 +1154,17 @@ public final class TradeExpansionConfig {
 		public double relicShare = 0.5;
 		/** AB-10: reward of a relic request at the market (× the relic's factor), grown with the distance like exploreReward. */
 		public double relicReward = 300;
+		/** AB-11 (v1.40): markets near a dangerous structure are frontier markets (supplies fetch more). */
+		public boolean frontier = true;
+		/** AB-11: the structures that make a market near them a frontier market. */
+		public List<String> frontierStructures = new ArrayList<>(List.of("minecraft:fortress", "minecraft:bastion_remnant",
+				"minecraft:ancient_city", "minecraft:mansion"));
+		/** AB-11: blocks from the market's center to the structure. */
+		public int frontierRadius = 160;
+		/** AB-11: multiplier of B of the supplies (item tag ak_trade_expansion:frontier_supplies) at a frontier market. */
+		public double frontierMultiplier = 1.5;
+		/** AB-11: supplies a frontier market deals in over D-4's count (chosen before the profile's goods). */
+		public int frontierExtraGoods = 2;
 
 		public Adventure() {
 		}
@@ -1296,8 +1307,9 @@ public final class TradeExpansionConfig {
 			}
 		}
 
-		/** The fields of the collector and the ancient coins (AB-9), and of the relic requests (AB-10). */
-		private record Part4(boolean collector, double collectorChance, double collectorValue, double ancientCoins, double relicShare, double relicReward) {
+		/** The fields of the collector and the ancient coins (AB-9), the relic requests (AB-10) and the frontier markets (AB-11). */
+		private record Part4(boolean collector, double collectorChance, double collectorValue, double ancientCoins, double relicShare, double relicReward,
+				boolean frontier, List<String> frontierStructures, int frontierRadius, double frontierMultiplier, int frontierExtraGoods) {
 			static final MapCodec<Part4> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1306,12 +1318,18 @@ public final class TradeExpansionConfig {
 						Codec.DOUBLE.fieldOf("collectorValue").orElse(d.collectorValue).forGetter(Part4::collectorValue),
 						Codec.DOUBLE.fieldOf("ancientCoins").orElse(d.ancientCoins).forGetter(Part4::ancientCoins),
 						Codec.DOUBLE.fieldOf("relicShare").orElse(d.relicShare).forGetter(Part4::relicShare),
-						Codec.DOUBLE.fieldOf("relicReward").orElse(d.relicReward).forGetter(Part4::relicReward)
+						Codec.DOUBLE.fieldOf("relicReward").orElse(d.relicReward).forGetter(Part4::relicReward),
+						Codec.BOOL.fieldOf("frontier").orElse(d.frontier).forGetter(Part4::frontier),
+						Codec.STRING.listOf().fieldOf("frontierStructures").orElse(d.frontierStructures).forGetter(Part4::frontierStructures),
+						Codec.INT.fieldOf("frontierRadius").orElse(d.frontierRadius).forGetter(Part4::frontierRadius),
+						Codec.DOUBLE.fieldOf("frontierMultiplier").orElse(d.frontierMultiplier).forGetter(Part4::frontierMultiplier),
+						Codec.INT.fieldOf("frontierExtraGoods").orElse(d.frontierExtraGoods).forGetter(Part4::frontierExtraGoods)
 				).apply(i, Part4::new);
 			});
 
 			static Part4 of(Adventure a) {
-				return new Part4(a.collector, a.collectorChance, a.collectorValue, a.ancientCoins, a.relicShare, a.relicReward);
+				return new Part4(a.collector, a.collectorChance, a.collectorValue, a.ancientCoins, a.relicShare, a.relicReward,
+						a.frontier, List.copyOf(a.frontierStructures), a.frontierRadius, a.frontierMultiplier, a.frontierExtraGoods);
 			}
 
 			void apply(Adventure a) {
@@ -1321,6 +1339,11 @@ public final class TradeExpansionConfig {
 				a.ancientCoins = ancientCoins;
 				a.relicShare = relicShare;
 				a.relicReward = relicReward;
+				a.frontier = frontier;
+				a.frontierStructures = new ArrayList<>(frontierStructures);
+				a.frontierRadius = frontierRadius;
+				a.frontierMultiplier = frontierMultiplier;
+				a.frontierExtraGoods = frontierExtraGoods;
 			}
 		}
 	}

@@ -29,6 +29,11 @@ public final class MarketAccess {
 	public static void open(ServerPlayer player, ServerLevel level, Market market, ExtendedMenuProvider<MarketMenu.OpenData> provider) {
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
 		MarketFactory.ensureAutoGoods(level, market, registry.linkedTo(level.dimension())); // e.g. the emerald coin (v0.30)
+		if (market.frontier() == null && Frontier.check(level, market)) { // AB-11 (v1.40): a market from before, near a dangerous place
+			MarketFactory.resize(level, market, registry.linkedTo(level.dimension())); // deals in the supplies too
+			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.frontier.found", MarketNames.name(market),
+					Frontier.structureName(market.frontier())).withStyle(ChatFormatting.GOLD));
+		}
 		int resized = MarketFactory.resizeIfDue(level, market, registry.linkedTo(level.dimension()));
 		if (resized != 0) {
 			// D-4: tell the player the market has grown / shrunk.

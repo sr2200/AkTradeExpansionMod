@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:first_quest",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "museum_donated",
+        "min": 1
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:decorated_pot"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.museum_donated.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.museum_donated.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

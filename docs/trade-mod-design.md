@@ -971,7 +971,7 @@ MarketRegistry
 - 【v0.74】`signposts`：交易路の道標（次元 `dimension`・座標 `pos` の一覧、C-5。省略時は無し）。
 - 【v1.04】`railways`：鉄道（次元 `dimension`・市場 `market_a`・`market_b`・最後に走った市場の時刻 `last_run` の一覧、C-6。省略時は無し）。トロッコには `ak_trade_expansion:rail_departure`（最後に通った駅の市場 `market`・ゲームの時刻 `game_time`）を Fabric のデータアタッチメントで保存する。
 - 【v1.25】市場の `residents`：名前の付いた住人の一覧（Z-1。省略時は無し）。1人ごとに `entity`（村人のエンティティの UUID）・`name`（名前の番号）・`from`（引っ越してきた元の市場。省略時 -1 ＝遠くから）・`arrived`（来た市場の時計の時刻）・`cause`（`inn`・`shortage`・`moved`）・`settled`（取引をして定住した、Z-2。省略時 false）・`id`（住人そのもの。引っ越してもそのまま。省略時は `entity`、Z-3）・`favorite`（好きな品の商品 ID）・`bonds`（プレイヤーごとの仲：`player`・`points`・`since`（市場の時計の時刻）・`gift_day`（最後に贈り物をした日）・`rewarded`（お礼を渡した段階））・`request_day`（最後に頼みごとをした日）。ほかに `departed`（読み込まれていない間に出ていった村人の UUID の一覧）・`arrivals`（この市場へ向かっている住人。項目は `residents` と同じ）・`moves`（最近この市場へ引っ越してきた記録：名前 `name`・元の市場 `from`・日 `day`。7日分）・`free_beds`（最後に規模を測った時のベッドの数 − 村人の数。省略時 -1 ＝まだ測っていない）。どれも省略可能。
-- 【v1.35】市場の `discovery`（村を見つけた人：`player`・`name`・`day`、AB-4）と `feats`（冒険のニュース：`kind`・`player`・`day`・`structure`、AB-5）。依頼の `adventure`（`kind`・`target`・`done`・`kills`、AB-2。【v1.38】`kind` に `relic`、持ち帰る品 `relic`、AB-10）。【v1.36】依頼の `relief`（`given`：`player`・`name`・`count` のリスト、AB-7）、`feats` の種類 `relief`。どれも省略可能。村人の側は名前（カスタム名）とエンティティのタグ `ak_trade_expansion.resident` を持つ。
+- 【v1.35】市場の `discovery`（村を見つけた人：`player`・`name`・`day`、AB-4）と `feats`（冒険のニュース：`kind`・`player`・`day`・`structure`、AB-5）。依頼の `adventure`（`kind`・`target`・`done`・`kills`、AB-2。【v1.38】`kind` に `relic`、持ち帰る品 `relic`、AB-10）。【v1.36】依頼の `relief`（`given`：`player`・`name`・`count` のリスト、AB-7）、`feats` の種類 `relief`。【v1.40】市場の `frontier`（近くの危険な構造物の ID。調べて無かった時は空の文字列、AB-11）。どれも省略可能。村人の側は名前（カスタム名）とエンティティのタグ `ak_trade_expansion.resident` を持つ。
 - 【v1.08】市場の `station_blocks`：その市場の駅のブロックの座標の一覧（C-8。省略時は無し）。送り状の中身はアイテムのデータコンポーネント `ak_trade_expansion:waybill`（C-7）。
 - 【v0.66 で整理】上の図より後に足した市場の項目（どれも省略可能で、`schema_version` は 2 のまま）：`measured_level`（N-3）、`shelved`（D-4）、`specials`・`special_day`（D-5）、`reputation`・`bonus_specials`（M章）、`development`・`development_since`・`contributors`・`facilities`・`facility_donations`・`markers`（N-7）、`trends`・`trend_period`（P章）、`rival_day`（O-6）、`rerolls`（D-1、v0.77。`market reroll` の回数）。ワールド全体の項目：`rival_day`・`next_campaign_id`・`campaigns`（O-6）、`next_employee_id`・`employees`（Q-4）、`clock_offset`。保存の往復は `MarketCodecTest` で確かめる。
 - 書き込み：取引時に `setDirty()`。保存はバニラの自動保存に任せる。
@@ -992,7 +992,7 @@ MarketRegistry
 | パケット | 方向 | 内容 | 送るタイミング | 状態 |
 |---|---|---|---|---|
 | `VersionCheck` | S→C → C→S | 通信の版 `PROTOCOL`（パケットの形を変えた時だけ上げる番号）, Mod の版（文字、知らせる文のためだけ） | 入る時の configuration の段階（v1.19、1.0 から）。サーバーが送り、クライアントが自分のを返すまで入るのを待たせる。番号が違えば「このサーバーの AK Trade Expansion は X で、あなたのは Y です」で切断する。この通信を受けられないクライアント（Mod が無い・1.0 より前の版）は「このサーバーには AK Trade Expansion X が必要です」で切断する。文は言語ファイルに無くても出るよう英語の代わりの文を付ける | 実装済み |
-| `MarketSnapshotS2C` | S→C | 【v0.29】**見ている人ごと**に作る（評判の効果を入れた商品パラメータ・評判の掘り出し物の出し分け・依頼の報酬と納品可否・評判の情報）。 市場ID、中心座標、サーバーの時刻（`recovery.clock` の時計、B-3）、全商品の（**確定済みパラメータ** B・τ・s・T・Scap・r・Vmin・Vmax・c・H（c・H は v0.14.1、B-3）, X, S, 商品ID, アイテムID, 取引単位 unit, 買える・売れる, 不足品の印（K章）, `components` を解決した付加情報と減額買取の可否（D-2・A-4）, 直近14日の X の記録（相場グラフ、A-4））、依頼の一覧（J章）と市場レベル（v0.11：銀行タブを出すかの判定に使う。画面タイトルは屋台の表示名「市場名（レベル名）」として送る、C-4）。【v0.79】学舎の見立て `OutlookView`（学舎があるか・品不足と流行の残り日数、N-4）。【v1.25】発展の情報に住人の一覧 `ResidentsView`（見ている人との仲を含む、Z-4） | 画面を開いた時／その市場（と波及先）が変化した時に、その市場の画面を開いている全員へ／取引失敗時に本人へ | 実装済 |
+| `MarketSnapshotS2C` | S→C | 【v0.29】**見ている人ごと**に作る（評判の効果を入れた商品パラメータ・評判の掘り出し物の出し分け・依頼の報酬と納品可否・評判の情報）。 市場ID、中心座標、サーバーの時刻（`recovery.clock` の時計、B-3）、全商品の（**確定済みパラメータ** B・τ・s・T・Scap・r・Vmin・Vmax・c・H（c・H は v0.14.1、B-3）, X, S, 商品ID, アイテムID, 取引単位 unit, 買える・売れる, 不足品の印（K章）, `components` を解決した付加情報と減額買取の可否（D-2・A-4）, 直近14日の X の記録（相場グラフ、A-4））、依頼の一覧（J章）と市場レベル（v0.11：銀行タブを出すかの判定に使う。画面タイトルは屋台の表示名「市場名（レベル名）」として送る、C-4）。【v0.79】学舎の見立て `OutlookView`（学舎があるか・品不足と流行の残り日数、N-4）。【v1.25】発展の情報に住人の一覧 `ResidentsView`（見ている人との仲を含む、Z-4）。【v1.40】前線の市場の構造物 `frontier`（前線でなければ空）と、商品ごとの補給品の倍率 `frontierMultiplier`（AB-11。`VersionCheck.PROTOCOL` を 7 にした） | 画面を開いた時／その市場（と波及先）が変化した時に、その市場の画面を開いている全員へ／取引失敗時に本人へ | 実装済 |
 | ~~`MarketDeltaS2C`~~ | — | — | — | 作らない（Q19。全体スナップショットの再送で十分） |
 | `TradeRequestC2S` | C→S | 市場ID, 商品ID, 方向（buy=true/false）, 数量（取引単位の数）, 期待合計額, カード払いか（v0.11）, Shift で全数か（v0.14。true の時だけ数量の上限が `trade.maxPerTransaction` ではなく 2,304） | 購入/売却ボタン | 実装済 |
 | `SellAllC2S` | C→S | 市場ID, 商品ごとの（商品ID・単位の数）, 確認の枠に出した合計, カード払いか | 「まとめて売る」の確定（v0.32、A-4）。結果は `TradeResultS2C`（数量はアイテムの個数の合計） | 実装済 |
@@ -1287,6 +1287,11 @@ MarketRegistry
 | 冒険 | `adventure.collectorValue` | 1.0 | 0.01〜100 | 【v1.37】収集家が求める品の値打ちの倍率（報酬はこの値打ちから決まる） |
 | 冒険 | `adventure.relicShare` | 0.5 | 0〜1 | 【v1.38】探検の依頼のうち、構造物の品を持ち帰る依頼にする割合（品のある構造物だけ、AB-10） |
 | 冒険 | `adventure.relicReward` | 300 | 0〜1,000,000 | 【v1.38】遺跡の品の依頼の報酬のもと（c、品の倍率を掛けて距離で増やす） |
+| 冒険 | `adventure.frontier` | true | bool | 【v1.40】危険な構造物の近くの市場を前線の市場にする（AB-11） |
+| 冒険 | `adventure.frontierStructures` | ネザー要塞など4種類 | 構造物の ID のリスト | 【v1.40】前線の市場にする構造物（`fortress`・`bastion_remnant`・`ancient_city`・`mansion`）。設定ファイルで直す |
+| 冒険 | `adventure.frontierRadius` | 160 | 16〜1024 | 【v1.40】市場の中心からこのブロック数以内に構造物があれば前線の市場 |
+| 冒険 | `adventure.frontierMultiplier` | 1.5 | 1〜10 | 【v1.40】前線の市場での補給品の基準価格 B の倍率 |
+| 冒険 | `adventure.frontierExtraGoods` | 2 | 0〜10 | 【v1.40】前線の市場が D-4 の数に加えて扱う補給品の数 |
 | 冒険 | `adventure.ancientCoins` | 1.0 | 0〜10 | 【v1.37】遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） |
 | 市場イベント | `events.enabled` | true | bool | 【v0.96】市場イベント（V章）。OFF で新しく起きず、進んでいるものも効かない |
 | 市場イベント | `events.priceUp` / `events.priceDown` | true / true | bool | 【v0.96】値上がり・値下がりのイベントをそれぞれ起こす。両方 OFF で何も起きない（`events start` のコマンドは別） |
@@ -3202,6 +3207,7 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 | 【v1.36】うわさ（AB-8） | 掲示板に、遠くのまだ取引していない市場の品不足が「遠くの村では革が高いらしい」と出る |
 | 【v1.38】遺跡の品の依頼（AB-10） | 探検の依頼の一部が「森の洋館から鍛冶型（ヴェックス風の装飾）を持ち帰る」のような、構造物の品を持ち帰る依頼になる |
 | 【v1.37】古い金貨と収集家（AB-9） | 遺跡のチェストと怪しげな砂・砂利から「古い金貨」が出る。市場の依頼に、収集家が商品ではない珍しい品（古い金貨・土器の破片・鍛冶型・レコード）を求める依頼を出す |
+| 【v1.40】前線の市場（AB-11） | ネザー要塞・砦の遺跡・古代都市・森の洋館の近くの市場は前線の市場になり、食料・松明・矢などの補給品を高く買い取る |
 | 実装 | `adventure/AdventureService`（依頼を作る・地図・進み具合・襲撃・発見）、`adventure/AdventureNames`（構造物の名前・依頼の題・アイコン）、`adventure/Feat`（ニュース）、`core/AdventureMath`（報酬の計算）、`mixin/RaidMixin`（襲撃の勝ち）、`quest/Request.Adventure`、【v1.36】`adventure/ReliefService`（救援）・`adventure/RumorService`（うわさ）・`quest/Request.Relief`、【v1.37】`loot/AncientCoins`（古い金貨の戦利品）・`adventure/CollectorRequests`（収集家の依頼） |
 
 #### AB-2. 討伐の懸賞と探検の依頼
@@ -3327,6 +3333,26 @@ ideas.md の「探検の依頼の続き（遺跡の品の納品）」。中に�
 
 - 品は遺跡の宝箱やモブから手に入る一度きりのものを選んだ。古い金貨・試練の鍵は複数集めやすいので倍率を低く、珍しい鍛冶型は高くした。
 - 市場で買える品（商品）は表に入れない（買って納めるだけで儲かるのを防ぐ）。データパックで商品にした品も、その時から選ばれなくなる。
+
+#### AB-11. 前線の市場【v1.40 追加】
+
+ideas.md L章の「前線の市場」。危険な構造物のそばの村では、冒険者が食料や松明を求める。遠くまで補給品を運ぶ理由を作る。
+
+| 項目 | 内容 |
+|---|---|
+| 前線になる市場 | 市場の中心から `adventure.frontierRadius`（160）ブロック以内に `adventure.frontierStructures`（ネザー要塞・砦の遺跡・古代都市・森の洋館）のどれかがある市場。その次元で生成される構造物だけを探す（ネザーではネザー要塞・砦の遺跡、オーバーワールドでは古代都市・森の洋館） |
+| 調べる時 | 市場ができた時に1回だけ（`findNearestMapStructure`、見つけ済みの構造物も含める）。結果は市場に保存し（無かった時は空の文字列）、2回目からは探さない。前からある市場は、初めて画面を開いた時に調べ、前線なら品を数え直して（D-4）、開いた人のチャットに「○○は△△の近くにある前線の市場です」と出す。`adventure.frontier` が切ってある間は調べない（入れた後に調べる） |
+| 補給品 | アイテムのタグ `ak_trade_expansion:frontier_supplies`（パン・リンゴ・金のニンジン・パンプキンパイ・ベイクドポテト・焼いた肉と魚・松明・矢）の品で、付加情報が無く取引単位が1の商品 |
+| 値段 | 前線の市場では補給品の基準価格 B を `adventure.frontierMultiplier`（1.5）倍にする（売り買いとも。相場の動き方は変えない）。距離による名産品の倍率（W-3）などとは別に掛かる |
+| 品ぞろえ | 前線の市場は D-4 の数に `adventure.frontierExtraGoods`（2）を足し、その分は補給品から選ぶ（市場ごとに決まった順。プロファイルの品より先に並べるので、市場が縮んでも最後まで残る）。プロファイルで既に扱っている補給品は数えない |
+| 画面 | 市場名にマウスを乗せると「前線の市場（ネザー要塞の近く）」と説明。補給品の行のツールチップに「前線の補給品 ×1.5（ネザー要塞の近く）」（橙） |
+| 進捗 | 「前線への補給」：前線の市場で補給品を売る |
+| 保存・通信 | 市場に省略可能な `frontier`（F-1）。スナップショットに `frontier` と商品ごとの `frontierMultiplier` を足したので `VersionCheck.PROTOCOL` を 7 にした（F-2） |
+| 設定 | `adventure.frontier`（true）・`frontierStructures`・`frontierRadius`（160）・`frontierMultiplier`（1.5）・`frontierExtraGoods`（2） |
+| 実装 | `market/Frontier`（判定・倍率・補給品の選び方）、`MarketFactory`（品ぞろえ）、`MarketAccess.open`（前からある市場を調べる） |
+
+- 構造物を探すのは市場1つにつき1回だけなので重くならない。構造物の近くにあとから市場を作っても、作った時に調べる。
+- 倍率は売りにも掛かるので、前線の市場で補給品を買うと高い。安い市場で買って運ぶと儲かる（交易の目的地になる）。
 
 ---
 
