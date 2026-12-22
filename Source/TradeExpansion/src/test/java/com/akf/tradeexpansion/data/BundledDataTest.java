@@ -208,9 +208,9 @@ class BundledDataTest {
 	@Test
 	void facilitiesDecode() throws IOException {
 		Map<String, FacilityDefinition> facilities = decodeAll("facility", FacilityDefinition.CODEC);
-		assertEquals(23, facilities.size());
-		assertEquals(23, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
-		assertEquals(23, FacilityKind.builtIns().size());
+		assertEquals(24, facilities.size());
+		assertEquals(24, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
+		assertEquals(24, FacilityKind.builtIns().size());
 		assertEquals(6, facilities.get("harbor").landRows());
 		assertEquals(-1, facilities.get("bank").landRows());
 		for (Map.Entry<String, FacilityDefinition> e : facilities.entrySet()) {

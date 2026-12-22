@@ -28,6 +28,7 @@
 //   chimney through the hipped roof.
 // - v0.79: appraiser (7x7), wholesaler, workshop and school (9x9) are houses with their own interiors; guild hall (7x9)
 //   and town hall (9x9) are stone halls (stoneHall); chapel (7x9) and station (9x11) have their own functions.
+// - v1.40 (AB-12): the museum (9x9) is a stone hall with pedestals of decorated pots, a skull and amethyst inside.
 // Styles share the shapes and only change the materials: one per village type (plains, desert, savanna, snowy, taiga)
 // and one each for the Nether and the End (used when development.dimensions includes them). Beds explode there, so the
 // inn of those styles has rugs instead (its effect is the villagers who arrive).
@@ -270,6 +271,8 @@ const facilities = {
 	town_hall: { w: 9, d: 9, wall: 4, tall: true },
 	workshop: { w: 9, d: 9, wall: 4, tall: true },
 	school: { w: 9, d: 9, wall: 4, tall: true },
+	// v1.40 (AB-12)
+	museum: { w: 9, d: 9, wall: 4, tall: true },
 };
 
 /** Stairs and slabs from the stem of their block ids: minecraft:spruce -> minecraft:spruce_stairs. */
@@ -1654,13 +1657,14 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 	 */
 	function stoneHall() {
 		const guild = kind === 'guild_hall';
+		const museum = kind === 'museum';
 		const r = stoneBody({
 			porch: W >= 9 ? [0, 2, W - 3, W - 1] : [0, W - 1], win: m.window,
-			accent: guild ? 'minecraft:emerald_block' : 'minecraft:gold_block',
+			accent: guild ? 'minecraft:emerald_block' : museum ? 'minecraft:chiseled_quartz_block' : 'minecraft:gold_block',
 			frontWindows: [2, W - 3], backWindows: [2, W - 3], sideWindows: [3, D - 3],
 			floor: (x, z) => (x + z) % 2 ? m.bankChecker : m.bankFloor,
 		});
-		if (guild) hipRoof(0, 0, W - 1, D - 1, top, m.bankRoof, m.cornice);
+		if (guild || museum) hipRoof(0, 0, W - 1, D - 1, top, m.bankRoof, m.cornice);
 		else {
 			hipRoof(0, 0, W - 1, D - 1, top, m.bankRoof, m.cornice, 3);
 			// Cupola on the flat top: posts at the corners, the bell, a roof of slabs and a lantern on it.
@@ -1688,6 +1692,28 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 			for (const x of [r.L, r.R]) for (const y of [1, 2]) set(x, y, D - 2, block('minecraft:bookshelf'));
 			set(r.L, 1, D - 3, state('minecraft:chest', { facing: 'east' }));
 			set(r.R, 1, D - 3, state('minecraft:barrel', { facing: 'up' }));
+		} else if (museum) {
+			// Museum: pedestals along the side walls with decorated pots, a skull and amethyst on them, a rope of carpet
+			// to the sign, bookshelves and a lectern for the curator at the back, pots on the porch.
+			for (const x of [1, W - 2]) if (get(x, 1, 0) === undefined) set(x, 1, 0, state('minecraft:decorated_pot', { facing: 'north' }));
+			set(mid - 1, wall - 1, 0, state('minecraft:brown_wall_banner', { facing: 'north' }));
+			set(mid + 1, wall - 1, 0, state('minecraft:brown_wall_banner', { facing: 'north' }));
+			const pedestal = (x, z, top) => {
+				set(x, 1, z, block(m.cornice));
+				set(x, 2, z, top);
+			};
+			pedestal(r.L, 3, state('minecraft:decorated_pot', { facing: 'east' }));
+			pedestal(r.R, 3, state('minecraft:decorated_pot', { facing: 'west' }));
+			pedestal(r.L, 5, state('minecraft:skeleton_skull', { rotation: '4' }));
+			pedestal(r.R, 5, state('minecraft:amethyst_cluster', { facing: 'up' }));
+			for (const x of [r.L, r.R]) for (const y of [1, 2]) set(x, y, D - 2, block('minecraft:bookshelf'));
+			set(mid - 1, 1, D - 2, state('minecraft:lectern', { facing: 'north' }));
+			set(mid + 1, 1, D - 2, state('minecraft:chiseled_bookshelf', { facing: 'north' }));
+			set(r.L, wall - 1, 4, state('minecraft:brown_wall_banner', { facing: 'east' }));
+			set(r.R, wall - 1, 4, state('minecraft:brown_wall_banner', { facing: 'west' }));
+			for (let z = r.fz + 1; z < D - 2; z++) set(mid, 1, z, block(m.carpet));
+			set(mid, wall - 1, 3, lantern(true));
+			set(mid, wall - 1, 5, lantern(true));
 		} else {
 			// Town hall: banners on the porch and the side walls, a reception counter, bookshelves and a lectern.
 			// (banners hang on the stone between the windows and the door, never on glass)
@@ -1872,7 +1898,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 	}
 
 	const shapes = { bank, mint, fountain, park, clock_tower: clockTower, watchtower, market_hall: marketHall, harbor, theater, hot_spring: hotSpring, festival,
-		station, guild_hall: stoneHall, town_hall: stoneHall, chapel };
+		station, guild_hall: stoneHall, town_hall: stoneHall, museum: stoneHall, chapel };
 	(shapes[kind] || house)();
 	if (lv >= 2) levelExtras();
 	if (lv >= 2) decorate();
@@ -2071,7 +2097,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 		if (corners.every(([x, z]) => floorSpot(x, z) && free(x, 2, z))) for (const [x, z] of corners) set(x, 1, z, lantern(false));
 		for (const [x, z] of [[mid, D - 1], [0, Math.floor(D / 2)], [W - 1, Math.floor(D / 2)]]) postLantern(x, z);
 		// Stone buildings: the block over their door at the ends of the porch.
-		const accent = { bank: 'minecraft:gold_block', town_hall: 'minecraft:gold_block', guild_hall: 'minecraft:emerald_block',
+		const accent = { bank: 'minecraft:gold_block', town_hall: 'minecraft:gold_block', guild_hall: 'minecraft:emerald_block', museum: 'minecraft:chiseled_quartz_block',
 			mint: 'minecraft:waxed_chiseled_copper' }[kind];
 		// v0.87: the porch columns carry the roof; the top of the outer ones is the accent
 		if (accent) for (const x of [0, W - 1]) if (idAt(x, top - 1, 0) === m.column) set(x, top - 1, 0, block(accent));

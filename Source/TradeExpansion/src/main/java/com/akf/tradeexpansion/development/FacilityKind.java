@@ -17,7 +17,7 @@ import java.util.Objects;
 /**
  * The kind of a facility (design N-4): which effect it has. Each market can have one facility of each kind.
  * <p>
- * v0.98 (N-12): kinds are ids, not a fixed list. The 23 kinds of this mod are the constants below (their effects are in the
+ * v0.98 (N-12): kinds are ids, not a fixed list. The 24 kinds of this mod are the constants below (their effects are in the
  * code); other mods and data packs add kinds with a facility definition whose {@code kind} is a namespaced id (e.g.
  * {@code ak_garden:florist}). Their effects come from the definition's {@code bonus} (N-12). A kind is saved by its
  * name: the path for this mod's kinds ({@code park}, as before), the full id for the others.
@@ -73,6 +73,8 @@ public final class FacilityKind implements StringRepresentable {
 	public static final FacilityKind WORKSHOP = builtIn("workshop", 1, Perk.REPUTATION, "town");
 	/** v0.79: the trade screen tells how many days shortages, trends and rival campaigns still last (outlook). */
 	public static final FacilityKind SCHOOL = builtIn("school", 0, Perk.NONE, "town");
+	/** AB-12 (v1.40): relics (pottery sherds, armor trim templates, music discs) can be donated to the market's museum. */
+	public static final FacilityKind MUSEUM = builtIn("museum", 0, Perk.NONE, "town");
 
 	/** The tabs of the trade screen a facility's sign can open ({@code MarketScreen} tab keys). */
 	public static final List<String> TABS = List.of("town", "quest", "bank", "exchange");
@@ -144,7 +146,7 @@ public final class FacilityKind implements StringRepresentable {
 		return kind;
 	}
 
-	/** This mod's 23 kinds, in their order. */
+	/** This mod's 24 kinds, in their order. */
 	public static List<FacilityKind> builtIns() {
 		synchronized (FacilityKind.class) {
 			return BY_ID.values().stream().filter(k -> k.builtIn).toList();

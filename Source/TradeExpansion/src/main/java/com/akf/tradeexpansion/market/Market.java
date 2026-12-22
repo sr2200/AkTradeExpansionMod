@@ -80,11 +80,11 @@ public final class Market {
 	 * last player visit (O-3) and the rain multiplier of the crops (U); v0.90 when the vigor last recovered (K-2); V the
 	 * multipliers of B of the market events felt here; C-8 the station blocks (where the coach arrives); Z (v1.25) the
 	 * named residents, the villagers that moved away while unloaded, residents on their way here, recent moves here and
-	 * the free beds of the last level check; AB (v1.35) the finder and the adventure news; AB-11 (v1.40) the frontier.
+	 * the free beds of the last level check; AB (v1.35) the finder and the adventure news; AB-11 (v1.40) the frontier; AB-12 the museum's exhibits.
 	 */
 	private record Growth(double vigor, int fulfilled, long lastVisit, double rainMultiplier, long vigorTime, List<EventEffect> events,
 			List<BlockPos> stations, List<Resident> residents, List<UUID> departed, List<Resident> arrivals, List<Resident.Move> moves,
-			int freeBeds, Optional<Discovery> discovery, List<Feat> feats, Optional<String> frontier) {
+			int freeBeds, Optional<Discovery> discovery, List<Feat> feats, Optional<String> frontier, List<String> museum) {
 		static final MapCodec<Growth> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.DOUBLE.optionalFieldOf("vigor", DemandMath.VIGOR_MAX).forGetter(Growth::vigor),
 				Codec.INT.optionalFieldOf("shortages_fulfilled", 0).forGetter(Growth::fulfilled),
@@ -100,7 +100,8 @@ public final class Market {
 				Codec.INT.optionalFieldOf("free_beds", -1).forGetter(Growth::freeBeds),
 				Discovery.CODEC.optionalFieldOf("discovery").forGetter(Growth::discovery),
 				Feat.CODEC.listOf().optionalFieldOf("feats", List.of()).forGetter(Growth::feats),
-				Codec.STRING.optionalFieldOf("frontier").forGetter(Growth::frontier)
+				Codec.STRING.optionalFieldOf("frontier").forGetter(Growth::frontier),
+				Codec.STRING.listOf().optionalFieldOf("museum", List.of()).forGetter(Growth::museum)
 		).apply(i, Growth::new));
 	}
 
@@ -241,6 +242,7 @@ public final class Market {
 		m.discovery = growth.discovery().orElse(null);
 		m.feats.addAll(growth.feats());
 		m.frontier = growth.frontier().orElse(null);
+		m.museum.addAll(growth.museum());
 		a.shelved().forEach(sh -> m.shelved.put(sh.goods(), sh));
 		m.specials.addAll(a.specials());
 		m.specialDay = a.specialDay();
@@ -261,7 +263,7 @@ public final class Market {
 	}, m -> Pair.of(m, Pair.of(new Assortment(List.copyOf(m.shelved.values()), List.copyOf(m.specials), m.specialDay,
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
-			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier))))).codec();
+			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -307,6 +309,8 @@ public final class Market {
 	private Discovery discovery;
 	/** AB-11 (v1.40): the dangerous structure near the market ("" when none, null when not looked for yet). */
 	private String frontier;
+	/** AB-12 (v1.40): the item ids shown in the market's museum, in the order they were donated. */
+	private final List<String> museum = new ArrayList<>();
 	/** AB-5: recent feats of players for this market, oldest first. */
 	private final List<Feat> feats = new ArrayList<>();
 	/** C-4: custom name ({@code null} = automatic) and the player allowed to change it. */
@@ -411,6 +415,11 @@ public final class Market {
 
 	public void setFrontier(String frontier) {
 		this.frontier = frontier;
+	}
+
+	/** AB-12 (v1.40): the item ids shown in the museum (mutable). */
+	public List<String> museum() {
+		return museum;
 	}
 
 	public void setDiscovery(Discovery discovery) {

@@ -59,7 +59,7 @@ public final class CollectorRequests implements RequestProvider {
 	public static final List<Wish> WISHES = List.of(
 			Wish.of(ModItems.ANCIENT_COIN, 4, 100, 2, 6),
 			Wish.of("minecraft:decorated_pot_sherds", 3, 180, 1, 2),
-			Wish.of("minecraft:trim_templates", 2, 450, 1, 1),
+			Wish.of("ak_trade_expansion:trim_templates", 2, 450, 1, 1),
 			Wish.of("c:music_discs", 2, 350, 1, 1));
 
 	private CollectorRequests() {

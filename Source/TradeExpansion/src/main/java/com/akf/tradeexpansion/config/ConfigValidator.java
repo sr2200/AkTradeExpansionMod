@@ -113,6 +113,9 @@ public final class ConfigValidator {
 		ad.frontierRadius = clamp("adventure.frontierRadius", ad.frontierRadius, 16, 1024);
 		ad.frontierMultiplier = clamp("adventure.frontierMultiplier", ad.frontierMultiplier, 1, 10);
 		ad.frontierExtraGoods = clamp("adventure.frontierExtraGoods", ad.frontierExtraGoods, 0, 10);
+		ad.museumDevelopment = clamp("adventure.museumDevelopment", ad.museumDevelopment, 0, 100_000);
+		ad.museumReputation = clamp("adventure.museumReputation", ad.museumReputation, 0, 1000);
+		ad.museumCollectionMultiplier = clamp("adventure.museumCollectionMultiplier", ad.museumCollectionMultiplier, 1, 100);
 		TradeExpansionConfig.Stocks sk = c.stocks; // Y
 		sk.initialPrice = clamp("stocks.initialPrice", sk.initialPrice, 1, 1_000_000);
 		sk.tradeFee = clamp("stocks.tradeFee", sk.tradeFee, 0, 0.5);

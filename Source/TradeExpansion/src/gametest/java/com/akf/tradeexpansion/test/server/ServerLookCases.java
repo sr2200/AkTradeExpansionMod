@@ -61,16 +61,16 @@ final class ServerLookCases {
 	static List<ServerCase> all() {
 		List<ServerCase> cases = new ArrayList<>();
 		cases.add(partial("buildings_stand_every_way", List.of("29-2", "22-50"),
-				"23種類の建物を7種類の見た目（平原・砂漠・サバンナ・雪原・タイガ・ネザー・エンド）と4つの向きで、完成の時と同じく構造物をブロックの更新つきで石の床に置くと、落ちて物になる部品（ボタン・旗・松明・はしご・吊り看板・ろうそく・ケーキなど）が無く、ランダムティックを速めて30ティック進めてもブロックが変わらず（火が付かない。時計塔の避雷針は蝋引きで錆びない。ブロックの下の草と菌糸が土とネザーラックになる・つる・サトウキビ・竹が伸びるのは除く）、水と溶岩が建物の外に流れ出ないこと（材料と形の見た目は画像で見る。村の家や木の近くでは見ていない）",
+				"24種類の建物を7種類の見た目（平原・砂漠・サバンナ・雪原・タイガ・ネザー・エンド）と4つの向きで、完成の時と同じく構造物をブロックの更新つきで石の床に置くと、落ちて物になる部品（ボタン・旗・松明・はしご・吊り看板・ろうそく・ケーキなど）が無く、ランダムティックを速めて30ティック進めてもブロックが変わらず（火が付かない。時計塔の避雷針は蝋引きで錆びない。ブロックの下の草と菌糸が土とネザーラックになる・つる・サトウキビ・竹が伸びるのは除く）、水と溶岩が建物の外に流れ出ないこと（材料と形の見た目は画像で見る。村の家や木の近くでは見ていない）",
 				ServerLookCases::stand));
 		cases.add(partial("raised_buildings_stand", List.of("45-1"),
-				"Lv3 の見た目（23種類の建物の2階建て・高い形（礼拝堂・駅舎・噴水・時計塔・見張り塔・公園・市場・港・劇場・温泉・祭りの広場）を4つの向きで、2階なしの Lv3 を北向きで、7種類の見た目それぞれ）を、Lv1 と同じく構造物をブロックの更新つきで石の床に置くと、落ちて物になる部品が無く、30ティック進めてもブロックが変わらず、水と溶岩が建物の外に流れ出ないこと（Lv2 の飾りと方向 b の旗は Lv3 に含まれるので置いていない。見た目そのものは画像で見る）",
+				"Lv3 の見た目（24種類の建物の2階建て・高い形（礼拝堂・駅舎・噴水・時計塔・見張り塔・公園・市場・港・劇場・温泉・祭りの広場）を4つの向きで、2階なしの Lv3 を北向きで、7種類の見た目それぞれ）を、Lv1 と同じく構造物をブロックの更新つきで石の床に置くと、落ちて物になる部品が無く、30ティック進めてもブロックが変わらず、水と溶岩が建物の外に流れ出ないこと（Lv2 の飾りと方向 b の旗は Lv3 に含まれるので置いていない。見た目そのものは画像で見る）",
 				ServerLookCases::standRaised));
 		cases.add(partial("upstairs_reachable", List.of("45-3"),
 				"2階建ての Lv3（木組みの家8種・銀行・鋳造所・商人組合の会館・村役場・依頼所）を7種類の見た目と4つの向きで置き、プレイヤーと同じ大きさの箱（幅 0.6・高さ 1.8）を、段差は 0.6 まで歩いて・1.25 まで跳んで動かすと、入口から2階の床まで行けること（階段の途中で頭がつかえない。依頼所ははしご）。宿屋の2階にもベッドがあること（村の見た目。寝られるか・本当に歩いて上がれるかはゲームの中で見る）",
 				ServerLookCases::upstairs));
 		cases.add(partial("building_parts_by_style",List.of("29-14", "22-52", "22-53", "22-55", "22-56", "28-6"),
-				"7種類の見た目それぞれに23種類の建物の構造物があり（平原に代わらない）、看板（建物の目印）が1つずつあること。宿屋は村の見た目でベッド4つ・ネザーとエンドはベッドなしでカーペット、煙突に火の付いた焚き火（エンドはエンドロッド）。依頼所と時計塔に鐘、時計塔にボタンと避雷針、見張り塔にはしご・旗・松明、酒場に吊り看板とろうそく、市場にハチの巣（bee_nest）と飾り壺、劇場と祭りの広場に旗、祭りの広場にろうそくのケーキ、銀行に鉄格子、温泉にソウルサンド、鋳造所に溶鉱炉・金床・鍛冶台と煙突の火（エンドはエンドロッド）、駅舎にレールと鐘、目利きの店にアメジストの塊・模様入りの本棚・書見台、問屋に樽・チェスト・干し草、商人組合の会館にエメラルドブロック・旗・ろうそく、礼拝堂に鐘・ろうそく・色付きガラス、村役場に旗・書見台・本棚、職人の工房に金床・作業台・石切台と煙突の火、学舎に本棚・書見台・ろうそく。噴水広場はネザーで溶岩・ほかは水、公園はネザーで真紅のキノコと溶岩・エンドでコーラスとエンドロッド・村で葉（材料の見た目、鐘を鳴らせる・寝られる・村人が来るは見ていない）",
+				"7種類の見た目それぞれに24種類の建物の構造物があり（平原に代わらない）、看板（建物の目印）が1つずつあること。宿屋は村の見た目でベッド4つ・ネザーとエンドはベッドなしでカーペット、煙突に火の付いた焚き火（エンドはエンドロッド）。依頼所と時計塔に鐘、時計塔にボタンと避雷針、見張り塔にはしご・旗・松明、酒場に吊り看板とろうそく、市場にハチの巣（bee_nest）と飾り壺、劇場と祭りの広場に旗、祭りの広場にろうそくのケーキ、銀行に鉄格子、温泉にソウルサンド、鋳造所に溶鉱炉・金床・鍛冶台と煙突の火（エンドはエンドロッド）、駅舎にレールと鐘、目利きの店にアメジストの塊・模様入りの本棚・書見台、問屋に樽・チェスト・干し草、商人組合の会館にエメラルドブロック・旗・ろうそく、礼拝堂に鐘・ろうそく・色付きガラス、村役場に旗・書見台・本棚、職人の工房に金床・作業台・石切台と煙突の火、学舎に本棚・書見台・ろうそく、博物館に飾り壺・スケルトンの頭蓋骨・アメジストの塊・書見台・旗。噴水広場はネザーで溶岩・ほかは水、公園はネザーで真紅のキノコと溶岩・エンドでコーラスとエンドロッド・村で葉（材料の見た目、鐘を鳴らせる・寝られる・村人が来るは見ていない）",
 				ServerLookCases::parts));
 		cases.add(ServerCase.full("look_by_biome", List.of("22-51"), ctx -> {
 			// The biome of the market's center decides the look: the village type, jungles and swamps the plains look.
@@ -303,7 +303,7 @@ final class ServerLookCases {
 	/** The kinds whose tall level 3 has a second storey (genfacility.js: spec.tall), the quest hall with a ladder. */
 	private static final java.util.Set<FacilityKind> STOREYS = java.util.Set.of(FacilityKind.QUEST_HALL, FacilityKind.BANK, FacilityKind.WAREHOUSE,
 			FacilityKind.INN, FacilityKind.TAVERN, FacilityKind.MINT, FacilityKind.APPRAISER, FacilityKind.WHOLESALER, FacilityKind.GUILD_HALL,
-			FacilityKind.TOWN_HALL, FacilityKind.WORKSHOP, FacilityKind.SCHOOL);
+			FacilityKind.TOWN_HALL, FacilityKind.WORKSHOP, FacilityKind.SCHOOL, FacilityKind.MUSEUM);
 	/** Height of the second storey's floor over the ground (genfacility.js: wall). */
 	private static final int UPPER_FLOOR = 4;
 
@@ -476,6 +476,7 @@ final class ServerLookCases {
 							case "town_hall" -> wanted.addAll(List.of("@banner", "lectern", "bookshelf"));
 							case "workshop" -> wanted.addAll(List.of("anvil", "crafting_table", "stonecutter", style.equals("end") ? "end_rod" : "@lit_campfire"));
 							case "school" -> wanted.addAll(List.of("bookshelf", "lectern", "@candle"));
+							case "museum" -> wanted.addAll(List.of("decorated_pot", "skeleton_skull", "amethyst_cluster", "lectern", "@banner"));
 							case "mint" -> wanted.addAll(List.of("blast_furnace", "anvil", "smithing_table", style.equals("end") ? "end_rod" : "@lit_campfire")); // chimney top
 							case "fountain" -> wanted.add(style.equals("nether") ? "@lava" : "@water");
 							case "park" -> wanted.addAll(style.equals("nether") ? List.of("crimson_fungus", "@lava") : style.equals("end") ? List.of("chorus", "end_rod")

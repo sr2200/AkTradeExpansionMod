@@ -66,10 +66,20 @@ public class FacilitySignBlock extends HorizontalDirectionalBlock {
 		return InteractionResult.SUCCESS;
 	}
 
-	/** N-14 (v1.34): a banner puts the merchant's crest on the building; any other item opens the sign as an empty hand. */
+	/**
+	 * N-14 (v1.34): a banner puts the merchant's crest on the building; AB-12 (v1.40): a relic is donated to a museum; any
+	 * other item opens the sign as an empty hand.
+	 */
 	@Override
 	protected InteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
 			net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+		if (state.getValue(KIND) == FacilitySignLook.MUSEUM && com.akf.tradeexpansion.adventure.Museum.sectionOf(stack) != null) {
+			if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer
+					&& !FacilityBuilder.donateToMuseum(serverPlayer, serverLevel, pos, stack)) {
+				return InteractionResult.TRY_WITH_EMPTY_HAND;
+			}
+			return InteractionResult.SUCCESS;
+		}
 		if (!(stack.getItem() instanceof net.minecraft.world.item.BannerItem)) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
 			FacilityBuilder.stampCrest(serverPlayer, serverLevel, pos, stack);

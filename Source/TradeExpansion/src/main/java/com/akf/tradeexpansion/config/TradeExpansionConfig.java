@@ -1165,6 +1165,12 @@ public final class TradeExpansionConfig {
 		public double frontierMultiplier = 1.5;
 		/** AB-11: supplies a frontier market deals in over D-4's count (chosen before the profile's goods). */
 		public int frontierExtraGoods = 2;
+		/** AB-12 (v1.40): development points the donor puts into the market for each new exhibit of its museum. */
+		public double museumDevelopment = 40;
+		/** AB-12: reputation points with the market for each new exhibit. */
+		public double museumReputation = 10;
+		/** AB-12: the development points and reputation of a new exhibit × this when it completes a section of the museum. */
+		public double museumCollectionMultiplier = 10;
 
 		public Adventure() {
 		}
@@ -1307,9 +1313,10 @@ public final class TradeExpansionConfig {
 			}
 		}
 
-		/** The fields of the collector and the ancient coins (AB-9), the relic requests (AB-10) and the frontier markets (AB-11). */
+		/** The fields of the collector and the ancient coins (AB-9), the relic requests (AB-10), the frontier markets (AB-11) and the museum (AB-12). */
 		private record Part4(boolean collector, double collectorChance, double collectorValue, double ancientCoins, double relicShare, double relicReward,
-				boolean frontier, List<String> frontierStructures, int frontierRadius, double frontierMultiplier, int frontierExtraGoods) {
+				boolean frontier, List<String> frontierStructures, int frontierRadius, double frontierMultiplier, int frontierExtraGoods,
+				double museumDevelopment, double museumReputation, double museumCollectionMultiplier) {
 			static final MapCodec<Part4> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1323,13 +1330,17 @@ public final class TradeExpansionConfig {
 						Codec.STRING.listOf().fieldOf("frontierStructures").orElse(d.frontierStructures).forGetter(Part4::frontierStructures),
 						Codec.INT.fieldOf("frontierRadius").orElse(d.frontierRadius).forGetter(Part4::frontierRadius),
 						Codec.DOUBLE.fieldOf("frontierMultiplier").orElse(d.frontierMultiplier).forGetter(Part4::frontierMultiplier),
-						Codec.INT.fieldOf("frontierExtraGoods").orElse(d.frontierExtraGoods).forGetter(Part4::frontierExtraGoods)
+						Codec.INT.fieldOf("frontierExtraGoods").orElse(d.frontierExtraGoods).forGetter(Part4::frontierExtraGoods),
+						Codec.DOUBLE.fieldOf("museumDevelopment").orElse(d.museumDevelopment).forGetter(Part4::museumDevelopment),
+						Codec.DOUBLE.fieldOf("museumReputation").orElse(d.museumReputation).forGetter(Part4::museumReputation),
+						Codec.DOUBLE.fieldOf("museumCollectionMultiplier").orElse(d.museumCollectionMultiplier).forGetter(Part4::museumCollectionMultiplier)
 				).apply(i, Part4::new);
 			});
 
 			static Part4 of(Adventure a) {
 				return new Part4(a.collector, a.collectorChance, a.collectorValue, a.ancientCoins, a.relicShare, a.relicReward,
-						a.frontier, List.copyOf(a.frontierStructures), a.frontierRadius, a.frontierMultiplier, a.frontierExtraGoods);
+						a.frontier, List.copyOf(a.frontierStructures), a.frontierRadius, a.frontierMultiplier, a.frontierExtraGoods,
+						a.museumDevelopment, a.museumReputation, a.museumCollectionMultiplier);
 			}
 
 			void apply(Adventure a) {
@@ -1344,6 +1355,9 @@ public final class TradeExpansionConfig {
 				a.frontierRadius = frontierRadius;
 				a.frontierMultiplier = frontierMultiplier;
 				a.frontierExtraGoods = frontierExtraGoods;
+				a.museumDevelopment = museumDevelopment;
+				a.museumReputation = museumReputation;
+				a.museumCollectionMultiplier = museumCollectionMultiplier;
 			}
 		}
 	}

@@ -75,7 +75,7 @@ final class ClientDisplayCases {
 	/** Every building of the development tab (the bundled facility data). */
 	private static final List<String> FACILITIES = List.of("quest_hall", "warehouse", "inn", "bank", "fountain", "park", "clock_tower",
 			"watchtower", "tavern", "market_hall", "harbor", "theater", "hot_spring", "festival", "mint", "station", "appraiser", "wholesaler",
-			"guild_hall", "chapel", "town_hall", "workshop", "school");
+			"guild_hall", "chapel", "town_hall", "workshop", "school", "museum");
 
 	private static String text(String key, Object... args) {
 		return Component.translatable(key, args).getString();

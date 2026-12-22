@@ -308,7 +308,10 @@ public final class ConfigScreen {
 				.option(bool("adventure.frontier", add.frontier, () -> ad.frontier, v -> ad.frontier = v))
 				.option(intField("adventure.frontierRadius", add.frontierRadius, () -> ad.frontierRadius, v -> ad.frontierRadius = v, 16, 1024))
 				.option(doubleField("adventure.frontierMultiplier", add.frontierMultiplier, () -> ad.frontierMultiplier, v -> ad.frontierMultiplier = v, 1, 10))
-				.option(intField("adventure.frontierExtraGoods", add.frontierExtraGoods, () -> ad.frontierExtraGoods, v -> ad.frontierExtraGoods = v, 0, 10));
+				.option(intField("adventure.frontierExtraGoods", add.frontierExtraGoods, () -> ad.frontierExtraGoods, v -> ad.frontierExtraGoods = v, 0, 10))
+				.option(doubleField("adventure.museumDevelopment", add.museumDevelopment, () -> ad.museumDevelopment, v -> ad.museumDevelopment = v, 0, 100_000))
+				.option(doubleField("adventure.museumReputation", add.museumReputation, () -> ad.museumReputation, v -> ad.museumReputation = v, 0, 1000))
+				.option(doubleField("adventure.museumCollectionMultiplier", add.museumCollectionMultiplier, () -> ad.museumCollectionMultiplier, v -> ad.museumCollectionMultiplier = v, 1, 100));
 		village.option(intField("demand.maxShortages", d.demand.maxShortages, () -> demand.maxShortages, v -> demand.maxShortages = v, 0, 10))
 				.option(doubleField("demand.durationDays", d.demand.durationDays, () -> demand.durationDays, v -> demand.durationDays = v, 0.5, 30))
 				.option(doubleField("demand.minMultiplier", d.demand.minMultiplier, () -> demand.minMultiplier, v -> demand.minMultiplier = v, 1, 5))

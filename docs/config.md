@@ -348,6 +348,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.frontierRadius` | `160` | 16〜1024 | 市場の中心からこのブロック数以内に構造物があれば前線の市場になる（市場ができた時に1回だけ調べる） | `"frontierRadius": 256` |
 | `adventure.frontierMultiplier` | `1.5` | 1〜10 | 前線の市場での補給品の基準価格の倍率（売り買いとも） | `"frontierMultiplier": 2.0` |
 | `adventure.frontierExtraGoods` | `2` | 0〜10 | 前線の市場が、ふつうの品の数に加えて扱う補給品の数 | `"frontierExtraGoods": 4` |
+| `adventure.museumDevelopment` | `40` | 0〜100,000 | 博物館に新しい品を寄贈した人が、その村に入れる発展度 | `"museumDevelopment": 100` |
+| `adventure.museumReputation` | `10` | 0〜1,000 | 博物館に新しい品を寄贈した時に上がる、その市場の評判 | `"museumReputation": 20` |
+| `adventure.museumCollectionMultiplier` | `10` | 1〜100 | 博物館の部門（土器の破片・鍛冶型・レコード）の最後の1つを寄贈した時の、発展度と評判の倍率 | `"museumCollectionMultiplier": 5` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
 
 ## 品不足（demand）

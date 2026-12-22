@@ -12,7 +12,7 @@ public enum FacilitySignLook implements StringRepresentable {
 	CLOCK_TOWER("clock_tower"), WATCHTOWER("watchtower"), TAVERN("tavern"), MARKET_HALL("market_hall"), HARBOR("harbor"),
 	THEATER("theater"), HOT_SPRING("hot_spring"), FESTIVAL("festival"), MINT("mint"), STATION("station"), APPRAISER("appraiser"),
 	WHOLESALER("wholesaler"), GUILD_HALL("guild_hall"), CHAPEL("chapel"), TOWN_HALL("town_hall"), WORKSHOP("workshop"),
-	SCHOOL("school"),
+	SCHOOL("school"), MUSEUM("museum"),
 	/** N-12: a kind of another mod. */
 	OTHER("other");
 
