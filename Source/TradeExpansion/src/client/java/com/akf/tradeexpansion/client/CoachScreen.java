@@ -27,7 +27,8 @@ public class CoachScreen extends Screen {
 	private static final int COLOR_TITLE = 0xFFFFD700;
 	private static final int COLOR_RAIL = 0xFF80C8FF;
 	private static final int COLOR_WARN = 0xFFFF7060;
-	private static final int PANEL_W = 280;
+	/** Widest the panel gets; a narrow screen (854x480 at GUI 4 is 213 wide) makes it narrower. */
+	private static final int MAX_PANEL_W = 280;
 	private static final int ROW_H = 24;
 	private static final int MAX_ROWS = 6;
 	private static final int HEADER_H = 40;
@@ -42,6 +43,9 @@ public class CoachScreen extends Screen {
 	private int left;
 	private int top;
 	private int panelH;
+	private int panelW = MAX_PANEL_W;
+	/** Destination rows shown at once: MAX_ROWS, fewer when the screen is too low for them (51-6). */
+	private int shown = MAX_ROWS;
 	private final List<Button> rideButtons = new ArrayList<>();
 
 	public CoachScreen(CoachS2C data) {
@@ -58,11 +62,11 @@ public class CoachScreen extends Screen {
 	}
 
 	private int rows() {
-		return Math.max(1, Math.min(MAX_ROWS, data.destinations().size()));
+		return Math.max(1, Math.min(shown, data.destinations().size()));
 	}
 
 	private int maxScroll() {
-		return Math.max(0, data.destinations().size() - MAX_ROWS);
+		return Math.max(0, data.destinations().size() - shown);
 	}
 
 	private boolean useCard() {
@@ -71,15 +75,18 @@ public class CoachScreen extends Screen {
 
 	@Override
 	protected void init() {
+		panelW = Math.min(MAX_PANEL_W, width - 8);
+		shown = Math.clamp((height - 8 - HEADER_H - FOOTER_H) / ROW_H, 1, MAX_ROWS);
+		scroll = Math.min(scroll, maxScroll());
 		panelH = HEADER_H + rows() * ROW_H + FOOTER_H;
-		left = (width - PANEL_W) / 2;
+		left = (width - panelW) / 2;
 		top = Math.max(4, (height - panelH) / 2);
 		rideButtons.clear();
 		List<CoachS2C.Destination> list = data.destinations();
-		for (int i = 0; i < Math.min(MAX_ROWS, list.size() - scroll); i++) {
+		for (int i = 0; i < Math.min(shown, list.size() - scroll); i++) {
 			CoachS2C.Destination d = list.get(scroll + i);
 			Button b = addRenderableWidget(FittedButton.create(Component.translatable("screen.ak_trade_expansion.coach.ride"),
-					btn -> ride(d), left + PANEL_W - RIDE_W - 6, rowY(i) + 3, RIDE_W, 18));
+					btn -> ride(d), left + panelW - RIDE_W - 6, rowY(i) + 3, RIDE_W, 18));
 			b.active = !data.crate() && data.cooldown() <= 0;
 			rideButtons.add(b);
 		}
@@ -89,9 +96,9 @@ public class CoachScreen extends Screen {
 					b -> {
 						payByCard = !payByCard;
 						rebuildWidgets();
-					}, left + 6, by, 110, 16));
+					}, left + 6, by, Math.min(110, panelW - 92), 16));
 		}
-		addRenderableWidget(FittedButton.create(Component.translatable("gui.done"), b -> onClose(), left + PANEL_W - 76, by, 70, 16));
+		addRenderableWidget(FittedButton.create(Component.translatable("gui.done"), b -> onClose(), left + panelW - 76, by, 70, 16));
 	}
 
 	private int rowY(int i) {
@@ -114,16 +121,22 @@ public class CoachScreen extends Screen {
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g) {
 		super.extractBackground(g);
-		g.fill(left - 2, top - 2, left + PANEL_W + 2, top + panelH + 2, COLOR_EDGE);
-		g.fill(left, top, left + PANEL_W, top + panelH, COLOR_PAGE);
+		g.fill(left - 2, top - 2, left + panelW + 2, top + panelH + 2, COLOR_EDGE);
+		g.fill(left, top, left + panelW, top + panelH, COLOR_PAGE);
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g) {
 		super.extractRenderState(g);
 		int x = left + 6;
-		int w = PANEL_W - 12;
-		fitText(g, Component.translatable("screen.ak_trade_expansion.coach.header", data.marketName()).getString(), x, top + 6, w, COLOR_TITLE);
+		int w = panelW - 12;
+		int titleW = w;
+		if (maxScroll() > 0) { // which rows are shown, at the right of the title row (the footer has no room on a narrow screen)
+			String more = (scroll + 1) + "-" + Math.min(data.destinations().size(), scroll + shown) + " / " + data.destinations().size();
+			g.text(font, more, x + w - font.width(more), top + 6, COLOR_MUTED, false);
+			titleW = w - font.width(more) - 6;
+		}
+		fitText(g, Component.translatable("screen.ak_trade_expansion.coach.header", data.marketName()).getString(), x, top + 6, titleW, COLOR_TITLE);
 		Component info;
 		int infoColor = COLOR_MUTED;
 		if (status != null) {
@@ -150,7 +163,7 @@ public class CoachScreen extends Screen {
 			return;
 		}
 		int textW = w - RIDE_W - 6;
-		for (int i = 0; i < Math.min(MAX_ROWS, list.size() - scroll); i++) {
+		for (int i = 0; i < Math.min(shown, list.size() - scroll); i++) {
 			CoachS2C.Destination d = list.get(scroll + i);
 			int y = rowY(i);
 			String fare = CoinItem.formatCopper(d.fare());
@@ -160,10 +173,6 @@ public class CoachScreen extends Screen {
 			String where = Component.translatable(d.rail() ? "screen.ak_trade_expansion.coach.where_rail" : "screen.ak_trade_expansion.coach.where_road",
 					Directions.of(d.dx(), d.dz()), d.distance()).getString();
 			fitText(g, where, x, y + 13, textW, d.rail() ? COLOR_RAIL : COLOR_MUTED);
-		}
-		if (maxScroll() > 0) {
-			String more = (scroll + 1) + "-" + Math.min(list.size(), scroll + MAX_ROWS) + " / " + list.size();
-			g.text(font, more, left + PANEL_W / 2 - font.width(more) / 2, top + panelH - FOOTER_H + 10, COLOR_MUTED, false);
 		}
 	}
 

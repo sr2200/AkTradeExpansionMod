@@ -97,7 +97,7 @@ final class QuestTab {
 	/** Draws the list and the right panel. */
 	void extract(GuiGraphicsExtractor g, int lx, int ly, int px, int y, int mouseX, int mouseY) {
 		extractList(g, lx, ly, mouseX, mouseY);
-		extractRequestPanel(g, px, y);
+		extractRequestPanel(g, px, y, mouseX, mouseY);
 	}
 
 	/** J: the outcome of a delivery or a cargo crate. */
@@ -237,7 +237,7 @@ final class QuestTab {
 				: InventoryUtil.Match.plain(BuiltInRegistries.ITEM.getValue(r.item()));
 	}
 
-	private void extractRequestPanel(GuiGraphicsExtractor g, int px, int y) {
+	private void extractRequestPanel(GuiGraphicsExtractor g, int px, int y, int mouseX, int mouseY) {
 		RequestView r = selectedRequestView();
 		if (r == null) {
 			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.select"), px, y + 38, PANEL_W, COLOR_TEXT, false);
@@ -251,8 +251,13 @@ final class QuestTab {
 			g.text(screen.screenFont(), "×" + r.request().left(), px + 18, y + 40, COLOR_TEXT, false); // AB-7: what is still wanted
 		}
 		if (r.request().resident().isPresent()) { // Z-3 (v1.25)
+			// Short on the panel; what a favour does is in the tooltip (the long line was shrunk unreadable at 854x480).
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.resident.panel",
 					Component.translatable(ResidentMath.nameKey(r.request().resident().get().name()))).getString(), px, y + 50, PANEL_W, 0xFF9F3080, false);
+			if (mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 49 && mouseY < y + 59) {
+				g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(Component.translatable("screen.ak_trade_expansion.quest.resident.panel.tooltip"))),
+						Optional.empty(), mouseX, tooltipY(mouseY));
+			}
 		}
 		if (r.request().event().isPresent()) { // V-6 (v1.06)
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.event", MarketEvents.name(r.request().event().get())).getString(),
