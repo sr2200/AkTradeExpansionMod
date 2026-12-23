@@ -127,6 +127,49 @@ final class ServerAdventureCases {
 					BoardS2C board = board(c, player, market);
 					that(board.feats().stream().anyMatch(f -> f.kind() == Feat.Kind.EXPLORE.ordinal()), "no exploration news on the board: %s", board.feats());
 				})));
+		cases.add(partial("adventure_explore_bonus", List.of("63-30"),
+				"おまけの品の付いた探検の依頼（市場に直接入れた「砂丘の鍛冶型 ×1、+150c」）を、ふつうに報告すると品を取らずに報酬だけ、"
+						+ "品も納めて報告する時は、品が無ければ INSUFFICIENT_ITEMS で何も取られず、持っていれば品が減って報酬におまけが上乗せされること。保存し直してもおまけが残ること（依頼が生まれる所・画面のボタンは見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.openStall(player, stall);
+					long now = c.now();
+					Identifier dune = Identifier.withDefaultNamespace("dune_armor_trim_smithing_template");
+					var bonus = java.util.Optional.of(new Request.Adventure.Bonus(dune, 1, 150));
+					Request plain = Request.adventure(market.takeRequestId(), PYRAMID, 1, 200, now + 5 * PriceModel.TICKS_PER_DAY, 1,
+							Request.Adventure.explore(stall.east(400), bonus));
+					Request withItems = Request.adventure(market.takeRequestId(), PYRAMID, 1, 200, now + 5 * PriceModel.TICKS_PER_DAY, 1,
+							Request.Adventure.explore(stall.east(500), bonus));
+					var encoded = Request.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, plain).getOrThrow();
+					Request decoded = Request.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, encoded).getOrThrow();
+					that(decoded.adventure().flatMap(Request.Adventure::bonus).equals(bonus), "the extra after saving: %s", decoded.adventure());
+					market.requests().add(0, plain);
+					market.requests().add(0, withItems);
+					c.emptyInventory(player);
+					ServerCases.giveItems(player, BuiltInRegistries.ITEM.getValue(dune), 1);
+					for (Request r : List.of(plain, withItems)) {
+						QuestService.accept(player, new QuestAcceptC2S(market.id(), r.id(), false));
+						markDone(market, r.id(), player);
+					}
+					long before = c.balance(player);
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), plain.id(), false, false));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "the plain report gave %s", ServerChapterCases.questResult(c, player));
+					long plainReward = c.balance(player) - before;
+					that(plainReward >= 200 && plainReward < 350, "the plain report paid %d", plainReward);
+					equal(1, c.count(player, BuiltInRegistries.ITEM.getValue(dune)), "templates after the plain report");
+					c.emptyInventory(player);
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), withItems.id(), false, true));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.INSUFFICIENT_ITEMS, "reporting with no template gave %s", ServerChapterCases.questResult(c, player));
+					that(market.requests().stream().anyMatch(r -> r.id() == withItems.id()), "the request is gone after a refused report");
+					ServerCases.giveItems(player, BuiltInRegistries.ITEM.getValue(dune), 1);
+					before = c.balance(player);
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), withItems.id(), false, true));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "the report with the template gave %s", ServerChapterCases.questResult(c, player));
+					equal(0, c.count(player, BuiltInRegistries.ITEM.getValue(dune)), "templates after the report with them");
+					that(c.balance(player) - before >= plainReward + 150, "the report with the template paid %d (plain %d)", c.balance(player) - before, plainReward);
+				})));
 		cases.add(partial("adventure_relic", List.of("63-17"),
 				"遺跡の品の依頼（市場に直接入れた「試練の間から試練の鍵 ×3」）は、題が「～から～を持ち帰る」で絵が品、受ける前の報告は NOT_DONE_YET、受けると地図がもらえ、"
 						+ "2個では INSUFFICIENT_ITEMS で何も取られず、3個そろえて報告すると品が3個減って報酬が入り、依頼が消えて掲示板に探検のニュースが出ること。"

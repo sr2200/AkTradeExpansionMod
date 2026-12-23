@@ -1156,6 +1156,11 @@ public final class TradeExpansionConfig {
 		public int collectorWeeklyItems = 3;
 		/** AB-9 (v1.42): the value of a request for one of the week's items × this. */
 		public double collectorWeeklyMultiplier = 1.5;
+		/**
+		 * AB-2 (v1.42): an exploration asks for one relic of its structure as an extra (AB-10's table); bringing it back
+		 * pays the reward × this × the relic's factor more (0 = no extras).
+		 */
+		public double exploreBonusShare = 0.5;
 		/** AB-9: chance of ancient coins in ruins' chests and suspicious sand and gravel, × the rates of design AB-9 (0 = none). */
 		public double ancientCoins = 1.0;
 		/** AB-10 (v1.38): share of the exploration requests that ask to bring back a relic of the structure (when it has one). */
@@ -1183,14 +1188,34 @@ public final class TradeExpansionConfig {
 		public Adventure() {
 		}
 
-		static final Codec<Adventure> CODEC = Codec.mapPair(Part1.CODEC, Codec.mapPair(Part2.CODEC, Codec.mapPair(Part3.CODEC, Part4.CODEC))).xmap(pair -> {
+		static final Codec<Adventure> CODEC = Codec.mapPair(Part1.CODEC, Codec.mapPair(Part2.CODEC, Codec.mapPair(Part3.CODEC,
+				Codec.mapPair(Part4.CODEC, Part5.CODEC)))).xmap(pair -> {
 			Adventure a = new Adventure();
 			pair.getFirst().apply(a);
 			pair.getSecond().getFirst().apply(a);
 			pair.getSecond().getSecond().getFirst().apply(a);
-			pair.getSecond().getSecond().getSecond().apply(a);
+			pair.getSecond().getSecond().getSecond().getFirst().apply(a);
+			pair.getSecond().getSecond().getSecond().getSecond().apply(a);
 			return a;
-		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Part4.of(a))))).codec();
+		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Part5.of(a)))))).codec();
+
+		/** The fields after Part4's 16: the extras of the explorations (AB-2, v1.42). */
+		private record Part5(double exploreBonusShare) {
+			static final MapCodec<Part5> CODEC = RecordCodecBuilder.mapCodec(i -> {
+				Adventure d = new Adventure();
+				return i.group(
+						Codec.DOUBLE.fieldOf("exploreBonusShare").orElse(d.exploreBonusShare).forGetter(Part5::exploreBonusShare)
+				).apply(i, Part5::new);
+			});
+
+			static Part5 of(Adventure a) {
+				return new Part5(a.exploreBonusShare);
+			}
+
+			void apply(Adventure a) {
+				a.exploreBonusShare = exploreBonusShare;
+			}
+		}
 
 		/** The fields of the requests (the record codec takes 16 at most). */
 		private record Part1(boolean requests, int requestsPerMarket, double requestChance, double bountyShare, double durationDays,

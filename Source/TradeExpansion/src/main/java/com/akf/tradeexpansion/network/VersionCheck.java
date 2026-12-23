@@ -29,7 +29,7 @@ public record VersionCheck(int protocol, String modVersion) implements CustomPac
 	 * Raise this whenever a packet changes shape (fields, order, enum values) or one is added or removed.
 	 * Versions with the same number can play together (fixes only).
 	 */
-	public static final int PROTOCOL = 8; // 2: AA (v1.28) shop shelf packets, 3: AA-4 (v1.29) buying from shop shelves, 4: AB (v1.35) adventures, 5: AB-7 (v1.36) relief, 6: AB-10 (v1.38) relic requests, 7: AB-11 / AB-12 (v1.40) frontier markets and museums, 8: AB-9 (v1.42) the collectors' week on the board, the bank takes ancient coins (config sync)
+	public static final int PROTOCOL = 9; // 2: AA (v1.28) shop shelf packets, 3: AA-4 (v1.29) buying from shop shelves, 4: AB (v1.35) adventures, 5: AB-7 (v1.36) relief, 6: AB-10 (v1.38) relic requests, 7: AB-11 / AB-12 (v1.40) frontier markets and museums, 8: AB-9 (v1.42) the collectors' week on the board, the bank takes ancient coins (config sync), 9: AB-2 (v1.42) the extras of the explorations (Request.Adventure, QuestDeliverC2S)
 
 	public static final Type<VersionCheck> TYPE = new Type<>(TradeExpansion.id("version_check"));
 	public static final StreamCodec<FriendlyByteBuf, VersionCheck> CODEC = StreamCodec.composite(

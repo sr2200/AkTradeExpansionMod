@@ -42,6 +42,8 @@ final class QuestTab {
 	private int selectedRequest = -1;
 	private Button deliverButton;
 	private Button acceptButton;
+	/** AB-2 (v1.42): report an exploration with its extra items (in the accept button's place, which a done request no longer needs). */
+	private Button bonusButton;
 	/** J-2 (v0.35): delivers the cargo crates for this market. */
 	private Button cargoButton;
 
@@ -58,6 +60,8 @@ final class QuestTab {
 				.bounds(x + panelX, y + 102, PANEL_W, 14).build());
 		cargoButton = add.apply(Button.builder(Component.empty(), b -> deliverCargo())
 				.bounds(x + panelX, y + 139, PANEL_W, 14).build());
+		bonusButton = add.apply(Button.builder(Component.empty(), b -> deliver(true))
+				.bounds(x + panelX, y + 102, PANEL_W, 14).build());
 	}
 
 	/** Another tab was chosen: no request selected. */
@@ -77,8 +81,17 @@ final class QuestTab {
 	deliverButton.active = !screen.pending && r != null && player != null && !r.locked()
 			&& (adventure ? doneByMe(r, player) : InventoryUtil.count(player, requestMatch(r), screen.sellSlot()) >= (relief ? 1 : r.request().quantity()));
 	// J-2: on a transport request the button takes the cargo crate (unless another player already took it).
-	acceptButton.setVisible(visible && r != null && !r.locked() && !relief
+	Request.Adventure.Bonus bonus = r == null ? null : r.request().adventure().flatMap(Request.Adventure::bonus).orElse(null);
+	boolean bonusReport = bonus != null && player != null && doneByMe(r, player); // v1.42
+	acceptButton.setVisible(visible && r != null && !r.locked() && !relief && !bonusReport
 			&& (transport ? !r.request().taken() || r.accepted() : adventure || screen.snapshot() != null && screen.snapshot().reputation().enabled()));
+	bonusButton.setVisible(visible && bonusReport);
+	if (bonusReport) {
+		bonusButton.active = !screen.pending && bonusHeld(bonus, player) >= bonus.quantity();
+		bonusButton.setMessage(Component.translatable("screen.ak_trade_expansion.quest.adventure.bonus.report"));
+		bonusButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(
+				"screen.ak_trade_expansion.quest.adventure.bonus.report.tooltip", bonusName(bonus), bonus.quantity(), CoinItem.formatCopper(bonus.reward()))));
+	}
 	acceptButton.active = r != null && !r.accepted() && !screen.pending;
 	acceptButton.setMessage(Component.translatable(transport
 			? (r.accepted() ? "screen.ak_trade_expansion.quest.cargo.took" : "screen.ak_trade_expansion.quest.cargo.take")
@@ -143,11 +156,25 @@ final class QuestTab {
 	}
 
 	private void deliver() {
+		deliver(false);
+	}
+
+	/** @param withBonus AB-2 (v1.42): report an exploration with its extra items */
+	private void deliver(boolean withBonus) {
 		RequestView r = selectedRequestView();
 		if (r == null || screen.pending) return;
 		screen.pending = true;
-		ClientPlayNetworking.send(new QuestDeliverC2S(screen.marketId(), r.request().id(), screen.payingByCard()));
+		ClientPlayNetworking.send(new QuestDeliverC2S(screen.marketId(), r.request().id(), screen.payingByCard(), withBonus));
 		screen.refreshButtons();
+	}
+
+	/** AB-2 (v1.42): the extra items of an exploration the viewing player holds. */
+	private int bonusHeld(Request.Adventure.Bonus bonus, Player player) {
+		return InventoryUtil.count(player, InventoryUtil.Match.plain(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(bonus.item())), screen.sellSlot());
+	}
+
+	private static Component bonusName(Request.Adventure.Bonus bonus) {
+		return com.akf.tradeexpansion.adventure.CollectorRequests.name(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(bonus.item()));
 	}
 
 	/** J: request list. */
@@ -328,7 +355,15 @@ final class QuestTab {
 		// Adventures last days, so the minutes have three digits: shrink to the panel rather than run past it.
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes).getString(), px, y + 74, PANEL_W, COLOR_TEXT, false);
 		Player player = screen.player();
-		if (doneByMe(r, player)) {
+		if (a.bonus().isPresent()) { // v1.42: the status on one line, the extra under it
+			Request.Adventure.Bonus bonus = a.bonus().get();
+			boolean done = doneByMe(r, player);
+			String status = Component.translatable(done ? "screen.ak_trade_expansion.quest.adventure.done"
+					: !r.accepted() ? "screen.ak_trade_expansion.quest.adventure.hint.explore" : "screen.ak_trade_expansion.quest.adventure.go", 1).getString();
+			screen.fit(g, status, px, y + 84, PANEL_W, done ? 0xFF207020 : !r.accepted() ? COLOR_GRAY : 0xFFA02020, false);
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.bonus", bonusName(bonus), bonus.quantity(),
+					CoinItem.formatCopper(bonus.reward()), player == null ? 0 : bonusHeld(bonus, player)).getString(), px, y + 93, PANEL_W, 0xFF8A5A00, false);
+		} else if (doneByMe(r, player)) {
 			twoLineText(g, Component.translatable(a.kind() == Request.Adventure.Kind.RELIC ? "screen.ak_trade_expansion.quest.adventure.relic_done"
 					: "screen.ak_trade_expansion.quest.adventure.done").getString(), px, y + 84, PANEL_W, 0xFF207020);
 		} else if (!r.accepted()) {

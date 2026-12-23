@@ -75,7 +75,9 @@ final class ClientAdventureCases {
 				long now = MarketClock.now(server.overworld());
 				UUID me = player(server).getUUID();
 				Request explore = Request.adventure(market.takeRequestId(), PYRAMID, 1, 450, now + 5 * PriceModel.TICKS_PER_DAY, 2,
-						new Request.Adventure(Request.Adventure.Kind.EXPLORE, stall.offset(-700, 0, 300)).markDone(me)).accept(me);
+						// v1.42: with an extra (a long template name) on the panel and the "report with items" button
+						Request.Adventure.explore(stall.offset(-700, 0, 300), Optional.of(new Request.Adventure.Bonus(
+								Identifier.withDefaultNamespace("wayfinder_armor_trim_smithing_template"), 1, 225))).markDone(me)).accept(me);
 				Request bounty = Request.adventure(market.takeRequestId(), OUTPOST, 5, 25_200, now + 5 * PriceModel.TICKS_PER_DAY, 2,
 						new Request.Adventure(Request.Adventure.Kind.BOUNTY, stall.offset(900, 0, -1200)));
 				// AB-7 (v1.36): a relief request the player brought part of
