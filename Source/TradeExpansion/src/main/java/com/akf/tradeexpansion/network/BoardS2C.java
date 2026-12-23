@@ -187,6 +187,8 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 		public static final int APPEAL = 100;
 		/** AB-8 (v1.36): a rumour of a far market that pays well for some goods. */
 		public static final int RUMOR = 101;
+		/** AB-9 (v1.42): the items the collectors want most this week ({@code structure}: their names, {@code daysAgo}: days left). */
+		public static final int COLLECTOR = 102;
 
 		static final StreamCodec<RegistryFriendlyByteBuf, FeatNews> CODEC = StreamCodec.composite(
 				ByteBufCodecs.VAR_INT, FeatNews::kind,

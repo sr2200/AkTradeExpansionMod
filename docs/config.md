@@ -176,6 +176,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `bank.minMarketLevel` | `3` | 1〜5 | このレベル以上の市場の交易画面に銀行タブが出る | `"minMarketLevel": 1`（どの市場でも銀行） |
 | `bank.interestRatePerDay` | `0.0003` | 0〜0.01 | 預金の利率（ゲーム内1日あたり、毎日複利。0.0003 で 0.03%、10日で約 0.3%）。0 で利息なし | `"interestRatePerDay": 0.001` |
 | `bank.interestMaxBalance` | `100000` | 0〜1,000,000,000,000 | 利息が付く残高の上限（超えた分には付かない）。0 で上限なし | `"interestMaxBalance": 1000000` |
+| `bank.ancientCoinPrice` | `40` | 0〜1,000,000 | 銀行タブで古い金貨を1枚この値（c）で引き取り、口座に入れる。何枚でも値段は変わらない（0 で引き取らない） |
 | `bank.cardFee` | `100` | 0〜1,000,000 | カード発行・再発行の手数料（c、口座から） | `"cardFee": 0` |
 | `bank.cardTransactionFee` | `0.0` | 0〜0.1 | カードで買う時、1回ごとに代金に上乗せする手数料の割合 | `"cardTransactionFee": 0.01`（1%） |
 
@@ -341,6 +342,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.collector` | `true` | — | 市場の依頼に、収集家が商品ではない珍しい品（古い金貨・土器の破片・鍛冶型・レコード）を求める依頼を出す | `"collector": false` |
 | `adventure.collectorChance` | `0.2` | 0〜1 | 依頼の空きが収集家の依頼になる確率（1つの市場に同時に1件まで） | `"collectorChance": 0.5` |
 | `adventure.collectorValue` | `1.0` | 0.01〜100 | 収集家が求める品の値打ちの倍率。報酬はこの値打ちから決まる | `"collectorValue": 2.0` |
+| `adventure.collectorWeeklyItems` | `3` | 0〜5 | 7日ごとに、どの市場の収集家も特に欲しがる品の数。掲示板のニュースに出て、収集家の依頼の半分はこの中から出る（0 で無し） |
+| `adventure.collectorWeeklyMultiplier` | `1.5` | 1〜10 | 今週の品を求める収集家の依頼の値打ちの倍率（報酬はこの値打ちから決まる） |
 | `adventure.relicShare` | `0.5` | 0〜1 | 探検の依頼のうち、構造物の品（鍛冶型・試練の鍵など）を持ち帰る依頼にする割合（品のある構造物だけ） | `"relicShare": 0` |
 | `adventure.relicReward` | `300` | 0〜1,000,000 | 遺跡の品の依頼の報酬のもと（c）。品ごとの倍率を掛け、遠いほど増える | `"relicReward": 500` |
 | `adventure.frontier` | `true` | — | 危険な構造物の近くの市場を前線の市場にし、食料・松明・矢などの補給品を高く買い取らせる | `"frontier": false` |

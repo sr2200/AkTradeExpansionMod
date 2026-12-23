@@ -384,6 +384,67 @@ final class ServerAdventureCases {
 					that(AdventureRelics.available(Identifier.withDefaultNamespace("trial_chambers")).stream()
 							.anyMatch(r -> r.item().equals(Identifier.withDefaultNamespace("trial_key"))), "the relic requests no longer ask for trial keys");
 				})));
+		cases.add(partial("collector_week", List.of("63-27"),
+				"今週の収集家の品が3つ（重ならない）決まり、同じ週は同じで、残りの日数が1〜7日。収集家の依頼の一部がその品になり、報酬が1.5倍以上。掲示板のニュースに出て、設定を0にすると無くなること。"
+						+ "旗の模様とヤギの角笛も求める品に入り、旗の模様は模様の名前が付くこと（掲示板の見た目は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.config(cfg -> {
+						cfg.adventure.collector = true; // off in the other cases (ServerChecklistTests)
+						cfg.adventure.collectorChance = 1.0;
+						cfg.adventure.collectorWeeklyItems = 3;
+					});
+					var server = c.level().getServer();
+					long now = MarketUpkeep.touch(c.level(), market);
+					List<Item> weekly = CollectorRequests.weekly(server, now);
+					equal(3, weekly.size(), "items of the week");
+					equal(3, weekly.stream().distinct().count(), "different items of the week");
+					that(weekly.equals(CollectorRequests.weekly(server, now)), "the week changed its items");
+					int left = CollectorRequests.daysLeft(now);
+					that(left >= 1 && left <= CollectorRequests.WEEK_DAYS, "days left of the week: %d", left);
+					int found = 0;
+					for (int i = 0; i < 30 && found == 0; i++) {
+						QuestService.reroll(c.level(), market, now);
+						for (Request r : market.requests()) {
+							if (!r.goods().equals(CollectorRequests.KIND)) continue;
+							Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(r.custom().orElseThrow().data()));
+							if (!weekly.contains(item)) continue;
+							found++;
+							CollectorRequests.Wish wish = CollectorRequests.WISHES.stream()
+									.filter(w -> w.item().map(item::equals).orElse(false) || w.tag().map(t -> new ItemStack(item).is(t)).orElse(false))
+									.findFirst().orElseThrow();
+							that(r.reward() >= wish.value() * r.quantity() * 1.5, "reward %d for %d × %s of the week", r.reward(), r.quantity(), wish.value());
+						}
+					}
+					that(found > 0, "no collector request for an item of the week in 30 tries (%s)", weekly);
+					c.openStall(player, stall);
+					BoardS2C board = board(c, player, market);
+					that(board.feats().stream().anyMatch(f -> f.kind() == BoardS2C.FeatNews.COLLECTOR && f.daysAgo() == left), "no news of the week: %s", board.feats());
+					c.config(cfg -> cfg.adventure.collectorWeeklyItems = 0);
+					that(CollectorRequests.weekly(server, now).isEmpty(), "items of the week with collectorWeeklyItems 0");
+					board = board(c, player, market);
+					that(board.feats().stream().noneMatch(f -> f.kind() == BoardS2C.FeatNews.COLLECTOR), "news of the week with collectorWeeklyItems 0");
+					that(CollectorRequests.WISHES.stream().anyMatch(w -> w.item().map(Items.GOAT_HORN::equals).orElse(false)), "the collectors do not want goat horns");
+					that(new ItemStack(Items.PIGLIN_BANNER_PATTERN).is(CollectorRequests.WISHES.get(4).tag().orElseThrow()), "the piglin banner pattern is not wanted");
+					that(CollectorRequests.name(Items.PIGLIN_BANNER_PATTERN).getContents() instanceof TranslatableContents t
+							&& t.getKey().equals("quest.ak_trade_expansion.collector.banner_pattern"), "the name of a banner pattern is %s", CollectorRequests.name(Items.PIGLIN_BANNER_PATTERN));
+				})));
+		cases.add(partial("bank_ancient_coins", List.of("63-28"),
+				"銀行が古い金貨を全部1枚40cで引き取って口座に入れ、持っていなければ断り、設定を0にすると引き取らないこと（銀行タブのボタンは見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.config(cfg -> cfg.bank.minMarketLevel = 1);
+					c.openStall(player, stall);
+					c.emptyInventory(player);
+					ServerCases.giveItems(player, ModItems.ANCIENT_COIN, 5);
+					long before = com.akf.tradeexpansion.bank.BankService.accounts(player).balance(player.getUUID());
+					{ var r = bank(c, player, market); that(r == com.akf.tradeexpansion.bank.BankService.Result.ANCIENT_COINS_SOLD, "selling 5 ancient coins: %s", r); }
+					equal(before + 5 * 40, com.akf.tradeexpansion.bank.BankService.accounts(player).balance(player.getUUID()), "the account after 5 coins");
+					equal(0, c.count(player, ModItems.ANCIENT_COIN), "ancient coins left");
+					{ var r = bank(c, player, market); that(r == com.akf.tradeexpansion.bank.BankService.Result.NO_ANCIENT_COINS, "selling with no coins: %s", r); }
+					c.config(cfg -> cfg.bank.ancientCoinPrice = 0);
+					ServerCases.giveItems(player, ModItems.ANCIENT_COIN, 1);
+					{ var r = bank(c, player, market); that(r == com.akf.tradeexpansion.bank.BankService.Result.ANCIENT_COINS_OFF, "selling with ancientCoinPrice 0: %s", r); }
+					equal(1, c.count(player, ModItems.ANCIENT_COIN), "ancient coins kept when the bank does not take them");
+				})));
 		cases.add(partial("adventure_collector", List.of("63-16"),
 				"収集家の依頼が1つの市場に1件だけ出て（題は「収集家：品」、絵は求める品）、ほかの品では納められず、求める品で納めると商品でなくても報酬（品の値打ち以上）が払われること。"
 						+ "設定で切ると出ないこと（交易画面の表示は見ていない）",
@@ -444,6 +505,15 @@ final class ServerAdventureCases {
 		that(villager != null, "no villager");
 		villager.hurtServer(c.level(), killer == null ? c.level().damageSources().generic() : killer.damageSources().playerAttack(killer), 1000);
 		that(!villager.isAlive(), "the villager survived");
+	}
+
+	private static com.akf.tradeexpansion.bank.BankService.Result bank(ServerCtx c, ServerPlayer player, Market market) {
+		c.forget(player);
+		com.akf.tradeexpansion.bank.BankService.handle(player, new com.akf.tradeexpansion.network.BankRequestC2S(market.id(),
+				com.akf.tradeexpansion.network.BankRequestC2S.Action.SELL_ANCIENT_COINS, 0));
+		var list = c.payloads(player, com.akf.tradeexpansion.network.AccountS2C.class);
+		that(!list.isEmpty() && list.getLast().result() >= 0, "no bank result was sent");
+		return com.akf.tradeexpansion.bank.BankService.Result.values()[list.getLast().result()];
 	}
 
 	private static BoardS2C board(ServerCtx c, ServerPlayer player, Market market) {

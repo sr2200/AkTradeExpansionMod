@@ -8,10 +8,10 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
  * Bank tab button (design E-7 / E-8, F-2). {@code amount} is ignored for ISSUE_CARD; for BUY_TICKET / BUY_SCRATCH (X-1)
- * it is the number of tickets or cards.
+ * it is the number of tickets or cards; for SELL_ANCIENT_COINS (AB-9, v1.42) the number of coins (0 = all held).
  */
 public record BankRequestC2S(long marketId, Action action, long amount, boolean useCard) implements CustomPacketPayload {
-	public enum Action { DEPOSIT, WITHDRAW, ISSUE_CARD, BUY_TICKET, BUY_SCRATCH }
+	public enum Action { DEPOSIT, WITHDRAW, ISSUE_CARD, BUY_TICKET, BUY_SCRATCH, SELL_ANCIENT_COINS }
 
 	public static final Type<BankRequestC2S> TYPE = new Type<>(TradeExpansion.id("bank_request"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, BankRequestC2S> CODEC = StreamCodec.composite(
