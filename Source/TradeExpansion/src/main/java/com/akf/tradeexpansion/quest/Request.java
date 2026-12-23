@@ -112,7 +112,24 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 	 * @param done   players who did it (they may report it at the market; the first report ends the request)
 	 * @param kills  BOUNTY: raiders each accepting player defeated near the target so far
 	 */
-	public record Adventure(Kind kind, BlockPos target, List<UUID> done, List<Kills> kills, Optional<Identifier> relic) {
+	public record Adventure(Kind kind, BlockPos target, List<UUID> done, List<Kills> kills, Optional<Identifier> relic, Optional<Bonus> bonus) {
+		/**
+		 * AB-2 (v1.42): an exploration's extra: bring back {@code quantity} of {@code item} from the structure as well, and
+		 * the report with them pays {@code reward} more.
+		 */
+		public record Bonus(Identifier item, int quantity, long reward) {
+			public static final Codec<Bonus> CODEC = RecordCodecBuilder.create(i -> i.group(
+					Identifier.CODEC.fieldOf("item").forGetter(Bonus::item),
+					Codec.INT.fieldOf("quantity").forGetter(Bonus::quantity),
+					Codec.LONG.fieldOf("reward").forGetter(Bonus::reward)
+			).apply(i, Bonus::new));
+			public static final StreamCodec<ByteBuf, Bonus> STREAM_CODEC = StreamCodec.composite(
+					Identifier.STREAM_CODEC, Bonus::item,
+					ByteBufCodecs.VAR_INT, Bonus::quantity,
+					ByteBufCodecs.VAR_LONG, Bonus::reward,
+					Bonus::new);
+		}
+
 		public enum Kind implements StringRepresentable {
 			EXPLORE("explore"),
 			BOUNTY("bounty"),
@@ -149,7 +166,8 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 				BlockPos.CODEC.fieldOf("target").forGetter(Adventure::target),
 				UUIDUtil.CODEC.listOf().optionalFieldOf("done", List.of()).forGetter(Adventure::done),
 				Kills.CODEC.listOf().optionalFieldOf("kills", List.of()).forGetter(Adventure::kills),
-				Identifier.CODEC.optionalFieldOf("relic").forGetter(Adventure::relic)
+				Identifier.CODEC.optionalFieldOf("relic").forGetter(Adventure::relic),
+				Bonus.CODEC.optionalFieldOf("bonus").forGetter(Adventure::bonus)
 		).apply(i, Adventure::new));
 		public static final StreamCodec<ByteBuf, Adventure> STREAM_CODEC = StreamCodec.composite(
 				ByteBufCodecs.idMapper(i -> Kind.values()[i], Kind::ordinal), Adventure::kind,
@@ -157,6 +175,7 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 				UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()), Adventure::done,
 				Kills.STREAM_CODEC.apply(ByteBufCodecs.list()), Adventure::kills,
 				ByteBufCodecs.optional(Identifier.STREAM_CODEC), Adventure::relic,
+				ByteBufCodecs.optional(Bonus.STREAM_CODEC), Adventure::bonus,
 				Adventure::new);
 
 		public Adventure {
@@ -166,12 +185,17 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 		}
 
 		public Adventure(Kind kind, BlockPos target) {
-			this(kind, target, List.of(), List.of(), Optional.empty());
+			this(kind, target, List.of(), List.of(), Optional.empty(), Optional.empty());
+		}
+
+		/** AB-2 (v1.42): an exploration of the structure at {@code target} with an extra to bring back. */
+		public static Adventure explore(BlockPos target, Optional<Bonus> bonus) {
+			return new Adventure(Kind.EXPLORE, target, List.of(), List.of(), Optional.empty(), bonus);
 		}
 
 		/** AB-10: a request to bring back {@code relic} from the structure at {@code target}. */
 		public static Adventure relic(BlockPos target, Identifier relic) {
-			return new Adventure(Kind.RELIC, target, List.of(), List.of(), Optional.of(relic));
+			return new Adventure(Kind.RELIC, target, List.of(), List.of(), Optional.of(relic), Optional.empty());
 		}
 
 		/** BOUNTY: raiders {@code player} defeated near the target so far. */
@@ -195,7 +219,7 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 				}
 			}
 			if (!found) list.add(new Kills(player, 1));
-			return new Adventure(kind, target, done, list, relic);
+			return new Adventure(kind, target, done, list, relic, bonus);
 		}
 
 		/** {@code player} did it. */
@@ -203,7 +227,7 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 			if (done.contains(player)) return this;
 			List<UUID> list = new ArrayList<>(done);
 			list.add(player);
-			return new Adventure(kind, target, list, kills, relic);
+			return new Adventure(kind, target, list, kills, relic, bonus);
 		}
 	}
 

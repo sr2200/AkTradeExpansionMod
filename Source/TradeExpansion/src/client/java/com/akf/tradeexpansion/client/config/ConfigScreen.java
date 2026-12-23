@@ -308,6 +308,7 @@ public final class ConfigScreen {
 				.option(doubleField("adventure.ancientCoins", add.ancientCoins, () -> ad.ancientCoins, v -> ad.ancientCoins = v, 0, 10))
 				.option(doubleField("adventure.relicShare", add.relicShare, () -> ad.relicShare, v -> ad.relicShare = v, 0, 1))
 				.option(doubleField("adventure.relicReward", add.relicReward, () -> ad.relicReward, v -> ad.relicReward = v, 0, 1_000_000))
+				.option(doubleField("adventure.exploreBonusShare", add.exploreBonusShare, () -> ad.exploreBonusShare, v -> ad.exploreBonusShare = v, 0, 10))
 				.option(bool("adventure.frontier", add.frontier, () -> ad.frontier, v -> ad.frontier = v))
 				.option(intField("adventure.frontierRadius", add.frontierRadius, () -> ad.frontierRadius, v -> ad.frontierRadius = v, 16, 1024))
 				.option(doubleField("adventure.frontierMultiplier", add.frontierMultiplier, () -> ad.frontierMultiplier, v -> ad.frontierMultiplier = v, 1, 10))

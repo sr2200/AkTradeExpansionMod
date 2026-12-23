@@ -489,10 +489,11 @@ public final class QuestService {
 	/**
 	 * AB-2 (v1.35): reports an adventure request the player did: pays the reward like a delivered request (reputation,
 	 * development, ledger, rank) and removes the request. A relic request (AB-10, v1.38) takes the relics the player holds
-	 * (accepted first). @return the reward, -1 when the player has not done it, -2 when the player lacks relics
+	 * (accepted first). An exploration reported {@code withBonus} (v1.42) takes its extra items too and pays their reward.
+	 * @return the reward, -1 when the player has not done it, -2 when the player lacks relics (or the extra items)
 	 */
 	private static long report(ServerPlayer player, MarketRegistry registry, Market market, Request target, net.minecraft.world.Container extra,
-			boolean card, long now) {
+			boolean card, boolean withBonus, long now) {
 		if (target.adventure().get().kind() == Request.Adventure.Kind.RELIC) {
 			if (!target.accepted().contains(player.getUUID())) return -1;
 			InventoryUtil.Match relics = com.akf.tradeexpansion.adventure.AdventureRelics.match(target);
@@ -501,7 +502,13 @@ public final class QuestService {
 		} else if (!AdventureService.done(target, player.getUUID())) {
 			return -1;
 		}
-		long reward = Reputation.reward(market, player.getUUID(), target, now);
+		Request.Adventure.Bonus bonus = withBonus ? target.adventure().get().bonus().orElse(null) : null;
+		if (bonus != null) { // v1.42: the extra items, checked before anything is paid
+			InventoryUtil.Match items = InventoryUtil.Match.plain(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(bonus.item()));
+			if (items.item() == Items.AIR || InventoryUtil.count(player, items, extra) < bonus.quantity()) return -2;
+			InventoryUtil.remove(player, items, extra, bonus.quantity());
+		}
+		long reward = Reputation.reward(market, player.getUUID(), target, now) + (bonus == null ? 0 : bonus.reward());
 		reward = MerchantRanks.requestReward(player.level().getServer(), player.getUUID(), reward); // W-1: wealthy merchant
 		Payments.receive(player, reward, card);
 		Reputation.onDeliver(market, player.getUUID(), target, now);
@@ -515,7 +522,7 @@ public final class QuestService {
 		registry.setDirty();
 		if (TradeExpansionConfig.get().log.trades) {
 			TradeExpansion.LOGGER.info("{} REPORT {} {} @market#{} reward={}{}", player.getPlainTextName(), target.adventure().get().kind().getSerializedName(),
-					target.goods(), market.id(), CoinItem.formatCopper(reward), card ? " (card)" : "");
+					target.goods(), market.id(), CoinItem.formatCopper(reward), (card ? " (card)" : "") + (bonus != null ? " with " + bonus.quantity() + " " + bonus.item() : ""));
 		}
 		TradeService.broadcast(player.level().getServer(), registry, Set.of(market.id()), now);
 		TradeExpansionEvents.REQUEST_COMPLETED.invoker().onRequestCompleted(new TradeExpansionEvents.RequestCompleted(
@@ -541,7 +548,7 @@ public final class QuestService {
 			refresh(player.level(), market, now);
 			Request target = market.requests().stream().filter(r -> r.id() == request.requestId() && !r.isTransport()).findFirst().orElse(null);
 			if (target != null && target.isAdventure()) { // AB-2 (v1.35): report a bounty or an exploration
-				reward = report(player, registry, market, target, menu.sellSlot(), request.useCard(), now);
+				reward = report(player, registry, market, target, menu.sellSlot(), request.useCard(), request.withBonus(), now);
 				ServerPlayNetworking.send(player, new QuestResultS2C(reward == -2 ? TradeResult.INSUFFICIENT_ITEMS : reward < 0 ? TradeResult.NOT_DONE_YET : TradeResult.SUCCESS,
 						QuestResultS2C.Kind.REPORT, Math.max(0, reward), 0));
 				BankService.sendAccount(player);

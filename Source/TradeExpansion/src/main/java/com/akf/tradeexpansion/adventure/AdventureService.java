@@ -149,7 +149,13 @@ public final class AdventureService {
 			return Request.adventure(market.takeRequestId(), id, relic.get().quantity(), reward, deadline, difficulty,
 					Request.Adventure.relic(target, relic.get().item()));
 		}
-		return Request.adventure(market.takeRequestId(), id, bounty ? config.bountyKills : 1, reward, deadline, difficulty,
+		if (!bounty) {
+			// v1.42: an exploration may ask for one relic of the structure as an extra (reward × exploreBonusShare × its factor)
+			Optional<Request.Adventure.Bonus> bonus = config.exploreBonusShare <= 0 ? Optional.empty() : AdventureRelics.pick(id, random)
+					.map(r -> new Request.Adventure.Bonus(r.item(), r.quantity(), Math.max(1, Math.round(reward * config.exploreBonusShare * r.rewardFactor()))));
+			return Request.adventure(market.takeRequestId(), id, 1, reward, deadline, difficulty, Request.Adventure.explore(target, bonus));
+		}
+		return Request.adventure(market.takeRequestId(), id, config.bountyKills, reward, deadline, difficulty,
 				new Request.Adventure(kind, target));
 	}
 
