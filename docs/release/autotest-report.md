@@ -2,7 +2,7 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.39+26.4、2026-12-21 20:57、280 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.56+26.4、2026-12-23 18:57、284 件中 0 件失敗
 - クライアント：バージョン 1.0.1-dev.1+26.4、2026-12-19 17:59、178 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
@@ -10,8 +10,8 @@
 - クライアント（JEI）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:43、8 件中 0 件失敗
 - クライアント（JourneyMap）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:43、3 件中 0 件失敗
 - クライアント（Xaero's Minimap）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
-- クライアント（建物の画像）：バージョン 0.3.17、2026-11-23 16:05、2 件中 0 件失敗
-- チェックリスト 578 項目のうち、今回 自動で完了 227・一部を確認 309・失敗 0
+- クライアント（建物の画像）：バージョン 1.0.1-dev.46+26.4、2026-12-22 19:50、2 件中 0 件失敗
+- チェックリスト 586 項目のうち、今回 自動で完了 229・一部を確認 311・失敗 0
 
 ## すべての項目
 
@@ -203,6 +203,7 @@
 | 44-2・44-7 | `facility_upgrade_checks` | サーバー | ✔ | 建っていない建物は「完成した建物だけ」で上げられず、評判・同時の工事の数・発展度が足りないと建てる時と同じ理由で上げられず、Lv1 の方向は 0 か 1 だけなこと。噴水を「にぎわう広場」にすると、噴水の評判の倍率は少し、発展度は +15% になること。upgradeEnabled を OFF にすると上げられず、効果は Lv1 と同じになること（ボタンの表示は見ていない） |
 | 44-6 | `facility_rebuilt_at_level` | サーバー | ✔ | Lv2 の倉庫の看板を壊すと壊れ、建て直す費用は建てた分と Lv2 に上げた分の合計の半分で、建て直すと Lv2 のまま、Lv2 の見た目で建つこと（見た目そのものは見ていない） |
 | 45-8 | `facility_grand_village` | サーバー | ✔ | 村の5つの建物（依頼所・倉庫・宿屋・酒場・噴水広場）を4つまで Lv3 にしても進捗「立派な村」は取れず、5つ目を Lv3 にすると取れること（進捗の画面での並びは見ていない） |
+| 63-23 | `museum_donation` | サーバー | ✔ | 博物館を建てて看板を土器の破片で右クリックすると、破片が1つ減って展示に入り、発展度と評判が上がって進捗「学芸員」が取れること。同じ品をもう一度では減らず断られ、鍛冶型・レコードも寄贈でき、商品でも遺物でもない品では展示に入らないこと。部門の最後の1つでは発展度が設定の倍率（10倍）だけ多く入り、進捗「収集品の完成」が取れること。展示は保存し直しても残ること（看板の見た目・音・チャットの文の見た目は見ていない） |
 | 62-1・62-2・62-3 | `merchant_crest` | サーバー | ✔ | 自分が建てた倉庫の看板を模様のある旗で右クリックすると、建てた人と紋が覚えられて進捗「わが紋」が取れ、Lv2 に上げると建物の旗がすべてその旗（色と模様）になり、旗が物として落ちないこと。同じ旗でもう一度右クリックすると紋が外れて建物の元の旗に戻り、もう一度で掲げ直せること。そのあと建てた宿屋にも同じ紋が付き、ほかのプレイヤーが看板を旗で右クリックしても紋は変わらず断られること（見た目そのものは見ていない） |
 | 28-2 | `fountain_water_stays` | サーバー | ✔ | 平原の村で噴水広場を建てると、水盤と柱の上に水（水源と流れ）が張り、水盤の底に明るさ10以上の光るブロックがあり、ランダムティックを速めて600ティック進めても、水が建物の外に出ず、建物のブロックが変わらないこと（ブロックの下の草が土になるのは除く。左右2本の流れの形・夜の見え方は画像で見る） |
 | 28-4 | `park_stays` | サーバー | ✔ | 公園を建てると、生け垣と木の葉・池・サトウキビ・スイレンの葉・柵・ベンチ（階段）があり、ランダムティックを速めて600ティック進めても、葉が消えず、池の水が外に流れ出ず、サトウキビ・スイレンの葉も含めて建物のブロックが変わらないこと（ブロックの下の草が土になる・サトウキビが伸びるのは除く。池の下が低い地面の時は見ていない。見た目は画像で見る） |
@@ -210,10 +211,10 @@
 | 28-3 | `snow_does_not_freeze` | サーバー | ✔ | 全部 |
 | 29-5 | `snow_hot_spring_does_not_freeze` | サーバー | ✔ | 雪原の村の温泉（雪原の見た目）の水が、ゲームの凍らせる処理（雪の降る時と同じく、どの列にも降水の処理を何度も呼ぶ）でも凍らず、同じ場所の村の外の水は凍ること |
 | 28-5 | `snow_park_pond_may_freeze` | サーバー | ✔ | 雪原の村の公園は雪原の見た目（トウヒ）で建ち、池が凍ってもスイレンの葉が残ること（ほかの見た目と材料は画像で見る） |
-| 29-2・22-50 | `buildings_stand_every_way` | サーバー | ✔ | 23種類の建物を7種類の見た目（平原・砂漠・サバンナ・雪原・タイガ・ネザー・エンド）と4つの向きで、完成の時と同じく構造物をブロックの更新つきで石の床に置くと、落ちて物になる部品（ボタン・旗・松明・はしご・吊り看板・ろうそく・ケーキなど）が無く、ランダムティックを速めて30ティック進めてもブロックが変わらず（火が付かない。時計塔の避雷針は蝋引きで錆びない。ブロックの下の草と菌糸が土とネザーラックになる・つる・サトウキビ・竹が伸びるのは除く）、水と溶岩が建物の外に流れ出ないこと（材料と形の見た目は画像で見る。村の家や木の近くでは見ていない） |
-| 45-1 | `raised_buildings_stand` | サーバー | ✔ | Lv3 の見た目（23種類の建物の2階建て・高い形（礼拝堂・駅舎・噴水・時計塔・見張り塔・公園・市場・港・劇場・温泉・祭りの広場）を4つの向きで、2階なしの Lv3 を北向きで、7種類の見た目それぞれ）を、Lv1 と同じく構造物をブロックの更新つきで石の床に置くと、落ちて物になる部品が無く、30ティック進めてもブロックが変わらず、水と溶岩が建物の外に流れ出ないこと（Lv2 の飾りと方向 b の旗は Lv3 に含まれるので置いていない。見た目そのものは画像で見る） |
+| 29-2・22-50 | `buildings_stand_every_way` | サーバー | ✔ | 24種類の建物を7種類の見た目（平原・砂漠・サバンナ・雪原・タイガ・ネザー・エンド）と4つの向きで、完成の時と同じく構造物をブロックの更新つきで石の床に置くと、落ちて物になる部品（ボタン・旗・松明・はしご・吊り看板・ろうそく・ケーキなど）が無く、ランダムティックを速めて30ティック進めてもブロックが変わらず（火が付かない。時計塔の避雷針は蝋引きで錆びない。ブロックの下の草と菌糸が土とネザーラックになる・つる・サトウキビ・竹が伸びるのは除く）、水と溶岩が建物の外に流れ出ないこと（材料と形の見た目は画像で見る。村の家や木の近くでは見ていない） |
+| 45-1 | `raised_buildings_stand` | サーバー | ✔ | Lv3 の見た目（24種類の建物の2階建て・高い形（礼拝堂・駅舎・噴水・時計塔・見張り塔・公園・市場・港・劇場・温泉・祭りの広場）を4つの向きで、2階なしの Lv3 を北向きで、7種類の見た目それぞれ）を、Lv1 と同じく構造物をブロックの更新つきで石の床に置くと、落ちて物になる部品が無く、30ティック進めてもブロックが変わらず、水と溶岩が建物の外に流れ出ないこと（Lv2 の飾りと方向 b の旗は Lv3 に含まれるので置いていない。見た目そのものは画像で見る） |
 | 45-3 | `upstairs_reachable` | サーバー | ✔ | 2階建ての Lv3（木組みの家8種・銀行・鋳造所・商人組合の会館・村役場・依頼所）を7種類の見た目と4つの向きで置き、プレイヤーと同じ大きさの箱（幅 0.6・高さ 1.8）を、段差は 0.6 まで歩いて・1.25 まで跳んで動かすと、入口から2階の床まで行けること（階段の途中で頭がつかえない。依頼所ははしご）。宿屋の2階にもベッドがあること（村の見た目。寝られるか・本当に歩いて上がれるかはゲームの中で見る） |
-| 29-14・22-52・22-53・22-55・22-56・28-6 | `building_parts_by_style` | サーバー | ✔ | 7種類の見た目それぞれに23種類の建物の構造物があり（平原に代わらない）、看板（建物の目印）が1つずつあること。宿屋は村の見た目でベッド4つ・ネザーとエンドはベッドなしでカーペット、煙突に火の付いた焚き火（エンドはエンドロッド）。依頼所と時計塔に鐘、時計塔にボタンと避雷針、見張り塔にはしご・旗・松明、酒場に吊り看板とろうそく、市場にハチの巣（bee_nest）と飾り壺、劇場と祭りの広場に旗、祭りの広場にろうそくのケーキ、銀行に鉄格子、温泉にソウルサンド、鋳造所に溶鉱炉・金床・鍛冶台と煙突の火（エンドはエンドロッド）、駅舎にレールと鐘、目利きの店にアメジストの塊・模様入りの本棚・書見台、問屋に樽・チェスト・干し草、商人組合の会館にエメラルドブロック・旗・ろうそく、礼拝堂に鐘・ろうそく・色付きガラス、村役場に旗・書見台・本棚、職人の工房に金床・作業台・石切台と煙突の火、学舎に本棚・書見台・ろうそく。噴水広場はネザーで溶岩・ほかは水、公園はネザーで真紅のキノコと溶岩・エンドでコーラスとエンドロッド・村で葉（材料の見た目、鐘を鳴らせる・寝られる・村人が来るは見ていない） |
+| 29-14・22-52・22-53・22-55・22-56・28-6 | `building_parts_by_style` | サーバー | ✔ | 7種類の見た目それぞれに24種類の建物の構造物があり（平原に代わらない）、看板（建物の目印）が1つずつあること。宿屋は村の見た目でベッド4つ・ネザーとエンドはベッドなしでカーペット、煙突に火の付いた焚き火（エンドはエンドロッド）。依頼所と時計塔に鐘、時計塔にボタンと避雷針、見張り塔にはしご・旗・松明、酒場に吊り看板とろうそく、市場にハチの巣（bee_nest）と飾り壺、劇場と祭りの広場に旗、祭りの広場にろうそくのケーキ、銀行に鉄格子、温泉にソウルサンド、鋳造所に溶鉱炉・金床・鍛冶台と煙突の火（エンドはエンドロッド）、駅舎にレールと鐘、目利きの店にアメジストの塊・模様入りの本棚・書見台、問屋に樽・チェスト・干し草、商人組合の会館にエメラルドブロック・旗・ろうそく、礼拝堂に鐘・ろうそく・色付きガラス、村役場に旗・書見台・本棚、職人の工房に金床・作業台・石切台と煙突の火、学舎に本棚・書見台・ろうそく、博物館に飾り壺・スケルトンの頭蓋骨・アメジストの塊・書見台・旗。噴水広場はネザーで溶岩・ほかは水、公園はネザーで真紅のキノコと溶岩・エンドでコーラスとエンドロッド・村で葉（材料の見た目、鐘を鳴らせる・寝られる・村人が来るは見ていない） |
 | 22-51 | `look_by_biome` | サーバー | ✔ | 全部 |
 | — | `goods_with_components` | サーバー | ✔ | 全部 |
 | 30-7・32-2 | `consumable_goods` | サーバー | ✔ | 真紅の幹・歪んだ幹・ハチミツ入りの瓶・サトウキビ・矢・茶色の卵・青い卵が消耗品で、相場の戻り（半減期）と在庫の減りが消耗品の速さになること（画面の表示は見ていない） |
@@ -233,6 +234,8 @@
 | 33-3 | `special_settings_next_day` | サーバー | ✔ | 「掘り出し物を市場の規模に合わせる」を OFF にすると、その日の掘り出し物は変わらず、次の日から市場のレベルより高い品も出ること。「高い掘り出し物の出にくさ」を上げると高い品が出にくくなること（設定画面はクライアントのテストで見ている） |
 | 5-5・17-4 | `nether_market_goods` | サーバー | ✔ | 全部 |
 | 17-2・17-3 | `nether_prices_follow_overworld` | サーバー | ✔ | 全部 |
+| 63-20 | `nether_end_specialties` | サーバー | ✔ | 全部 |
+| 63-21 | `frontier_market` | サーバー | ✔ | 全部 |
 | 27-4 | `advancements_nether_and_end` | サーバー | ✔ | 全部 |
 | 30-4 | `level5_nether_and_end_goods` | サーバー | ✔ | 村人24人（レベル5）のネザー・エンドの市場で、並ぶ商品が候補の一部だけで（すべての候補が並ぶことはない）、market reroll の後も同じ数の候補の一部であること。同じ市場で reroll を繰り返すと品揃えが変わり（reroll の回数を乱数に混ぜる）、ネザーの別の場所（400 ブロック離れた所）の村人24人の市場とも品揃えが違うこと |
 | 8-2b | `nether_mobs_drop_gold_coins` | サーバー | ✔ | 全部 |
@@ -277,6 +280,7 @@
 | 63-10・63-11・63-12 | `adventure_relief` | サーバー | ✔ | 市場の近くでプレイヤーが倒した村人は数えず、ほかの理由で1日に2人亡くなると、その市場が救援を求めて（チャット）、食料・材木の救援の依頼が2つ出て、掲示板に救援を求めるニュースが出ること。持っている分だけ届けると数が減って報酬と評判と進捗「救いの手」が入り、残りを届けると依頼が消えて、発展度と元気が上がり、チャットと掲示板の救援のニュースが出ること。依頼は受けられないこと（本物の襲撃や、2人で届けるところは見ていない） |
 | 63-13 | `adventure_rumor` | サーバー | ✔ | 掲示板の半径より遠い（700ブロック先）、まだ取引していない市場に品不足があると、掲示板にうわさ（方角と100ブロック単位の距離、品の名前、開けない行）が設定の数まで出て、設定で切ると出ないこと（本当に行って高く売るところ・取引した市場が外れるところは見ていない） |
 | 63-15 | `adventure_ancient_coins` | サーバー | ✔ | 遺跡のチェスト（埋もれた宝）の戦利品に古い金貨が2〜5枚入り、怪しげな砂（砂漠の井戸）は元の品の代わりに古い金貨1枚になること（設定の倍率を上げて確かめる）。倍率0なら出ないこと。どの市場でも売却タブで古い金貨を売れること（本当の遺跡を探す・ブラシで掘るところは見ていない） |
+| 63-25 | `relic_goods` | サーバー | ✔ | 地上の市場が遺物（試練の鍵）を売るだけの商品として扱い、ネザーの遺物（ピグステップ）は扱わないこと。続けて売ると1個ごとに値が下がり、在庫の上限（3個）で断られること。遺物は図鑑に数えず、収集家・博物館・遺跡の品の依頼は鍛冶型・陶片・レコード・試練の鍵をまだ求めること（交易画面で持っていない遺物の行が隠れるところは見ていない） |
 | 63-16 | `adventure_collector` | サーバー | ✔ | 収集家の依頼が1つの市場に1件だけ出て（題は「収集家：品」、絵は求める品）、ほかの品では納められず、求める品で納めると商品でなくても報酬（品の値打ち以上）が払われること。設定で切ると出ないこと（交易画面の表示は見ていない） |
 | 40-1 | `notebook_recipe` | サーバー | ✔ | 全部 |
 | 40-2 | `notebook_opens` | サーバー | ✔ | 手帳を使うと、サーバーから「画面を開く」の印のついた手帳の中身が届くこと（画面とタブの表示は見ていない） |
@@ -495,7 +499,7 @@
 | 20-3 | `log_has_no_mod_errors` | クライアント（JourneyMap） | ✔ | JourneyMap を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
 | 20-2 | `xaero_share_line` | クライアント（Xaero's Minimap） | ✔ | Xaero's Minimap と World Map を入れて、掲示板の「この市場の座標」を押すと、Xaero's が共有の行を自分のメッセージに変え、その「追加」で Xaero's の地点の追加画面が今いる市場の名前・中心の座標・金色・地上で開き、確定すると地点が1つ増えること。ネザーの市場の共有の行（名前に「-」「_」「:」を含む）ではネザーの地点として名前が変わらずに開くこと（ネザーの行はチャットに直接出した。World Map の地図の上の表示は見ていない） |
 | 20-2 | `log_has_no_mod_errors` | クライアント（Xaero's Minimap） | ✔ | Xaero's Minimap と World Map を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
-| 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 | `building_looks` | クライアント（建物の画像） | ✔ | 23種類の建物を7種類の見た目で、完成の時と同じく構造物を置いて、正面の斜め上から撮った画像（161枚、look_<見た目>_<建物>.png）があり、どの建物にも看板があること（材料と形の見た目・扉や窓や屋根の向き・水の張り方は画像で見る。向きは1つ。鐘を鳴らせる・寝られる・村人が来るは見ていない） |
+| 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 | `building_looks` | クライアント（建物の画像） | ✔ | 24種類の建物を7種類の見た目で、完成の時と同じく構造物を置いて、正面の斜め上から撮った画像（161枚、look_<見た目>_<建物>.png）があり、どの建物にも看板があること（材料と形の見た目・扉や窓や屋根の向き・水の張り方は画像で見る。向きは1つ。鐘を鳴らせる・寝られる・村人が来るは見ていない） |
 | 29-2 | `log_has_no_mod_errors` | クライアント（建物の画像） | ✔ | 建物の画像を撮ったクライアントのログに本 Mod のエラー・警告が出ないことのみ |
 
 ## 見て確かめる画像
@@ -882,118 +886,7 @@
 - 20-5 `journeymap_waypoints`：[20-5_journeymap_here.png](../../Source/TradeExpansion/build/autotest/screenshots/20-5_journeymap_here.png)
 - 20-2 `xaero_share_line`：[20-2_xaero_chat.png](../../Source/TradeExpansion/build/autotest/screenshots/20-2_xaero_chat.png)
 - 20-2 `xaero_share_line`：[20-2_xaero_add.png](../../Source/TradeExpansion/build/autotest/screenshots/20-2_xaero_add.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_quest_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_quest_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_warehouse_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_warehouse_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_inn_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_inn_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_bank_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_bank_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_fountain_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_fountain_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_park_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_park_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_clock_tower_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_clock_tower_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_watchtower_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_watchtower_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_tavern_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_tavern_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_market_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_market_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_harbor_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_harbor_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_theater_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_theater_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_hot_spring_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_hot_spring_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_festival_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_festival_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_mint_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_mint_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_station_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_station_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_appraiser_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_appraiser_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_wholesaler_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_wholesaler_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_guild_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_guild_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_chapel_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_chapel_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_town_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_town_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_workshop_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_workshop_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_savanna_school_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_savanna_school_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_quest_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_quest_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_warehouse_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_warehouse_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_inn_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_inn_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_bank_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_bank_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_fountain_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_fountain_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_park_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_park_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_clock_tower_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_clock_tower_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_watchtower_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_watchtower_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_tavern_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_tavern_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_market_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_market_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_harbor_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_harbor_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_theater_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_theater_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_hot_spring_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_hot_spring_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_festival_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_festival_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_mint_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_mint_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_station_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_station_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_appraiser_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_appraiser_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_wholesaler_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_wholesaler_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_guild_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_guild_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_chapel_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_chapel_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_town_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_town_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_workshop_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_workshop_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_snowy_school_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_snowy_school_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_quest_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_quest_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_warehouse_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_warehouse_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_inn_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_inn_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_bank_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_bank_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_fountain_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_fountain_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_park_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_park_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_clock_tower_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_clock_tower_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_watchtower_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_watchtower_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_tavern_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_tavern_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_market_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_market_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_harbor_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_harbor_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_theater_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_theater_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_hot_spring_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_hot_spring_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_festival_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_festival_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_mint_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_mint_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_station_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_station_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_appraiser_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_appraiser_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_wholesaler_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_wholesaler_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_guild_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_guild_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_chapel_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_chapel_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_town_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_town_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_workshop_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_workshop_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_taiga_school_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_taiga_school_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_quest_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_quest_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_warehouse_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_warehouse_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_inn_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_inn_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_bank_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_bank_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_fountain_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_fountain_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_park_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_park_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_clock_tower_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_clock_tower_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_watchtower_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_watchtower_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_tavern_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_tavern_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_market_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_market_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_harbor_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_harbor_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_theater_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_theater_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_hot_spring_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_hot_spring_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_festival_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_festival_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_mint_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_mint_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_station_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_station_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_appraiser_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_appraiser_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_wholesaler_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_wholesaler_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_guild_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_guild_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_chapel_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_chapel_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_town_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_town_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_workshop_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_workshop_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_school_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_school_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_quest_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_quest_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_warehouse_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_warehouse_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_inn_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_inn_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_bank_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_bank_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_fountain_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_fountain_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_park_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_park_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_clock_tower_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_clock_tower_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_watchtower_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_watchtower_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_tavern_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_tavern_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_market_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_market_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_harbor_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_harbor_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_theater_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_theater_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_hot_spring_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_hot_spring_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_festival_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_festival_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_mint_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_mint_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_station_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_station_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_appraiser_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_appraiser_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_wholesaler_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_wholesaler_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_guild_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_guild_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_chapel_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_chapel_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_town_hall_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_town_hall_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_workshop_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_workshop_lv3t.png)
-- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_school_lv3t.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_school_lv3t.png)
+- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_plains_museum.png](../../Source/TradeExpansion/build/autotest/screenshots/look_plains_museum.png)
+- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_desert_museum.png](../../Source/TradeExpansion/build/autotest/screenshots/look_desert_museum.png)
+- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_museum.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_museum.png)
+- 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_end_museum.png](../../Source/TradeExpansion/build/autotest/screenshots/look_end_museum.png)

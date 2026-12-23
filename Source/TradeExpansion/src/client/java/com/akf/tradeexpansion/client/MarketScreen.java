@@ -611,11 +611,19 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private List<GoodView> visibleGoods() {
 		List<GoodView> list = new ArrayList<>();
 		if (snapshot == null) return list;
+		Player player = player();
 		for (GoodView view : snapshot.goods()) {
-			if (tab == Tab.BUY ? view.buy() : view.sell()) list.add(view);
+			if (!(tab == Tab.BUY ? view.buy() : view.sell())) continue;
+			// AB-13: a market takes many relics; the sell tab lists only those the player has
+			if (tab == Tab.SELL && isRelic(view) && (player == null || InventoryUtil.count(player, sellMatch(view), menu.sellSlot()) <= 0)) continue;
+			list.add(view);
 		}
 		list.sort(BY_PRICE);
 		return list;
+	}
+
+	private static boolean isRelic(GoodView view) {
+		return BuiltInRegistries.ITEM.wrapAsHolder(BuiltInRegistries.ITEM.getValue(view.item())).is(GoodsGroups.RELIC_ITEMS);
 	}
 
 	private GoodView selectedView() {

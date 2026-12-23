@@ -1,0 +1,26 @@
+{
+  "item": "minecraft:silence_armor_trim_smithing_template",
+  "base_price": 600,
+  "elasticity": 6,
+  "target_stock": 0,
+  "max_stock": 3,
+  "restock_per_day": 0.5,
+  "buy": false,
+  "sell": true,
+  "auto_add": [
+    {
+      "type": "ak_trade_expansion:any_of",
+      "terms": [
+        {
+          "type": "ak_trade_expansion:biome",
+          "biome": "#minecraft:is_mountain"
+        },
+        {
+          "type": "ak_trade_expansion:villager_type",
+          "villager_type": "minecraft:snow"
+        }
+      ]
+    }
+  ],
+  "grade": 4
+}

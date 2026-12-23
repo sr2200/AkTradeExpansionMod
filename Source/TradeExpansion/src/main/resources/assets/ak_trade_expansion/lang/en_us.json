@@ -2014,6 +2014,7 @@
   "tooltip.ak_trade_expansion.specialty.origin.nether": "Nether markets",
   "tooltip.ak_trade_expansion.specialty.origin.end": "End markets",
   "goods_group.ak_trade_expansion.specialty": "Specialties",
+  "goods_group.ak_trade_expansion.relics": "Relics",
   "screen.ak_trade_expansion.bank.mode.stocks": "Shares",
   "screen.ak_trade_expansion.stocks.header": "Fee %s%% · up to %s shares per guild",
   "screen.ak_trade_expansion.stocks.buy1": "Buy 1",

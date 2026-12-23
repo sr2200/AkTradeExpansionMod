@@ -16,7 +16,7 @@ for (const line of goodsDoc.split('\n')) {
   if (line.startsWith('### ') || line.startsWith('## ')) current = null;
   if (!current || !line.startsWith('| `')) continue;
   const cells = line.split('|').map(c => c.trim());
-  const ids = [...cells[1].matchAll(/`([a-z_]+)`/g)].map(m => m[1]);
+  const ids = [...cells[1].matchAll(/`([a-z0-9_]+)`/g)].map(m => m[1]);
   const names = ids.length > 1 ? cells[2].split('・') : [cells[2]];
   ids.forEach((id, i) => { if (!manualNames[id]) manualNames[id] = names.length === ids.length ? names[i].trim() : cells[2]; current.ids.push(id); });
 }
@@ -47,8 +47,22 @@ for (const f of fs.readdirSync(D + 'ak_trade_expansion/specialty')) {
   specialties[sp.goods.replace('ak_trade_expansion:', '')] = sp.origins.map(o => o.replace('ak_trade_expansion:', ''));
 }
 const profileName = { plains_village: '平原の村', desert_village: '砂漠の村', savanna_village: 'サバンナの村', snowy_village: '雪原の村', taiga_village: 'タイガの村', jungle: 'ジャングルの市場', swamp: '沼地の市場', coast: '海辺の市場' };
+// AB-13 (v1.41): the relics, sold to the markets near where they are found (the auto_add conditions of tools/relics/genrelics.js)
+const relics = new Set(JSON.parse(fs.readFileSync(D + 'ak_trade_expansion/goods_group/relics.json', 'utf8')).goods.map(g => g.replace('ak_trade_expansion:', '')));
+function relicPlace(conditions) {
+  const t = JSON.stringify(conditions);
+  if (t.includes('"minecraft:desert"')) return '砂漠の村・砂漠・荒野の市場';
+  if (t.includes('is_beach')) return '海辺の市場';
+  if (t.includes('is_forest')) return '森・タイガ・ジャングルの市場';
+  if (t.includes('is_mountain')) return '山・雪原の市場';
+  if (t.includes('the_nether')) return 'ネザーの市場';
+  if (t.includes('the_end')) return 'エンドの市場';
+  if (t.includes('overworld')) return 'オーバーワールドの全市場';
+  throw new Error('unknown relic place ' + t);
+}
 function markets(id) {
   if (specialties[id]) return specialties[id].map(o => profileName[o] ?? o).join('・') + 'で売る。オーバーワールドのほかの市場は買い取るだけ（商品数とは別枠）';
+  if (relics.has(id)) return relicPlace(goods[id].auto_add) + 'が買い取るだけ（商品数とは別枠）';
   if (goods[id].auto_add) return goods[id].auto_add.length ? '条件に合う市場（商品数とは別枠）' : 'すべての市場（商品数とは別枠）';
   const w = where[id] || {};
   const keys = Object.keys(w).filter(k => k !== 'default');
@@ -71,12 +85,13 @@ const price = (b, s, up) => up ? Math.max(1, Math.ceil(b * (1 + s / 2) - 1e-9)) 
 const fmt = n => n.toLocaleString('en-US');
 
 let out = '# AK Trade Expansion 商品一覧\n\n';
-out += '同梱の商品は' + Object.keys(goods).filter(id => !goods[id].auto_add || specialties[id]).length + '種（名産品' + Object.keys(specialties).length + '種を含む）と、補助コインのエメラルド貨です。1つの市場が扱うのはこのうち10〜20種（村に屋根つき市場があると +2）で、どれが並ぶかは市場の種類（地域・次元）と規模（レベル）で抽選されます。肉と魚は生のものだけを扱います（焼いた物は扱いません）。ほかに毎日1〜2品、その市場がふだん扱わない商品が「本日の掘り出し物」として並びます。\n\n';
+out += '同梱の商品は' + Object.keys(goods).filter(id => !goods[id].auto_add || specialties[id]).length + '種（名産品' + Object.keys(specialties).length + '種を含む）と、補助コインのエメラルド貨、売るだけの遺物' + relics.size + '種です。1つの市場が扱うのはこのうち10〜20種（村に屋根つき市場があると +2）で、どれが並ぶかは市場の種類（地域・次元）と規模（レベル）で抽選されます。肉と魚は生のものだけを扱います（焼いた物は扱いません）。ほかに毎日1〜2品、その市場がふだん扱わない商品が「本日の掘り出し物」として並びます。\n\n';
 out += '- **買値／売値** は平常時（相場のずれが0）の目安です。実際の価格は市場ごとのばらつき（±15%）、地域の価格倍率、品不足、村の流行、商会の動き、天気（雨続き）、売買による相場の動きで変わります。\n';
 out += '- 金のニンジン・パンプキンパイ・盾・本のように**いくつかの素材を組み合わせて作る品**は、素材の合計の約 1.25 倍の値段なので、素材のまま売るより作って売るほうが儲かります（パン・ガラス・防具のように1種類の素材から作る品は儲かりません）。\n';
 out += '- **在庫** は平常時の在庫（目標在庫）です。上限はその2倍（ダイヤの剣・エメラルド貨は個別に設定）。\n';
 out += '- **消耗品** は在庫と相場が早く戻る商品です（README の「[相場のしくみ](../README.md#相場のしくみ)」）。\n';
 out += '- **並ぶ市場** の「オーバーワールドの全市場」は、どの地域の市場でも抽選の候補になる日用品・高級品です。「（レベルN〜）」はその規模以上の市場だけで並ぶことを表します。地元の特産として、ほかより低いレベルから並ぶ地域は個別に書いています。\n';
+out += '- **遺物** は遺跡で手に入る品で、見つかる土地の近くの市場が買い取るだけです。在庫の上限が3なので、続けて売るとすぐ値が下がります。交易画面の売却タブ・掲示板には、持っている遺物の行だけが出ます。図鑑には入りません。\n';
 out += '- 値は設定の `goods` や `/aktradeex goods set` で変えられます。ここに載っているのは既定値です。\n\n';
 const seen = new Set();
 for (const cat of categories) {

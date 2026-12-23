@@ -2014,6 +2014,7 @@
   "tooltip.ak_trade_expansion.specialty.origin.nether": "ネザーの市場",
   "tooltip.ak_trade_expansion.specialty.origin.end": "エンドの市場",
   "goods_group.ak_trade_expansion.specialty": "名産品",
+  "goods_group.ak_trade_expansion.relics": "遺物",
   "screen.ak_trade_expansion.bank.mode.stocks": "株",
   "screen.ak_trade_expansion.stocks.header": "手数料 %s%%・1つの商会に %s 株まで",
   "screen.ak_trade_expansion.stocks.buy1": "1株買う",
