@@ -575,16 +575,19 @@ public final class TradeExpansionConfig {
 		public double cardTransactionFee = 0.0;
 		/** E-7 (v0.29.1): interest is paid on the balance up to this (0 = no cap). */
 		public long interestMaxBalance = 100_000;
+		/** AB-9 (v1.42): the bank takes ancient coins at this price each into the account, any number (0 = it does not). */
+		public long ancientCoinPrice = 40;
 
 		public Bank() {
 		}
 
-		Bank(int minMarketLevel, double interestRatePerDay, long cardFee, double cardTransactionFee, long interestMaxBalance) {
+		Bank(int minMarketLevel, double interestRatePerDay, long cardFee, double cardTransactionFee, long interestMaxBalance, long ancientCoinPrice) {
 			this.minMarketLevel = minMarketLevel;
 			this.interestRatePerDay = interestRatePerDay;
 			this.cardFee = cardFee;
 			this.cardTransactionFee = cardTransactionFee;
 			this.interestMaxBalance = interestMaxBalance;
+			this.ancientCoinPrice = ancientCoinPrice;
 		}
 
 		static final Codec<Bank> CODEC = RecordCodecBuilder.create(i -> {
@@ -594,7 +597,8 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("interestRatePerDay").orElse(d.interestRatePerDay).forGetter(c -> c.interestRatePerDay),
 					Codec.LONG.fieldOf("cardFee").orElse(d.cardFee).forGetter(c -> c.cardFee),
 					Codec.DOUBLE.fieldOf("cardTransactionFee").orElse(d.cardTransactionFee).forGetter(c -> c.cardTransactionFee),
-					Codec.LONG.fieldOf("interestMaxBalance").orElse(d.interestMaxBalance).forGetter(c -> c.interestMaxBalance)
+					Codec.LONG.fieldOf("interestMaxBalance").orElse(d.interestMaxBalance).forGetter(c -> c.interestMaxBalance),
+					Codec.LONG.fieldOf("ancientCoinPrice").orElse(d.ancientCoinPrice).forGetter(c -> c.ancientCoinPrice)
 			).apply(i, Bank::new);
 		});
 	}
@@ -1148,6 +1152,10 @@ public final class TradeExpansionConfig {
 		public double collectorChance = 0.2;
 		/** AB-9: the value of what a collector wants, × the list of design AB-9 (the reward comes from it). */
 		public double collectorValue = 1.0;
+		/** AB-9 (v1.42): items the collectors want most each week (shown on the board; 0 = none). */
+		public int collectorWeeklyItems = 3;
+		/** AB-9 (v1.42): the value of a request for one of the week's items × this. */
+		public double collectorWeeklyMultiplier = 1.5;
 		/** AB-9: chance of ancient coins in ruins' chests and suspicious sand and gravel, × the rates of design AB-9 (0 = none). */
 		public double ancientCoins = 1.0;
 		/** AB-10 (v1.38): share of the exploration requests that ask to bring back a relic of the structure (when it has one). */
@@ -1316,7 +1324,8 @@ public final class TradeExpansionConfig {
 		/** The fields of the collector and the ancient coins (AB-9), the relic requests (AB-10), the frontier markets (AB-11) and the museum (AB-12). */
 		private record Part4(boolean collector, double collectorChance, double collectorValue, double ancientCoins, double relicShare, double relicReward,
 				boolean frontier, List<String> frontierStructures, int frontierRadius, double frontierMultiplier, int frontierExtraGoods,
-				double museumDevelopment, double museumReputation, double museumCollectionMultiplier) {
+				double museumDevelopment, double museumReputation, double museumCollectionMultiplier, int collectorWeeklyItems,
+				double collectorWeeklyMultiplier) {
 			static final MapCodec<Part4> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1333,14 +1342,16 @@ public final class TradeExpansionConfig {
 						Codec.INT.fieldOf("frontierExtraGoods").orElse(d.frontierExtraGoods).forGetter(Part4::frontierExtraGoods),
 						Codec.DOUBLE.fieldOf("museumDevelopment").orElse(d.museumDevelopment).forGetter(Part4::museumDevelopment),
 						Codec.DOUBLE.fieldOf("museumReputation").orElse(d.museumReputation).forGetter(Part4::museumReputation),
-						Codec.DOUBLE.fieldOf("museumCollectionMultiplier").orElse(d.museumCollectionMultiplier).forGetter(Part4::museumCollectionMultiplier)
+						Codec.DOUBLE.fieldOf("museumCollectionMultiplier").orElse(d.museumCollectionMultiplier).forGetter(Part4::museumCollectionMultiplier),
+						Codec.INT.fieldOf("collectorWeeklyItems").orElse(d.collectorWeeklyItems).forGetter(Part4::collectorWeeklyItems),
+						Codec.DOUBLE.fieldOf("collectorWeeklyMultiplier").orElse(d.collectorWeeklyMultiplier).forGetter(Part4::collectorWeeklyMultiplier)
 				).apply(i, Part4::new);
 			});
 
 			static Part4 of(Adventure a) {
 				return new Part4(a.collector, a.collectorChance, a.collectorValue, a.ancientCoins, a.relicShare, a.relicReward,
 						a.frontier, List.copyOf(a.frontierStructures), a.frontierRadius, a.frontierMultiplier, a.frontierExtraGoods,
-						a.museumDevelopment, a.museumReputation, a.museumCollectionMultiplier);
+						a.museumDevelopment, a.museumReputation, a.museumCollectionMultiplier, a.collectorWeeklyItems, a.collectorWeeklyMultiplier);
 			}
 
 			void apply(Adventure a) {
@@ -1358,6 +1369,8 @@ public final class TradeExpansionConfig {
 				a.museumDevelopment = museumDevelopment;
 				a.museumReputation = museumReputation;
 				a.museumCollectionMultiplier = museumCollectionMultiplier;
+				a.collectorWeeklyItems = collectorWeeklyItems;
+				a.collectorWeeklyMultiplier = collectorWeeklyMultiplier;
 			}
 		}
 	}

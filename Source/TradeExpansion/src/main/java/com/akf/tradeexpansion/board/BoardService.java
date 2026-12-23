@@ -166,6 +166,13 @@ public final class BoardService {
 					(int) Math.max(1, Math.ceil(left / (double) PriceModel.TICKS_PER_DAY))));
 		}
 		feats.addAll(0, appeals);
+		// AB-9 (v1.42): the week's items of the collectors, after the calls for relief
+		List<net.minecraft.world.item.Item> weekly = com.akf.tradeexpansion.adventure.CollectorRequests.weekly(player.level().getServer(), now);
+		if (!weekly.isEmpty()) {
+			feats.add(appeals.size(), new BoardS2C.FeatNews(BoardS2C.FeatNews.COLLECTOR, "",
+					ReliefService.join(weekly.stream().map(com.akf.tradeexpansion.adventure.CollectorRequests::name).toList()),
+					Component.empty(), -1, 0, 0, com.akf.tradeexpansion.adventure.CollectorRequests.daysLeft(now)));
+		}
 		feats.addAll(RumorService.rumors(player, registry, here, radius, now)); // AB-8 (v1.36)
 		ServerPlayNetworking.send(player, new BoardS2C(here.id(), (int) Math.round(radius), entries, news, events, moves, feats));
 	}

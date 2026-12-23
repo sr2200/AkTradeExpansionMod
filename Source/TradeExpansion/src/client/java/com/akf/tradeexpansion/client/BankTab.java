@@ -46,6 +46,8 @@ final class BankTab {
 	private final List<Button> bankWidgets = new ArrayList<>();
 	/** X: the "account" / "lottery" switch (right panel) and the lottery's buy buttons (ticket ×1, ×10, scratch ×1, ×10). */
 	private Button bankAccountButton;
+	/** AB-9 (v1.42): the bank takes the ancient coins held (beside the card button). */
+	private Button ancientCoinButton;
 	private Button bankLotteryButton;
 	private final List<Button> lotteryWidgets = new ArrayList<>();
 	/** Y: the "株" switch and the share buttons (buy 1, buy 10, sell 1, sell all). */
@@ -81,6 +83,8 @@ final class BankTab {
 		}
 		bankWidgets.add(add.apply(Button.builder(Component.empty(), b -> bank(BankRequestC2S.Action.ISSUE_CARD, 0))
 				.bounds(x + LIST_X + 4, y + LIST_Y + 92, 192, 14).build()));
+		ancientCoinButton = add.apply(Button.builder(Component.empty(), b -> bank(BankRequestC2S.Action.SELL_ANCIENT_COINS, 0))
+				.bounds(x + LIST_X + 4 + 98, y + LIST_Y + 92, 94, 14).build());
 		bankAccountButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.account"), b -> mode(0))
 				.bounds(x + panelX, y + LIST_Y, PANEL_W, 14).build());
 		bankLotteryButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.lottery"), b -> mode(1))
@@ -139,8 +143,19 @@ final class BankTab {
 		b.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(i < 2
 				? "screen.ak_trade_expansion.lottery.ticket.usage" : "screen.ak_trade_expansion.lottery.scratch.usage")));
 	}
-		bankWidgets.getLast().setMessage(Component.translatable("screen.ak_trade_expansion.bank.issue_card",
-				CoinItem.formatCopper(TradeExpansionConfig.get().bank.cardFee)));
+		// AB-9 (v1.42): with the ancient coin button the card button takes the left half (the details in its tooltip)
+		long coinPrice = TradeExpansionConfig.get().bank.ancientCoinPrice;
+		boolean coins = coinPrice > 0;
+		Button card = bankWidgets.getLast();
+		String fee = CoinItem.formatCopper(TradeExpansionConfig.get().bank.cardFee);
+		card.setWidth(coins ? 96 : 192);
+		card.setMessage(Component.translatable(coins ? "screen.ak_trade_expansion.bank.issue_card.short" : "screen.ak_trade_expansion.bank.issue_card", fee));
+		card.setTooltip(coins ? net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.bank.issue_card", fee)) : null);
+		ancientCoinButton.setVisible(visible && bankMode == 0 && coins);
+		ancientCoinButton.active = !screen.pending;
+		ancientCoinButton.setMessage(Component.translatable("screen.ak_trade_expansion.bank.ancient_coins", CoinItem.formatCopper(coinPrice)));
+		ancientCoinButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+				Component.translatable("screen.ak_trade_expansion.bank.ancient_coins.tooltip", CoinItem.formatCopper(coinPrice))));
 	}
 
 	/** Y: a click on the guild list (relative to the screen's corner) chooses or unchooses a guild. */

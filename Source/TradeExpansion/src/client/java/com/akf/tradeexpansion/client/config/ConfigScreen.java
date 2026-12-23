@@ -187,6 +187,7 @@ public final class ConfigScreen {
 				.option(doubleField("bank.cardTransactionFee", d.bank.cardTransactionFee, () -> edit.bank.cardTransactionFee, v -> edit.bank.cardTransactionFee = v, 0, 0.1))
 				.option(doubleField("bank.interestRatePerDay", d.bank.interestRatePerDay, () -> edit.bank.interestRatePerDay, v -> edit.bank.interestRatePerDay = v, 0, 0.01))
 				.option(longField("bank.interestMaxBalance", d.bank.interestMaxBalance, () -> edit.bank.interestMaxBalance, v -> edit.bank.interestMaxBalance = v, 0, 1_000_000_000_000L))
+				.option(longField("bank.ancientCoinPrice", d.bank.ancientCoinPrice, () -> edit.bank.ancientCoinPrice, v -> edit.bank.ancientCoinPrice = v, 0, 1_000_000L))
 				// X: the lottery
 				.option(bool("lottery.enabled", d.lottery.enabled, () -> edit.lottery.enabled, v -> edit.lottery.enabled = v))
 				.option(longField("lottery.ticketPrice", d.lottery.ticketPrice, () -> edit.lottery.ticketPrice, v -> edit.lottery.ticketPrice = v, 1, 1_000_000L))
@@ -302,6 +303,8 @@ public final class ConfigScreen {
 				.option(bool("adventure.collector", add.collector, () -> ad.collector, v -> ad.collector = v))
 				.option(doubleField("adventure.collectorChance", add.collectorChance, () -> ad.collectorChance, v -> ad.collectorChance = v, 0, 1))
 				.option(doubleField("adventure.collectorValue", add.collectorValue, () -> ad.collectorValue, v -> ad.collectorValue = v, 0.01, 100))
+				.option(intField("adventure.collectorWeeklyItems", add.collectorWeeklyItems, () -> ad.collectorWeeklyItems, v -> ad.collectorWeeklyItems = v, 0, 5))
+				.option(doubleField("adventure.collectorWeeklyMultiplier", add.collectorWeeklyMultiplier, () -> ad.collectorWeeklyMultiplier, v -> ad.collectorWeeklyMultiplier = v, 1, 10))
 				.option(doubleField("adventure.ancientCoins", add.ancientCoins, () -> ad.ancientCoins, v -> ad.ancientCoins = v, 0, 10))
 				.option(doubleField("adventure.relicShare", add.relicShare, () -> ad.relicShare, v -> ad.relicShare = v, 0, 1))
 				.option(doubleField("adventure.relicReward", add.relicReward, () -> ad.relicReward, v -> ad.relicReward = v, 0, 1_000_000))

@@ -107,6 +107,8 @@ public final class ConfigValidator {
 		ad.rumorCount = clamp("adventure.rumorCount", ad.rumorCount, 0, 5);
 		ad.collectorChance = clamp("adventure.collectorChance", ad.collectorChance, 0, 1);
 		ad.collectorValue = clamp("adventure.collectorValue", ad.collectorValue, 0.01, 100);
+		ad.collectorWeeklyItems = clamp("adventure.collectorWeeklyItems", ad.collectorWeeklyItems, 0, 5);
+		ad.collectorWeeklyMultiplier = clamp("adventure.collectorWeeklyMultiplier", ad.collectorWeeklyMultiplier, 1, 10);
 		ad.ancientCoins = clamp("adventure.ancientCoins", ad.ancientCoins, 0, 10);
 		ad.relicShare = clamp("adventure.relicShare", ad.relicShare, 0, 1);
 		ad.relicReward = clamp("adventure.relicReward", ad.relicReward, 0, 1_000_000);
@@ -168,6 +170,7 @@ public final class ConfigValidator {
 		b.cardFee = clamp("bank.cardFee", b.cardFee, 0, 1_000_000L);
 		b.cardTransactionFee = clamp("bank.cardTransactionFee", b.cardTransactionFee, 0, 0.1);
 		b.interestMaxBalance = clamp("bank.interestMaxBalance", b.interestMaxBalance, 0, 1_000_000_000_000L);
+		b.ancientCoinPrice = clamp("bank.ancientCoinPrice", b.ancientCoinPrice, 0, 1_000_000L);
 
 		TradeExpansionConfig.Trade t = c.trade;
 		t.maxDistance = clamp("trade.maxDistance", t.maxDistance, 2, 32);

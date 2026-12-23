@@ -312,8 +312,9 @@ final class ClientBankQuestCases {
 			context.waitTicks(3);
 			@SuppressWarnings("unchecked")
 			Button issue = context.computeOnClient(c -> ((List<Button>) get(screen, "bankWidgets")).getLast());
-			check(issue.isVisible() && issue.getMessage().getString().equals(text(S + "bank.issue_card", coins(fee))), "the issue button says \"%s\" (visible %s), not \"%s\"",
-					issue.getMessage().getString(), issue.isVisible(), text(S + "bank.issue_card", coins(fee)));
+			// AB-9 (v1.42): beside the ancient coin button the label is short and the details are in the tooltip
+			check(issue.isVisible() && issue.getMessage().getString().equals(text(S + "bank.issue_card.short", coins(fee))), "the issue button says \"%s\" (visible %s), not \"%s\"",
+					issue.getMessage().getString(), issue.isVisible(), text(S + "bank.issue_card.short", coins(fee)));
 			long bank0 = bankBalance(s);
 			long cash0 = serverMoney(s);
 			clickWidget(context, issue);

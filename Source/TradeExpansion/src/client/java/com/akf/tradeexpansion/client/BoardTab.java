@@ -371,18 +371,21 @@ final class BoardTab {
 	 */
 	private static final net.minecraft.world.item.Item[] FEAT_ICONS = {net.minecraft.world.item.Items.COMPASS, net.minecraft.world.item.Items.SHIELD,
 			net.minecraft.world.item.Items.CROSSBOW, net.minecraft.world.item.Items.FILLED_MAP, net.minecraft.world.item.Items.HAY_BLOCK,
-			net.minecraft.world.item.Items.BELL, net.minecraft.world.item.Items.PAPER};
-	private static final String[] FEAT_KEYS = {"discovery", "raid", "bounty", "explore", "relief", "appeal", "rumor"};
+			net.minecraft.world.item.Items.BELL, net.minecraft.world.item.Items.PAPER, com.akf.tradeexpansion.registry.ModItems.ANCIENT_COIN};
+	private static final String[] FEAT_KEYS = {"discovery", "raid", "bounty", "explore", "relief", "appeal", "rumor", "collector"};
 	/** Index of FEAT_KEYS of a call for relief and a rumour. */
 	private static final int FEAT_APPEAL = 5;
 	private static final int FEAT_RUMOR = 6;
+	/** AB-9 (v1.42): the collectors' items of the week. */
+	private static final int FEAT_COLLECTOR = 7;
+	private static final int COLOR_COLLECTOR = 0xFFE8C860;
 	private static final int COLOR_APPEAL = 0xFFFFA060;
 	private static final int COLOR_RUMOR = 0xFFC0C0C0;
 
 	/** AB-5 (v1.35): one news row of the board (what a player did for a market). */
 	private void extractFeatNews(GuiGraphicsExtractor g, BoardS2C.FeatNews n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
 		int kind = n.kind() == BoardS2C.FeatNews.APPEAL ? FEAT_APPEAL : n.kind() == BoardS2C.FeatNews.RUMOR ? FEAT_RUMOR
-				: Math.clamp(n.kind(), 0, FEAT_APPEAL - 1);
+				: n.kind() == BoardS2C.FeatNews.COLLECTOR ? FEAT_COLLECTOR : Math.clamp(n.kind(), 0, FEAT_APPEAL - 1);
 		g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
 		g.item(new ItemStack(FEAT_ICONS[kind]), bx + 2, rowY + 1);
 		int y = rowY + 5;
@@ -391,14 +394,16 @@ final class BoardTab {
 						(int) Math.round(Math.sqrt((double) n.dx() * n.dx() + (double) n.dz() * n.dz()))).getString();
 		// AB-7 / AB-8 (v1.36): a call for relief tells the days left, a rumour only where
 		Component when = kind == FEAT_RUMOR ? Component.empty()
-				: kind == FEAT_APPEAL ? Component.translatable("screen.ak_trade_expansion.board.feat.days_left", n.daysAgo())
+				: kind == FEAT_APPEAL || kind == FEAT_COLLECTOR ? Component.translatable("screen.ak_trade_expansion.board.feat.days_left", n.daysAgo())
 				: n.daysAgo() <= 0 ? Component.translatable("screen.ak_trade_expansion.board.move.today")
 				: Component.translatable("screen.ak_trade_expansion.board.move.days_ago", n.daysAgo());
-		String right = kind == FEAT_RUMOR ? where : where + " " + when.getString();
+		// AB-9 (v1.42): the collectors' items are wanted everywhere: only the days left
+		String right = kind == FEAT_RUMOR ? where : kind == FEAT_COLLECTOR ? when.getString() : where + " " + when.getString();
 		int rx = bx + screen.listW - 8 - screen.screenFont().width(right);
 		g.text(screen.screenFont(), right, rx, y, COLOR_GOLD);
 		Component text = Component.translatable("screen.ak_trade_expansion.board.feat." + FEAT_KEYS[kind], n.player(), n.market(), n.structure());
-		screen.fit(g, text.getString(), bx + 20, y, rx - bx - 24, kind == FEAT_APPEAL ? COLOR_APPEAL : kind == FEAT_RUMOR ? COLOR_RUMOR : 0xFFFFD27F, true);
+		screen.fit(g, text.getString(), bx + 20, y, rx - bx - 24, kind == FEAT_APPEAL ? COLOR_APPEAL : kind == FEAT_RUMOR ? COLOR_RUMOR
+				: kind == FEAT_COLLECTOR ? COLOR_COLLECTOR : 0xFFFFD27F, true);
 		if (over && mouseX < bx + screen.listW - SCROLLBAR_W) {
 			List<Component> lines = new ArrayList<>();
 			lines.add(Component.translatable("screen.ak_trade_expansion.board.feat." + FEAT_KEYS[kind] + ".tooltip", n.player(), n.market(), n.structure(), when));

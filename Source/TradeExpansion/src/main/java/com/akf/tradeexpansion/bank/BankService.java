@@ -19,6 +19,7 @@ import com.akf.tradeexpansion.network.BankRequestC2S;
 import com.akf.tradeexpansion.notebook.MerchantRanks;
 import com.akf.tradeexpansion.registry.ModDataComponents;
 import com.akf.tradeexpansion.registry.ModItems;
+import com.akf.tradeexpansion.trade.InventoryUtil;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Prediction;
@@ -51,11 +52,14 @@ public final class BankService {
 		/** Y: guild shares. */
 		SHARES_BOUGHT, SHARES_SOLD, SHARES_LIMIT, NO_SHARES, STOCKS_OFF,
 		/** X / Y: paid by card without a valid card (E-8). */
-		CARD_INVALID;
+		CARD_INVALID,
+		/** AB-9 (v1.42): ancient coins taken into the account; none held; the bank does not take them. */
+		ANCIENT_COINS_SOLD, NO_ANCIENT_COINS, ANCIENT_COINS_OFF;
 
 		/** Whether the bank tab shows the result as a success. */
 		public boolean success() {
-			return this == SUCCESS || this == TICKET_BOUGHT || this == SCRATCH_BOUGHT || this == SHARES_BOUGHT || this == SHARES_SOLD;
+			return this == SUCCESS || this == TICKET_BOUGHT || this == SCRATCH_BOUGHT || this == SHARES_BOUGHT || this == SHARES_SOLD
+					|| this == ANCIENT_COINS_SOLD;
 		}
 	}
 
@@ -153,7 +157,7 @@ public final class BankService {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		Market market = MarketRegistry.get(player.level().getServer()).get(request.marketId());
 		Result refused = refused(MarketMenu.access(player, request.marketId(), market,
-				request.action() == BankRequestC2S.Action.ISSUE_CARD || request.amount() > 0));
+				request.action() == BankRequestC2S.Action.ISSUE_CARD || request.action() == BankRequestC2S.Action.SELL_ANCIENT_COINS || request.amount() > 0));
 		if (refused != null) return refused;
 		if (!hasBank(market)) return Result.NO_BANK;
 
@@ -162,6 +166,7 @@ public final class BankService {
 			return LotteryService.buy(player, market, request.action() == BankRequestC2S.Action.BUY_TICKET,
 					(int) Math.min(Integer.MAX_VALUE, request.amount()), request.useCard());
 		}
+		if (request.action() == BankRequestC2S.Action.SELL_ANCIENT_COINS) return sellAncientCoins(player, market, request.amount());
 		BankAccounts bank = accounts(player);
 		long amount = request.amount();
 		switch (request.action()) {
@@ -198,6 +203,25 @@ public final class BankService {
 		}
 		TradeAdvancements.checkWealth(player); // R
 		return Result.SUCCESS;
+	}
+
+	/**
+	 * AB-9 (v1.42): the bank takes {@code count} ancient coins (0 or less: all in the main inventory) at
+	 * {@code bank.ancientCoinPrice} each into the account. Any number, at a price that never moves (unlike a market's).
+	 */
+	private static Result sellAncientCoins(ServerPlayer player, Market market, long count) {
+		long price = TradeExpansionConfig.get().bank.ancientCoinPrice;
+		if (price <= 0) return Result.ANCIENT_COINS_OFF;
+		int held = InventoryUtil.countPlain(player, ModItems.ANCIENT_COIN);
+		int n = (int) (count <= 0 ? held : Math.min(count, held));
+		if (n <= 0) return Result.NO_ANCIENT_COINS;
+		InventoryUtil.removePlain(player, ModItems.ANCIENT_COIN, n);
+		BankAccounts bank = accounts(player);
+		bank.add(player.getUUID(), price * n);
+		log(player, "ANCIENT_COINS x" + n, price * n, market);
+		if (market.hasFacility(FacilityKind.BANK)) bank.setBankFacility(player.getUUID(), market.id()); // N-4, as a deposit
+		TradeAdvancements.checkWealth(player); // R
+		return Result.ANCIENT_COINS_SOLD;
 	}
 
 	private static ItemStack card(Player player, int number) {
