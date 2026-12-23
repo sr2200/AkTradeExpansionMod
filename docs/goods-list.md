@@ -1,12 +1,13 @@
 # AK Trade Expansion 商品一覧
 
-同梱の商品は159種（名産品12種を含む）と、補助コインのエメラルド貨です。1つの市場が扱うのはこのうち10〜20種（村に屋根つき市場があると +2）で、どれが並ぶかは市場の種類（地域・次元）と規模（レベル）で抽選されます。肉と魚は生のものだけを扱います（焼いた物は扱いません）。ほかに毎日1〜2品、その市場がふだん扱わない商品が「本日の掘り出し物」として並びます。
+同梱の商品は159種（名産品12種を含む）と、補助コインのエメラルド貨、売るだけの遺物72種です。1つの市場が扱うのはこのうち10〜20種（村に屋根つき市場があると +2）で、どれが並ぶかは市場の種類（地域・次元）と規模（レベル）で抽選されます。肉と魚は生のものだけを扱います（焼いた物は扱いません）。ほかに毎日1〜2品、その市場がふだん扱わない商品が「本日の掘り出し物」として並びます。
 
 - **買値／売値** は平常時（相場のずれが0）の目安です。実際の価格は市場ごとのばらつき（±15%）、地域の価格倍率、品不足、村の流行、商会の動き、天気（雨続き）、売買による相場の動きで変わります。
 - 金のニンジン・パンプキンパイ・盾・本のように**いくつかの素材を組み合わせて作る品**は、素材の合計の約 1.25 倍の値段なので、素材のまま売るより作って売るほうが儲かります（パン・ガラス・防具のように1種類の素材から作る品は儲かりません）。
 - **在庫** は平常時の在庫（目標在庫）です。上限はその2倍（ダイヤの剣・エメラルド貨は個別に設定）。
 - **消耗品** は在庫と相場が早く戻る商品です（README の「[相場のしくみ](../README.md#相場のしくみ)」）。
 - **並ぶ市場** の「オーバーワールドの全市場」は、どの地域の市場でも抽選の候補になる日用品・高級品です。「（レベルN〜）」はその規模以上の市場だけで並ぶことを表します。地元の特産として、ほかより低いレベルから並ぶ地域は個別に書いています。
+- **遺物** は遺跡で手に入る品で、見つかる土地の近くの市場が買い取るだけです。在庫の上限が3なので、続けて売るとすぐ値が下がります。交易画面の売却タブ・掲示板には、持っている遺物の行だけが出ます。図鑑には入りません。
 - 値は設定の `goods` や `/aktradeex goods set` で変えられます。ここに載っているのは既定値です。
 
 ## 食料（22種）
@@ -232,6 +233,83 @@
 | 深紅のトリュフ | `ak_trade_expansion:crimson_truffle` | 110c | 132c / 88c | 16 |  | default_the_netherで売る。オーバーワールドのほかの市場は買い取るだけ（商品数とは別枠） |
 | コーラスの砂糖漬け | `ak_trade_expansion:chorus_candy` | 120c | 144c / 96c | 16 |  | default_the_endで売る。オーバーワールドのほかの市場は買い取るだけ（商品数とは別枠） |
 | 虚空のガラス細工 | `ak_trade_expansion:ender_glass` | 160c | 192c / 128c | 16 |  | default_the_endで売る。オーバーワールドのほかの市場は買い取るだけ（商品数とは別枠） |
+
+## 遺物（72種）
+
+| 名前 | ID | 基準 | 買値 / 売値 | 在庫 | 消耗品 | 並ぶ市場 |
+|---|---|---|---|---|---|---|
+| 射手の壺の欠片 | `minecraft:archer_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 砂漠の村・砂漠・荒野の市場が買い取るだけ（商品数とは別枠） |
+| 鉱夫の壺の欠片 | `minecraft:miner_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 砂漠の村・砂漠・荒野の市場が買い取るだけ（商品数とは別枠） |
+| 宝物の壺の欠片 | `minecraft:prize_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 砂漠の村・砂漠・荒野の市場が買い取るだけ（商品数とは別枠） |
+| 頭蓋骨の壺の欠片 | `minecraft:skull_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 砂漠の村・砂漠・荒野の市場が買い取るだけ（商品数とは別枠） |
+| 両腕を上げた人の壺の欠片 | `minecraft:arms_up_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 砂漠の村・砂漠・荒野の市場が買い取るだけ（商品数とは別枠） |
+| 醸造家の壺の欠片 | `minecraft:brewer_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 砂漠の村・砂漠・荒野の市場が買い取るだけ（商品数とは別枠） |
+| 釣り人の壺の欠片 | `minecraft:angler_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 海辺の市場が買い取るだけ（商品数とは別枠） |
+| 剣の壺の欠片 | `minecraft:blade_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 海辺の市場が買い取るだけ（商品数とは別枠） |
+| 探検家の壺の欠片 | `minecraft:explorer_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 海辺の市場が買い取るだけ（商品数とは別枠） |
+| 哀悼者の壺の欠片 | `minecraft:mourner_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 海辺の市場が買い取るだけ（商品数とは別枠） |
+| 富の壺の欠片 | `minecraft:plenty_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 海辺の市場が買い取るだけ（商品数とは別枠） |
+| 木陰の壺の欠片 | `minecraft:shelter_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 海辺の市場が買い取るだけ（商品数とは別枠） |
+| 鼻を鳴らす動物の壺の欠片 | `minecraft:snort_pottery_sherd` | 80c | 買えない / 64c | 0 |  | 海辺の市場が買い取るだけ（商品数とは別枠） |
+| 炎の壺の欠片 | `minecraft:burn_pottery_sherd` | 100c | 買えない / 80c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 脅威の壺の欠片 | `minecraft:danger_pottery_sherd` | 100c | 買えない / 80c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 友の壺の欠片 | `minecraft:friend_pottery_sherd` | 100c | 買えない / 80c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 心の壺の欠片 | `minecraft:heart_pottery_sherd` | 100c | 買えない / 80c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 傷心の壺の欠片 | `minecraft:heartbreak_pottery_sherd` | 100c | 買えない / 80c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 遠吠えの壺の欠片 | `minecraft:howl_pottery_sherd` | 100c | 買えない / 80c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 麦束の壺の欠片 | `minecraft:sheaf_pottery_sherd` | 100c | 買えない / 80c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 渦巻きの壺の欠片 | `minecraft:flow_pottery_sherd` | 90c | 買えない / 72c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| 風巻く者の壺の欠片 | `minecraft:guster_pottery_sherd` | 90c | 買えない / 72c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| 斧の壺の欠片 | `minecraft:scrape_pottery_sherd` | 90c | 買えない / 72c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（砂丘風の装飾） | `minecraft:dune_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | 砂漠の村・砂漠・荒野の市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（海洋風の装飾） | `minecraft:coast_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | 海辺の市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（潮流風の装飾） | `minecraft:tide_armor_trim_smithing_template` | 400c | 買えない / 320c | 0 |  | 海辺の市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（大自然風の装飾） | `minecraft:wild_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（ヴェックス風の装飾） | `minecraft:vex_armor_trim_smithing_template` | 400c | 買えない / 320c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（先駆者風の装飾） | `minecraft:wayfinder_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（主人風の装飾） | `minecraft:host_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（牧者風の装飾） | `minecraft:raiser_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（職人風の装飾） | `minecraft:shaper_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（監獄風の装飾） | `minecraft:ward_armor_trim_smithing_template` | 400c | 買えない / 320c | 0 |  | 山・雪原の市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（静寂の装飾） | `minecraft:silence_armor_trim_smithing_template` | 600c | 買えない / 480c | 0 |  | 山・雪原の市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（略奪者風の装飾） | `minecraft:sentry_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（エンダーアイ風の装飾） | `minecraft:eye_armor_trim_smithing_template` | 400c | 買えない / 320c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（旋風の装飾） | `minecraft:flow_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（ネジ止め風の装飾） | `minecraft:bolt_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（あばら模様の装飾） | `minecraft:rib_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | ネザーの市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（ブタの鼻風の装飾） | `minecraft:snout_armor_trim_smithing_template` | 200c | 買えない / 160c | 0 |  | ネザーの市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（ネザライト強化） | `minecraft:netherite_upgrade_smithing_template` | 300c | 買えない / 240c | 0 |  | ネザーの市場が買い取るだけ（商品数とは別枠） |
+| 鍛冶型（尖塔風の装飾） | `minecraft:spire_armor_trim_smithing_template` | 400c | 買えない / 320c | 0 |  | エンドの市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - 13） | `minecraft:music_disc_13` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - cat） | `minecraft:music_disc_cat` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - blocks） | `minecraft:music_disc_blocks` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - chirp） | `minecraft:music_disc_chirp` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - far） | `minecraft:music_disc_far` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - mall） | `minecraft:music_disc_mall` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - mellohi） | `minecraft:music_disc_mellohi` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - stal） | `minecraft:music_disc_stal` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - strad） | `minecraft:music_disc_strad` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - ward） | `minecraft:music_disc_ward` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - 11） | `minecraft:music_disc_11` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（C418 - wait） | `minecraft:music_disc_wait` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（Lena Raine - otherside） | `minecraft:music_disc_otherside` | 250c | 買えない / 200c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（Lena Raine - Creator） | `minecraft:music_disc_creator` | 250c | 買えない / 200c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（Lena Raine - Creator（オルゴール）） | `minecraft:music_disc_creator_music_box` | 250c | 買えない / 200c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（Aaron Cherof - Precipice） | `minecraft:music_disc_precipice` | 250c | 買えない / 200c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（fingerspit - Bounce） | `minecraft:music_disc_bounce` | 250c | 買えない / 200c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（Hyper Potions - Flurry） | `minecraft:music_disc_flurry` | 250c | 買えない / 200c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（Hyper Potions - Lava Chicken） | `minecraft:music_disc_lava_chicken` | 250c | 買えない / 200c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| レコード（Aaron Cherof - Relic） | `minecraft:music_disc_relic` | 250c | 買えない / 200c | 0 |  | 森・タイガ・ジャングルの市場が買い取るだけ（商品数とは別枠） |
+| レコード（Samuel Åberg - 5） | `minecraft:music_disc_5` | 250c | 買えない / 200c | 0 |  | 山・雪原の市場が買い取るだけ（商品数とは別枠） |
+| レコードの破片 | `minecraft:disc_fragment_5` | 40c | 買えない / 32c | 0 |  | 山・雪原の市場が買い取るだけ（商品数とは別枠） |
+| レコード（Lena Raine - Pigstep） | `minecraft:music_disc_pigstep` | 250c | 買えない / 200c | 0 |  | ネザーの市場が買い取るだけ（商品数とは別枠） |
+| レコード（Amos Roddy - Tears） | `minecraft:music_disc_tears` | 250c | 買えない / 200c | 0 |  | ネザーの市場が買い取るだけ（商品数とは別枠） |
+| 試練の鍵 | `minecraft:trial_key` | 25c | 買えない / 20c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| 不吉な試練の鍵 | `minecraft:ominous_trial_key` | 120c | 買えない / 96c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| ヘビーコア | `minecraft:heavy_core` | 700c | 買えない / 560c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| メイス | `minecraft:mace` | 900c | 買えない / 720c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| エンチャントされた金のリンゴ | `minecraft:enchanted_golden_apple` | 1,500c | 買えない / 1,200c | 0 |  | オーバーワールドの全市場が買い取るだけ（商品数とは別枠） |
+| 残響の欠片 | `minecraft:echo_shard` | 60c | 買えない / 48c | 0 |  | 山・雪原の市場が買い取るだけ（商品数とは別枠） |
 
 ## 補助コイン（2種）
 

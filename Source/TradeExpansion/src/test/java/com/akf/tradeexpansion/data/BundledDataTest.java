@@ -119,7 +119,7 @@ class BundledDataTest {
 		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
 		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
 		Map<String, RivalGuilds.Guild> guilds = decodeAll("rival_guild", RivalGuilds.Guild.CODEC);
-		assertEquals(12, groups.size()); // W-3 (v1.09): the specialties
+		assertEquals(13, groups.size()); // W-3 (v1.09): the specialties, AB-13 (v1.41): the relics
 		assertEquals(8, guilds.size()); // O-2 (v1.20): eight guilds
 		java.util.Set<String> grouped = new java.util.HashSet<>();
 		for (Map.Entry<String, GoodsGroups.Group> e : groups.entrySet()) {
@@ -142,7 +142,8 @@ class BundledDataTest {
 			}
 		}
 		// O-2 (v1.20): every group has a guild. The specialties (W-3) are auto_add goods, which no guild buys up, but the
-		// flower guild lists them as its trade
+		// flower guild lists them as its trade. AB-13 (v1.41): no guild deals in the relics, which only markets buy
+		covered.add("relics");
 		assertEquals(groups.keySet(), covered);
 	}
 
@@ -373,10 +374,56 @@ class BundledDataTest {
 		}
 	}
 
+	/**
+	 * AB-13 (v1.41): every relic is a sell-only goods of a vanilla item with auto_add conditions (so the collector, the
+	 * museum and the relic requests still want it), in no market profile, and the item tag lists the same items.
+	 */
+	@Test
+	void relicsDecode() throws IOException {
+		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
+		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
+		Map<String, MarketProfile> profiles = decodeAll("market_profile", MarketProfile.CODEC);
+		java.util.List<net.minecraft.resources.Identifier> relics = groups.get("relics").goods();
+		assertEquals(72, relics.size());
+		java.util.Set<String> items = new java.util.HashSet<>();
+		for (net.minecraft.resources.Identifier id : relics) {
+			GoodsDefinition def = goods.get(id.getPath());
+			assertNotNull(def, id.toString());
+			assertEquals("minecraft", def.item().getNamespace(), id.toString());
+			assertFalse(def.buy(), id.toString());
+			assertTrue(def.sell(), id.toString());
+			assertTrue(def.autoAdd().isPresent() && !def.autoAdd().get().isEmpty(), id.toString());
+			assertEquals(1, def.unit(), id.toString());
+			assertTrue(items.add(def.item().toString()), "two relics of " + def.item());
+			for (Map.Entry<String, MarketProfile> p : profiles.entrySet()) {
+				assertFalse(p.getValue().always().contains(id), p.getKey() + " always lists " + id);
+				for (MarketProfile.Pool pool : p.getValue().pools()) {
+					for (MarketProfile.Entry entry : pool.entries()) assertNotEquals(id, entry.goods(), p.getKey() + " lists " + id);
+				}
+			}
+			assertEquals(java.util.List.of(GoodsGroups.RELICS), groupsOf(groups, id), id + " is in other groups");
+		}
+		com.google.gson.JsonObject tag;
+		try (java.io.Reader r = Files.newBufferedReader(Path.of("src/main/resources/data/ak_trade_expansion/tags/item/relics.json"))) {
+			tag = com.google.gson.JsonParser.parseReader(r).getAsJsonObject();
+		}
+		java.util.Set<String> tagged = new java.util.HashSet<>();
+		tag.getAsJsonArray("values").forEach(v -> tagged.add(v.getAsString()));
+		assertEquals(items, tagged);
+	}
+
+	private static java.util.List<net.minecraft.resources.Identifier> groupsOf(Map<String, GoodsGroups.Group> groups, net.minecraft.resources.Identifier goods) {
+		java.util.List<net.minecraft.resources.Identifier> out = new java.util.ArrayList<>();
+		groups.forEach((name, g) -> {
+			if (g.goods().contains(goods)) out.add(net.minecraft.resources.Identifier.fromNamespaceAndPath("ak_trade_expansion", name));
+		});
+		return out;
+	}
+
 	@Test
 	void goodsDecode() throws IOException {
 		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
-		assertEquals(161, goods.size()); // W-3 (v1.09): 8 specialties, AB-9 (v1.37): the ancient coin, v1.40: 4 of the Nether / End
+		assertEquals(233, goods.size()); // W-3 (v1.09): 8 specialties, AB-9 (v1.37): the ancient coin, v1.40: 4 of the Nether / End, AB-13 (v1.41): 72 relics
 		GoodsDefinition emerald = goods.get("emerald_coin");
 		assertEquals(10, emerald.unit());
 		assertFalse(emerald.buy());

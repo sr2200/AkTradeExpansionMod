@@ -83,6 +83,9 @@ public final class BoardService {
 				GoodParams p = Reputation.params(m, uuid, goodsId, now); // M: prices as this player would get them
 				GoodsDefinition def = GoodsCatalog.get(goodsId);
 				if (p == null || def == null) return;
+				// AB-13 (v1.41): as on the sell tab, a relic is listed only while the player carries one
+				if (com.akf.tradeexpansion.data.GoodsGroups.contains(com.akf.tradeexpansion.data.GoodsGroups.RELICS, goodsId)
+						&& com.akf.tradeexpansion.trade.InventoryUtil.count(player, com.akf.tradeexpansion.data.GoodsCatalog.match(goodsId), null) <= 0) return;
 				goods.add(good(here, uuid, now, goodsId, def, p, state, m.shortages().containsKey(goodsId), threshold));
 			});
 			entries.add(new BoardS2C.Entry(m.id(), MarketNames.title(m), m.center().getX() - here.center().getX(),

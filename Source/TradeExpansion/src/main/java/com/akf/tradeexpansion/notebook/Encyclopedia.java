@@ -34,11 +34,14 @@ public final class Encyclopedia {
 	private Encyclopedia() {
 	}
 
-	/** The goods the encyclopedia lists: every goods that can be bought or sold, in catalog order. */
+	/**
+	 * The goods the encyclopedia lists: every goods that can be bought or sold, in catalog order. Not the relics (AB-13),
+	 * which the museum collects.
+	 */
 	public static List<Identifier> goods() {
 		List<Identifier> list = new ArrayList<>();
 		GoodsCatalog.all().forEach((id, def) -> {
-			if (def.buy() || def.sell()) list.add(id);
+			if ((def.buy() || def.sell()) && !GoodsGroups.contains(GoodsGroups.RELICS, id)) list.add(id);
 		});
 		return list;
 	}
@@ -89,7 +92,7 @@ public final class Encyclopedia {
 	 */
 	static boolean record(ServerPlayer player, Ledger.Book book, Identifier goodsId) {
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
-		if (def == null || !(def.buy() || def.sell()) || !book.seen.add(goodsId)) return false;
+		if (def == null || !goods().contains(goodsId) || !book.seen.add(goodsId)) return false;
 		int total = goods().size();
 		int count = count(book);
 		player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.encyclopedia.recorded",

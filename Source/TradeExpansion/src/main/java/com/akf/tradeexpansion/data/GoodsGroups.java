@@ -3,7 +3,10 @@ package com.akf.tradeexpansion.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,6 +25,14 @@ public final class GoodsGroups {
 				Identifier.CODEC.listOf().fieldOf("goods").forGetter(Group::goods)
 		).apply(i, Group::new));
 	}
+
+	/**
+	 * AB-13 (v1.41): the relics, sell-only auto_add goods found in ruins. Not in the encyclopedia (the museum collects
+	 * them); the sell tab shows them only while the player has one.
+	 */
+	public static final Identifier RELICS = Identifier.fromNamespaceAndPath("ak_trade_expansion", "relics");
+	/** AB-13: the items of the relic goods (the client knows item tags, not goods groups). */
+	public static final TagKey<Item> RELIC_ITEMS = TagKey.create(Registries.ITEM, RELICS);
 
 	private static Map<Identifier, Group> groups = Map.of();
 	private static Map<Identifier, List<Identifier>> byGoods = Map.of();

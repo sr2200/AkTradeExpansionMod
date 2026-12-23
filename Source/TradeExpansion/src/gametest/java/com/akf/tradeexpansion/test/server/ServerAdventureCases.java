@@ -356,6 +356,34 @@ final class ServerAdventureCases {
 					that(r == TradeResult.SUCCESS, "selling an ancient coin gave %s", r);
 					equal(1, c.count(player, ModItems.ANCIENT_COIN), "ancient coins left");
 				})));
+		cases.add(partial("relic_goods", List.of("63-25"),
+				"地上の市場が遺物（試練の鍵）を売るだけの商品として扱い、ネザーの遺物（ピグステップ）は扱わないこと。続けて売ると1個ごとに値が下がり、在庫の上限（3個）で断られること。"
+						+ "遺物は図鑑に数えず、収集家・博物館・遺跡の品の依頼は鍛冶型・陶片・レコード・試練の鍵をまだ求めること（交易画面で持っていない遺物の行が隠れるところは見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					Identifier key = Identifier.parse("ak_trade_expansion:trial_key");
+					c.openStall(player, stall);
+					that(market.good(key) != null, "the overworld market does not buy trial keys");
+					that(market.good(Identifier.parse("ak_trade_expansion:music_disc_pigstep")) == null, "the overworld market buys the Nether's relic");
+					c.emptyInventory(player);
+					ServerCases.giveItems(player, Items.TRIAL_KEY, 4);
+					long last = Long.MAX_VALUE;
+					for (int i = 0; i < 3; i++) {
+						long total = c.previewTotal(player, market, key, false, 1);
+						that(total > 0 && total < last, "trial key %d sells for %d (before %d)", i + 1, total, last);
+						var r = c.tradeRaw(player, market.id(), key, false, 1, total, false, false);
+						that(r == TradeResult.SUCCESS, "selling trial key %d gave %s", i + 1, r);
+						last = total;
+					}
+					var full = c.tradeRaw(player, market.id(), key, false, 1, Math.max(1, last), false, false);
+					that(full == TradeResult.STOCK_FULL, "a fourth trial key gave %s", full);
+					equal(1, c.count(player, Items.TRIAL_KEY), "trial keys left");
+					that(!com.akf.tradeexpansion.notebook.Encyclopedia.goods().contains(key), "the encyclopedia lists a relic");
+					that(com.akf.tradeexpansion.adventure.Museum.Section.SHERDS.items().contains("minecraft:archer_pottery_sherd")
+							&& com.akf.tradeexpansion.adventure.Museum.Section.TRIMS.items().contains("minecraft:dune_armor_trim_smithing_template")
+							&& com.akf.tradeexpansion.adventure.Museum.Section.DISCS.items().contains("minecraft:music_disc_cat"), "the museum no longer takes relic goods");
+					that(AdventureRelics.available(Identifier.withDefaultNamespace("trial_chambers")).stream()
+							.anyMatch(r -> r.item().equals(Identifier.withDefaultNamespace("trial_key"))), "the relic requests no longer ask for trial keys");
+				})));
 		cases.add(partial("adventure_collector", List.of("63-16"),
 				"収集家の依頼が1つの市場に1件だけ出て（題は「収集家：品」、絵は求める品）、ほかの品では納められず、求める品で納めると商品でなくても報酬（品の値打ち以上）が払われること。"
 						+ "設定で切ると出ないこと（交易画面の表示は見ていない）",
