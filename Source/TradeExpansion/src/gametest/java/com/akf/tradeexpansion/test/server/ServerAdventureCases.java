@@ -285,6 +285,108 @@ final class ServerAdventureCases {
 					that(c.balance(player) - before >= 300, "the reward was %d", c.balance(player) - before);
 					ServerAdvancementCases.done(c, player, "bounty_done", "after reporting a bounty");
 				})));
+		cases.add(partial("adventure_escort", List.of("63-40", "63-41", "63-42", "63-43"),
+				"護衛の依頼が 160〜800 ブロックの別の市場を行き先に作られ（範囲に市場が無ければ作られない）、受けると行商人が出て護衛の地図がもらえ、ほかの人は ESCORT_TAKEN で受けられないこと。"
+						+ "行商人は 3 ブロックより離れると受けた人の方へ歩き、20 ブロックより離れると呼び寄せられ、道のりの 1/3 を過ぎると略奪者の襲撃が1回数えられ（2回目はまだ）、"
+						+ "略奪者は行商人を狙うこと。行き先の 16 ブロック以内に着くと報酬が入って依頼が消え、行き先の掲示板に護衛のニュースが出て、行商人が印を外され値引きして"
+						+ "しばらく残ること。行商人が倒れると依頼が消えて評判が下がり、失敗のチャットが届くこと（本当に歩いて連れて行く所・略奪者との戦い・画面の表示は見ていない）",
+				ctx -> {
+					BlockPos mid = ctx.center().east(150);
+					ctx.floor(mid);
+					ctx.floor(mid.east(26));
+					ServerChapterCases.markets(ctx, new int[] {0, 300}, (c, player, m) -> {
+						Market a = m.get(0);
+						Market b = m.get(1);
+						long now = c.now();
+						c.config(cfg -> cfg.adventure.escortMaxDistance = 100);
+						that(com.akf.tradeexpansion.adventure.EscortService.create(c.level(), a, new java.util.Random(1), now) == null, "an escort with no market in reach");
+						c.config(cfg -> cfg.adventure.escortMaxDistance = 800);
+						Request request = com.akf.tradeexpansion.adventure.EscortService.create(c.level(), a, new java.util.Random(1), now);
+						that(request != null && request.isEscort(), "no escort request: %s", request);
+						equal(b.id(), request.adventure().get().escort().get().destination(), "destination of the escort");
+						that(b.center().equals(request.adventure().get().target()), "target of the escort: %s", request.adventure().get().target());
+						a.requests().add(0, request);
+						BlockPos stall = a.stalls().iterator().next();
+						c.openStall(player, stall);
+						QuestService.accept(player, new QuestAcceptC2S(a.id(), request.id(), false));
+						Request accepted = a.requests().stream().filter(r -> r.id() == request.id()).findFirst().orElseThrow();
+						that(accepted.accepted().contains(player.getUUID()), "the escort was not accepted");
+						var traderId = accepted.adventure().get().escort().get().trader();
+						that(traderId.isPresent(), "no trader in the escort");
+						var trader = (net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader) c.level().getEntity(traderId.get());
+						that(trader != null && trader.entityTags().contains(com.akf.tradeexpansion.adventure.EscortService.TAG), "the trader is missing or untagged: %s", trader);
+						ItemStack map = findMap(player);
+						that(map.get(DataComponents.ITEM_NAME) != null && map.get(DataComponents.ITEM_NAME).getContents() instanceof TranslatableContents t
+								&& t.getKey().equals("item.ak_trade_expansion.escort_map"), "the map is named %s", map.get(DataComponents.ITEM_NAME));
+						ServerPlayer other = c.player(stall.south(2));
+						c.openStall(other, stall);
+						c.forget(other);
+						QuestService.accept(other, new QuestAcceptC2S(a.id(), request.id(), false));
+						that(ServerChapterCases.questResult(c, other) == TradeResult.ESCORT_TAKEN, "another player's accept gave %s", ServerChapterCases.questResult(c, other));
+						player.closeContainer();
+						other.closeContainer();
+
+						// 63-41: following, being brought along, the ambushes
+						trader.teleportTo(mid.getX() + 0.5, mid.getY(), mid.getZ() + 0.5);
+						player.teleportTo(mid.getX() + 8.5, mid.getY(), mid.getZ() + 0.5);
+						trader.setOnGround(true); // paths are made only on the ground (in play the trader stands on it)
+						com.akf.tradeexpansion.adventure.EscortService.tick(c.level().getServer());
+						that(trader.getNavigation().isInProgress(), "the trader does not walk after the player (%.1f blocks)", trader.distanceTo(player));
+						Request onWay = a.requests().stream().filter(r -> r.id() == request.id()).findFirst().orElseThrow();
+						equal(1, onWay.adventure().get().escort().get().ambushes(), "ambushes half way");
+						com.akf.tradeexpansion.adventure.EscortService.tick(c.level().getServer());
+						equal(1, a.requests().stream().filter(r -> r.id() == request.id()).findFirst().orElseThrow().adventure().get().escort().get().ambushes(),
+								"ambushes half way after a second check");
+						BlockPos far = mid.east(26);
+						player.teleportTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
+						player.setOnGround(true);
+						com.akf.tradeexpansion.adventure.EscortService.tick(c.level().getServer());
+						that(trader.distanceTo(player) < 3, "the trader was not brought to the player (%.1f blocks)", trader.distanceTo(player));
+						int raiders = com.akf.tradeexpansion.adventure.EscortService.ambush(c.level(), trader, 3, 7L, 3, 6);
+						equal(3, raiders, "raiders of an ambush");
+						var spawned = c.level().getEntitiesOfClass(net.minecraft.world.entity.raid.Raider.class, trader.getBoundingBox().inflate(8));
+						that(spawned.size() >= 3 && spawned.stream().allMatch(r -> r.getTarget() == trader), "the raiders do not go for the trader: %s", spawned);
+						spawned.forEach(net.minecraft.world.entity.Entity::discard);
+
+						// 63-42: arriving
+						long before = c.balance(player);
+						BlockPos bs = b.center();
+						player.teleportTo(bs.getX() + 3.5, bs.getY(), bs.getZ() + 0.5);
+						trader.teleportTo(bs.getX() + 1.5, bs.getY(), bs.getZ() + 0.5);
+						c.forget(player);
+						com.akf.tradeexpansion.adventure.EscortService.tick(c.level().getServer());
+						that(a.requests().stream().noneMatch(r -> r.id() == request.id()), "the escort is still listed after arriving");
+						that(c.balance(player) - before >= request.reward(), "the reward was %d (expected %d)", c.balance(player) - before, request.reward());
+						that(c.gotMessage(player, "message.ak_trade_expansion.escort.arrived"), "no arrival message: %s", c.messages(player));
+						that(!trader.entityTags().contains(com.akf.tradeexpansion.adventure.EscortService.TAG), "the trader is still tagged");
+						that(trader.getDespawnDelay() > 0 && trader.getDespawnDelay() <= PriceModel.TICKS_PER_DAY, "the trader stays %d ticks", trader.getDespawnDelay());
+						that(trader.getOffers().stream().anyMatch(o -> o.getSpecialPriceDiff() < 0) || trader.getOffers().stream().allMatch(o -> o.getBaseCostA().getCount() <= 1),
+								"the trader's offers are not cheaper: %s", trader.getOffers());
+						that(b.feats().stream().anyMatch(f -> f.kind() == Feat.Kind.ESCORT && f.player().equals(player.getPlainTextName())), "no escort news at the destination: %s", b.feats());
+						c.openStall(player, b.stalls().iterator().next());
+						BoardS2C board = board(c, player, b);
+						player.closeContainer();
+						that(board.feats().stream().anyMatch(f -> f.kind() == Feat.Kind.ESCORT.ordinal() && f.marketId() == b.id()), "no escort news on the board: %s", board.feats());
+
+						// 63-43: the trader dies
+						Request second = com.akf.tradeexpansion.adventure.EscortService.create(c.level(), a, new java.util.Random(2), c.now());
+						that(second != null, "no second escort request");
+						a.requests().add(0, second);
+						player.teleportTo(stall.getX() + 0.5, stall.getY(), stall.getZ() + 2.5);
+						c.openStall(player, stall);
+						QuestService.accept(player, new QuestAcceptC2S(a.id(), second.id(), false));
+						player.closeContainer();
+						var secondTrader = c.level().getEntity(a.requests().stream().filter(r -> r.id() == second.id()).findFirst().orElseThrow()
+								.adventure().get().escort().get().trader().orElseThrow());
+						double rep = Reputation.points(a, player.getUUID(), c.now());
+						c.forget(player);
+						((net.minecraft.world.entity.LivingEntity) secondTrader).hurtServer(c.level(), c.level().damageSources().generic(), 1000);
+						that(a.requests().stream().noneMatch(r -> r.id() == second.id()), "the escort is still listed after the trader died");
+						that(Reputation.points(a, player.getUUID(), c.now()) < rep, "no reputation lost (%s, before %s)", Reputation.points(a, player.getUUID(), c.now()), rep);
+						that(c.gotMessage(player, "message.ak_trade_expansion.escort.failed"), "no failure message: %s", c.messages(player));
+						trader.discard();
+					});
+				}));
 		cases.add(partial("adventure_raid", List.of("63-5"),
 				"襲撃に勝った時の処理（RaidMixin が呼ぶもの）を市場の近くで呼ぶと、設定どおりのお礼が財布に入り、評判と発展度が上がって、チャットと進捗「村の守り手」と掲示板のニュースが出ること。"
 						+ "市場から遠い襲撃では何も出ないこと（本物の襲撃は起こしていない）",

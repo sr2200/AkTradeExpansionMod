@@ -1254,20 +1254,75 @@ public final class TradeExpansionConfig {
 		public double haulRelicMultiplier = 1.25;
 		/** AB-16: multiplier of B of the mob drops at a frontier market (less: mobs can be hunted again). */
 		public double haulMobMultiplier = 1.15;
+		/** AB-17 (v1.58): some adventure requests ask to escort a wandering trader to another market. */
+		public boolean escort = true;
+		/** AB-17: share of the adventure requests that are escorts (when another market is in reach). */
+		public double escortShare = 0.3;
+		/** AB-17: the destination is at least this far (blocks). */
+		public double escortMinDistance = 160;
+		/** AB-17: the destination is at most this far (blocks). */
+		public double escortMaxDistance = 800;
+		/** AB-17: reward of an escort (copper), grown with the distance like exploreReward. */
+		public double escortReward = 200;
+		/** AB-17: raiders attack the trader this many times on the way (spread over the distance). */
+		public int escortAmbushes = 2;
+		/** AB-17: raiders of one attack. */
+		public int escortRaiders = 3;
+		/** AB-17: the trader sells this much cheaper at the destination (0.5 = half price). */
+		public double escortDiscount = 0.5;
+		/** AB-17: days the trader stays at the destination. */
+		public double escortStayDays = 1.0;
 
 		public Adventure() {
 		}
 
 		static final Codec<Adventure> CODEC = Codec.mapPair(Part1.CODEC, Codec.mapPair(Part2.CODEC, Codec.mapPair(Part3.CODEC,
-				Codec.mapPair(Part4.CODEC, Part5.CODEC)))).xmap(pair -> {
+				Codec.mapPair(Part4.CODEC, Codec.mapPair(Part5.CODEC, Part6.CODEC))))).xmap(pair -> {
 			Adventure a = new Adventure();
 			pair.getFirst().apply(a);
 			pair.getSecond().getFirst().apply(a);
 			pair.getSecond().getSecond().getFirst().apply(a);
 			pair.getSecond().getSecond().getSecond().getFirst().apply(a);
-			pair.getSecond().getSecond().getSecond().getSecond().apply(a);
+			pair.getSecond().getSecond().getSecond().getSecond().getFirst().apply(a);
+			pair.getSecond().getSecond().getSecond().getSecond().getSecond().apply(a);
 			return a;
-		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Part5.of(a)))))).codec();
+		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Pair.of(Part5.of(a), Part6.of(a))))))).codec();
+
+		/** The fields after Part5: the escorts (AB-17, v1.58). */
+		private record Part6(boolean escort, double escortShare, double escortMinDistance, double escortMaxDistance, double escortReward,
+				int escortAmbushes, int escortRaiders, double escortDiscount, double escortStayDays) {
+			static final MapCodec<Part6> CODEC = RecordCodecBuilder.mapCodec(i -> {
+				Adventure d = new Adventure();
+				return i.group(
+						Codec.BOOL.fieldOf("escort").orElse(d.escort).forGetter(Part6::escort),
+						Codec.DOUBLE.fieldOf("escortShare").orElse(d.escortShare).forGetter(Part6::escortShare),
+						Codec.DOUBLE.fieldOf("escortMinDistance").orElse(d.escortMinDistance).forGetter(Part6::escortMinDistance),
+						Codec.DOUBLE.fieldOf("escortMaxDistance").orElse(d.escortMaxDistance).forGetter(Part6::escortMaxDistance),
+						Codec.DOUBLE.fieldOf("escortReward").orElse(d.escortReward).forGetter(Part6::escortReward),
+						Codec.INT.fieldOf("escortAmbushes").orElse(d.escortAmbushes).forGetter(Part6::escortAmbushes),
+						Codec.INT.fieldOf("escortRaiders").orElse(d.escortRaiders).forGetter(Part6::escortRaiders),
+						Codec.DOUBLE.fieldOf("escortDiscount").orElse(d.escortDiscount).forGetter(Part6::escortDiscount),
+						Codec.DOUBLE.fieldOf("escortStayDays").orElse(d.escortStayDays).forGetter(Part6::escortStayDays)
+				).apply(i, Part6::new);
+			});
+
+			static Part6 of(Adventure a) {
+				return new Part6(a.escort, a.escortShare, a.escortMinDistance, a.escortMaxDistance, a.escortReward, a.escortAmbushes, a.escortRaiders,
+						a.escortDiscount, a.escortStayDays);
+			}
+
+			void apply(Adventure a) {
+				a.escort = escort;
+				a.escortShare = escortShare;
+				a.escortMinDistance = escortMinDistance;
+				a.escortMaxDistance = escortMaxDistance;
+				a.escortReward = escortReward;
+				a.escortAmbushes = escortAmbushes;
+				a.escortRaiders = escortRaiders;
+				a.escortDiscount = escortDiscount;
+				a.escortStayDays = escortStayDays;
+			}
+		}
 
 		/** The fields after Part4's 16: the extras of the explorations (AB-2, v1.42), the map shop (AB-14, v1.44), the antiques (AB-15, v1.45), the museum's fame (AB-12, v1.46), the hauls (AB-16, v1.47). */
 		private record Part5(double exploreBonusShare, boolean mapShop, int mapOffers, double mapPrice, int mapSearchesPerDay, double antiques,

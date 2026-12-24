@@ -129,6 +129,14 @@ public final class ConfigValidator {
 		ad.haulNetherMultiplier = clamp("adventure.haulNetherMultiplier", ad.haulNetherMultiplier, 1, 10);
 		ad.haulRelicMultiplier = clamp("adventure.haulRelicMultiplier", ad.haulRelicMultiplier, 1, 10);
 		ad.haulMobMultiplier = clamp("adventure.haulMobMultiplier", ad.haulMobMultiplier, 1, 10);
+		ad.escortShare = clamp("adventure.escortShare", ad.escortShare, 0, 1);
+		ad.escortMinDistance = clamp("adventure.escortMinDistance", ad.escortMinDistance, 0, 10_000);
+		ad.escortMaxDistance = clamp("adventure.escortMaxDistance", ad.escortMaxDistance, ad.escortMinDistance, 10_000);
+		ad.escortReward = clamp("adventure.escortReward", ad.escortReward, 0, 100_000);
+		ad.escortAmbushes = clamp("adventure.escortAmbushes", ad.escortAmbushes, 0, 10);
+		ad.escortRaiders = clamp("adventure.escortRaiders", ad.escortRaiders, 1, 10);
+		ad.escortDiscount = clamp("adventure.escortDiscount", ad.escortDiscount, 0, 0.9);
+		ad.escortStayDays = clamp("adventure.escortStayDays", ad.escortStayDays, 0, 30);
 		TradeExpansionConfig.Stocks sk = c.stocks; // Y
 		sk.initialPrice = clamp("stocks.initialPrice", sk.initialPrice, 1, 1_000_000);
 		sk.tradeFee = clamp("stocks.tradeFee", sk.tradeFee, 0, 0.5);

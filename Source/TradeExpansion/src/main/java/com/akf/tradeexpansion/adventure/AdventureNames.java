@@ -16,7 +16,7 @@ public final class AdventureNames {
 
 	/** The item shown for an adventure request: a map (exploration) or a crossbow (bounty). */
 	public static Identifier icon(Request.Adventure.Kind kind) {
-		return Identifier.withDefaultNamespace(kind == Request.Adventure.Kind.BOUNTY ? "crossbow" : "filled_map");
+		return Identifier.withDefaultNamespace(kind == Request.Adventure.Kind.BOUNTY ? "crossbow" : kind == Request.Adventure.Kind.ESCORT ? "lead" : "filled_map");
 	}
 
 	/** The item shown for an adventure request: its relic (AB-10), or as {@link #icon(Request.Adventure.Kind)}. */
@@ -37,6 +37,7 @@ public final class AdventureNames {
 			return Component.translatable("screen.ak_trade_expansion.quest.adventure.relic", structure(request.goods()), relic(adventure.relic().get()),
 					request.quantity());
 		}
+		if (kind == Request.Adventure.Kind.ESCORT) return Component.translatable("screen.ak_trade_expansion.quest.adventure.escort"); // AB-17
 		return Component.translatable(kind == Request.Adventure.Kind.BOUNTY ? "screen.ak_trade_expansion.quest.adventure.bounty"
 				: "screen.ak_trade_expansion.quest.adventure.explore", structure(request.goods()));
 	}

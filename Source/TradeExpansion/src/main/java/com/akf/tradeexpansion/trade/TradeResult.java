@@ -76,7 +76,9 @@ public enum TradeResult {
 	/** Q-6 (v1.12): an employee cannot stand where the player is (outside the market, or no floor / no room). */
 	STAFF_NO_PLACE,
 	/** AB-2 (v1.35): an adventure request reported before it was done. */
-	NOT_DONE_YET;
+	NOT_DONE_YET,
+	/** AB-17 (v1.58): another player already escorts the trader of this request. */
+	ESCORT_TAKEN;
 
 	public static final StreamCodec<ByteBuf, TradeResult> STREAM_CODEC =
 			ByteBufCodecs.VAR_INT.map(i -> values()[i], TradeResult::ordinal);

@@ -111,8 +111,30 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 	 * @param target where the structure is (the position the map points to)
 	 * @param done   players who did it (they may report it at the market; the first report ends the request)
 	 * @param kills  BOUNTY: raiders each accepting player defeated near the target so far
+	 * @param escort ESCORT (AB-17, v1.58): where the trader goes, and how the escort goes
 	 */
-	public record Adventure(Kind kind, BlockPos target, List<UUID> done, List<Kills> kills, Optional<Identifier> relic, Optional<Bonus> bonus) {
+	public record Adventure(Kind kind, BlockPos target, List<UUID> done, List<Kills> kills, Optional<Identifier> relic, Optional<Bonus> bonus,
+			Optional<Escort> escort) {
+		/**
+		 * AB-17 (v1.58): a wandering trader to be escorted to another market.
+		 *
+		 * @param destination the market the trader goes to ({@code target} is its center)
+		 * @param trader      the trader, once the request was accepted
+		 * @param ambushes    ambushes of raiders so far
+		 */
+		public record Escort(long destination, Optional<UUID> trader, int ambushes) {
+			public static final Codec<Escort> CODEC = RecordCodecBuilder.create(i -> i.group(
+					Codec.LONG.fieldOf("destination").forGetter(Escort::destination),
+					UUIDUtil.CODEC.optionalFieldOf("trader").forGetter(Escort::trader),
+					Codec.INT.optionalFieldOf("ambushes", 0).forGetter(Escort::ambushes)
+			).apply(i, Escort::new));
+			public static final StreamCodec<ByteBuf, Escort> STREAM_CODEC = StreamCodec.composite(
+					ByteBufCodecs.VAR_LONG, Escort::destination,
+					ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), Escort::trader,
+					ByteBufCodecs.VAR_INT, Escort::ambushes,
+					Escort::new);
+		}
+
 		/**
 		 * AB-2 (v1.42): an exploration's extra: bring back {@code quantity} of {@code item} from the structure as well, and
 		 * the report with them pays {@code reward} more.
@@ -134,7 +156,9 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 			EXPLORE("explore"),
 			BOUNTY("bounty"),
 			/** AB-10 (v1.38): bring back {@link #relic} (the request's quantity) from the structure. */
-			RELIC("relic");
+			RELIC("relic"),
+			/** AB-17 (v1.58): lead a wandering trader to the market of {@link #escort}; it ends when they arrive. */
+			ESCORT("escort");
 
 			public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 			private final String name;
@@ -167,7 +191,8 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 				UUIDUtil.CODEC.listOf().optionalFieldOf("done", List.of()).forGetter(Adventure::done),
 				Kills.CODEC.listOf().optionalFieldOf("kills", List.of()).forGetter(Adventure::kills),
 				Identifier.CODEC.optionalFieldOf("relic").forGetter(Adventure::relic),
-				Bonus.CODEC.optionalFieldOf("bonus").forGetter(Adventure::bonus)
+				Bonus.CODEC.optionalFieldOf("bonus").forGetter(Adventure::bonus),
+				Escort.CODEC.optionalFieldOf("escort").forGetter(Adventure::escort)
 		).apply(i, Adventure::new));
 		public static final StreamCodec<ByteBuf, Adventure> STREAM_CODEC = StreamCodec.composite(
 				ByteBufCodecs.idMapper(i -> Kind.values()[i], Kind::ordinal), Adventure::kind,
@@ -176,6 +201,7 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 				Kills.STREAM_CODEC.apply(ByteBufCodecs.list()), Adventure::kills,
 				ByteBufCodecs.optional(Identifier.STREAM_CODEC), Adventure::relic,
 				ByteBufCodecs.optional(Bonus.STREAM_CODEC), Adventure::bonus,
+				ByteBufCodecs.optional(Escort.STREAM_CODEC), Adventure::escort,
 				Adventure::new);
 
 		public Adventure {
@@ -184,8 +210,23 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 			kills = List.copyOf(kills);
 		}
 
+		public Adventure(Kind kind, BlockPos target, List<UUID> done, List<Kills> kills, Optional<Identifier> relic, Optional<Bonus> bonus) {
+			this(kind, target, done, kills, relic, bonus, Optional.empty());
+		}
+
 		public Adventure(Kind kind, BlockPos target) {
 			this(kind, target, List.of(), List.of(), Optional.empty(), Optional.empty());
+		}
+
+		/** AB-17: an escort of a wandering trader to the market {@code destination} whose center is {@code target}. */
+		public static Adventure escort(BlockPos target, long destination) {
+			return new Adventure(Kind.ESCORT, target, List.of(), List.of(), Optional.empty(), Optional.empty(),
+					Optional.of(new Escort(destination, Optional.empty(), 0)));
+		}
+
+		/** AB-17: this escort with another state. */
+		public Adventure withEscort(Escort state) {
+			return new Adventure(kind, target, done, kills, relic, bonus, Optional.of(state));
 		}
 
 		/** AB-2 (v1.42): an exploration of the structure at {@code target} with an extra to bring back. */
@@ -219,7 +260,7 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 				}
 			}
 			if (!found) list.add(new Kills(player, 1));
-			return new Adventure(kind, target, done, list, relic, bonus);
+			return new Adventure(kind, target, done, list, relic, bonus, escort);
 		}
 
 		/** {@code player} did it. */
@@ -227,7 +268,7 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 			if (done.contains(player)) return this;
 			List<UUID> list = new ArrayList<>(done);
 			list.add(player);
-			return new Adventure(kind, target, list, kills, relic, bonus);
+			return new Adventure(kind, target, list, kills, relic, bonus, escort);
 		}
 	}
 
@@ -389,6 +430,16 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 
 	public boolean isTransport() {
 		return transport.isPresent();
+	}
+
+	/** AB-17 (v1.58): an escort of a wandering trader. */
+	public boolean isEscort() {
+		return adventure.map(a -> a.kind() == Adventure.Kind.ESCORT).orElse(false);
+	}
+
+	/** AB-17: an escort somebody already accepted (then nobody else can). */
+	public boolean escortTaken() {
+		return isEscort() && !accepted.isEmpty();
 	}
 
 	/** J-2: a transport request whose crate somebody already took. */

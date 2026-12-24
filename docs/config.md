@@ -379,6 +379,15 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.haulNetherMultiplier` | `1.3` | 1〜10 | 門の近くの市場での、ネザーの品の基準価格の倍率（売り買いとも） | `"haulNetherMultiplier": 1.5` |
 | `adventure.haulRelicMultiplier` | `1.25` | 1〜10 | 博物館のある市場での、遺物（骨董品を含む）の基準価格の倍率 | `"haulRelicMultiplier": 1.5` |
 | `adventure.haulMobMultiplier` | `1.15` | 1〜10 | 前線の市場での、モブの素材の基準価格の倍率 | `"haulMobMultiplier": 1.2` |
+| `adventure.escort` | `true` | true / false | 冒険の依頼に、行商人をほかの村まで送り届ける護衛の依頼を混ぜる | `"escort": false` |
+| `adventure.escortShare` | `0.3` | 0〜1 | 冒険の依頼のうち護衛の依頼になる割合（行き先の村がある時。無ければ構造物の依頼になる） | `"escortShare": 0.5` |
+| `adventure.escortMinDistance` | `160` | 0〜10000 | 護衛の行き先の村までの最も近い距離（ブロック） | `"escortMinDistance": 300` |
+| `adventure.escortMaxDistance` | `800` | `escortMinDistance`〜10000 | 護衛の行き先の村までの最も遠い距離（ブロック） | `"escortMaxDistance": 1500` |
+| `adventure.escortReward` | `200` | 0〜100000 | 護衛の報酬のもと（c）。探検の依頼と同じく遠いほど増える | `"escortReward": 300` |
+| `adventure.escortAmbushes` | `2` | 0〜10 | 道中で略奪者が行商人を襲う回数（道のりに等しく散らす。0 で襲わない） | `"escortAmbushes": 3` |
+| `adventure.escortRaiders` | `3` | 1〜10 | 1回の襲撃で出る略奪者の数（ピリジャーとヴィンディケーター） | `"escortRaiders": 5` |
+| `adventure.escortDiscount` | `0.5` | 0〜0.9 | 送り届けた行商人が行き先で値引きする割合（0.5 で半額、0 で値引きしない） | `"escortDiscount": 0.3` |
+| `adventure.escortStayDays` | `1.0` | 0〜30 | 送り届けた行商人が行き先の村に残る日数（ゲーム内の日数） | `"escortStayDays": 3` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
 | `adventure.antiques` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から骨董品（砂の王の杯など4種）が出る確率の倍率（0 で出ない） | `"antiques": 0.5` |
 

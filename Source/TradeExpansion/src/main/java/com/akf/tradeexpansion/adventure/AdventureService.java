@@ -80,9 +80,13 @@ public final class AdventureService {
 	public static void init() {
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof Raider && source.getEntity() instanceof ServerPlayer player) onRaiderKilled(player, entity.blockPosition());
+			if (entity.entityTags().contains(EscortService.TAG)) EscortService.onTraderDied(entity); // AB-17
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
-			if (server.getTickCount() % CHECK_INTERVAL == 0) checkExplorers(server);
+			if (server.getTickCount() % CHECK_INTERVAL == 0) {
+				checkExplorers(server);
+				EscortService.tick(server); // AB-17 (v1.58)
+			}
 		});
 	}
 
@@ -119,6 +123,11 @@ public final class AdventureService {
 		List<Holder<Structure>> explores = structures(level, config.exploreStructures);
 		boolean bounty = !bounties.isEmpty() && (explores.isEmpty() || random.nextDouble() < config.bountyShare);
 		List<Holder<Structure>> pool = bounty ? bounties : explores;
+		// AB-17 (v1.58): an escort of a wandering trader to another market needs no structure search.
+		if (config.escort && random.nextDouble() < config.escortShare) {
+			Request escort = EscortService.create(level, market, random, now);
+			if (escort != null) return escort;
+		}
 		if (pool.isEmpty() || !takeSearch(now)) return null;
 		Holder<Structure> structure = pool.get(random.nextInt(pool.size()));
 		Pair<BlockPos, Holder<Structure>> found;
@@ -300,6 +309,7 @@ public final class AdventureService {
 	/** AB-2: an adventure request reported: news on the boards and the advancement. */
 	public static void onReported(ServerPlayer player, Market market, Request request, long now) {
 		Request.Adventure.Kind kind = request.adventure().orElseThrow().kind();
+		if (kind == Request.Adventure.Kind.ESCORT) return; // AB-17: the destination's news, added by EscortService
 		addFeat(market, new Feat(kind == Request.Adventure.Kind.BOUNTY ? Feat.Kind.BOUNTY : Feat.Kind.EXPLORE, player.getPlainTextName(),
 				day(now), Optional.of(request.goods())));
 		TradeAdvancements.event(player, kind == Request.Adventure.Kind.BOUNTY ? TradeAdvancements.BOUNTY_DONE : TradeAdvancements.EXPLORED);

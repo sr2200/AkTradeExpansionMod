@@ -341,14 +341,17 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param accepted  the player accepted it (J-2: took its cargo crate)
 	 * @param locked    3-star request the player cannot deliver yet (reputation.hardQuestLevel)
 	 * @param transport J-2 (v0.35): where a transport request goes
+	 * @param escort    AB-17 (v1.58): where the trader of an escort goes (no deposit)
 	 */
-	public record RequestView(Request request, Identifier item, boolean accepted, boolean locked, Optional<TransportView> transport) {
+	public record RequestView(Request request, Identifier item, boolean accepted, boolean locked, Optional<TransportView> transport,
+			Optional<TransportView> escort) {
 		static final StreamCodec<RegistryFriendlyByteBuf, RequestView> CODEC = StreamCodec.composite(
 				Request.STREAM_CODEC, RequestView::request,
 				Identifier.STREAM_CODEC, RequestView::item,
 				ByteBufCodecs.BOOL, RequestView::accepted,
 				ByteBufCodecs.BOOL, RequestView::locked,
 				ByteBufCodecs.optional(TransportView.CODEC), RequestView::transport,
+				ByteBufCodecs.optional(TransportView.CODEC), RequestView::escort,
 				RequestView::new);
 	}
 
@@ -370,7 +373,17 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 
 		static Optional<TransportView> of(MarketRegistry registry, Market source, Request request) {
 			if (request.transport().isEmpty()) return Optional.empty();
-			Market destination = registry.get(request.transport().get().destination());
+			return of(registry, source, request.transport().get().destination(), request.transport().get().deposit());
+		}
+
+		/** AB-17 (v1.58): where the trader of an escort goes. */
+		static Optional<TransportView> escort(MarketRegistry registry, Market source, Request request) {
+			Optional<Request.Adventure.Escort> escort = request.adventure().flatMap(Request.Adventure::escort);
+			return escort.isEmpty() ? Optional.empty() : of(registry, source, escort.get().destination(), 0);
+		}
+
+		private static Optional<TransportView> of(MarketRegistry registry, Market source, long destinationId, long deposit) {
+			Market destination = registry.get(destinationId);
 			if (destination == null) return Optional.empty();
 			boolean sameDimension = source.dimension().equals(destination.dimension());
 			int ss = !sameDimension && source.dimension().equals(Level.NETHER) ? 8 : 1;
@@ -378,7 +391,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			int dx = destination.center().getX() * sd - source.center().getX() * ss;
 			int dz = destination.center().getZ() * sd - source.center().getZ() * ss;
 			return Optional.of(new TransportView(MarketNames.name(destination), dx, dz,
-					(int) Math.round(MarketRegistry.linkedDistance(source, destination)), request.transport().get().deposit()));
+					(int) Math.round(MarketRegistry.linkedDistance(source, destination)), deposit));
 		}
 	}
 
@@ -719,7 +732,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			// S-8: another mod's kind shows its icon; AB-2: an adventure a map (exploration) or a crossbow (bounty)
 			Identifier item = r.isCustom() ? r.custom().get().icon() : r.isAdventure() ? AdventureNames.icon(r.adventure().get()) : def.item();
 			requests.add(new RequestView(r.withReward(Reputation.reward(market, uuid, r, gameTime)), item, r.accepted().contains(uuid),
-					!Reputation.canDeliver(market, uuid, r, gameTime), TransportView.of(registry, market, r)));
+					!Reputation.canDeliver(market, uuid, r, gameTime), TransportView.of(registry, market, r), TransportView.escort(registry, market, r)));
 		}
 		TradeExpansionConfig.Reputation rc = TradeExpansionConfig.get().reputation;
 		int level = Reputation.level(market, uuid, gameTime);

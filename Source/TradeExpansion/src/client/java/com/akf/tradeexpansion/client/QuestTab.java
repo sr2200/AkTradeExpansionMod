@@ -85,7 +85,8 @@ final class QuestTab {
 	Player player = screen.player();
 	boolean transport = r != null && r.transport().isPresent();
 	boolean adventure = r != null && r.request().isAdventure(); // AB-2 (v1.35): report instead of deliver
-	deliverButton.setVisible(visible && !transport);
+	boolean escort = r != null && r.request().isEscort(); // AB-17 (v1.58): it ends by itself when the trader arrives
+	deliverButton.setVisible(visible && !transport && !escort);
 	deliverButton.setMessage(Component.translatable(adventure ? "screen.ak_trade_expansion.quest.adventure.report" : "screen.ak_trade_expansion.quest.deliver"));
 	boolean relief = r != null && r.request().isRelief(); // AB-7 (v1.36): any number up to what is still wanted
 	deliverButton.active = !screen.pending && r != null && player != null && !r.locked()
@@ -94,7 +95,8 @@ final class QuestTab {
 	Request.Adventure.Bonus bonus = r == null ? null : r.request().adventure().flatMap(Request.Adventure::bonus).orElse(null);
 	boolean bonusReport = bonus != null && player != null && doneByMe(r, player); // v1.42
 	acceptButton.setVisible(visible && r != null && !r.locked() && !relief && !bonusReport
-			&& (transport ? !r.request().taken() || r.accepted() : adventure || screen.snapshot() != null && screen.snapshot().reputation().enabled()));
+			&& (transport ? !r.request().taken() || r.accepted() : escort ? !r.request().escortTaken() || r.accepted()
+					: adventure || screen.snapshot() != null && screen.snapshot().reputation().enabled()));
 	bonusButton.setVisible(visible && bonusReport);
 	if (bonusReport) {
 		bonusButton.active = !screen.pending && bonusHeld(bonus, player) >= bonus.quantity();
@@ -241,7 +243,8 @@ final class QuestTab {
 						ResidentMath.nameKey(r.request().resident().get().name())), label).getString();
 			}
 			if (r.transport().isPresent()) label += " → " + r.transport().get().destinationName().getString(); // J-2
-			boolean othersCargo = r.request().taken() && !r.accepted(); // J-2: another player carries it
+			if (r.escort().isPresent()) label += " → " + r.escort().get().destinationName().getString(); // AB-17
+			boolean othersCargo = (r.request().taken() || r.request().escortTaken()) && !r.accepted(); // J-2 / AB-17: another player has it
 			String reward = othersCargo ? Component.translatable("screen.ak_trade_expansion.quest.cargo.carrying").getString()
 					: CoinItem.formatCopper(r.request().reward());
 			int rewardX = rx + screen.listW - 8 - screen.screenFont().width(reward);
@@ -420,7 +423,9 @@ final class QuestTab {
 	 * viewing player got (raiders defeated, done).
 	 */
 	private void extractAdventurePanel(GuiGraphicsExtractor g, int px, int y, RequestView r, Request.Adventure a) {
-		twoLineText(g, AdventureNames.title(r.request()).getString(), px + 18, y + 36, PANEL_W - 18, COLOR_TEXT);
+		String title = AdventureNames.title(r.request()).getString();
+		if (r.escort().isPresent()) title += " → " + r.escort().get().destinationName().getString(); // AB-17
+		twoLineText(g, title, px + 18, y + 36, PANEL_W - 18, COLOR_TEXT);
 		if (screen.snapshot() != null) {
 			int dx = a.target().getX() - screen.snapshot().center().getX();
 			int dz = a.target().getZ() - screen.snapshot().center().getZ();
@@ -445,6 +450,10 @@ final class QuestTab {
 			screen.fit(g, status, px, y + 84, PANEL_W, done ? 0xFF207020 : !r.accepted() ? COLOR_GRAY : 0xFFA02020, false);
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.bonus", bonusName(bonus), bonus.quantity(),
 					CoinItem.formatCopper(bonus.reward()), player == null ? 0 : bonusHeld(bonus, player)).getString(), px, y + 93, PANEL_W, 0xFF8A5A00, false);
+		} else if (a.kind() == Request.Adventure.Kind.ESCORT) { // AB-17 (v1.58)
+			String key = r.accepted() ? "screen.ak_trade_expansion.quest.adventure.escort.go"
+					: r.request().escortTaken() ? "screen.ak_trade_expansion.quest.adventure.escort.taken" : "screen.ak_trade_expansion.quest.adventure.hint.escort";
+			twoLineText(g, Component.translatable(key).getString(), px, y + 84, PANEL_W, r.accepted() ? 0xFFA02020 : COLOR_GRAY);
 		} else if (doneByMe(r, player)) {
 			twoLineText(g, Component.translatable(a.kind() == Request.Adventure.Kind.RELIC ? "screen.ak_trade_expansion.quest.adventure.relic_done"
 					: "screen.ak_trade_expansion.quest.adventure.done").getString(), px, y + 84, PANEL_W, 0xFF207020);

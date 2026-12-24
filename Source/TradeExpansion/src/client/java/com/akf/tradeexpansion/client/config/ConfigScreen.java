@@ -327,7 +327,17 @@ public final class ConfigScreen {
 				.option(intField("adventure.haulPortalRadius", add.haulPortalRadius, () -> ad.haulPortalRadius, v -> ad.haulPortalRadius = v, 0, 512))
 				.option(doubleField("adventure.haulNetherMultiplier", add.haulNetherMultiplier, () -> ad.haulNetherMultiplier, v -> ad.haulNetherMultiplier = v, 1, 10))
 				.option(doubleField("adventure.haulRelicMultiplier", add.haulRelicMultiplier, () -> ad.haulRelicMultiplier, v -> ad.haulRelicMultiplier = v, 1, 10))
-				.option(doubleField("adventure.haulMobMultiplier", add.haulMobMultiplier, () -> ad.haulMobMultiplier, v -> ad.haulMobMultiplier = v, 1, 10));
+				.option(doubleField("adventure.haulMobMultiplier", add.haulMobMultiplier, () -> ad.haulMobMultiplier, v -> ad.haulMobMultiplier = v, 1, 10))
+				// AB-17 (v1.58): the escorts
+				.option(bool("adventure.escort", add.escort, () -> ad.escort, v -> ad.escort = v))
+				.option(doubleField("adventure.escortShare", add.escortShare, () -> ad.escortShare, v -> ad.escortShare = v, 0, 1))
+				.option(doubleField("adventure.escortMinDistance", add.escortMinDistance, () -> ad.escortMinDistance, v -> ad.escortMinDistance = v, 0, 10_000))
+				.option(doubleField("adventure.escortMaxDistance", add.escortMaxDistance, () -> ad.escortMaxDistance, v -> ad.escortMaxDistance = v, 0, 10_000))
+				.option(doubleField("adventure.escortReward", add.escortReward, () -> ad.escortReward, v -> ad.escortReward = v, 0, 100_000))
+				.option(intField("adventure.escortAmbushes", add.escortAmbushes, () -> ad.escortAmbushes, v -> ad.escortAmbushes = v, 0, 10))
+				.option(intField("adventure.escortRaiders", add.escortRaiders, () -> ad.escortRaiders, v -> ad.escortRaiders = v, 1, 10))
+				.option(doubleField("adventure.escortDiscount", add.escortDiscount, () -> ad.escortDiscount, v -> ad.escortDiscount = v, 0, 0.9))
+				.option(doubleField("adventure.escortStayDays", add.escortStayDays, () -> ad.escortStayDays, v -> ad.escortStayDays = v, 0, 30));
 		village.option(intField("demand.maxShortages", d.demand.maxShortages, () -> demand.maxShortages, v -> demand.maxShortages = v, 0, 10))
 				.option(doubleField("demand.durationDays", d.demand.durationDays, () -> demand.durationDays, v -> demand.durationDays = v, 0.5, 30))
 				.option(doubleField("demand.minMultiplier", d.demand.minMultiplier, () -> demand.minMultiplier, v -> demand.minMultiplier = v, 1, 5))
