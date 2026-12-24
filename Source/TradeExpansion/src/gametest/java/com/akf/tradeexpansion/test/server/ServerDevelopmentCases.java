@@ -360,6 +360,11 @@ final class ServerDevelopmentCases {
 		cases.add(partial("build_warehouse", List.of("22-24", "22-25", "22-26", "22-27"),
 				"建てると発展度が減り、四隅に足場・正面に看板が立ち、看板で「建設中」が出る。建設中はほかの建物を建てられない。development complete で足場が消えて建物が建ち、完成の知らせが届き、在庫の上限と回復の速さが上がること（画面の一覧と土台は見ていない）",
 				ctx -> town(ctx, (c, player, market, stall) -> {
+					// AC (v1.48): the town's villagers would move r too; only the warehouse is measured here
+					c.config(cfg -> {
+						cfg.villager.production = false;
+						cfg.villager.shopping = false;
+					});
 					builder(c, player, market);
 					Identifier good = market.regularGoods().stream().filter(g -> market.params(g).maxStock() < 1e9).findFirst()
 							.orElseThrow(() -> new AutotestCheck.Failed("no good with a stock cap"));

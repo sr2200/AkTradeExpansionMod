@@ -1244,6 +1244,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 					? Component.translatable("screen.ak_trade_expansion.village_work.tooltip_price", multiplier(view.workMultiplier()), multiplier(view.workPriceMultiplier()))
 					: Component.translatable("screen.ak_trade_expansion.village_work.tooltip", multiplier(view.workMultiplier()))).withColor(COLOR_GREEN));
 		}
+		if (view.shoppingPerDay() > 0) { // AC-3 (v1.50): the villagers buy this every day
+			lines.add(Component.translatable("screen.ak_trade_expansion.village_shopping.tooltip",
+					String.format(java.util.Locale.ROOT, "%.1f", view.shoppingPerDay()), multiplier(view.shoppingPriceMultiplier())).withColor(COLOR_ORANGE));
+		}
 		if (view.rainMultiplier() != 1.0) { // U (v0.82): a rainy spell
 			lines.add(Component.translatable("screen.ak_trade_expansion.weather.rain.tooltip", multiplier(view.rainMultiplier())).withColor(COLOR_RAIN));
 		}

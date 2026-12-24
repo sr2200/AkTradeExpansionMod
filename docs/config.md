@@ -464,6 +464,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `villager.productionPricePerLevel` | `0.01` | 0〜0.5 | 職業に合う村人のレベルの合計1つにつき、その品の基準価格がこれだけ（割合）安くなる | `"productionPricePerLevel": 0.005` |
 | `villager.productionPriceMax` | `0.15` | 0〜0.9 | 村人の仕事による値下がりの上限（0.15 なら 15% 引きまで） | `"productionPriceMax": 0.1` |
 | `villager.productionExtraGoods` | `3` | 0〜10 | 熟練者・達人の村人1人につき、その職業の品が市場に1つ増える。その上限（0 で増やさない） | `"productionExtraGoods": 0` |
+| `villager.shopping` | `true` | true / false | 村の村人が毎日の暮らしに要る品（パン・野菜・肉・魚・松明など）を市場の在庫から買う。その品は入荷が遅くなり、値段が少し上がる | `"shopping": false` |
+| `villager.shoppingPerVillager` | `1.0` | 0〜10 | 村人1人が1日に買う量（パン 0.2個など）に掛ける倍率 | `"shoppingPerVillager": 0.5` |
+| `villager.shoppingPriceMax` | `0.2` | 0〜2 | 村人の買い物による値上がりの上限（基準価格は最大で 1 + この値 倍） | `"shoppingPriceMax": 0.1` |
 
 ## 評判（reputation）
 

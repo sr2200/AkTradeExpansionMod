@@ -468,7 +468,6 @@ final class ServerLevelCases {
 						market.setVillageWork(java.util.Map.of("farmer", 10), java.util.Map.of());
 						double p = com.akf.tradeexpansion.market.VillageWork.priceMultiplier(market, wheat);
 						that(Math.abs(p - 0.9) < 1e-9, "wheat price × %s", p);
-						double withWork = market.basePriceFor(wheat);
 						equal(1, com.akf.tradeexpansion.market.VillageWork.trait(market).equals("farm") ? 1 : 0, "the trait is farm");
 						market.setVillageWork(java.util.Map.of("farmer", 60), java.util.Map.of());
 						that(Math.abs(com.akf.tradeexpansion.market.VillageWork.priceMultiplier(market, wheat) - 0.85) < 1e-9, "wheat not capped at ×0.85");
@@ -476,6 +475,7 @@ final class ServerLevelCases {
 						c.openStall(player, stall);
 						that("farm".equals(c.lastSnapshot(player).villageTrait()), "the snapshot's trait: %s", c.lastSnapshot(player).villageTrait());
 						player.closeContainer();
+						double withWork = market.basePriceFor(wheat); // after the stall touched the market (shortages, trends)
 						c.config(cfg -> cfg.villager.production = false);
 						double without = market.basePriceFor(wheat);
 						that(Math.abs(withWork / without - 0.9) < 1e-6, "B of wheat %s with, %s without", withWork, without);
@@ -500,6 +500,46 @@ final class ServerLevelCases {
 						c.config(cfg -> cfg.villager.production = true);
 						spawned.forEach(Villager::discard);
 						market.setVillageWork(before, beforeSkilled);
+					}
+				})));
+		cases.add(partial("village_shopping", List.of("64-6"),
+				"市場の規模を測る時に無職を含めた村人の数が数えられ、村人の数 × 1人の量（パン 0.2個）を毎日買う品（パン）は、基準価格が買い続けた時の相場の分（上限 ×1.2）上がり、"
+						+ "入荷が1日に買う分だけ遅く（元の 1/4 まで）、余った在庫の減りが速くなること。要らない品（ダイヤモンド）は変わらず、スナップショットに1日の量と倍率が入り、"
+						+ "設定 villager.shopping を切ると元に戻ること（ツールチップの見た目と、長く遊んだ時の在庫の減り方は見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					Identifier bread = TradeExpansion.id("bread");
+					Identifier diamond = TradeExpansion.id("diamond");
+					int people0 = market.villagePeople();
+					List<Villager> spawned = new ArrayList<>();
+					try {
+						int counted0 = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center()).people();
+						spawned.add(worker(c, stall.offset(3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.NONE, 1));
+						spawned.add(worker(c, stall.offset(-3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.FARMER, 1));
+						equal(counted0 + 2, com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center()).people(), "villagers counted");
+						market.setVillagePeople(20);
+						that(Math.abs(com.akf.tradeexpansion.market.VillageWork.shoppingPerDay(market, bread) - 4.0) < 1e-9, "bread a day: %s",
+								com.akf.tradeexpansion.market.VillageWork.shoppingPerDay(market, bread));
+						that(com.akf.tradeexpansion.market.VillageWork.shoppingPerDay(market, diamond) == 0, "diamond is bought");
+						if (market.good(bread) == null) market.addGood(bread, new com.akf.tradeexpansion.core.GoodState(1.0, 0, 16, 0L));
+						c.openStall(player, stall); // touches the market first (shortages, trends), so B stays put below
+						var view = c.lastSnapshot(player).goods().stream().filter(g -> g.goods().equals(bread)).findFirst().orElseThrow();
+						that(Math.abs(view.shoppingPerDay() - 4.0) < 1e-9 && view.shoppingPriceMultiplier() > 1.0, "the snapshot's shopping: %s / %s",
+								view.shoppingPerDay(), view.shoppingPriceMultiplier());
+						player.closeContainer();
+						var on = market.params(bread);
+						c.config(cfg -> cfg.villager.shopping = false);
+						var off = market.params(bread);
+						c.config(cfg -> cfg.villager.shopping = true);
+						double rise = on.basePrice() / off.basePrice();
+						that(rise > 1.0 && rise <= 1.2 + 1e-6, "B of bread %s with, %s without", on.basePrice(), off.basePrice());
+						that(Math.abs(rise - view.shoppingPriceMultiplier()) < 1e-3, "rise %s, shown %s", rise, view.shoppingPriceMultiplier());
+						double r = com.akf.tradeexpansion.core.VillageWorkMath.shoppingRestock(off.restockPerDay(), 4.0);
+						that(Math.abs(on.restockPerDay() - r) < 1e-9, "r of bread %s with, %s without", on.restockPerDay(), off.restockPerDay());
+						that(Math.abs(on.consumePerDay() - (off.consumePerDay() + 4.0)) < 1e-9, "c of bread %s with, %s without", on.consumePerDay(), off.consumePerDay());
+					} finally {
+						c.config(cfg -> cfg.villager.shopping = true);
+						spawned.forEach(Villager::discard);
+						market.setVillagePeople(people0);
 					}
 				})));
 		cases.add(partial("merchant_crest", List.of("62-1", "62-2", "62-3"),

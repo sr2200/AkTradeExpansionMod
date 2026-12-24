@@ -127,12 +127,14 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param haulReason AB-16: why ({@link com.akf.tradeexpansion.market.HaulDemand.Reason} ordinal, 0 = none)
 	 * @param workMultiplier AC-1 (v1.48): multiplier of the restock r from the village's villagers (1 = none)
 	 * @param workPriceMultiplier AC-2 (v1.48): multiplier of B from the village's villagers (1 = none)
+	 * @param shoppingPerDay AC-3 (v1.50): items the village's villagers buy per day (0 = none)
+	 * @param shoppingPriceMultiplier AC-3: multiplier of B from that shopping (1 = none)
 	 */
 	public record GoodView(Identifier goods, Identifier item, int unit, GoodParams params, double pressure, double stock, boolean buy, boolean sell,
 			boolean shortage, boolean special, DataComponentPatch patch, boolean acceptDamaged, List<Double> history,
 			double shortageMultiplier, List<TrendView> trends, Optional<RivalView> rival, int shortageLeft, double rainMultiplier,
 			Optional<EventView> event, double frontierMultiplier, double haulMultiplier, int haulReason, double workMultiplier,
-			double workPriceMultiplier) {
+			double workPriceMultiplier, double shoppingPerDay, double shoppingPriceMultiplier) {
 		/** Which stacks count as this good (client-side counting and preview), without its valuation (S-7). */
 		public InventoryUtil.Match match() {
 			return new InventoryUtil.Match(BuiltInRegistries.ITEM.getValue(item), patch, acceptDamaged);
@@ -194,6 +196,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			buf.writeVarInt(haulReason);
 			buf.writeDouble(workMultiplier);
 			buf.writeDouble(workPriceMultiplier);
+			buf.writeDouble(shoppingPerDay);
+			buf.writeDouble(shoppingPriceMultiplier);
 		}
 
 		private static GoodView read(RegistryFriendlyByteBuf buf) {
@@ -222,8 +226,10 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			int haulReason = buf.readVarInt();
 			double workMultiplier = buf.readDouble();
 			double workPriceMultiplier = buf.readDouble();
+			double shoppingPerDay = buf.readDouble();
+			double shoppingPriceMultiplier = buf.readDouble();
 			return new GoodView(goods, item, unit, params, pressure, stock, buy, sell, shortage, special, patch, acceptDamaged, history,
-					shortageMultiplier, trends, rival, shortageLeft, rainMultiplier, event, frontierMultiplier, haulMultiplier, haulReason, workMultiplier, workPriceMultiplier);
+					shortageMultiplier, trends, rival, shortageLeft, rainMultiplier, event, frontierMultiplier, haulMultiplier, haulReason, workMultiplier, workPriceMultiplier, shoppingPerDay, shoppingPriceMultiplier);
 		}
 	}
 
@@ -606,7 +612,9 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 					DemandService.left(market, goodsId), market.rainMultiplierFor(goodsId), event, Frontier.multiplier(market, def),
 					com.akf.tradeexpansion.market.HaulDemand.multiplier(market, goodsId), com.akf.tradeexpansion.market.HaulDemand.reason(market, goodsId).ordinal(),
 					com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, goodsId),
-					com.akf.tradeexpansion.market.VillageWork.priceMultiplier(market, goodsId)));
+					com.akf.tradeexpansion.market.VillageWork.priceMultiplier(market, goodsId),
+					com.akf.tradeexpansion.market.VillageWork.shoppingPerDay(market, goodsId),
+					com.akf.tradeexpansion.market.VillageWork.shoppingPriceMultiplier(market, goodsId)));
 		});
 		List<RequestView> requests = new ArrayList<>();
 		for (Request r : market.requests()) {

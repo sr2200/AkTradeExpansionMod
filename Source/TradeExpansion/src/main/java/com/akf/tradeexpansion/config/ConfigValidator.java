@@ -291,6 +291,8 @@ public final class ConfigValidator {
 		c.villager.productionPricePerLevel = clamp("villager.productionPricePerLevel", c.villager.productionPricePerLevel, 0, 0.5);
 		c.villager.productionPriceMax = clamp("villager.productionPriceMax", c.villager.productionPriceMax, 0, 0.9);
 		c.villager.productionExtraGoods = clamp("villager.productionExtraGoods", c.villager.productionExtraGoods, 0, 10);
+		c.villager.shoppingPerVillager = clamp("villager.shoppingPerVillager", c.villager.shoppingPerVillager, 0, 10);
+		c.villager.shoppingPriceMax = clamp("villager.shoppingPriceMax", c.villager.shoppingPriceMax, 0, 2);
 
 		TradeExpansionConfig.Reputation rp = c.reputation;
 		rp.levelThresholds = intList("reputation.levelThresholds", rp.levelThresholds, 5, 1, 1_000_000, true, List.of(50, 150, 400, 1000, 2500));

@@ -36,6 +36,14 @@ public final class VillageWorkMath {
 	public static final int TRAIT_MIN_WORK = 6;
 	/** AC-2: villagers of this level or higher (expert, master) bring extra goods. */
 	public static final int SKILLED_LEVEL = 4;
+	/** AC-3 (v1.50): what one villager buys from the market's stock per day (goods id path → items). */
+	public static final Map<String, Double> NEEDS = Map.ofEntries(
+			Map.entry("bread", 0.2), Map.entry("potato", 0.1), Map.entry("carrot", 0.1), Map.entry("beetroot", 0.05),
+			Map.entry("apple", 0.05), Map.entry("beef", 0.05), Map.entry("porkchop", 0.05), Map.entry("chicken", 0.05),
+			Map.entry("mutton", 0.05), Map.entry("cod", 0.05), Map.entry("salmon", 0.05), Map.entry("torch", 0.1),
+			Map.entry("white_wool", 0.02), Map.entry("leather", 0.02), Map.entry("book", 0.01));
+	/** AC-3: villagers never slow the restock below this share of r. */
+	public static final double MIN_RESTOCK_SHARE = 0.25;
 	private static final List<String> TRAIT_ORDER = List.of("farm", "fishing", "smith", "pasture", "learning", "craft");
 
 	private VillageWorkMath() {
@@ -85,6 +93,29 @@ public final class VillageWorkMath {
 	public static double restockMultiplier(int work, double perLevel, double max) {
 		if (work <= 0 || perLevel <= 0 || max <= 0) return 1.0;
 		return 1.0 + Math.min(work * perLevel, max);
+	}
+
+	/** AC-3: items of {@code goodsPath} the village buys per day: villagers × need × scale (0 if not needed). */
+	public static double shoppingPerDay(int villagers, String goodsPath, double scale) {
+		Double need = NEEDS.get(goodsPath);
+		if (need == null || villagers <= 0 || scale <= 0) return 0.0;
+		return villagers * need * scale;
+	}
+
+	/**
+	 * AC-3: multiplier of B for buying {@code perDay} items a day. Buying steadily holds the pressure at
+	 * X = −b × H / ln 2, so the price settles at B × exp(b × H / (ln 2 × τ)); that factor is put into B instead, which keeps
+	 * the lazy recovery and the client's preview unchanged. At most {@code 1 + max}.
+	 */
+	public static double shoppingPriceMultiplier(double perDay, double halfLifeDays, double elasticity, double max) {
+		if (perDay <= 0 || halfLifeDays <= 0 || elasticity <= 0 || max <= 0) return 1.0;
+		return Math.min(Math.exp(perDay * halfLifeDays / (Math.log(2) * elasticity)), 1.0 + max);
+	}
+
+	/** AC-3: restock r once the village buys {@code perDay}: {@code max(r × MIN_RESTOCK_SHARE, r − b)}. */
+	public static double shoppingRestock(double restock, double perDay) {
+		if (perDay <= 0) return restock;
+		return Math.max(restock * MIN_RESTOCK_SHARE, restock - perDay);
 	}
 
 	/** Chance that a good is passed over when shortages are chosen: {@code 1 − 1 / multiplier} (×2 → half as often). */

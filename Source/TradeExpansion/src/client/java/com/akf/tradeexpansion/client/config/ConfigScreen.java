@@ -391,7 +391,11 @@ public final class ConfigScreen {
 				.option(doubleField("villager.productionMax", d.villager.productionMax, () -> edit.villager.productionMax, v -> edit.villager.productionMax = v, 0, 5))
 				.option(doubleField("villager.productionPricePerLevel", d.villager.productionPricePerLevel, () -> edit.villager.productionPricePerLevel, v -> edit.villager.productionPricePerLevel = v, 0, 0.5))
 				.option(doubleField("villager.productionPriceMax", d.villager.productionPriceMax, () -> edit.villager.productionPriceMax, v -> edit.villager.productionPriceMax = v, 0, 0.9))
-				.option(intField("villager.productionExtraGoods", d.villager.productionExtraGoods, () -> edit.villager.productionExtraGoods, v -> edit.villager.productionExtraGoods = v, 0, 10));
+				.option(intField("villager.productionExtraGoods", d.villager.productionExtraGoods, () -> edit.villager.productionExtraGoods, v -> edit.villager.productionExtraGoods = v, 0, 10))
+				// AC-3 (v1.50): the villagers' shopping
+				.option(bool("villager.shopping", d.villager.shopping, () -> edit.villager.shopping, v -> edit.villager.shopping = v))
+				.option(doubleField("villager.shoppingPerVillager", d.villager.shoppingPerVillager, () -> edit.villager.shoppingPerVillager, v -> edit.villager.shoppingPerVillager = v, 0, 10))
+				.option(doubleField("villager.shoppingPriceMax", d.villager.shoppingPriceMax, () -> edit.villager.shoppingPriceMax, v -> edit.villager.shoppingPriceMax = v, 0, 2));
 
 		// M (v0.29): reputation of each player with each market.
 		TradeExpansionConfig.Reputation rep = edit.reputation;

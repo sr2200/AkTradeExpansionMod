@@ -10,7 +10,9 @@ import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DistanceModel;
 import com.akf.tradeexpansion.core.VillageWorkMath;
+import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.data.GoodsCatalog;
+import com.akf.tradeexpansion.data.GoodsDefinition;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -30,17 +32,19 @@ public final class VillageWork {
 	}
 
 	/** What the villagers around a market do: profession → sum of levels, and → villagers of level 4 or 5. */
-	public record Counts(Map<String, Integer> work, Map<String, Integer> skilled) {
+	public record Counts(Map<String, Integer> work, Map<String, Integer> skilled, int people) {
 	}
 
 	/** Counts the villagers around {@code center} by profession (no jobless / nitwits). */
 	public static Counts count(ServerLevel level, BlockPos center) {
 		Map<String, Integer> work = new TreeMap<>();
 		Map<String, Integer> skilled = new TreeMap<>();
+		int people = 0;
 		int radius = TradeExpansionConfig.get().market.levelRadius;
 		AABB box = new AABB(center).inflate(radius, MarketFactory.VILLAGER_HEIGHT, radius);
 		for (Villager v : level.getEntitiesOfClass(Villager.class, box,
 				v -> DistanceModel.horizontalDistance(v.getX(), v.getZ(), center.getX() + 0.5, center.getZ() + 0.5) <= radius)) {
+			people++;
 			var data = v.getVillagerData();
 			var key = data.profession().unwrapKey().orElse(null);
 			if (key == null || key.equals(VillagerProfession.NONE) || key.equals(VillagerProfession.NITWIT)) continue;
@@ -48,13 +52,14 @@ public final class VillageWork {
 			work.merge(profession, Math.max(1, data.level()), Integer::sum);
 			if (data.level() >= VillageWorkMath.SKILLED_LEVEL) skilled.merge(profession, 1, Integer::sum);
 		}
-		return new Counts(work, skilled);
+		return new Counts(work, skilled, people);
 	}
 
 	/** Counts the villagers again and keeps the result in {@code market}. */
 	public static void recount(ServerLevel level, Market market) {
 		Counts counts = count(level, market.center());
 		market.setVillageWork(counts.work(), counts.skilled());
+		market.setVillagePeople(counts.people());
 	}
 
 	private static boolean on() {
@@ -100,6 +105,29 @@ public final class VillageWork {
 			}
 		}
 		return goods;
+	}
+
+	/** AC-3 (v1.50): items of {@code goodsId} the village's villagers buy from the stock per day (0 when off or not needed). */
+	public static double shoppingPerDay(Market market, Identifier goodsId) {
+		TradeExpansionConfig.Villager c = TradeExpansionConfig.get().villager;
+		if (!c.shopping || market.villagePeople() <= 0 || !goodsId.getNamespace().equals(TradeExpansion.MOD_ID)) return 0.0;
+		return VillageWorkMath.shoppingPerDay(market.villagePeople(), goodsId.getPath(), c.shoppingPerVillager);
+	}
+
+	/** AC-3: multiplier of B for buying {@code perDay} items a day of a good with half-life H and elasticity τ. */
+	public static double shoppingPriceMultiplier(double perDay, double halfLifeDays, double elasticity) {
+		return VillageWorkMath.shoppingPriceMultiplier(perDay, halfLifeDays, elasticity, TradeExpansionConfig.get().villager.shoppingPriceMax);
+	}
+
+	/** AC-3: the multiplier of B the villagers' shopping puts on {@code goodsId} at {@code market} (1 when none). */
+	public static double shoppingPriceMultiplier(Market market, Identifier goodsId) {
+		double perDay = shoppingPerDay(market, goodsId);
+		if (perDay <= 0) return 1.0;
+		GoodsDefinition def = GoodsCatalog.get(goodsId);
+		var state = market.good(goodsId);
+		if (def == null || state == null) return 1.0;
+		GoodParams p = def.params(state.priceFactor(), 1.0, TradeExpansionConfig.get());
+		return shoppingPriceMultiplier(perDay, p.halfLifeDays(), p.elasticity());
 	}
 
 	/** AC-2: the village's trait ("" when none or off). */

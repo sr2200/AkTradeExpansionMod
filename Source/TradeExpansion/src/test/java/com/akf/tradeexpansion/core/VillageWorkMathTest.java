@@ -44,6 +44,19 @@ class VillageWorkMathTest {
 	}
 
 	@Test
+	void shopping() {
+		assertEquals(4.0, VillageWorkMath.shoppingPerDay(20, "bread", 1.0), 1e-9);
+		assertEquals(0.0, VillageWorkMath.shoppingPerDay(20, "diamond", 1.0), 1e-9);
+		assertEquals(0.0, VillageWorkMath.shoppingPerDay(0, "bread", 1.0), 1e-9);
+		// 2 a day, H = 2, tau = 128: exp(4 / (ln 2 × 128))
+		assertEquals(Math.exp(4 / (Math.log(2) * 128)), VillageWorkMath.shoppingPriceMultiplier(2, 2, 128, 0.2), 1e-9);
+		assertEquals(1.2, VillageWorkMath.shoppingPriceMultiplier(4, 2, 32, 0.2), 1e-9); // capped
+		assertEquals(1.0, VillageWorkMath.shoppingPriceMultiplier(0, 2, 32, 0.2), 1e-9);
+		assertEquals(6.0, VillageWorkMath.shoppingRestock(8, 2), 1e-9);
+		assertEquals(2.0, VillageWorkMath.shoppingRestock(8, 10), 1e-9);
+	}
+
+	@Test
 	void shortageSkip() {
 		assertEquals(0.0, VillageWorkMath.shortageSkipChance(1.0), 1e-9);
 		assertEquals(0.5, VillageWorkMath.shortageSkipChance(2.0), 1e-9);
