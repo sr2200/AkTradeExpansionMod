@@ -388,7 +388,10 @@ public final class ConfigScreen {
 				// AC-1 (v1.48): the villagers' work
 				.option(bool("villager.production", d.villager.production, () -> edit.villager.production, v -> edit.villager.production = v))
 				.option(doubleField("villager.productionPerLevel", d.villager.productionPerLevel, () -> edit.villager.productionPerLevel, v -> edit.villager.productionPerLevel = v, 0, 1))
-				.option(doubleField("villager.productionMax", d.villager.productionMax, () -> edit.villager.productionMax, v -> edit.villager.productionMax = v, 0, 5));
+				.option(doubleField("villager.productionMax", d.villager.productionMax, () -> edit.villager.productionMax, v -> edit.villager.productionMax = v, 0, 5))
+				.option(doubleField("villager.productionPricePerLevel", d.villager.productionPricePerLevel, () -> edit.villager.productionPricePerLevel, v -> edit.villager.productionPricePerLevel = v, 0, 0.5))
+				.option(doubleField("villager.productionPriceMax", d.villager.productionPriceMax, () -> edit.villager.productionPriceMax, v -> edit.villager.productionPriceMax = v, 0, 0.9))
+				.option(intField("villager.productionExtraGoods", d.villager.productionExtraGoods, () -> edit.villager.productionExtraGoods, v -> edit.villager.productionExtraGoods = v, 0, 10));
 
 		// M (v0.29): reputation of each player with each market.
 		TradeExpansionConfig.Reputation rep = edit.reputation;

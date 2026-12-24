@@ -412,26 +412,27 @@ final class ServerLevelCases {
 					Identifier cod = TradeExpansion.id("cod");
 					Identifier diamond = TradeExpansion.id("diamond");
 					var before = new java.util.HashMap<>(market.villageWork());
-					var counted0 = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center());
+					var beforeSkilled = new java.util.HashMap<>(market.villageSkilled());
+					var counted0 = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center()).work();
 					List<Villager> spawned = new ArrayList<>();
 					try {
 						spawned.add(worker(c, stall.offset(3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.FARMER, 3));
 						spawned.add(worker(c, stall.offset(-3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.FISHERMAN, 2));
 						spawned.add(worker(c, stall.offset(3, 0, -3), net.minecraft.world.entity.npc.villager.VillagerProfession.NONE, 1));
-						var counted = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center());
+						var counted = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center()).work();
 						equal(counted0.getOrDefault("farmer", 0) + 3, counted.getOrDefault("farmer", 0), "farmer levels");
 						equal(counted0.getOrDefault("fisherman", 0) + 2, counted.getOrDefault("fisherman", 0), "fisherman levels");
 						that(!counted.containsKey("none"), "jobless villagers counted: %s", counted);
 						// only the spawned ones, so the expected multipliers are exact
-						market.setVillageWork(java.util.Map.of("farmer", 3, "fisherman", 2));
+						market.setVillageWork(java.util.Map.of("farmer", 3, "fisherman", 2), java.util.Map.of());
 						double w = com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, wheat);
 						that(Math.abs(w - 1.3) < 1e-9, "wheat × %s", w);
 						double f = com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, cod);
 						that(Math.abs(f - 1.2) < 1e-9, "cod × %s", f);
 						that(com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, diamond) == 1.0, "diamond changes");
-						market.setVillageWork(java.util.Map.of("farmer", 40));
+						market.setVillageWork(java.util.Map.of("farmer", 40), java.util.Map.of());
 						that(Math.abs(com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, wheat) - 2.0) < 1e-9, "wheat not capped at ×2");
-						market.setVillageWork(java.util.Map.of("farmer", 3, "fisherman", 2));
+						market.setVillageWork(java.util.Map.of("farmer", 3, "fisherman", 2), java.util.Map.of());
 						Identifier listed = market.goods().keySet().stream().filter(id -> com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, id) > 1.0)
 								.findFirst().orElse(null);
 						if (listed != null) {
@@ -451,7 +452,54 @@ final class ServerLevelCases {
 					} finally {
 						c.config(cfg -> cfg.villager.production = true);
 						spawned.forEach(Villager::discard);
-						market.setVillageWork(before);
+						market.setVillageWork(before, beforeSkilled);
+					}
+				})));
+		cases.add(partial("village_trait", List.of("64-4"),
+				"職業に合う品の基準価格が 1 − 0.01 × レベルの合計（最大 15% 引き）になり（農民 Lv10 で小麦 ×0.9、基準価格の比でも）、一番多い職業の系統が村の特徴（農の村・鍛冶の村）になってスナップショットに入ること。"
+						+ "熟練者（Lv4 以上）の防具鍛冶2人を置いて市場の規模を測り直すと熟練の数が数えられ、品の数の目標が2つ増えて防具鍛冶の品が並ぶこと。設定 villager.production を切ると値段・特徴・増える品が無くなること"
+						+ "（タイトルのツールチップの見た目は見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					Identifier wheat = TradeExpansion.id("wheat");
+					var before = new java.util.HashMap<>(market.villageWork());
+					var beforeSkilled = new java.util.HashMap<>(market.villageSkilled());
+					List<Villager> spawned = new ArrayList<>();
+					try {
+						market.setVillageWork(java.util.Map.of("farmer", 10), java.util.Map.of());
+						double p = com.akf.tradeexpansion.market.VillageWork.priceMultiplier(market, wheat);
+						that(Math.abs(p - 0.9) < 1e-9, "wheat price × %s", p);
+						double withWork = market.basePriceFor(wheat);
+						equal(1, com.akf.tradeexpansion.market.VillageWork.trait(market).equals("farm") ? 1 : 0, "the trait is farm");
+						market.setVillageWork(java.util.Map.of("farmer", 60), java.util.Map.of());
+						that(Math.abs(com.akf.tradeexpansion.market.VillageWork.priceMultiplier(market, wheat) - 0.85) < 1e-9, "wheat not capped at ×0.85");
+						market.setVillageWork(java.util.Map.of("farmer", 10), java.util.Map.of());
+						c.openStall(player, stall);
+						that("farm".equals(c.lastSnapshot(player).villageTrait()), "the snapshot's trait: %s", c.lastSnapshot(player).villageTrait());
+						player.closeContainer();
+						c.config(cfg -> cfg.villager.production = false);
+						double without = market.basePriceFor(wheat);
+						that(Math.abs(withWork / without - 0.9) < 1e-6, "B of wheat %s with, %s without", withWork, without);
+						that(com.akf.tradeexpansion.market.VillageWork.trait(market).isEmpty(), "a trait with villager.production off");
+						c.config(cfg -> cfg.villager.production = true);
+
+						// skilled armorers add their goods
+						var armor = com.akf.tradeexpansion.core.VillageWorkMath.GOODS.get("armorer").stream().map(TradeExpansion::id).toList();
+						long listedBefore = armor.stream().filter(market.regularGoods()::contains).count();
+						int skilled0 = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center()).skilled().values().stream().mapToInt(Integer::intValue).sum();
+						spawned.add(worker(c, stall.offset(3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.ARMORER, 4));
+						spawned.add(worker(c, stall.offset(-3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.ARMORER, 5));
+						com.akf.tradeexpansion.market.MarketFactory.resize(c.level(), market, List.of());
+						that(market.villageSkilled().getOrDefault("armorer", 0) >= 2, "skilled armorers: %s", market.villageSkilled());
+						equal(Math.min(skilled0 + 2, 3), com.akf.tradeexpansion.market.VillageWork.extraGoods(market), "extra goods");
+						long listedAfter = armor.stream().filter(market.regularGoods()::contains).count();
+						that(listedAfter >= Math.min(armor.size(), listedBefore + 2), "armorer goods listed %s -> %s: %s", listedBefore, listedAfter, market.regularGoods());
+						int target = com.akf.tradeexpansion.market.MarketFactory.goodsTarget(market, market.level());
+						c.config(cfg -> cfg.villager.production = false);
+						equal(target - Math.min(skilled0 + 2, 3), com.akf.tradeexpansion.market.MarketFactory.goodsTarget(market, market.level()), "goods target with production off");
+					} finally {
+						c.config(cfg -> cfg.villager.production = true);
+						spawned.forEach(Villager::discard);
+						market.setVillageWork(before, beforeSkilled);
 					}
 				})));
 		cases.add(partial("merchant_crest", List.of("62-1", "62-2", "62-3"),

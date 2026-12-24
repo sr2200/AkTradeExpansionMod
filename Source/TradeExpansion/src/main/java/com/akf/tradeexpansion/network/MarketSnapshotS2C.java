@@ -72,10 +72,12 @@ import java.util.List;
  * @param outlook      v0.79: with a school, how long the shortages and trends of the market still last
  * @param frontier     AB-11 (v1.40): the dangerous structure near a frontier market, "" for other markets
  * @param maps         AB-14 (v1.44): the maps the market's map shop sells today
+ * @param villageTrait AC-2 (v1.48): the village's trait ({@code VillageWorkMath.TRAITS} key), "" for none
  */
 public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, int level, List<GoodView> goods,
 		List<RequestView> requests, BulkDiscount bulkDiscount, ReputationView reputation, DevelopmentView development,
-		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier, List<MapOfferView> maps) implements CustomPacketPayload {
+		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier, List<MapOfferView> maps,
+		String villageTrait) implements CustomPacketPayload {
 	public static final Type<MarketSnapshotS2C> TYPE = new Type<>(TradeExpansion.id("market_snapshot"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MarketSnapshotS2C> CODEC = StreamCodec.ofMember(MarketSnapshotS2C::write, MarketSnapshotS2C::read);
 
@@ -124,11 +126,13 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param haulMultiplier AB-16 (v1.47): multiplier of B of what adventurers bring back here (1 = none)
 	 * @param haulReason AB-16: why ({@link com.akf.tradeexpansion.market.HaulDemand.Reason} ordinal, 0 = none)
 	 * @param workMultiplier AC-1 (v1.48): multiplier of the restock r from the village's villagers (1 = none)
+	 * @param workPriceMultiplier AC-2 (v1.48): multiplier of B from the village's villagers (1 = none)
 	 */
 	public record GoodView(Identifier goods, Identifier item, int unit, GoodParams params, double pressure, double stock, boolean buy, boolean sell,
 			boolean shortage, boolean special, DataComponentPatch patch, boolean acceptDamaged, List<Double> history,
 			double shortageMultiplier, List<TrendView> trends, Optional<RivalView> rival, int shortageLeft, double rainMultiplier,
-			Optional<EventView> event, double frontierMultiplier, double haulMultiplier, int haulReason, double workMultiplier) {
+			Optional<EventView> event, double frontierMultiplier, double haulMultiplier, int haulReason, double workMultiplier,
+			double workPriceMultiplier) {
 		/** Which stacks count as this good (client-side counting and preview), without its valuation (S-7). */
 		public InventoryUtil.Match match() {
 			return new InventoryUtil.Match(BuiltInRegistries.ITEM.getValue(item), patch, acceptDamaged);
@@ -189,6 +193,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			buf.writeDouble(haulMultiplier);
 			buf.writeVarInt(haulReason);
 			buf.writeDouble(workMultiplier);
+			buf.writeDouble(workPriceMultiplier);
 		}
 
 		private static GoodView read(RegistryFriendlyByteBuf buf) {
@@ -216,8 +221,9 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			double haulMultiplier = buf.readDouble();
 			int haulReason = buf.readVarInt();
 			double workMultiplier = buf.readDouble();
+			double workPriceMultiplier = buf.readDouble();
 			return new GoodView(goods, item, unit, params, pressure, stock, buy, sell, shortage, special, patch, acceptDamaged, history,
-					shortageMultiplier, trends, rival, shortageLeft, rainMultiplier, event, frontierMultiplier, haulMultiplier, haulReason, workMultiplier);
+					shortageMultiplier, trends, rival, shortageLeft, rainMultiplier, event, frontierMultiplier, haulMultiplier, haulReason, workMultiplier, workPriceMultiplier);
 		}
 	}
 
@@ -599,7 +605,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 					List.copyOf(state.history()), market.shortages().getOrDefault(goodsId, 1.0), TrendView.of(market, goodsId), rival,
 					DemandService.left(market, goodsId), market.rainMultiplierFor(goodsId), event, Frontier.multiplier(market, def),
 					com.akf.tradeexpansion.market.HaulDemand.multiplier(market, goodsId), com.akf.tradeexpansion.market.HaulDemand.reason(market, goodsId).ordinal(),
-					com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, goodsId)));
+					com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, goodsId),
+					com.akf.tradeexpansion.market.VillageWork.priceMultiplier(market, goodsId)));
 		});
 		List<RequestView> requests = new ArrayList<>();
 		for (Request r : market.requests()) {
@@ -618,7 +625,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		return new MarketSnapshotS2C(market.id(), market.center(), gameTime, market.level(), views, requests,
 				TradeExpansionConfig.get().trade.bulkDiscount(), reputation, developmentView(market, player, gameTime), TrendView.of(market),
 				TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid)), MintView.of(market),
-				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime));
+				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime),
+				com.akf.tradeexpansion.market.VillageWork.trait(market));
 	}
 
 	/**
@@ -803,6 +811,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		OutlookView.CODEC.encode(buf, outlook);
 		buf.writeUtf(frontier);
 		MapOfferView.CODEC.apply(ByteBufCodecs.list()).encode(buf, maps);
+		buf.writeUtf(villageTrait);
 	}
 
 	private static MarketSnapshotS2C read(RegistryFriendlyByteBuf buf) {
@@ -822,7 +831,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		List<TrendView> trends = TrendView.CODEC.apply(ByteBufCodecs.list()).decode(buf);
 		boolean staffTab = buf.readBoolean();
 		return new MarketSnapshotS2C(marketId, center, gameTime, level, goods, requests, new BulkDiscount(tiers), reputation, development, trends,
-				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf(), MapOfferView.CODEC.apply(ByteBufCodecs.list()).decode(buf));
+				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf(), MapOfferView.CODEC.apply(ByteBufCodecs.list()).decode(buf),
+				buf.readUtf());
 	}
 
 	@Override

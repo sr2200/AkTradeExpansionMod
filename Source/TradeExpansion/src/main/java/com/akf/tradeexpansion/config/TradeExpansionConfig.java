@@ -2000,12 +2000,22 @@ public final class TradeExpansionConfig {
 		public double productionPerLevel = 0.1;
 		/** AC-1: at most this much (r × (1 + this)). */
 		public double productionMax = 1.0;
+		/** AC-2: B of the matching goods falls by this per level of the matching villagers. */
+		public double productionPricePerLevel = 0.01;
+		/** AC-2: at most this much (B × (1 − this)). */
+		public double productionPriceMax = 0.15;
+		/** AC-2: goods added by the skilled villagers (expert and master, one each), at most this many (0 = off). */
+		public int productionExtraGoods = 3;
 
 		public Villager() {
 		}
 
 		Villager(boolean coinTrades, int emeraldPrice, boolean wanderingTraderCoins, double minGoodsPriceMultiplier, boolean acceptEmeralds,
-				int emeraldMultiplier, boolean production, double productionPerLevel, double productionMax) {
+				int emeraldMultiplier, boolean production, double productionPerLevel, double productionMax, double productionPricePerLevel,
+				double productionPriceMax, int productionExtraGoods) {
+			this.productionPricePerLevel = productionPricePerLevel;
+			this.productionPriceMax = productionPriceMax;
+			this.productionExtraGoods = productionExtraGoods;
 			this.production = production;
 			this.productionPerLevel = productionPerLevel;
 			this.productionMax = productionMax;
@@ -2026,7 +2036,10 @@ public final class TradeExpansionConfig {
 				Codec.INT.fieldOf("emeraldMultiplier").orElse(10).forGetter(c -> c.emeraldMultiplier),
 				Codec.BOOL.fieldOf("production").orElse(true).forGetter(c -> c.production),
 				Codec.DOUBLE.fieldOf("productionPerLevel").orElse(0.1).forGetter(c -> c.productionPerLevel),
-				Codec.DOUBLE.fieldOf("productionMax").orElse(1.0).forGetter(c -> c.productionMax)
+				Codec.DOUBLE.fieldOf("productionMax").orElse(1.0).forGetter(c -> c.productionMax),
+				Codec.DOUBLE.fieldOf("productionPricePerLevel").orElse(0.01).forGetter(c -> c.productionPricePerLevel),
+				Codec.DOUBLE.fieldOf("productionPriceMax").orElse(0.15).forGetter(c -> c.productionPriceMax),
+				Codec.INT.fieldOf("productionExtraGoods").orElse(3).forGetter(c -> c.productionExtraGoods)
 		).apply(i, Villager::new));
 	}
 

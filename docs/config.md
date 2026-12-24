@@ -461,6 +461,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `villager.production` | `true` | true / false | 村の村人の職業に合う品（農民は作物、漁師は魚、鍛冶屋は鉄の道具など）の入荷が速くなり、品不足になりにくくなる。村人は市場の規模を測る時（1日に1回）に数える | `"production": false` |
 | `villager.productionPerLevel` | `0.1` | 0〜1 | 職業に合う村人のレベル（見習い1〜達人5）の合計1つにつき、入荷の速さがこれだけ増える | `"productionPerLevel": 0.05` |
 | `villager.productionMax` | `1.0` | 0〜5 | 村人の仕事による入荷の増え方の上限（入荷の速さは最大で 1 + この値 倍） | `"productionMax": 0.5` |
+| `villager.productionPricePerLevel` | `0.01` | 0〜0.5 | 職業に合う村人のレベルの合計1つにつき、その品の基準価格がこれだけ（割合）安くなる | `"productionPricePerLevel": 0.005` |
+| `villager.productionPriceMax` | `0.15` | 0〜0.9 | 村人の仕事による値下がりの上限（0.15 なら 15% 引きまで） | `"productionPriceMax": 0.1` |
+| `villager.productionExtraGoods` | `3` | 0〜10 | 熟練者・達人の村人1人につき、その職業の品が市場に1つ増える。その上限（0 で増やさない） | `"productionExtraGoods": 0` |
 
 ## 評判（reputation）
 

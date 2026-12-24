@@ -26,6 +26,24 @@ class VillageWorkMathTest {
 	}
 
 	@Test
+	void traitIsTheFamilyWithTheMostWork() {
+		assertEquals("", VillageWorkMath.trait(Map.of("farmer", 5)));
+		assertEquals("farm", VillageWorkMath.trait(Map.of("farmer", 4, "butcher", 2)));
+		assertEquals("smith", VillageWorkMath.trait(Map.of("farmer", 6, "armorer", 3, "toolsmith", 4)));
+		assertEquals("farm", VillageWorkMath.trait(Map.of("farmer", 6, "fisherman", 6))); // a tie: the first
+	}
+
+	@Test
+	void priceAndExtraGoods() {
+		assertEquals(0.9, VillageWorkMath.priceMultiplier(10, 0.01, 0.15), 1e-9);
+		assertEquals(0.85, VillageWorkMath.priceMultiplier(40, 0.01, 0.15), 1e-9);
+		assertEquals(1.0, VillageWorkMath.priceMultiplier(0, 0.01, 0.15), 1e-9);
+		assertEquals(2, VillageWorkMath.extraGoods(Map.of("armorer", 1, "toolsmith", 1, "nitwit", 4), 3));
+		assertEquals(3, VillageWorkMath.extraGoods(Map.of("armorer", 5), 3));
+		assertEquals(0, VillageWorkMath.extraGoods(Map.of("armorer", 5), 0));
+	}
+
+	@Test
 	void shortageSkip() {
 		assertEquals(0.0, VillageWorkMath.shortageSkipChance(1.0), 1e-9);
 		assertEquals(0.5, VillageWorkMath.shortageSkipChance(2.0), 1e-9);

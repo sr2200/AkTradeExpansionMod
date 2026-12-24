@@ -106,9 +106,10 @@ public final class Market {
 	}
 
 	/** AC-1 (v1.48): the sum of the villagers' levels per profession, counted at the last level check. */
-	private record Village(Map<String, Integer> work) {
+	private record Village(Map<String, Integer> work, Map<String, Integer> skilled) {
 		static final MapCodec<Village> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_work", Map.of()).forGetter(Village::work)
+				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_work", Map.of()).forGetter(Village::work),
+				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_skilled", Map.of()).forGetter(Village::skilled)
 		).apply(i, Village::new));
 	}
 
@@ -232,9 +233,7 @@ public final class Market {
 		Market m = pair.getFirst();
 		Assortment a = pair.getSecond().getFirst();
 		Growth growth = pair.getSecond().getSecond().getFirst();
-		pair.getSecond().getSecond().getSecond().work().forEach((k, v) -> {
-			if (v > 0) m.villageWork.put(k, v);
-		});
+		m.setVillageWork(pair.getSecond().getSecond().getSecond().work(), pair.getSecond().getSecond().getSecond().skilled());
 		m.vigor = Math.clamp(growth.vigor(), 0, DemandMath.VIGOR_MAX);
 		m.shortagesFulfilled = Math.max(0, growth.fulfilled());
 		m.lastVisit = growth.lastVisit();
@@ -274,7 +273,7 @@ public final class Market {
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
 			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), Pair.of(new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum)),
-			new Village(Map.copyOf(m.villageWork)))))).codec();
+			new Village(Map.copyOf(m.villageWork), Map.copyOf(m.villageSkilled)))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -322,6 +321,8 @@ public final class Market {
 	private String frontier;
 	/** AC-1: profession → sum of levels of its villagers (last level check). */
 	private final Map<String, Integer> villageWork = new java.util.TreeMap<>();
+	/** AC-2: profession → its villagers of level 4 or 5 (last level check). */
+	private final Map<String, Integer> villageSkilled = new java.util.TreeMap<>();
 	/** AB-12 (v1.40): the item ids shown in the market's museum, in the order they were donated. */
 	private final List<String> museum = new ArrayList<>();
 	/** AB-5: recent feats of players for this market, oldest first. */
@@ -422,10 +423,19 @@ public final class Market {
 		return villageWork;
 	}
 
-	public void setVillageWork(Map<String, Integer> work) {
+	/** AC-2 (v1.48): profession → its expert and master villagers, as of the last level check. */
+	public Map<String, Integer> villageSkilled() {
+		return villageSkilled;
+	}
+
+	public void setVillageWork(Map<String, Integer> work, Map<String, Integer> skilled) {
 		villageWork.clear();
 		work.forEach((k, v) -> {
 			if (v > 0) villageWork.put(k, v);
+		});
+		villageSkilled.clear();
+		skilled.forEach((k, v) -> {
+			if (v > 0) villageSkilled.put(k, v);
 		});
 	}
 
@@ -886,7 +896,8 @@ public final class Market {
 		double multiplier = profileMultiplier(goodsId, def) * EventMath.clampCombined(events)
 				* SpecialtyPrices.multiplier(this, goodsId) // W-3: a specialty far from its origin
 				* Frontier.multiplier(this, def) // AB-11 (v1.40): supplies at a frontier market
-				* HaulDemand.multiplier(this, goodsId); // AB-16 (v1.47): what adventurers bring back
+				* HaulDemand.multiplier(this, goodsId) // AB-16 (v1.47): what adventurers bring back
+				* VillageWork.priceMultiplier(this, goodsId); // AC-2 (v1.48): what the villagers make is cheaper
 		GoodParams params = SpecialtyPrices.apply(this, goodsId, def.params(state.priceFactor(), multiplier, TradeExpansionConfig.get()));
 		if (hasFacility(FacilityKind.WAREHOUSE)) params = warehouse(params);
 		if (hasFacility(FacilityKind.CLOCK_TOWER)) params = clockTower(params);
@@ -943,7 +954,7 @@ public final class Market {
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		if (def == null) return 0;
 		return def.basePrice() * profileMultiplier(goodsId, def) * SpecialtyPrices.multiplier(this, goodsId) * Frontier.multiplier(this, def)
-				* HaulDemand.multiplier(this, goodsId) * TradeExpansionConfig.get().price.globalMultiplier;
+				* HaulDemand.multiplier(this, goodsId) * VillageWork.priceMultiplier(this, goodsId) * TradeExpansionConfig.get().price.globalMultiplier;
 	}
 
 	/** Lazy recovery of every good up to {@code gameTime} (B-3). */
