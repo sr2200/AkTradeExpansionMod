@@ -692,7 +692,7 @@ public final class FacilityBuilder {
 			player.sendSystemMessage(message);
 			if (resized != 0) {
 				player.sendSystemMessage(Component.translatable(resized > 0 ? "message.ak_trade_expansion.market_grew" : "message.ak_trade_expansion.market_shrank",
-						market.id(), MarketStallBlockEntity.levelName(market.level())).withStyle(resized > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
+						market.id(), com.akf.tradeexpansion.market.MarketNames.levelName(market)).withStyle(resized > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
 			}
 		}
 		TradeService.broadcast(level.getServer(), registry, Set.of(market.id()), MarketClock.now(level));

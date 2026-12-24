@@ -33,7 +33,9 @@ public record Resident(UUID entity, int name, long from, long arrived, Cause cau
 		/** K-2: came when shortages were fulfilled. */
 		SHORTAGE,
 		/** Z-2: moved from another market. */
-		MOVED;
+		MOVED,
+		/** AD (v1.54): came to a settlement founded with a permit. */
+		SETTLER;
 
 		static final Codec<Cause> CODEC = Codec.STRING.xmap(s -> {
 			for (Cause c : values()) {

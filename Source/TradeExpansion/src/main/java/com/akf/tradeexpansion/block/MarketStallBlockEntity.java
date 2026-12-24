@@ -65,6 +65,14 @@ public class MarketStallBlockEntity extends BlockEntity implements ExtendedMenuP
 		return assignment;
 	}
 
+	/** AD (v1.54): founds a settlement at this stall (it was refused an ordinary market). */
+	public Market foundSettlement(ServerLevel level, Market.Settlement settlement) {
+		Market market = MarketRegistry.get(level.getServer()).foundSettlement(level, getBlockPos(), settlement);
+		marketId = market.id();
+		setChanged();
+		return market;
+	}
+
 	/**
 	 * The stall's market. Assigns one if it has none yet or its market was deleted, using the stored origin:
 	 * a crafted stall may then be refused (C-1), in which case {@code market()} is {@code null}.

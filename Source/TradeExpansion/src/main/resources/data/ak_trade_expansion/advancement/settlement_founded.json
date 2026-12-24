@@ -1,0 +1,30 @@
+{
+  "parent": "ak_trade_expansion:peddler",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "settlement_founded"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_trade_expansion:settlement_permit"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.settlement_founded.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.settlement_founded.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}

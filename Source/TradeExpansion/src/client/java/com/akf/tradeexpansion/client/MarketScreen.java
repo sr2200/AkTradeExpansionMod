@@ -1273,9 +1273,21 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		return lines;
 	}
 
-	/** The title's tooltip: AB-11 (v1.40) a frontier market, AC-2 (v1.48) the village's trait. */
+	/** The Nether and the End, where beds explode (settlers come without). */
+	private static boolean noBedsHere() {
+		var level = net.minecraft.client.Minecraft.getInstance().level;
+		return level != null && (level.dimension().equals(net.minecraft.world.level.Level.NETHER) || level.dimension().equals(net.minecraft.world.level.Level.END));
+	}
+
+	/** The title's tooltip: AD (v1.54) a settlement, AB-11 (v1.40) a frontier market, AC-2 (v1.48) the village's trait. */
 	private List<Component> titleTooltip() {
 		List<Component> lines = new ArrayList<>();
+		snapshot.settlement().ifPresent(s -> { // AD (v1.54)
+			lines.add(Component.translatable("screen.ak_trade_expansion.settlement.title").withColor(COLOR_ORANGE));
+			if (s.minVillagers() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.settlement.villagers", s.villagers(), s.minVillagers()));
+			if (s.minBeds() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.settlement.beds", s.beds(), s.minBeds()));
+			lines.add(Component.translatable(noBedsHere() ? "screen.ak_trade_expansion.settlement.chance.no_beds" : "screen.ak_trade_expansion.settlement.chance", Math.round(s.chance() * 100)).withColor(COLOR_GRAY));
+		});
 		if (!snapshot.frontier().isEmpty()) {
 			lines.add(Component.translatable("screen.ak_trade_expansion.frontier.title", Frontier.structureName(snapshot.frontier())).withColor(COLOR_ORANGE));
 			lines.add(Component.translatable("screen.ak_trade_expansion.frontier.desc"));
@@ -1608,7 +1620,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int x = 8 + titleWidth;
 		int mx = mouseX - leftPos;
 		int my = mouseY - topPos;
-		if (snapshot != null && (!snapshot.frontier().isEmpty() || !snapshot.villageTrait().isEmpty() || snapshot.cart().isPresent()) && mx >= 8 && mx < x && my >= 4 && my < 16) { // AB-11 (v1.40), AC-2
+		if (snapshot != null && (snapshot.settlement().isPresent() || !snapshot.frontier().isEmpty() || !snapshot.villageTrait().isEmpty() || snapshot.cart().isPresent()) && mx >= 8 && mx < x && my >= 4 && my < 16) { // AB-11 (v1.40), AC-2
 			g.setTooltipForNextFrame(font, wrap(titleTooltip()), Optional.empty(), mouseX, tooltipY(mouseY));
 		}
 		if (repLabel != null) {

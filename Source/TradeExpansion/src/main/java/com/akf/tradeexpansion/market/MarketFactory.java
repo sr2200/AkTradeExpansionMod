@@ -94,6 +94,7 @@ public final class MarketFactory {
 		MarketContext context = new MarketContext(level, market.center(), market.origin());
 
 		int measured = measureLevel(level, market.center());
+		if (market.isSettlement()) measured = MarketLevel.MIN_LEVEL; // AD (v1.54)
 		market.setMeasuredLevel(measured);
 		market.setLevel(Math.max(minLevel, DevelopmentMath.effectiveLevel(measured, levelBonus(market)))); // N-3
 		market.setLastLevelCheckGameTime(now);
@@ -168,6 +169,7 @@ public final class MarketFactory {
 
 	/** N-3: completed facilities give a level bonus ({@code development.levelBonusThresholds}). */
 	public static int levelBonus(Market market) {
+		if (market.isSettlement()) return 0; // AD (v1.54): it grows with people first
 		return DevelopmentMath.levelBonus(market.completedFacilities(), TradeExpansionConfig.get().development.levelBonusThresholdArray());
 	}
 
@@ -181,7 +183,7 @@ public final class MarketFactory {
 		long now = MarketClock.now(level);
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		market.setLastLevelCheckGameTime(now);
-		int measuredLevel = measureLevel(level, market.center());
+		int measuredLevel = market.isSettlement() ? MarketLevel.MIN_LEVEL : measureLevel(level, market.center());
 		market.setMeasuredLevel(measuredLevel);
 		VillageWork.recount(level, market); // AC (v1.48): what the villagers make
 		// Z-2: where moving residents can find a bed (not in the Nether / End, which have no beds)
@@ -211,6 +213,7 @@ public final class MarketFactory {
 	public static int goodsTarget(Market market, int level) {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		int target = MarketLevel.goodsCount(level, config.market.minGoods, config.market.maxGoods);
+		if (market.isSettlement()) target = Math.min(target, config.settlement.goods); // AD (v1.54)
 		if (market.hasFacility(FacilityKind.MARKET_HALL)) target += FacilityEffects.count(market, FacilityKind.MARKET_HALL, 0, config.development.marketHallExtraGoods); // N-11
 		target += FacilityBonuses.extraGoods(market); // N-12 (v0.98): goods the buildings bring
 		target += Frontier.extraGoods(market); // AB-11 (v1.40): the supplies of a frontier market

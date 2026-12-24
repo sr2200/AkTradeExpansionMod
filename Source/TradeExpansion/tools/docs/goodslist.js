@@ -22,6 +22,8 @@ for (const line of goodsDoc.split('\n')) {
 }
 
 const coinCat = categories.find(c => c.title.startsWith('補助コイン')); if (coinCat) { coinCat.title = '補助コイン'; coinCat.ids.push('emerald_coin', 'ancient_coin'); categories.push(categories.splice(categories.indexOf(coinCat), 1)[0]); }
+categories.push({ title: '許可状', ids: ['settlement_permit'] }); // AD (v1.54): bought only
+manualNames.settlement_permit = '開拓の許可状';
 const goods = {};
 for (const f of fs.readdirSync(D + 'ak_trade_expansion/goods')) goods[f.replace('.json', '')] = JSON.parse(fs.readFileSync(D + 'ak_trade_expansion/goods/' + f, 'utf8'));
 
@@ -85,7 +87,7 @@ const price = (b, s, up) => up ? Math.max(1, Math.ceil(b * (1 + s / 2) - 1e-9)) 
 const fmt = n => n.toLocaleString('en-US');
 
 let out = '# AK Trade Expansion 商品一覧\n\n';
-out += '同梱の商品は' + Object.keys(goods).filter(id => !goods[id].auto_add || specialties[id]).length + '種（名産品' + Object.keys(specialties).length + '種を含む）と、補助コインのエメラルド貨、売るだけの遺物' + relics.size + '種です。1つの市場が扱うのはこのうち10〜20種（村に屋根つき市場があると +2）で、どれが並ぶかは市場の種類（地域・次元）と規模（レベル）で抽選されます。肉と魚は生のものだけを扱います（焼いた物は扱いません）。ほかに毎日1〜2品、その市場がふだん扱わない商品が「本日の掘り出し物」として並びます。\n\n';
+out += '同梱の商品は' + Object.keys(goods).filter(id => !goods[id].auto_add || specialties[id]).length + '種（名産品' + Object.keys(specialties).length + '種を含む）と、補助コインのエメラルド貨、買うだけの開拓の許可状、売るだけの遺物' + relics.size + '種です。1つの市場が扱うのはこのうち10〜20種（村に屋根つき市場があると +2）で、どれが並ぶかは市場の種類（地域・次元）と規模（レベル）で抽選されます。肉と魚は生のものだけを扱います（焼いた物は扱いません）。ほかに毎日1〜2品、その市場がふだん扱わない商品が「本日の掘り出し物」として並びます。\n\n';
 out += '- **買値／売値** は平常時（相場のずれが0）の目安です。実際の価格は市場ごとのばらつき（±15%）、地域の価格倍率、品不足、村の流行、商会の動き、天気（雨続き）、売買による相場の動きで変わります。\n';
 out += '- 金のニンジン・パンプキンパイ・盾・本のように**いくつかの素材を組み合わせて作る品**は、素材の合計の約 1.25 倍の値段なので、素材のまま売るより作って売るほうが儲かります（パン・ガラス・防具のように1種類の素材から作る品は儲かりません）。\n';
 out += '- **在庫** は平常時の在庫（目標在庫）です。上限はその2倍（ダイヤの剣・エメラルド貨は個別に設定）。\n';

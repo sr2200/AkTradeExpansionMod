@@ -59,6 +59,9 @@ public final class ModItems {
 	/** T (v0.81): the merchant's notebook (the player's ledger and price notes). */
 	public static final MerchantNotebookItem MERCHANT_NOTEBOOK = register("merchant_notebook", MerchantNotebookItem::new, 1);
 
+	/** AD (v1.54): settlement permit, bought at markets; a stall placed where nobody lives founds a settlement with it. */
+	public static final Item SETTLEMENT_PERMIT = register("settlement_permit", p -> new Item(p.rarity(Rarity.UNCOMMON)), 16);
+
 	/** C-7: waybill (put in a chest minecart: delivers cargo crates and sells goods at stations). */
 	public static final WaybillItem WAYBILL = register("waybill", WaybillItem::new, 16);
 

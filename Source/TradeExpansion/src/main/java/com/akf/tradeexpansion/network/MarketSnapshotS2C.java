@@ -78,7 +78,7 @@ import java.util.List;
 public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, int level, List<GoodView> goods,
 		List<RequestView> requests, BulkDiscount bulkDiscount, ReputationView reputation, DevelopmentView development,
 		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier, List<MapOfferView> maps,
-		String villageTrait, Optional<CartView> cart) implements CustomPacketPayload {
+		String villageTrait, Optional<CartView> cart, Optional<SettlementView> settlement) implements CustomPacketPayload {
 	public static final Type<MarketSnapshotS2C> TYPE = new Type<>(TradeExpansion.id("market_snapshot"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MarketSnapshotS2C> CODEC = StreamCodec.ofMember(MarketSnapshotS2C::write, MarketSnapshotS2C::read);
 
@@ -107,6 +107,28 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			Market partner = registry.get(cart.partner());
 			if (days < 0 || days > 7 || partner == null) return Optional.empty();
 			return Optional.of(new CartView(com.akf.tradeexpansion.market.MarketNames.name(partner), cart.sent(), cart.received(), (int) days));
+		}
+	}
+
+	/**
+	 * AD (v1.54): a settlement on its way to a market: beds and villagers now, how many it needs (0 = they do not count)
+	 * and the chance per day that a settler comes.
+	 */
+	public record SettlementView(int beds, int minBeds, int villagers, int minVillagers, double chance) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, SettlementView> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, SettlementView::beds,
+				ByteBufCodecs.VAR_INT, SettlementView::minBeds,
+				ByteBufCodecs.VAR_INT, SettlementView::villagers,
+				ByteBufCodecs.VAR_INT, SettlementView::minVillagers,
+				ByteBufCodecs.DOUBLE, SettlementView::chance,
+				SettlementView::new);
+
+		static Optional<SettlementView> of(Market market, ServerPlayer player) {
+			net.minecraft.server.level.ServerLevel level = market.isSettlement() ? player.level().getServer().getLevel(market.dimension()) : null;
+			if (level == null) return Optional.empty();
+			return Optional.of(new SettlementView((int) MarketFactory.countBeds(level, market.center()), com.akf.tradeexpansion.market.SettlementService.minBeds(level),
+					(int) MarketFactory.countVillagers(level, market.center()), com.akf.tradeexpansion.market.SettlementService.minVillagers(level),
+					com.akf.tradeexpansion.market.SettlementService.chance(market)));
 		}
 	}
 
@@ -547,6 +569,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		public static final int SHORTAGE = 1;
 		public static final int MOVED = 2;
 		public static final int ARRIVING = 3;
+		/** AD (v1.54): came to a settlement. */
+		public static final int SETTLER = 4;
 
 		static final StreamCodec<RegistryFriendlyByteBuf, ResidentView> CODEC = StreamCodec.ofMember(ResidentView::write, ResidentView::read);
 
@@ -706,7 +730,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				TradeExpansionConfig.get().trade.bulkDiscount(), reputation, developmentView(market, player, gameTime), TrendView.of(market),
 				TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid)), MintView.of(market),
 				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime),
-				com.akf.tradeexpansion.market.VillageWork.trait(market), CartView.of(registry, market, gameTime));
+				com.akf.tradeexpansion.market.VillageWork.trait(market), CartView.of(registry, market, gameTime),
+				SettlementView.of(market, player));
 	}
 
 	/**
@@ -880,6 +905,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			case INN -> ResidentView.INN;
 			case SHORTAGE -> ResidentView.SHORTAGE;
 			case MOVED -> ResidentView.MOVED;
+			case SETTLER -> ResidentView.SETTLER;
 		};
 		Market from = r.from() >= 0 ? registry.get(r.from()) : null;
 		Identifier goods = com.akf.tradeexpansion.market.FriendshipService.favoriteOf(r);
@@ -922,6 +948,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		MapOfferView.CODEC.apply(ByteBufCodecs.list()).encode(buf, maps);
 		buf.writeUtf(villageTrait);
 		ByteBufCodecs.optional(CartView.CODEC).encode(buf, cart);
+		ByteBufCodecs.optional(SettlementView.CODEC).encode(buf, settlement);
 	}
 
 	private static MarketSnapshotS2C read(RegistryFriendlyByteBuf buf) {
@@ -942,7 +969,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		boolean staffTab = buf.readBoolean();
 		return new MarketSnapshotS2C(marketId, center, gameTime, level, goods, requests, new BulkDiscount(tiers), reputation, development, trends,
 				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf(), MapOfferView.CODEC.apply(ByteBufCodecs.list()).decode(buf),
-				buf.readUtf(), ByteBufCodecs.optional(CartView.CODEC).decode(buf));
+				buf.readUtf(), ByteBufCodecs.optional(CartView.CODEC).decode(buf), ByteBufCodecs.optional(SettlementView.CODEC).decode(buf));
 	}
 
 	@Override
