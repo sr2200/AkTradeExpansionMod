@@ -44,6 +44,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -64,6 +65,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Trade screen (design A-4): buy / sell / bank / board / request / exchange tabs, goods list with price meter,
@@ -103,6 +105,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private static final int COLOR_SPECIAL = 0xFF8FE3FF;
 	/** Width kept free at the right end of the title row (other mods may put buttons there, A-4). */
 	private static final int TITLE_RIGHT_RESERVE = 24;
+	/** A-4 (v1.55): room taken in the title row, left of the reserve, by the "?" (help) button. */
+	static final int HELP_SLOT = 14;
 	/** "Sell all" confirmation: over the list and the right panel (A-4, v0.32). */
 	static final int SCROLLBAR_W = 6;
 	private static final int COLOR_SCROLL_TRACK = 0xFF2B2B2B;
@@ -166,6 +170,12 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private final BankTab bankTab = new BankTab(this);
 	private final BoardTab boardTab = new BoardTab(this);
 	private final QuestTab questTab = new QuestTab(this);
+	/** A-4 (v1.55): the "how to play" help, over the list and the right panel. */
+	private final HelpPanel help = new HelpPanel(this, c -> !(c.id().equals("town") && snapshot != null && !townAvailable())
+			&& !(c.id().equals("staff") && snapshot != null && !staffAvailable()));
+	private Button helpButton;
+	/** Visibility of the screen's other widgets when the help opened, given back when it closes. */
+	private final Map<net.minecraft.client.gui.components.AbstractWidget, Boolean> hiddenByHelp = new HashMap<>();
 
 	/**
 	 * A-4 (v0.33): sizes from the layout the menu was made with (fits the window when the screen opened). v0.77: made
@@ -199,6 +209,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				staffPreselect = -1;
 			}
 		}
+		// A-4 (v1.55): until the help is opened once, the status row points to the "?" button.
+		if (TradeExpansionConfig.get().client.helpHint) status = Component.translatable("screen.ak_trade_expansion.help.hint");
 	}
 
 	/** v0.83: the employee to select when the screen opens on the staff tab (-1: none), and whether it was asked for. */
@@ -305,7 +317,70 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		questTab.init(b -> addRenderableWidget(b), x, y, panelX); // J
 		boardTab.init(b -> addRenderableWidget(b), x, y, panelX); // I
 		staffTab.init(b -> addRenderableWidget(b), x, y, panelX);
+		hiddenByHelp.clear();
+		helpButton = addRenderableWidget(Button.builder(Component.literal("?"), b -> openHelp())
+				.bounds(helpButtonX(), y + 4, 12, 12)
+				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.help.button"))).build());
+		help.init(b -> addRenderableWidget(b), x + SELL_ALL_X, y + SELL_ALL_Y, sellAllW, sellAllH);
 		updateButtons();
+	}
+
+	// ---- help (A-4, v1.55) ----
+
+	/** Width of the title row left for the title, the reputation and the trends (the "?" button and the right end excluded). */
+	private int titleRoom() {
+		int room = imageWidth - 16 - TITLE_RIGHT_RESERVE;
+		Player viewer = player();
+		if (viewer != null && TradeExpansionConfig.get().client.balancePosition == TradeExpansionConfig.BalancePosition.TOP_RIGHT) {
+			// The balance takes the right end of the title row: the title and the reputation stop before it.
+			room = imageWidth - 16 - font.width(topRightBalance(viewer)) - 8;
+		}
+		return room - HELP_SLOT;
+	}
+
+	private int helpButtonX() {
+		return leftPos + 8 + titleRoom() + 2;
+	}
+
+	private void openHelp() {
+		if (help.isOpen() || sellAllOpen) return;
+		boolean first = TradeExpansionConfig.get().client.helpHint;
+		hiddenByHelp.clear();
+		for (var child : children()) {
+			if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget && !help.widgets().contains(widget)) {
+				hiddenByHelp.put(widget, widget.isVisible());
+			}
+		}
+		help.open(tab.key, first);
+		if (first) {
+			// The hint has done its job: it is not shown again (kept in the client settings, all worlds).
+			saveClientSettings(c -> c.helpHint = false);
+			if (status.getString().equals(Component.translatable("screen.ak_trade_expansion.help.hint").getString())) status = Component.empty();
+		}
+		updateButtons();
+	}
+
+	void closeHelp() {
+		if (!help.isOpen()) return;
+		help.close();
+		hiddenByHelp.forEach((widget, visible) -> widget.setVisible(visible));
+		hiddenByHelp.clear();
+		updateButtons();
+	}
+
+	/** For the tests: the help panel. */
+	HelpPanel help() {
+		return help;
+	}
+
+	/** Changes the client settings and writes them to the file (only the client section of it). */
+	private static void saveClientSettings(Consumer<TradeExpansionConfig.Client> change) {
+		TradeExpansionConfig live = ConfigManager.copy(TradeExpansionConfig.get());
+		change.accept(live.client);
+		TradeExpansionConfig.set(live);
+		TradeExpansionConfig file = ConfigManager.read(ConfigManager.path());
+		file.client = live.client;
+		ConfigManager.write(ConfigManager.path(), file);
 	}
 
 	/** Tab widths from their labels: shrunk evenly when they do not fit the list width, widened up to TAB_W when they do. */
@@ -780,6 +855,14 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		sellAllConfirmButton.setVisible(sellAllOpen);
 		sellAllCancelButton.setVisible(sellAllOpen);
 		sellAllConfirmButton.active = sellAllOpen && !sellAllPending && sellAllTotal() > 0;
+		if (helpButton != null) helpButton.setVisible(!sellAllOpen && !help.isOpen());
+		help.updateButtons();
+		if (help.isOpen()) {
+			// The help covers the list and the right panel: only its own button works (the inventory still does).
+			for (var child : children()) {
+				if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget && !help.widgets().contains(widget)) widget.setVisible(false);
+			}
+		}
 	}
 
 	// ---- sell all (A-4, v0.32) ----
@@ -847,21 +930,16 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	/** Clicking a line includes / excludes its item; the choice is kept in the client settings (all worlds). */
 	private void toggleSellAll(SellAllLine line) {
-		TradeExpansionConfig live = ConfigManager.copy(TradeExpansionConfig.get());
-		List<String> exclude = live.client.sellAllExclude;
-		List<String> include = live.client.sellAllInclude;
-		exclude.remove(line.itemId());
-		include.remove(line.itemId());
-		boolean byDefault = line.stack().isDamageableItem();
-		if (line.excluded()) {
-			if (byDefault) include.add(line.itemId());
-		} else {
-			exclude.add(line.itemId());
-		}
-		TradeExpansionConfig.set(live);
-		TradeExpansionConfig file = ConfigManager.read(ConfigManager.path());
-		file.client = live.client;
-		ConfigManager.write(ConfigManager.path(), file);
+		saveClientSettings(client -> {
+			client.sellAllExclude.remove(line.itemId());
+			client.sellAllInclude.remove(line.itemId());
+			boolean byDefault = line.stack().isDamageableItem();
+			if (line.excluded()) {
+				if (byDefault) client.sellAllInclude.add(line.itemId());
+			} else {
+				client.sellAllExclude.add(line.itemId());
+			}
+		});
 		rebuildSellAll();
 		updateButtons();
 	}
@@ -940,6 +1018,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (help.isOpen()) {
+			if (help.click(event.x(), event.y())) return true;
+			return super.mouseClicked(event, doubleClick); // its button and the inventory still work
+		}
 		int listScroll = clickScrollbar(listScrollbar(), scroll, event.x(), event.y(), false);
 		if (listScroll >= 0) {
 			scroll = listScroll;
@@ -987,8 +1069,22 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		return super.mouseClicked(event, doubleClick);
 	}
 
+	/** Esc and the inventory key close the help first, not the screen. */
+	@Override
+	public boolean keyPressed(KeyEvent event) {
+		if (help.isOpen() && (event.isEscape() || minecraft.options.keyInventory.matches(event))) {
+			closeHelp();
+			return true;
+		}
+		return super.keyPressed(event);
+	}
+
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		if (help.isOpen()) {
+			help.scroll(mouseX, mouseY, scrollY);
+			return true;
+		}
 		if (sellAllOpen) {
 			int maxScroll = Math.max(0, sellAllLines.size() - sellAllRows);
 			sellAllScroll = Math.clamp(sellAllScroll - (int) Math.signum(scrollY), 0, maxScroll);
@@ -1031,6 +1127,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			g.outline(sx - 2, sy - 2, 20, 20, COLOR_RED);
 		}
 
+		if (help.isOpen()) {
+			help.extract(g, mouseX, mouseY); // over the list and the right panel; the tabs are not drawn under it
+			return;
+		}
 		g.fill(x + LIST_X - 1, y + LIST_Y - 1, x + LIST_X + listW + 1, y + LIST_Y + rows * ROW_H + 1, COLOR_DARK);
 		g.fill(x + LIST_X, y + LIST_Y, x + LIST_X + listW, y + LIST_Y + rows * ROW_H, COLOR_LIST_BG);
 
@@ -1145,6 +1245,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+		if (help.drag(event.y())) return true;
 		if (dragging == Drag.LIST && listScrollbar() != null) {
 			scroll = listScrollbar().scrollAt(event.y() - dragOffset);
 			return true;
@@ -1158,6 +1259,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
+		if (help.release()) return true;
 		if (dragging != Drag.NONE) {
 			dragging = Drag.NONE;
 			return true;
@@ -1594,12 +1696,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int mouseY = g.mouseY();
 		// Title, then (M) the player's reputation right after it: "市場名（町）│ 評判：常連". The right end stays free for
 		// buttons other mods add there; a long title shrinks so the reputation always shows.
-		int room = imageWidth - 16 - TITLE_RIGHT_RESERVE;
-		Player viewer = player();
-		if (viewer != null && TradeExpansionConfig.get().client.balancePosition == TradeExpansionConfig.BalancePosition.TOP_RIGHT) {
-			// The balance takes the right end of the title row: the title and the reputation stop before it.
-			room = imageWidth - 16 - font.width(topRightBalance(viewer)) - 8;
-		}
+		int room = titleRoom();
 		String titleText = title.getString();
 		// "市場名 │ 評判：常連 │ 流行" (M, P v0.46): the reputation and the trends follow the title, each with its details on
 		// hover; a long title shrinks so both always show. client.trendPosition may move the trends to the right end of the
@@ -1642,12 +1739,12 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		if (player != null) extractBalance(g, player, mouseX - leftPos, mouseY - topPos, mouseX, mouseY);
 		int statusY = LIST_Y + rows * ROW_H + 3;
 		int statusRoom = imageWidth - 16;
-		if (!sellAllOpen && trendText != null && trendPosition == TradeExpansionConfig.TrendPosition.STATUS_ROW) {
+		if (!sellAllOpen && !help.isOpen() && trendText != null && trendPosition == TradeExpansionConfig.TrendPosition.STATUS_ROW) {
 			int tx = imageWidth - 8 - font.width(trendText);
 			extractTrendLabel(g, trendText, tx, statusY, mx, my, mouseX, mouseY);
 			statusRoom = tx - 8 - 6;
 		}
-		if (!sellAllOpen) g.text(font, font.plainSubstrByWidth(status.getString(), statusRoom), 8, statusY,
+		if (!sellAllOpen && !help.isOpen()) g.text(font, font.plainSubstrByWidth(status.getString(), statusRoom), 8, statusY,
 				statusColor == COLOR_GREEN ? 0xFF207020 : statusColor == COLOR_RED ? 0xFFA02020 : COLOR_TEXT, false);
 		g.text(font, Component.translatable("screen.ak_trade_expansion.sell_slot"), layout.sellSlotX() - 6, layout.sellSlotY() - 11, COLOR_TEXT, false);
 	}
@@ -1752,8 +1849,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int mouseX = g.mouseX();
 		int mouseY = g.mouseY();
 		rowTooltipLines = -1;
+		if (helpButton != null) helpButton.setX(helpButtonX()); // the top-right balance changes its width
 		super.extractRenderState(g);
-		if (!tradeTab() || snapshot == null || sellAllOpen) return;
+		if (!tradeTab() || snapshot == null || sellAllOpen || help.isOpen()) return;
 		int rx = leftPos + LIST_X;
 		int ry = topPos + LIST_Y;
 		if (mouseX < rx + 18 || mouseX >= rx + listW - SCROLLBAR_W || mouseY < ry || mouseY >= ry + rows * ROW_H) return;

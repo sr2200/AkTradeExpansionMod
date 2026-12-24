@@ -586,6 +586,12 @@ public final class ConfigScreen {
 						.binding(d.client.trendPosition, () -> edit.client.trendPosition, v -> edit.client.trendPosition = v)
 						.controller(o -> EnumControllerBuilder.create(o).enumClass(TradeExpansionConfig.TrendPosition.class)
 								.formatValue(v -> Component.translatable(KEY + "client.trendPosition." + v.getSerializedName().toLowerCase(Locale.ROOT))))
+						.build())
+				.option(Option.<Boolean>createBuilder() // v1.55
+						.name(Component.translatable(KEY + "client.helpHint"))
+						.description(OptionDescription.of(Component.translatable(KEY + "client.helpHint.desc")))
+						.binding(d.client.helpHint, () -> edit.client.helpHint, v -> edit.client.helpHint = v)
+						.controller(TickBoxControllerBuilder::create)
 						.build());
 
 		return YetAnotherConfigLib.createBuilder()

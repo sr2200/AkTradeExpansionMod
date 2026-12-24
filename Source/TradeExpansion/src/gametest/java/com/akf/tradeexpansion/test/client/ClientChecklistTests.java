@@ -134,6 +134,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		cases.add(new ClientCase("title_reputation_trends", List.of("16-1", "24-1"), null, true, ClientDisplayCases::titleRow));
 		cases.add(new ClientCase("trend_position_setting", List.of("24-1b"), null, true, ClientDisplayCases::trendPosition));
 		cases.add(new ClientCase("debug_tooltip", List.of("16-11"), null, true, ClientDisplayCases::debugTooltip));
+		cases.add(new ClientCase("help_panel", List.of("66-1", "66-2", "66-3", "66-4", "66-5"), null, true, ClientHelpCases::help));
 		cases.add(new ClientCase("board_news_and_markets", List.of("23-3", "23-4", "24-4"), null, true, ClientDisplayCases::board,
 				List.of("9-1"), "市場の行に名前と方角・距離が出て、ニュースから開いた市場の商品の一覧に列の見出し（列とずれていない、マウスで説明）があり、ホイールで最後の商品まで見えること（市場一覧の並び・買値以外の説明は見ていない）"));
 		cases.add(new ClientCase("board_deals", List.of("9-1b"), null, true, ClientDisplayCases::boardDeals));

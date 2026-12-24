@@ -637,5 +637,6 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `client.trendPosition` | `"AFTER_REPUTATION"` | "AFTER_REPUTATION" / "TITLE_RIGHT" / "STATUS_ROW" | 交易画面の「流行」の表示位置（いちばん上の行の評判のすぐ後ろ／いちばん上の行の右端／一覧の下の状態表示の行の右端） | `"trendPosition": "STATUS_ROW"` |
 | `client.sellAllExclude` | `[]` | アイテムIDの一覧 | 「まとめて売る」で売らないアイテム（確認の枠で行をクリックすると追加・削除される） | `"sellAllExclude": ["minecraft:diamond"]` |
 | `client.sellAllInclude` | `[]` | アイテムIDの一覧 | 道具・防具（最初から除外）のうち、「まとめて売る」で売るアイテム | `"sellAllInclude": ["minecraft:bow"]` |
+| `client.helpHint` | `true` | true / false | 交易画面の一覧の下の行に「右上の「？」で、このModの使い方を見られます」と出す（使い方を一度開くと自動で OFF になる。設定画面では「交易画面で使い方の案内を出す」） | `"helpHint": false` |
 
 ---
