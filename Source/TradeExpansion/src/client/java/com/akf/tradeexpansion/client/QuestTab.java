@@ -111,7 +111,7 @@ final class QuestTab {
 					: adventure || screen.snapshot() != null && screen.snapshot().reputation().enabled()));
 	bonusButton.setVisible(visible && bonusReport);
 	if (bonusReport) {
-		bonusButton.active = !screen.pending && bonusHeld(bonus, player) >= bonus.quantity();
+		bonusButton.active = !screen.pending && bonusHeld(r, player) >= bonus.quantity();
 		bonusButton.setMessage(Component.translatable("screen.ak_trade_expansion.quest.adventure.bonus.report"));
 		bonusButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(
 				"screen.ak_trade_expansion.quest.adventure.bonus.report.tooltip", bonusName(bonus), bonus.quantity(), CoinItem.formatCopper(bonus.reward()))));
@@ -268,8 +268,9 @@ final class QuestTab {
 	}
 
 	/** AB-2 (v1.42): the extra items of an exploration the viewing player holds. */
-	private int bonusHeld(Request.Adventure.Bonus bonus, Player player) {
-		return InventoryUtil.count(player, InventoryUtil.Match.plain(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(bonus.item())), screen.sellSlot());
+	private int bonusHeld(RequestView r, Player player) {
+		// v1.63: like the server, only those found at the request's ruin (the player stands at the market, in its dimension)
+		return InventoryUtil.count(player, com.akf.tradeexpansion.adventure.AdventureRelics.bonusMatch(r.request(), player.level().dimension()), screen.sellSlot());
 	}
 
 	private static Component bonusName(Request.Adventure.Bonus bonus) {
@@ -399,7 +400,7 @@ final class QuestTab {
 
 	/** AB-10 (v1.38): relics of the request the viewing player holds. */
 	private int relicsHeld(RequestView r, Player player) {
-		return InventoryUtil.count(player, com.akf.tradeexpansion.adventure.AdventureRelics.match(r.request()), screen.sellSlot());
+		return InventoryUtil.count(player, com.akf.tradeexpansion.adventure.AdventureRelics.match(r.request(), player.level().dimension()), screen.sellSlot());
 	}
 
 	/** AB-7 (v1.36): a relief request. */
@@ -547,7 +548,7 @@ final class QuestTab {
 					: !r.accepted() ? "screen.ak_trade_expansion.quest.adventure.hint.explore" : "screen.ak_trade_expansion.quest.adventure.go", 1).getString();
 			screen.fit(g, status, px, y + 84, PANEL_W, done ? 0xFF207020 : !r.accepted() ? COLOR_GRAY : 0xFFA02020, false);
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.bonus", bonusName(bonus), bonus.quantity(),
-					CoinItem.formatCopper(bonus.reward()), player == null ? 0 : bonusHeld(bonus, player)).getString(), px, y + 93, PANEL_W, 0xFF8A5A00, false);
+					CoinItem.formatCopper(bonus.reward()), player == null ? 0 : bonusHeld(r, player)).getString(), px, y + 93, PANEL_W, 0xFF8A5A00, false);
 		} else if (a.kind() == Request.Adventure.Kind.ESCORT) { // AB-17 (v1.58)
 			String key = r.accepted() ? "screen.ak_trade_expansion.quest.adventure.escort.go"
 					: r.request().escortTaken() ? "screen.ak_trade_expansion.quest.adventure.escort.taken" : "screen.ak_trade_expansion.quest.adventure.hint.escort";

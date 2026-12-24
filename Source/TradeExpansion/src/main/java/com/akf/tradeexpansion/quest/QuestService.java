@@ -503,7 +503,7 @@ public final class QuestService {
 			boolean card, boolean withBonus, long now) {
 		if (target.adventure().get().kind() == Request.Adventure.Kind.RELIC) {
 			if (!target.accepted().contains(player.getUUID())) return -1;
-			InventoryUtil.Match relics = com.akf.tradeexpansion.adventure.AdventureRelics.match(target);
+			InventoryUtil.Match relics = com.akf.tradeexpansion.adventure.AdventureRelics.match(target, market.dimension());
 			if (relics.item() == Items.AIR || InventoryUtil.count(player, relics, extra) < target.quantity()) return -2;
 			InventoryUtil.remove(player, relics, extra, target.quantity());
 		} else if (!AdventureService.done(target, player.getUUID())) {
@@ -511,7 +511,7 @@ public final class QuestService {
 		}
 		Request.Adventure.Bonus bonus = withBonus ? target.adventure().get().bonus().orElse(null) : null;
 		if (bonus != null) { // v1.42: the extra items, checked before anything is paid
-			InventoryUtil.Match items = InventoryUtil.Match.plain(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(bonus.item()));
+			InventoryUtil.Match items = com.akf.tradeexpansion.adventure.AdventureRelics.bonusMatch(target, market.dimension()); // v1.63: found there
 			if (items.item() == Items.AIR || InventoryUtil.count(player, items, extra) < bonus.quantity()) return -2;
 			InventoryUtil.remove(player, items, extra, bonus.quantity());
 		}

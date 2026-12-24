@@ -61,11 +61,56 @@ public final class AdventureRelics {
 		return list.isEmpty() ? Optional.empty() : Optional.of(list.get(random.nextInt(list.size())));
 	}
 
-	/** The items that count for the relic request {@code request} (the item itself, without changed components). */
-	public static com.akf.tradeexpansion.trade.InventoryUtil.Match match(com.akf.tradeexpansion.quest.Request request) {
+	/**
+	 * The items that count for the relic request {@code request} (the item itself, without changed components). v1.63:
+	 * with {@code adventure.relicProvenance} only those found at the request's ruin ({@link #foundThere}).
+	 *
+	 * @param dimension the dimension of the request's market
+	 */
+	public static com.akf.tradeexpansion.trade.InventoryUtil.Match match(com.akf.tradeexpansion.quest.Request request,
+			net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
 		Identifier id = request.adventure().flatMap(a -> a.relic()).orElse(null);
+		return match(id, request, dimension);
+	}
+
+	/** v1.63: the extra items of an exploration (v1.42) that count: like {@link #match(com.akf.tradeexpansion.quest.Request, net.minecraft.resources.ResourceKey)}. */
+	public static com.akf.tradeexpansion.trade.InventoryUtil.Match bonusMatch(com.akf.tradeexpansion.quest.Request request,
+			net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+		Identifier id = request.adventure().flatMap(a -> a.bonus()).map(b -> b.item()).orElse(null);
+		return match(id, request, dimension);
+	}
+
+	private static com.akf.tradeexpansion.trade.InventoryUtil.Match match(Identifier id, com.akf.tradeexpansion.quest.Request request,
+			net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
 		net.minecraft.world.item.Item item = id == null ? net.minecraft.world.item.Items.AIR : BuiltInRegistries.ITEM.getValue(id);
-		return new com.akf.tradeexpansion.trade.InventoryUtil.Match(item, net.minecraft.core.component.DataComponentPatch.EMPTY, false);
+		var config = com.akf.tradeexpansion.config.TradeExpansionConfig.get().adventure;
+		java.util.function.Predicate<net.minecraft.world.item.ItemStack> only = config.relicProvenance
+				? stack -> foundThere(stack, request, dimension, config.relicProvenanceRadius) : null;
+		return new com.akf.tradeexpansion.trade.InventoryUtil.Match(item, net.minecraft.core.component.DataComponentPatch.EMPTY, false, null, List.of(), only);
+	}
+
+	/** v1.63: relics that never get a provenance: trial spawners drop the keys (not a chest, vault or suspicious block). */
+	private static final Set<Identifier> NO_PROVENANCE = Set.of(Identifier.withDefaultNamespace("trial_key"),
+			Identifier.withDefaultNamespace("ominous_trial_key"));
+
+	/** v1.63: whether {@code stack} gets a provenance when found (a relic of a chest, vault or suspicious block, AB-19). */
+	public static boolean getsProvenance(net.minecraft.world.item.ItemStack stack) {
+		return stack.is(com.akf.tradeexpansion.data.GoodsGroups.RELIC_ITEMS) && !NO_PROVENANCE.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()));
+	}
+
+	/**
+	 * v1.63: {@code stack} was found at the request's ruin: it carries a provenance (AB-19) of the request's structure,
+	 * found within {@code radius} blocks of the request's target in {@code dimension}. Items that never get one (ancient
+	 * coins, trial keys) count without it.
+	 */
+	public static boolean foundThere(net.minecraft.world.item.ItemStack stack, com.akf.tradeexpansion.quest.Request request,
+			net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, double radius) {
+		Provenance p = stack.get(com.akf.tradeexpansion.registry.ModDataComponents.PROVENANCE);
+		if (p == null) return !getsProvenance(stack);
+		if (request.adventure().isEmpty() || !p.site().equals(request.goods())) return false;
+		var target = request.adventure().get().target();
+		double distance = p.distanceTo(dimension, target.getX() + 0.5, target.getZ() + 0.5);
+		return distance >= 0 && distance <= radius;
 	}
 
 	/** The relics of {@code structure} that exist and are not goods. */

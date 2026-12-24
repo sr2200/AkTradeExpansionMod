@@ -92,7 +92,7 @@ final class ClientHelpCases {
 	// ---- 66-1 〜 66-5
 
 	/**
-	 * 66-1: the "?" button in the title row, left of the free right end, with its tooltip; with {@code client.helpHint} the
+	 * 66-1: the "?" button in the bottom right corner, right of the hotbar (v1.64), with its tooltip; with {@code client.helpHint} the
 	 * status row points to it. 66-2: the first time it opens on "はじめに" and turns the hint off; later on the chapter
 	 * of the tab (the quest tab: "依頼"). 66-3: every chapter's text stays inside the panel, right of the chapters, without
 	 * overlaps, and the wheel reaches its end. 66-4 / 66-5: while open, only "×" shows of the widgets; Esc, E and "×"
@@ -124,13 +124,13 @@ final class ClientHelpCases {
 				return null;
 			});
 			check(button != null, "66-1: no \"?\" button");
-			// Right of the sell slot, left of the player inventory (v1.56; not in the title row, where other mods add buttons).
+			// In the bottom right corner, right of the hotbar (v1.64; not in the title row, where other mods add buttons, nor
+			// next to the sell slot, where it looked like the sell slot's).
 			var layout = context.computeOnClient(c -> screen.getMenu().layout());
-			int slotRight = box[0] + layout.sellSlotX() + 16;
-			int slotY = box[1] + layout.sellSlotY();
-			int inventoryX = box[0] + layout.inventoryX();
-			check(button[0] > slotRight && button[2] <= inventoryX - 2 && button[1] >= slotY - 2 && button[3] <= slotY + 18,
-					"66-1: the \"?\" button is not between the sell slot and the inventory: %d,%d-%d,%d", button[0], button[1], button[2], button[3]);
+			int inventoryRight = box[0] + layout.inventoryX() + 9 * 18;
+			check(button[0] > inventoryRight && button[2] <= box[0] + box[2] - 2 && button[3] <= box[1] + box[3] - 2 && button[1] >= box[1] + box[3] - 30,
+					"66-1: the \"?\" button is not in the bottom right corner: %d,%d-%d,%d (screen %d,%d %dx%d)", button[0], button[1], button[2], button[3],
+					box[0], box[1], box[2], box[3]);
 			check(button[1] >= box[1] + 18, "66-1: the \"?\" button is in the title row");
 			int[] b = button;
 			// Only the screen's own layer: the chat behind the screen (the starting money's message) is not under the button.

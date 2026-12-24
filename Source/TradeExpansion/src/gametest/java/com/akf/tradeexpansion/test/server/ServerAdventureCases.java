@@ -173,7 +173,14 @@ final class ServerAdventureCases {
 					QuestService.deliver(player, new QuestDeliverC2S(market.id(), withItems.id(), false, true));
 					that(ServerChapterCases.questResult(c, player) == TradeResult.INSUFFICIENT_ITEMS, "reporting with no template gave %s", ServerChapterCases.questResult(c, player));
 					that(market.requests().stream().anyMatch(r -> r.id() == withItems.id()), "the request is gone after a refused report");
+					// v1.63: a template not found at that ruin does not count
 					ServerCases.giveItems(player, BuiltInRegistries.ITEM.getValue(dune), 1);
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), withItems.id(), false, true));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.INSUFFICIENT_ITEMS, "reporting with a template from elsewhere gave %s",
+							ServerChapterCases.questResult(c, player));
+					c.emptyInventory(player);
+					player.getInventory().add(found(dune, PYRAMID, player, stall.east(520)));
 					before = c.balance(player);
 					c.forget(player);
 					QuestService.deliver(player, new QuestDeliverC2S(market.id(), withItems.id(), false, true));
@@ -330,6 +337,60 @@ final class ServerAdventureCases {
 					that(market.requests().stream().noneMatch(r -> r.id() == request.id()), "the request is still listed after the report");
 					BoardS2C board = board(c, player, market);
 					that(board.feats().stream().anyMatch(f -> f.kind() == Feat.Kind.EXPLORE.ordinal()), "no exploration news on the board: %s", board.feats());
+				})));
+		cases.add(partial("relic_found_there", List.of("63-54", "63-55"),
+				"遺跡の品の依頼（森の洋館からヴェックスの鍛冶型 ×1、目的地は市場の東400）は、出土の記録の無い品・ほかの遺跡（砂漠のピラミッド）の記録の品・"
+						+ "目的地から160ブロックより遠くで見つけた品・別の次元で見つけた品では INSUFFICIENT_ITEMS で何も取られず、目的地のそばで見つけた品なら報告でき、"
+						+ "記録の付かない品（試練の鍵・古い金貨）は記録が無くても数え、設定 adventure.relicProvenance を切ると記録の無い品でも報告できること"
+						+ "（本当に遺跡で拾う所・画面の数は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.openStall(player, stall);
+					long now = c.now();
+					Identifier mansion = Identifier.withDefaultNamespace("mansion");
+					Identifier vex = Identifier.withDefaultNamespace("vex_armor_trim_smithing_template");
+					BlockPos target = stall.east(400);
+					Request request = Request.adventure(market.takeRequestId(), mansion, 1, 600, now + 5 * PriceModel.TICKS_PER_DAY, 2,
+							Request.Adventure.relic(target, vex)).accept(player.getUUID());
+					market.requests().add(0, request);
+					var level = player.level();
+					List<ItemStack> wrong = List.of(new ItemStack(Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE), found(vex, PYRAMID, player, target.east(10)),
+							found(vex, mansion, player, target.east(200)),
+							stamp(new ItemStack(Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE), new com.akf.tradeexpansion.adventure.Provenance(mansion, 1,
+									net.minecraft.world.level.Level.NETHER, target.getX(), target.getZ())));
+					for (ItemStack stack : wrong) {
+						c.emptyInventory(player);
+						player.getInventory().add(stack.copy());
+						c.forget(player);
+						QuestService.deliver(player, new QuestDeliverC2S(market.id(), request.id(), false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.INSUFFICIENT_ITEMS, "reporting with %s gave %s",
+								stack.get(com.akf.tradeexpansion.registry.ModDataComponents.PROVENANCE), ServerChapterCases.questResult(c, player));
+						equal(1, c.count(player, Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE), "templates after a refused report");
+					}
+					c.emptyInventory(player);
+					player.getInventory().add(found(vex, mansion, player, target.offset(40, 0, -60)));
+					long before = c.balance(player);
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), request.id(), false));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "reporting with a template found there gave %s",
+							ServerChapterCases.questResult(c, player));
+					equal(0, c.count(player, Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE), "templates after the report");
+					that(c.balance(player) - before >= 600, "the reward was %d", c.balance(player) - before);
+					// Items that never get a provenance count without one.
+					that(com.akf.tradeexpansion.adventure.AdventureRelics.foundThere(new ItemStack(Items.TRIAL_KEY), request, level.dimension(), 160),
+							"a trial key without a provenance does not count");
+					that(com.akf.tradeexpansion.adventure.AdventureRelics.foundThere(new ItemStack(com.akf.tradeexpansion.registry.ModItems.ANCIENT_COIN),
+							request, level.dimension(), 160), "an ancient coin without a provenance does not count");
+					// With the setting off, a plain template counts.
+					ctx.config(cfg -> cfg.adventure.relicProvenance = false);
+					Request second = Request.adventure(market.takeRequestId(), mansion, 1, 600, now + 5 * PriceModel.TICKS_PER_DAY, 2,
+							Request.Adventure.relic(target, vex)).accept(player.getUUID());
+					market.requests().add(0, second);
+					c.emptyInventory(player);
+					ServerCases.giveItems(player, Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE, 1);
+					c.forget(player);
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), second.id(), false));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "with relicProvenance off the report gave %s",
+							ServerChapterCases.questResult(c, player));
 				})));
 		cases.add(partial("adventure_bounty", List.of("63-4"),
 				"討伐の懸賞（市場に直接入れたもの）を受けた人が目的地の近くでピリジャーを倒すと数が増え、遠くで倒した分は数えず、決まった数で果たした知らせが出て、"
@@ -942,6 +1003,17 @@ final class ServerAdventureCases {
 		List<BoardS2C> boards = c.payloads(player, BoardS2C.class);
 		that(!boards.isEmpty(), "no board was sent");
 		return boards.getLast();
+	}
+
+	/** v1.63: one {@code item} found at {@code site} at {@code where} (in the player's dimension). */
+	private static ItemStack found(Identifier item, Identifier site, ServerPlayer player, BlockPos where) {
+		return stamp(new ItemStack(BuiltInRegistries.ITEM.getValue(item)),
+				new com.akf.tradeexpansion.adventure.Provenance(site, 1, player.level().dimension(), where.getX(), where.getZ()));
+	}
+
+	private static ItemStack stamp(ItemStack stack, com.akf.tradeexpansion.adventure.Provenance provenance) {
+		stack.set(com.akf.tradeexpansion.registry.ModDataComponents.PROVENANCE, provenance);
+		return stack;
 	}
 
 	/** AB-20 (v1.62): the last appraisal of surveyed maps the player got. */
