@@ -70,4 +70,13 @@ class AdventureMathTest {
 		assertEquals(1300, AdventureMath.rumorDistance(1250));
 		assertEquals(100, AdventureMath.rumorDistance(20));
 	}
+
+	@Test
+	void museumFameGrowsWithExhibitsUpToTheCap() {
+		assertEquals(0.0, AdventureMath.museumFame(0, 0.01, 0.5), 1e-9);
+		assertEquals(0.2, AdventureMath.museumFame(20, 0.01, 0.5), 1e-9);
+		assertEquals(0.5, AdventureMath.museumFame(80, 0.01, 0.5), 1e-9);
+		assertEquals(0.0, AdventureMath.museumFame(30, 0, 0.5), 1e-9);
+		assertEquals(0.0, AdventureMath.museumFame(30, 0.01, 0), 1e-9);
+	}
 }

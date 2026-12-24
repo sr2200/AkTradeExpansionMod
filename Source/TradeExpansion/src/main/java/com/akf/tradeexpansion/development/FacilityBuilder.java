@@ -460,6 +460,7 @@ public final class FacilityBuilder {
 		if (core == null && facility.look() != null) core = putUpSign(level, facility); // N-13: a look without a sign
 		facility.complete(core);
 		market.clearDonations(facility.id());
+		com.akf.tradeexpansion.adventure.Museum.syncFrames(level, market, facility); // AB-12 (v1.46): a rebuilt museum's exhibits
 		boolean callVillagers = facility.kind() == FacilityKind.INN && !facility.villagersCalled();
 		if (callVillagers) facility.setVillagersCalled();
 		if (facility.kind() == FacilityKind.QUEST_HALL) market.setLastRequestRefresh(Long.MIN_VALUE); // new slots fill at once
@@ -603,6 +604,7 @@ public final class FacilityBuilder {
 		int before = facility.level();
 		facility.finishUpgrade(tall);
 		market.clearDonations(facility.id());
+		com.akf.tradeexpansion.adventure.Museum.syncFrames(level, market, facility); // AB-12 (v1.46): walls may have moved
 		if (facility.kind() == FacilityKind.INN) {
 			// more villagers come to a bigger inn: those its new strength adds
 			int base = Development.config().innVillagers;
@@ -672,6 +674,7 @@ public final class FacilityBuilder {
 	/** N-4: the sign of a completed building is gone: the effect ends (it can be rebuilt). */
 	static void destroyed(ServerLevel level, Market market, Facility facility) {
 		if (!facility.complete()) return;
+		com.akf.tradeexpansion.adventure.Museum.removeFrames(level, facility); // AB-12 (v1.46)
 		facility.destroy();
 		TradeExpansion.LOGGER.info("Facility {} of market #{} destroyed", facility.id(), market.id());
 		changed(level, market, Component.translatable("message.ak_trade_expansion.facility.destroyed", MarketNames.name(market),
@@ -750,7 +753,10 @@ public final class FacilityBuilder {
 			}
 		});
 		// AB-12 (v1.40): how far the museum's sections are
-		if (facility.kind() == FacilityKind.MUSEUM) player.sendSystemMessage(com.akf.tradeexpansion.adventure.Museum.progress(market));
+		if (facility.kind() == FacilityKind.MUSEUM) {
+			com.akf.tradeexpansion.adventure.Museum.syncFrames(level, market, facility); // v1.46: frames lost or not hung yet
+			player.sendSystemMessage(com.akf.tradeexpansion.adventure.Museum.progress(market));
+		}
 	}
 
 	/** N-14 (v1.34): the sign of a building (or the construction sign) was right-clicked with a banner: the merchant's crest. */

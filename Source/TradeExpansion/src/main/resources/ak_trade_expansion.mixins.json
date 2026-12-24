@@ -14,7 +14,8 @@
     "AbstractVillagerMixin",
     "ServerExplosionMixin",
     "RaidMixin",
-    "SlotAccessor"
+    "SlotAccessor",
+    "ItemFrameAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

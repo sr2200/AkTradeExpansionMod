@@ -292,6 +292,56 @@ final class ServerLevelCases {
 					Market back = Market.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, encoded).getOrThrow();
 					that(back.museum().equals(market.museum()), "the museum after loading: %s", back.museum());
 				})));
+		cases.add(partial("museum_frames", List.of("63-36"),
+				"博物館に古い金貨・骨董品（砂の王の杯）・そのほかの遺物（試練の鍵）を寄贈でき、部門「古銭・骨董品」「そのほかの遺物」に数えられること。"
+						+ "寄贈した品が博物館の中の壁に固定の額縁で掛かり（展示と同じ数・同じ品）、プレイヤーが叩いても額縁が壊れず品が落ちないこと。"
+						+ "展示3つで評判の上がり方が 1.03 倍になること。額縁が無くなっても看板を右クリックすると掛け直されること（額縁の見た目・並び方は見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					builder(c, player, market);
+					Identifier museumId = TradeExpansion.id("museum");
+					buildAndComplete(c, player, market, museumId);
+					Facility f = market.facilities().get(museumId);
+					that(com.akf.tradeexpansion.adventure.Museum.fameMultiplier(market) == 1.0, "fame of an empty museum: %s",
+							com.akf.tradeexpansion.adventure.Museum.fameMultiplier(market));
+					List<net.minecraft.world.item.Item> gifts = List.of(com.akf.tradeexpansion.registry.ModItems.ANCIENT_COIN,
+							com.akf.tradeexpansion.registry.ModItems.ANTIQUE_GOBLET, Items.TRIAL_KEY);
+					var sections = List.of(com.akf.tradeexpansion.adventure.Museum.Section.ANTIQUES, com.akf.tradeexpansion.adventure.Museum.Section.ANTIQUES,
+							com.akf.tradeexpansion.adventure.Museum.Section.OTHER_RELICS);
+					for (int i = 0; i < gifts.size(); i++) {
+						ItemStack gift = new ItemStack(gifts.get(i));
+						that(com.akf.tradeexpansion.adventure.Museum.sectionOf(gift) == sections.get(i), "%s is in the section %s",
+								gift, com.akf.tradeexpansion.adventure.Museum.sectionOf(gift));
+						player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, gift);
+						c.click(player, f.core(), net.minecraft.core.Direction.UP);
+						player.closeContainer();
+						that(player.getMainHandItem().isEmpty(), "%s was not donated: %s", gift, market.museum());
+					}
+					equal(2, com.akf.tradeexpansion.adventure.Museum.shown(market, com.akf.tradeexpansion.adventure.Museum.Section.ANTIQUES), "coins and antiques shown");
+					equal(1, com.akf.tradeexpansion.adventure.Museum.shown(market, com.akf.tradeexpansion.adventure.Museum.Section.OTHER_RELICS), "other relics shown");
+					that(com.akf.tradeexpansion.adventure.Museum.Section.OTHER_RELICS.items().stream().noneMatch(
+							id -> com.akf.tradeexpansion.adventure.Museum.Section.SHERDS.items().contains(id)), "a sherd is among the other relics");
+					var frames = com.akf.tradeexpansion.adventure.Museum.frames(c.level(), f.box());
+					equal(3, frames.size(), "frames in the museum");
+					java.util.Set<String> framed = new java.util.HashSet<>();
+					for (var frame : frames) {
+						framed.add(BuiltInRegistries.ITEM.getKey(frame.getItem().getItem()).toString());
+						that(((com.akf.tradeexpansion.mixin.ItemFrameAccessor) frame).tradeExpansion$isFixed(), "a frame is not fixed");
+						that(f.box().isInside(frame.getPos()), "a frame hangs outside the museum at %s", frame.getPos());
+					}
+					that(framed.equals(new java.util.HashSet<>(market.museum())), "framed %s, exhibits %s", framed, market.museum());
+					var first = frames.getFirst();
+					first.hurtServer(c.level(), c.level().damageSources().playerAttack(player), 5);
+					that(first.isAlive() && !first.getItem().isEmpty(), "a player broke a museum frame");
+					double fame = com.akf.tradeexpansion.adventure.Museum.fameMultiplier(market);
+					that(Math.abs(fame - 1.03) < 1e-9, "fame with 3 exhibits: %s", fame);
+					com.akf.tradeexpansion.adventure.Museum.removeFrames(c.level(), f);
+					equal(0, com.akf.tradeexpansion.adventure.Museum.frames(c.level(), f.box()).size(), "frames after taking them down");
+					player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+					c.click(player, f.core(), net.minecraft.core.Direction.UP);
+					player.closeContainer();
+					equal(3, com.akf.tradeexpansion.adventure.Museum.frames(c.level(), f.box()).size(), "frames hung again by the sign");
+					com.akf.tradeexpansion.adventure.Museum.removeFrames(c.level(), f); // leave no entities for the other cases
+				})));
 		cases.add(partial("merchant_crest", List.of("62-1", "62-2", "62-3"),
 				"自分が建てた倉庫の看板を模様のある旗で右クリックすると、建てた人と紋が覚えられて進捗「わが紋」が取れ、Lv2 に上げると建物の旗がすべてその旗（色と模様）になり、"
 						+ "旗が物として落ちないこと。同じ旗でもう一度右クリックすると紋が外れて建物の元の旗に戻り、もう一度で掲げ直せること。"
