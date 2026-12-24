@@ -1194,6 +1194,10 @@ public final class TradeExpansionConfig {
 		public double museumReputation = 10;
 		/** AB-12: the development points and reputation of a new exhibit × this when it completes a section of the museum. */
 		public double museumCollectionMultiplier = 10;
+		/** AB-12 (v1.46): the museum's fame: reputation gains at its market grow by this × exhibits. */
+		public double museumFamePerExhibit = 0.01;
+		/** AB-12 (v1.46): the most the museum's fame adds to reputation gains (0.5 = +50%). */
+		public double museumFameMax = 0.5;
 
 		public Adventure() {
 		}
@@ -1209,8 +1213,9 @@ public final class TradeExpansionConfig {
 			return a;
 		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Part5.of(a)))))).codec();
 
-		/** The fields after Part4's 16: the extras of the explorations (AB-2, v1.42), the map shop (AB-14, v1.44), the antiques (AB-15, v1.45). */
-		private record Part5(double exploreBonusShare, boolean mapShop, int mapOffers, double mapPrice, int mapSearchesPerDay, double antiques) {
+		/** The fields after Part4's 16: the extras of the explorations (AB-2, v1.42), the map shop (AB-14, v1.44), the antiques (AB-15, v1.45), the museum's fame (AB-12, v1.46). */
+		private record Part5(double exploreBonusShare, boolean mapShop, int mapOffers, double mapPrice, int mapSearchesPerDay, double antiques,
+				double museumFamePerExhibit, double museumFameMax) {
 			static final MapCodec<Part5> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1219,12 +1224,14 @@ public final class TradeExpansionConfig {
 						Codec.INT.fieldOf("mapOffers").orElse(d.mapOffers).forGetter(Part5::mapOffers),
 						Codec.DOUBLE.fieldOf("mapPrice").orElse(d.mapPrice).forGetter(Part5::mapPrice),
 						Codec.INT.fieldOf("mapSearchesPerDay").orElse(d.mapSearchesPerDay).forGetter(Part5::mapSearchesPerDay),
-						Codec.DOUBLE.fieldOf("antiques").orElse(d.antiques).forGetter(Part5::antiques)
+						Codec.DOUBLE.fieldOf("antiques").orElse(d.antiques).forGetter(Part5::antiques),
+						Codec.DOUBLE.fieldOf("museumFamePerExhibit").orElse(d.museumFamePerExhibit).forGetter(Part5::museumFamePerExhibit),
+						Codec.DOUBLE.fieldOf("museumFameMax").orElse(d.museumFameMax).forGetter(Part5::museumFameMax)
 				).apply(i, Part5::new);
 			});
 
 			static Part5 of(Adventure a) {
-				return new Part5(a.exploreBonusShare, a.mapShop, a.mapOffers, a.mapPrice, a.mapSearchesPerDay, a.antiques);
+				return new Part5(a.exploreBonusShare, a.mapShop, a.mapOffers, a.mapPrice, a.mapSearchesPerDay, a.antiques, a.museumFamePerExhibit, a.museumFameMax);
 			}
 
 			void apply(Adventure a) {
@@ -1234,6 +1241,8 @@ public final class TradeExpansionConfig {
 				a.mapPrice = mapPrice;
 				a.mapSearchesPerDay = mapSearchesPerDay;
 				a.antiques = antiques;
+				a.museumFamePerExhibit = museumFamePerExhibit;
+				a.museumFameMax = museumFameMax;
 			}
 		}
 

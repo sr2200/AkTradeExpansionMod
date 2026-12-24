@@ -65,6 +65,7 @@ public final class Reputation {
 		// N-11 (v0.86): buildings whose direction gives more reputation
 		if (delta > 0) delta *= FacilityEffects.perk(market, FacilityKind.Perk.REPUTATION);
 		if (delta > 0) delta *= Festival.multiplier(market, now); // v0.51 festival day
+		if (delta > 0) delta *= com.akf.tradeexpansion.adventure.Museum.fameMultiplier(market); // AB-12 (v1.46): the museum's fame
 		double points = Math.max(0, points(market, player, now) + delta);
 		market.setStanding(new Market.Standing(player, points, now));
 	}

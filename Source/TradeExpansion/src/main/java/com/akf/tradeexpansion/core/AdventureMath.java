@@ -12,6 +12,14 @@ public final class AdventureMath {
 	}
 
 	/**
+	 * AB-12 (v1.46): the museum's fame, the share reputation gains at its market grow by: {@code perExhibit} × exhibits,
+	 * at most {@code max} (never below 0).
+	 */
+	public static double museumFame(int exhibits, double perExhibit, double max) {
+		return Math.clamp(Math.max(0, exhibits) * Math.max(0, perExhibit), 0.0, Math.max(0, max));
+	}
+
+	/**
 	 * AB-2: reward of a bounty or exploration request whose target is {@code distance} blocks from the market:
 	 * ceil(base × min(maxMultiplier, 1 + perThousandBlocks × distance / 1000)).
 	 */

@@ -123,6 +123,8 @@ public final class ConfigValidator {
 		ad.museumDevelopment = clamp("adventure.museumDevelopment", ad.museumDevelopment, 0, 100_000);
 		ad.museumReputation = clamp("adventure.museumReputation", ad.museumReputation, 0, 1000);
 		ad.museumCollectionMultiplier = clamp("adventure.museumCollectionMultiplier", ad.museumCollectionMultiplier, 1, 100);
+		ad.museumFamePerExhibit = clamp("adventure.museumFamePerExhibit", ad.museumFamePerExhibit, 0, 1);
+		ad.museumFameMax = clamp("adventure.museumFameMax", ad.museumFameMax, 0, 10);
 		TradeExpansionConfig.Stocks sk = c.stocks; // Y
 		sk.initialPrice = clamp("stocks.initialPrice", sk.initialPrice, 1, 1_000_000);
 		sk.tradeFee = clamp("stocks.tradeFee", sk.tradeFee, 0, 0.5);
