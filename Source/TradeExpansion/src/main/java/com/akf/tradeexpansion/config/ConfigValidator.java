@@ -110,6 +110,7 @@ public final class ConfigValidator {
 		ad.collectorWeeklyItems = clamp("adventure.collectorWeeklyItems", ad.collectorWeeklyItems, 0, 5);
 		ad.collectorWeeklyMultiplier = clamp("adventure.collectorWeeklyMultiplier", ad.collectorWeeklyMultiplier, 1, 10);
 		ad.ancientCoins = clamp("adventure.ancientCoins", ad.ancientCoins, 0, 10);
+		ad.antiques = clamp("adventure.antiques", ad.antiques, 0, 10);
 		ad.relicShare = clamp("adventure.relicShare", ad.relicShare, 0, 1);
 		ad.relicReward = clamp("adventure.relicReward", ad.relicReward, 0, 1_000_000);
 		ad.exploreBonusShare = clamp("adventure.exploreBonusShare", ad.exploreBonusShare, 0, 10);

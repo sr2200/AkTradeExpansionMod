@@ -60,14 +60,15 @@ public final class CollectorRequests implements RequestProvider {
 		}
 	}
 
-	/** Design AB-9's list (v1.42: the rare banner patterns and the goat horn too). */
+	/** Design AB-9's list (v1.42: the rare banner patterns and the goat horn too; v1.45: the antiques of AB-15). */
 	public static final List<Wish> WISHES = List.of(
 			Wish.of(ModItems.ANCIENT_COIN, 4, 100, 2, 6),
 			Wish.of("minecraft:decorated_pot_sherds", 3, 180, 1, 2),
 			Wish.of("ak_trade_expansion:trim_templates", 2, 450, 1, 1),
 			Wish.of("c:music_discs", 2, 350, 1, 1),
 			Wish.of("ak_trade_expansion:collector_banner_patterns", 2, 250, 1, 1),
-			Wish.of(Items.GOAT_HORN, 1, 300, 1, 1));
+			Wish.of(Items.GOAT_HORN, 1, 300, 1, 1),
+			Wish.of("ak_trade_expansion:antiques", 2, 600, 1, 1)); // AB-15 (v1.45)
 
 	/** AB-9 (v1.42): days of a collector's week (the items wanted most change every this many days). */
 	public static final int WEEK_DAYS = 7;

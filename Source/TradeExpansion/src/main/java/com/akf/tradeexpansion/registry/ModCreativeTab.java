@@ -32,6 +32,7 @@ public final class ModCreativeTab {
 					}
 					output.accept(ModItems.EMERALD_COIN);
 					output.accept(ModItems.ANCIENT_COIN);
+					ModItems.ANTIQUES.forEach(output::accept); // AB-15
 					output.accept(ModItems.WALLET);
 					output.accept(ModItems.MERCHANT_NOTEBOOK);
 					output.accept(ModItems.WAYBILL);

@@ -45,16 +45,28 @@ public final class AncientCoins {
 	public static void init() {
 		LootTableEvents.MODIFY_DROPS.register((table, context, drops) -> table.unwrapKey().ifPresent(key -> {
 			if (!key.identifier().getNamespace().equals("minecraft")) return;
-			Roll roll = TABLES.get(key.identifier().getPath());
-			if (roll != null) apply(roll, TradeExpansionConfig.get().adventure.ancientCoins, context.getRandom(), drops);
+			String path = key.identifier().getPath();
+			Roll roll = TABLES.get(path);
+			TradeExpansionConfig.Adventure config = TradeExpansionConfig.get().adventure;
+			boolean replaced = roll != null && apply(roll, config.ancientCoins, context.getRandom(), drops) && roll.replace();
+			Antiques.apply(path, config.antiques, replaced, context.getRandom(), drops); // AB-15 (v1.45)
 		}));
 	}
 
-	/** Adds (or, for a brushed block, puts in place of its item) coins at the roll's chance × {@code multiplier}. */
-	public static void apply(Roll roll, double multiplier, RandomSource random, List<ItemStack> drops) {
-		if (multiplier <= 0 || random.nextDouble() >= Math.min(1.0, roll.chance() * multiplier)) return;
+	/**
+	 * Adds (or, for a brushed block, puts in place of its item) coins at the roll's chance × {@code multiplier}; true
+	 * when it did.
+	 */
+	public static boolean apply(Roll roll, double multiplier, RandomSource random, List<ItemStack> drops) {
+		return roll(roll, multiplier, random, drops, ModItems.ANCIENT_COIN);
+	}
+
+	/** {@link #apply} for any item (the antiques of AB-15 too). */
+	static boolean roll(Roll roll, double multiplier, RandomSource random, List<ItemStack> drops, net.minecraft.world.item.Item item) {
+		if (multiplier <= 0 || random.nextDouble() >= Math.min(1.0, roll.chance() * multiplier)) return false;
 		int count = roll.min() + (roll.max() > roll.min() ? random.nextInt(roll.max() - roll.min() + 1) : 0);
 		if (roll.replace()) drops.clear();
-		drops.add(new ItemStack(ModItems.ANCIENT_COIN, count));
+		drops.add(new ItemStack(item, count));
+		return true;
 	}
 }

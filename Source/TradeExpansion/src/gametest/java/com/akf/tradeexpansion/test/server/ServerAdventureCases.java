@@ -439,6 +439,48 @@ final class ServerAdventureCases {
 					that(r == TradeResult.SUCCESS, "selling an ancient coin gave %s", r);
 					equal(1, c.count(player, ModItems.ANCIENT_COIN), "ancient coins left");
 				})));
+		cases.add(partial("antiques", List.of("63-34"),
+				"砂漠のピラミッドのチェストに砂の王の杯が入り、怪しげな砂（砂漠の井戸）はときどき元の品の代わりに杯1つになり、古い金貨が出た時は杯は出ないこと（設定の倍率を上げて確かめる）。倍率0なら出ないこと。"
+						+ "骨董品4つが売るだけの遺物の商品で、遺跡の品の依頼（砂漠のピラミッド・古代都市）と収集家が求めること（本当の遺跡を探す・砂漠の市場で売るところは見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.config(cfg -> { cfg.adventure.antiques = 10; cfg.adventure.ancientCoins = 0; });
+					int goblets = 0;
+					for (int i = 0; i < 20; i++) {
+						List<ItemStack> chest = roll(c, "chests/desert_pyramid", LootContextParamSets.CHEST, stall, player);
+						equal(1, chest.stream().filter(s -> s.is(ModItems.ANTIQUE_GOBLET)).mapToInt(ItemStack::getCount).sum(), "goblets in a desert pyramid chest");
+						// 6% × 10 = 60%: a goblet in place of the item, or the item alone
+						List<ItemStack> sand = roll(c, "archaeology/desert_well", LootContextParamSets.ARCHAEOLOGY, stall, player);
+						that(sand.size() == 1, "suspicious sand gave %s", sand);
+						if (sand.getFirst().is(ModItems.ANTIQUE_GOBLET)) goblets++;
+					}
+					that(goblets >= 3, "suspicious sand gave a goblet %d times of 20", goblets);
+					c.config(cfg -> cfg.adventure.ancientCoins = 10);
+					for (int i = 0; i < 10; i++) {
+						List<ItemStack> sand = roll(c, "archaeology/desert_well", LootContextParamSets.ARCHAEOLOGY, stall, player);
+						that(sand.size() == 1 && sand.getFirst().is(ModItems.ANCIENT_COIN), "suspicious sand with coins and antiques gave %s", sand);
+					}
+					c.config(cfg -> { cfg.adventure.antiques = 0; cfg.adventure.ancientCoins = 0; });
+					for (int i = 0; i < 20; i++) {
+						List<ItemStack> chest = roll(c, "chests/ancient_city", LootContextParamSets.CHEST, stall, player);
+						that(chest.stream().noneMatch(s -> ModItems.ANTIQUES.contains(s.getItem())), "antiques with adventure.antiques 0: %s", chest);
+					}
+					for (Item antique : ModItems.ANTIQUES) {
+						Identifier id = BuiltInRegistries.ITEM.getKey(antique);
+						var def = com.akf.tradeexpansion.data.GoodsCatalog.get(id);
+						that(def != null && !def.buy() && def.sell() && def.autoAdd().isPresent(), "the antique %s is no sell-only relic: %s", id, def);
+						that(com.akf.tradeexpansion.data.GoodsGroups.contains(com.akf.tradeexpansion.data.GoodsGroups.RELICS, id), "%s is not in the relics", id);
+					}
+					Identifier goblet = BuiltInRegistries.ITEM.getKey(ModItems.ANTIQUE_GOBLET);
+					Identifier mask = BuiltInRegistries.ITEM.getKey(ModItems.ANTIQUE_MASK);
+					that(AdventureRelics.available(Identifier.withDefaultNamespace("desert_pyramid")).stream().anyMatch(r -> r.item().equals(goblet)),
+							"the desert pyramid does not ask for the goblet");
+					that(AdventureRelics.available(Identifier.withDefaultNamespace("ancient_city")).stream().anyMatch(r -> r.item().equals(mask)),
+							"the ancient city does not ask for the mask");
+					for (Item antique : ModItems.ANTIQUES) {
+						that(CollectorRequests.WISHES.stream().anyMatch(w -> w.weight() > 0 && w.tag().map(t -> new ItemStack(antique).is(t)).orElse(false)),
+								"the collector does not want %s", antique);
+					}
+				})));
 		cases.add(partial("relic_goods", List.of("63-25"),
 				"地上の市場が遺物（試練の鍵）を売るだけの商品として扱い、ネザーの遺物（ピグステップ）は扱わないこと。続けて売ると1個ごとに値が下がり、在庫の上限（3個）で断られること。"
 						+ "遺物は図鑑に数えず、収集家・博物館・遺跡の品の依頼は鍛冶型・陶片・レコード・試練の鍵をまだ求めること（交易画面で持っていない遺物の行が隠れるところは見ていない）",
@@ -486,7 +528,7 @@ final class ServerAdventureCases {
 					that(left >= 1 && left <= CollectorRequests.WEEK_DAYS, "days left of the week: %d", left);
 					int found = 0;
 					for (int i = 0; i < 30 && found == 0; i++) {
-						QuestService.reroll(c.level(), market, now);
+						QuestService.reroll(c.level(), market, now + i); // the requests are drawn from the tick: another tick each try
 						for (Request r : market.requests()) {
 							if (!r.goods().equals(CollectorRequests.KIND)) continue;
 							Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(r.custom().orElseThrow().data()));

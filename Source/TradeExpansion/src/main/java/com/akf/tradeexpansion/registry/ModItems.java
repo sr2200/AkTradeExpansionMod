@@ -38,6 +38,17 @@ public final class ModItems {
 	/** AB-9 (v1.37): ancient coin, found in ruins. Not money: markets buy it as goods, collectors pay more for it. */
 	public static final Item ANCIENT_COIN = register("ancient_coin", p -> new Item(p.rarity(Rarity.UNCOMMON)), 64);
 
+	/**
+	 * AB-15 (v1.45): antiques, one of each old people, found in the ruins of their land. Not money: markets near their
+	 * land buy them as relics (AB-13), collectors pay more for them.
+	 */
+	public static final Item ANTIQUE_GOBLET = antique("antique_goblet");
+	public static final Item ANTIQUE_NECKLACE = antique("antique_necklace");
+	public static final Item ANTIQUE_FIGURINE = antique("antique_figurine");
+	public static final Item ANTIQUE_MASK = antique("antique_mask");
+	/** AB-15: the antiques in the order of the design. */
+	public static final java.util.List<Item> ANTIQUES = java.util.List.of(ANTIQUE_GOBLET, ANTIQUE_NECKLACE, ANTIQUE_FIGURINE, ANTIQUE_MASK);
+
 	/** Wallet (E-6) and bank card (E-8). */
 	public static final WalletItem WALLET = register("wallet", WalletItem::new, 1);
 	public static final BankCardItem BANK_CARD = register("bank_card", BankCardItem::new, 1);
@@ -86,6 +97,10 @@ public final class ModItems {
 		CoinItem item = Registry.register(BuiltInRegistries.ITEM, key, new CoinItem(type, properties));
 		COINS.put(type, item);
 		return item;
+	}
+
+	private static Item antique(String name) {
+		return register(name, p -> new Item(p.rarity(Rarity.RARE)), 16);
 	}
 
 	private static SpecialtyItem specialty(String name, String origin) {

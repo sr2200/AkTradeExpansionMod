@@ -71,6 +71,10 @@
     "minecraft:heavy_core",
     "minecraft:mace",
     "minecraft:enchanted_golden_apple",
-    "minecraft:echo_shard"
+    "minecraft:echo_shard",
+    "ak_trade_expansion:antique_goblet",
+    "ak_trade_expansion:antique_necklace",
+    "ak_trade_expansion:antique_figurine",
+    "ak_trade_expansion:antique_mask"
   ]
 }

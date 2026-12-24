@@ -27,17 +27,22 @@ public final class AdventureRelics {
 
 	private static final Relic ANCIENT_COINS_3 = new Relic(Identifier.fromNamespaceAndPath("ak_trade_expansion", "ancient_coin"), 3, 1.0);
 
-	/** Structure id to the relics it may ask for. */
+	/** AB-15 (v1.45): one antique of the mod. */
+	private static Relic antique(String name, double rewardFactor) {
+		return new Relic(Identifier.fromNamespaceAndPath("ak_trade_expansion", name), 1, rewardFactor);
+	}
+
+	/** Structure id to the relics it may ask for (v1.45: the antiques of AB-15 too). */
 	public static final Map<Identifier, List<Relic>> TABLE = Map.ofEntries(
-			entry("desert_pyramid", Relic.of("dune_armor_trim_smithing_template", 1, 1.5), ANCIENT_COINS_3),
-			entry("jungle_pyramid", Relic.of("wild_armor_trim_smithing_template", 1, 1.5)),
-			entry("shipwreck", Relic.of("coast_armor_trim_smithing_template", 1, 1.5), ANCIENT_COINS_3),
-			entry("ocean_ruin_cold", new Relic(ANCIENT_COINS_3.item(), 2, 1.0)),
-			entry("ocean_ruin_warm", new Relic(ANCIENT_COINS_3.item(), 2, 1.0)),
+			entry("desert_pyramid", Relic.of("dune_armor_trim_smithing_template", 1, 1.5), ANCIENT_COINS_3, antique("antique_goblet", 2.0)),
+			entry("jungle_pyramid", Relic.of("wild_armor_trim_smithing_template", 1, 1.5), antique("antique_figurine", 2.0)),
+			entry("shipwreck", Relic.of("coast_armor_trim_smithing_template", 1, 1.5), ANCIENT_COINS_3, antique("antique_necklace", 2.0)),
+			entry("ocean_ruin_cold", new Relic(ANCIENT_COINS_3.item(), 2, 1.0), antique("antique_necklace", 2.0)),
+			entry("ocean_ruin_warm", new Relic(ANCIENT_COINS_3.item(), 2, 1.0), antique("antique_necklace", 2.0)),
 			entry("trail_ruins", Relic.of("wayfinder_armor_trim_smithing_template", 1, 1.5), Relic.of("host_armor_trim_smithing_template", 1, 1.5),
-					Relic.of("raiser_armor_trim_smithing_template", 1, 1.5), Relic.of("shaper_armor_trim_smithing_template", 1, 1.5)),
+					Relic.of("raiser_armor_trim_smithing_template", 1, 1.5), Relic.of("shaper_armor_trim_smithing_template", 1, 1.5), antique("antique_figurine", 2.0)),
 			entry("trial_chambers", Relic.of("trial_key", 3, 1.0), Relic.of("ominous_trial_key", 1, 1.5)),
-			entry("ancient_city", Relic.of("echo_shard", 3, 1.5), Relic.of("ward_armor_trim_smithing_template", 1, 2.0)),
+			entry("ancient_city", Relic.of("echo_shard", 3, 1.5), Relic.of("ward_armor_trim_smithing_template", 1, 2.0), antique("antique_mask", 2.5)),
 			entry("monument", Relic.of("tide_armor_trim_smithing_template", 1, 2.0)),
 			entry("mansion", Relic.of("vex_armor_trim_smithing_template", 1, 2.0)),
 			entry("fortress", Relic.of("rib_armor_trim_smithing_template", 1, 1.5)),
