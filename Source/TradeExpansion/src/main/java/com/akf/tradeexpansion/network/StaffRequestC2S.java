@@ -38,7 +38,9 @@ public record StaffRequestC2S(long marketId, Action action, int employee, Identi
 		/** v1.12 (Q-6): hides ({@code amount} 1) or shows (0) the employee's villager at its home market. */
 		HIDE,
 		/** v1.12 (Q-6): its villager stands where the player stands ({@code amount} 1), or at the automatic place again (0). */
-		STAND
+		STAND,
+		/** v1.61 (Q-7): hires an explorer for site {@code goods} (a structure id of {@code staff.explorerSites}). */
+		HIRE_EXPLORER
 	}
 
 	public static final Type<StaffRequestC2S> TYPE = new Type<>(TradeExpansion.id("staff_request"));

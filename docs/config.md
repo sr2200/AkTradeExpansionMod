@@ -646,6 +646,12 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `staff.marketDailyUnits` | `2048` | 0〜1000000 | 1つの村で、全員の雇い人が1日に売り買いできる数の合計（取引の単位）。超えると次の日まで待つ。0 で上限なし | `"marketDailyUnits": 0` |
 | `staff.noMarginNoticeDays` | `1.0` | 0〜30 | 品を決めた運び屋が、この日数のあいだ儲からないと一度チャットで知らせる。0 で知らせない | `"noMarginNoticeDays": 0` |
 | `staff.clerkOrders` | `3` | 0〜10 | 番頭1人が受けられる、本日の掘り出し物の注文の数。0 で注文できない | `"clerkOrders": 5` |
+| `staff.explorerHireFee` | `500` | 0〜100000000 | 探検家の契約金（c）。戻らない | `"explorerHireFee": 300` |
+| `staff.explorerFeePerDay` | `100` | 0〜100000000 | 探検1日あたりの給金（c）。出かける時に探検家の所持金から払う | `"explorerFeePerDay": 50` |
+| `staff.explorerProvisionsPerDay` | `8` | 0〜640 | 探検1日あたりに雇った村で買う食料の数（そのとき1個あたりいちばん安い食べ物）。0 で買わない | `"explorerProvisionsPerDay": 4` |
+| `staff.explorerRestDays` | `1.0` | 0〜30 | 探検にしくじって帰った探検家が休む日数（ゲーム内の日数） | `"explorerRestDays": 0.5` |
+| `staff.explorerMaxFinds` | `27` | 1〜270 | 探検家が持ち帰った品を持っておけるスタックの数。いっぱいになると、受け取るまで出かけない | `"explorerMaxFinds": 54` |
+| `staff.explorerSites` | 8件（下） | 文字列のリスト | 探検家の行き先。1行が `構造物\|戦利品の表\|回数\|日数\|成功の見込み\|アイコン`（例 `minecraft:desert_pyramid\|minecraft:chests/desert_pyramid\|2\|2.0\|0.85\|minecraft:sandstone`：砂漠のピラミッドの宝箱を2回引く・2日・成功85%・砂岩の絵）。形の合わない行は捨てる。既定はほかに、ジャングルの寺院・難破船・海底遺跡（怪しげな砂利）・旅路の遺跡（怪しげな砂）・試練の間・森の洋館・古代都市 | — |
 | `staff.showEmployees` | `true` | true / false | 番頭と、雇った村にいる運び屋を、市場の近くに村人として立たせる（話しかけると雇い人タブが開く） | `"showEmployees": false` |
 
 ## ログ・コマンド・バニラ（log / command / vanilla）

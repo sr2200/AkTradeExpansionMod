@@ -591,7 +591,13 @@ public final class ConfigScreen {
 				.option(doubleField("staff.noMarginNoticeDays", sd.noMarginNoticeDays, () -> st.noMarginNoticeDays, v -> st.noMarginNoticeDays = v, 0, 30))
 				.option(bool("staff.showEmployees", sd.showEmployees, () -> st.showEmployees, v -> st.showEmployees = v))
 				// v1.11
-				.option(intField("staff.clerkOrders", sd.clerkOrders, () -> st.clerkOrders, v -> st.clerkOrders = v, 0, 10));
+				.option(intField("staff.clerkOrders", sd.clerkOrders, () -> st.clerkOrders, v -> st.clerkOrders = v, 0, 10))
+				// Q-7 (v1.61): the explorer (its sites are edited in the config file)
+				.option(longField("staff.explorerHireFee", sd.explorerHireFee, () -> st.explorerHireFee, v -> st.explorerHireFee = v, 0, 100_000_000L))
+				.option(longField("staff.explorerFeePerDay", sd.explorerFeePerDay, () -> st.explorerFeePerDay, v -> st.explorerFeePerDay = v, 0, 100_000_000L))
+				.option(intField("staff.explorerProvisionsPerDay", sd.explorerProvisionsPerDay, () -> st.explorerProvisionsPerDay, v -> st.explorerProvisionsPerDay = v, 0, 640))
+				.option(doubleField("staff.explorerRestDays", sd.explorerRestDays, () -> st.explorerRestDays, v -> st.explorerRestDays = v, 0, 30))
+				.option(intField("staff.explorerMaxFinds", sd.explorerMaxFinds, () -> st.explorerMaxFinds, v -> st.explorerMaxFinds = v, 1, 270));
 
 		// Client settings are always editable.
 		ConfigCategory.Builder client = category("client")

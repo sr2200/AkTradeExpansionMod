@@ -28,10 +28,12 @@ import java.util.Optional;
  * @param clerkHints   for each clerk good, the recommended lowest price and what a clerk would sell in a day
  * @param orders       v1.11 (ORDER_GOODS): {@code orderGoods} below were worked out
  * @param orderGoods   goods a clerk here could be given orders for
+ * @param sites        v1.61: the sites an explorer hired here may go to
  */
 public record StaffS2C(long marketId, int action, Optional<TradeResult> result, long amount, int subject, Info info, List<View> staff,
 		List<Identifier> carrierGoods, List<Identifier> clerkGoods, Optional<Identifier> destinationGoods, List<Destination> destinations,
-		boolean hints, List<CarrierHint> carrierHints, List<ClerkHint> clerkHints, boolean orders, List<OrderGood> orderGoods) implements CustomPacketPayload {
+		boolean hints, List<CarrierHint> carrierHints, List<ClerkHint> clerkHints, boolean orders, List<OrderGood> orderGoods,
+		List<Site> sites) implements CustomPacketPayload {
 	public static final Type<StaffS2C> TYPE = new Type<>(TradeExpansion.id("staff"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, StaffS2C> CODEC = StreamCodec.ofMember(StaffS2C::write, StaffS2C::read);
 
@@ -41,7 +43,8 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	public record Info(boolean enabled, int maxPerPlayer, int minLevel, int level, boolean reputation, long carrierFee, long clerkFee,
 			long carrierWage, long clerkWage, int carrierCapacity, int clerkCapacity, double blocksPerDay, double accidentBase,
 			double accidentPerThousand, double accidentMax, double quitChance, double maxWaitDays, double maxDistance, double commission,
-			boolean backhaul, double clerkCommission, int roamChoices, int clerkOrders) {
+			boolean backhaul, double clerkCommission, int roamChoices, int clerkOrders, long explorerFee, int explorerProvisionsPerDay,
+			double explorerRestDays, int explorerMaxFinds) {
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeBoolean(enabled);
 			buf.writeVarInt(maxPerPlayer);
@@ -66,14 +69,41 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			buf.writeDouble(clerkCommission);
 			buf.writeVarInt(roamChoices);
 			buf.writeVarInt(clerkOrders);
+			buf.writeVarLong(explorerFee);
+			buf.writeVarInt(explorerProvisionsPerDay);
+			buf.writeDouble(explorerRestDays);
+			buf.writeVarInt(explorerMaxFinds);
 		}
 
 		static Info read(RegistryFriendlyByteBuf buf) {
 			return new Info(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarLong(),
 					buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(),
 					buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readBoolean(),
-					buf.readDouble(), buf.readVarInt(), buf.readVarInt());
+					buf.readDouble(), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt(), buf.readDouble(), buf.readVarInt());
 		}
+	}
+
+	/**
+	 * v1.61 (Q-7): a site explorers may go to.
+	 *
+	 * @param site       the structure id (its name on the screen)
+	 * @param icon       the item shown for it
+	 * @param rolls      times its loot table is rolled on a successful expedition
+	 * @param days       days one expedition takes
+	 * @param success    chance that an expedition succeeds
+	 * @param fee        the explorer's pay for one expedition
+	 * @param provisions food items bought for one expedition
+	 */
+	public record Site(Identifier site, Identifier icon, int rolls, double days, double success, long fee, int provisions) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, Site> CODEC = StreamCodec.composite(
+				Identifier.STREAM_CODEC, Site::site,
+				Identifier.STREAM_CODEC, Site::icon,
+				ByteBufCodecs.VAR_INT, Site::rolls,
+				ByteBufCodecs.DOUBLE, Site::days,
+				ByteBufCodecs.DOUBLE, Site::success,
+				ByteBufCodecs.VAR_LONG, Site::fee,
+				ByteBufCodecs.VAR_INT, Site::provisions,
+				Site::new);
 	}
 
 	/**
@@ -378,6 +408,8 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 		buf.writeBoolean(orders);
 		buf.writeVarInt(orderGoods.size());
 		for (OrderGood o : orderGoods) OrderGood.CODEC.encode(buf, o);
+		buf.writeVarInt(sites.size());
+		for (Site s : sites) Site.CODEC.encode(buf, s);
 	}
 
 	private static StaffS2C read(RegistryFriendlyByteBuf buf) {
@@ -407,10 +439,13 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 		int no = buf.readVarInt();
 		List<OrderGood> orderGoods = new ArrayList<>(no);
 		for (int i = 0; i < no; i++) orderGoods.add(OrderGood.CODEC.decode(buf));
+		int ns = buf.readVarInt();
+		List<Site> sites = new ArrayList<>(ns);
+		for (int i = 0; i < ns; i++) sites.add(Site.CODEC.decode(buf));
 		TradeResult[] results = TradeResult.values();
 		Optional<TradeResult> r = result <= 0 || result > results.length ? Optional.empty() : Optional.of(results[result - 1]);
 		return new StaffS2C(marketId, action, r, amount, subject, info, staff, carrierGoods, clerkGoods, goods, destinations, hints, carrierHints, clerkHints,
-				orders, orderGoods);
+				orders, orderGoods, sites);
 	}
 
 	private static void writeIds(RegistryFriendlyByteBuf buf, List<Identifier> ids) {

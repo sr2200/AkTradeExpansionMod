@@ -2,8 +2,8 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.92+26.4、2026-12-24 21:18、305 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.91+26.4、2026-12-24 20:57、180 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.93+26.4、2026-12-24 21:42、306 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.93+26.4、2026-12-24 21:48、181 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
@@ -11,7 +11,7 @@
 - クライアント（JourneyMap）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:43、3 件中 0 件失敗
 - クライアント（Xaero's Minimap）：バージョン 0.6.1-dev.66+26.4、2026-12-19 17:42、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.46+26.4、2026-12-22 19:50、2 件中 0 件失敗
-- チェックリスト 648 項目のうち、今回 自動で完了 239・一部を確認 341・失敗 0
+- チェックリスト 655 項目のうち、今回 自動で完了 239・一部を確認 346・失敗 0
 
 ## すべての項目
 
@@ -303,6 +303,7 @@
 | 63-28 | `bank_ancient_coins` | サーバー | ✔ | 銀行が古い金貨を全部1枚40cで引き取って口座に入れ、持っていなければ断り、設定を0にすると引き取らないこと（銀行タブのボタンは見ていない） |
 | 63-16 | `adventure_collector` | サーバー | ✔ | 収集家の依頼が1つの市場に1件だけ出て（題は「収集家：品」、絵は求める品）、ほかの品では納められず、求める品で納めると商品でなくても報酬（品の値打ち以上）が払われること。設定で切ると出ないこと（交易画面の表示は見ていない） |
 | 67-1・67-2・67-3・67-4・67-5・67-6 | `auction` | サーバー | ✔ | 設定 auction.chancePerDay を 1 にすると、レベルが足りない市場は競りを出さず、足りる市場は次の日に始めの値・締め切り・商会の付いた競りを出すこと。掲示板に半径の中の競りが出て、入札するとお金が減って自分が最高になり、ほかの人に上回られると口座に戻ってチャットが出ること。自分が最高の時・値段が変わった時・お金が足りない時・半径の外の競りは断られること。毎朝商会が上限まで値を上げ、上限を越えると上げないこと。締め切りの朝に終わって落とした人に品が届き、日報に結果が出て、3日たつと消えること。だれも入札しないと商会が落とすこと。保存し直しても残ること（画面のボタン・本当の何日もの遊びは見ていない） |
+| 68-2・68-3・68-4・68-5 | `explorer` | サーバー | ✔ | 探検家を雇うと、所持金が足りる時に給金を払い市場で食料を買って出かけ（食料の在庫が減る）、帰ると遺跡の戦利品を持ち帰って「引取」で受け取れること、しくじると手ぶらで休むこと、行き先を変えられること、荷がいっぱいだと出かけず受け取ると出かけること、出かけている間は解雇できないこと（画面の表示・村人の姿は見ていない） |
 | 40-1 | `notebook_recipe` | サーバー | ✔ | 全部 |
 | 40-2 | `notebook_opens` | サーバー | ✔ | 手帳を使うと、サーバーから「画面を開く」の印のついた手帳の中身が届くこと（画面とタブの表示は見ていない） |
 | 40-3 | `notebook_profit` | サーバー | ✔ | 市場で4個買って、自分で集めた2個と合わせて6個売ると、手帳の「今日」の売上・仕入れが取引の額になり、利益が「売った額 − 買った4個の値段」（集めた2個は仕入れ0）になり、よく儲かった品にその品が6個で出ること（画面の表示は見ていない） |
@@ -501,6 +502,7 @@
 | 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18 | `quest_adventure` | クライアント | ✔ | 冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、救援の依頼（12 / 40 届いたもの）が「救援：○○ ×28」と緑で出て、選ぶと集まった数と自分の数が出て、収集家の依頼（鍛冶型）が「収集家：」で始まり報酬があり、受けた遺跡の品の依頼で「持っている数：0 / 1」が出て、掲示板に4種類の冒険のニュース・救援の呼びかけ・遠くの市場のうわさが出て、5つの大きさ×日本語・英語で文字とツールチップが重ならないこと（本当に生まれた依頼・地図・報告・届ける所は見ていない） |
 | 66-1・66-2・66-3・66-4・66-5 | `help_panel` | クライアント | ✔ | 全部 |
 | 67-2・67-3・67-7 | `board_auction` | クライアント | ✔ | サーバーで足した競り（エリトラ、商会が 3,300c）が掲示板の一覧のいちばん上に出て、ツールチップに選び方が出て、クリックで選ぶと（市場の品の一覧は開かない）右の欄に最高値と「入札 3,630c」のボタンが出て、3つの大きさ×日本語・英語で文字とツールチップが重ならず、「入札」を押すとサーバーで自分がいちばん高くなること（上回られた時・締め切り・日報は見ていない） |
+| 68-1 | `staff_explorer` | クライアント | ✔ | 「探検家を雇う」で遺跡の一覧（日数・成功の見込み、ツールチップに給金）が出て、遺跡を選ぶと説明と「雇う（500c）」が出て、押すと探検家を雇え、雇う欄・遺跡の一覧・説明・探検家の欄が3つの大きさ×日本語・英語で重ならないこと（出かけて帰る所・村人の姿は見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -893,6 +895,15 @@
 - 67-2・67-3・67-7 `board_auction`：[layout_ja_jp_854x480_GUI_0_auction.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_auction.png)
 - 67-2・67-3・67-7 `board_auction`：[67-3_auction_bid.png](../../Source/TradeExpansion/build/autotest/screenshots/67-3_auction_bid.png)
 - 67-2・67-3・67-7 `board_auction`：[layout_en_us_854x480_GUI_0_auction.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_auction.png)
+- 68-1 `staff_explorer`：[layout_ja_jp_854x480_GUI_0_explorer_hire.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_explorer_hire.png)
+- 68-1 `staff_explorer`：[layout_ja_jp_854x480_GUI_0_explorer_sites.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_explorer_sites.png)
+- 68-1 `staff_explorer`：[layout_ja_jp_854x480_GUI_0_explorer_explanation.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_explorer_explanation.png)
+- 68-1 `staff_explorer`：[68-1_explorer_hired.png](../../Source/TradeExpansion/build/autotest/screenshots/68-1_explorer_hired.png)
+- 68-1 `staff_explorer`：[layout_ja_jp_854x480_GUI_0_explorer_panel.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_explorer_panel.png)
+- 68-1 `staff_explorer`：[layout_en_us_854x480_GUI_0_explorer_hire.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_explorer_hire.png)
+- 68-1 `staff_explorer`：[layout_en_us_854x480_GUI_0_explorer_sites.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_explorer_sites.png)
+- 68-1 `staff_explorer`：[layout_en_us_854x480_GUI_0_explorer_explanation.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_explorer_explanation.png)
+- 68-1 `staff_explorer`：[layout_en_us_854x480_GUI_0_explorer_panel.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_explorer_panel.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

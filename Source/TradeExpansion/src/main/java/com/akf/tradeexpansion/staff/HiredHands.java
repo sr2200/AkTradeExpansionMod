@@ -83,7 +83,7 @@ public final class HiredHands {
 			if (pos == null) continue;
 			HiredHandEntity hand = ModEntities.HIRED_HAND.create(level, EntitySpawnReason.TRIGGERED);
 			if (hand == null) continue;
-			hand.bind(e.id, home.id(), e.owner, e.role == Employee.Role.CARRIER ? 0 : 1);
+			hand.bind(e.id, home.id(), e.owner, e.role.ordinal()); // carrier 0, clerk 1, explorer 2 (v1.61)
 			hand.setCustomName(name(e));
 			hand.setCustomNameVisible(true);
 			float yaw = (float) Math.toDegrees(Math.atan2(home.center().getX() - (pos.getX() + 0.5), (pos.getZ() + 0.5) - home.center().getZ()));

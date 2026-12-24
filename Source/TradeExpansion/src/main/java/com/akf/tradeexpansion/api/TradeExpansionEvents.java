@@ -55,7 +55,14 @@ public final class TradeExpansionEvents {
 		/** Carries goods between two markets and trades at both. */
 		CARRIER,
 		/** Sells the goods left with it at its home market. */
-		CLERK
+		CLERK,
+		/**
+		 * Goes on expeditions to a kind of structure and brings back finds (Q-7); it buys food at its home market before
+		 * each expedition.
+		 *
+		 * @since 1.1.0
+		 */
+		EXPLORER
 	}
 
 	/**

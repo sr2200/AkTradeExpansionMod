@@ -2015,6 +2015,26 @@ public final class TradeExpansionConfig {
 		public double noMarginNoticeDays = 1.0;
 		/** v1.11: orders of today's specials one clerk takes (Q-2; 0 = clerks take none). */
 		public int clerkOrders = 3;
+		/** v1.61 (Q-7): hire fee of an explorer. */
+		public long explorerHireFee = 500;
+		/** v1.61: an explorer's pay for each day of an expedition (from its purse when it sets out). */
+		public long explorerFeePerDay = 100;
+		/** v1.61: food items an explorer buys at its home market for each day of an expedition (0 = none). */
+		public int explorerProvisionsPerDay = 8;
+		/** v1.61: days an explorer rests after a failed expedition. */
+		public double explorerRestDays = 1.0;
+		/** v1.61: stacks of finds an explorer holds; it waits at home while it holds this many. */
+		public int explorerMaxFinds = 27;
+		/** v1.61: where explorers go: {@code site|loot_table|rolls|days|success|icon} (core/ExplorerMath.parse). */
+		public List<String> explorerSites = new ArrayList<>(List.of(
+				"minecraft:desert_pyramid|minecraft:chests/desert_pyramid|2|2.0|0.85|minecraft:sandstone",
+				"minecraft:jungle_pyramid|minecraft:chests/jungle_temple|2|2.0|0.8|minecraft:mossy_cobblestone",
+				"minecraft:shipwreck|minecraft:chests/shipwreck_treasure|2|2.0|0.85|minecraft:oak_boat",
+				"minecraft:ocean_ruin_cold|minecraft:archaeology/ocean_ruin_cold|4|2.5|0.8|minecraft:suspicious_gravel",
+				"minecraft:trail_ruins|minecraft:archaeology/trail_ruins_rare|3|3.0|0.8|minecraft:suspicious_sand",
+				"minecraft:trial_chambers|minecraft:chests/trial_chambers/reward|2|3.0|0.7|minecraft:trial_key",
+				"minecraft:mansion|minecraft:chests/woodland_mansion|2|4.0|0.6|minecraft:dark_oak_log",
+				"minecraft:ancient_city|minecraft:chests/ancient_city|2|4.0|0.5|minecraft:sculk"));
 
 		public Staff() {
 		}
@@ -2052,7 +2072,29 @@ public final class TradeExpansionConfig {
 			this.marketDailyUnits = accident.marketDailyUnits();
 			this.showEmployees = accident.showEmployees();
 			this.noMarginNoticeDays = accident.noMarginNoticeDays();
-			this.clerkOrders = accident.clerkOrders();
+			this.clerkOrders = accident.later().clerkOrders();
+			this.explorerHireFee = accident.later().explorerHireFee();
+			this.explorerFeePerDay = accident.later().explorerFeePerDay();
+			this.explorerProvisionsPerDay = accident.later().explorerProvisionsPerDay();
+			this.explorerRestDays = accident.later().explorerRestDays();
+			this.explorerMaxFinds = accident.later().explorerMaxFinds();
+			this.explorerSites = new ArrayList<>(accident.later().explorerSites());
+		}
+
+		/** v1.61: fields added after the accident part was full (flat in the same JSON object). */
+		private record Later(int clerkOrders, long explorerHireFee, long explorerFeePerDay, int explorerProvisionsPerDay, double explorerRestDays,
+				int explorerMaxFinds, List<String> explorerSites) {
+			static MapCodec<Later> codec(Staff d) {
+				return RecordCodecBuilder.mapCodec(i -> i.group(
+						Codec.INT.fieldOf("clerkOrders").orElse(d.clerkOrders).forGetter(Later::clerkOrders),
+						Codec.LONG.fieldOf("explorerHireFee").orElse(d.explorerHireFee).forGetter(Later::explorerHireFee),
+						Codec.LONG.fieldOf("explorerFeePerDay").orElse(d.explorerFeePerDay).forGetter(Later::explorerFeePerDay),
+						Codec.INT.fieldOf("explorerProvisionsPerDay").orElse(d.explorerProvisionsPerDay).forGetter(Later::explorerProvisionsPerDay),
+						Codec.DOUBLE.fieldOf("explorerRestDays").orElse(d.explorerRestDays).forGetter(Later::explorerRestDays),
+						Codec.INT.fieldOf("explorerMaxFinds").orElse(d.explorerMaxFinds).forGetter(Later::explorerMaxFinds),
+						Codec.STRING.listOf().fieldOf("explorerSites").orElse(d.explorerSites).forGetter(Later::explorerSites)
+				).apply(i, Later::new));
+			}
 		}
 
 		/**
@@ -2061,7 +2103,7 @@ public final class TradeExpansionConfig {
 		 */
 		private record Accident(double base, double perThousandBlocks, double max, double lossMin, double lossMax, double restDays,
 				double quitChance, boolean notifyChat, boolean backhaul, double clerkCommission, double clerkPriceImpact, int roamChoices,
-				int marketDailyUnits, boolean showEmployees, double noMarginNoticeDays, int clerkOrders) {
+				int marketDailyUnits, boolean showEmployees, double noMarginNoticeDays, Later later) {
 			static MapCodec<Accident> codec(Staff d) {
 				return RecordCodecBuilder.mapCodec(i -> i.group(
 						Codec.DOUBLE.fieldOf("accidentBase").orElse(d.accidentBase).forGetter(Accident::base),
@@ -2079,7 +2121,7 @@ public final class TradeExpansionConfig {
 						Codec.INT.fieldOf("marketDailyUnits").orElse(d.marketDailyUnits).forGetter(Accident::marketDailyUnits),
 						Codec.BOOL.fieldOf("showEmployees").orElse(d.showEmployees).forGetter(Accident::showEmployees),
 						Codec.DOUBLE.fieldOf("noMarginNoticeDays").orElse(d.noMarginNoticeDays).forGetter(Accident::noMarginNoticeDays),
-						Codec.INT.fieldOf("clerkOrders").orElse(d.clerkOrders).forGetter(Accident::clerkOrders)
+						Later.codec(d).forGetter(Accident::later)
 				).apply(i, Accident::new));
 			}
 		}
@@ -2104,7 +2146,9 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("carrierPriceImpact").orElse(d.carrierPriceImpact).forGetter(c -> c.carrierPriceImpact),
 					Accident.codec(d).forGetter(c -> new Accident(c.accidentBase, c.accidentPerThousandBlocks, c.accidentMax, c.accidentLossMin,
 							c.accidentLossMax, c.accidentRestDays, c.quitChance, c.notifyChat, c.carrierBackhaul, c.clerkCommission, c.clerkPriceImpact,
-							c.carrierRoamChoices, c.marketDailyUnits, c.showEmployees, c.noMarginNoticeDays, c.clerkOrders))
+							c.carrierRoamChoices, c.marketDailyUnits, c.showEmployees, c.noMarginNoticeDays,
+							new Later(c.clerkOrders, c.explorerHireFee, c.explorerFeePerDay, c.explorerProvisionsPerDay, c.explorerRestDays,
+									c.explorerMaxFinds, List.copyOf(c.explorerSites))))
 			).apply(i, Staff::new);
 		});
 	}

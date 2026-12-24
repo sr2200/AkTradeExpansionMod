@@ -20,7 +20,8 @@ import java.util.function.Function;
  * {@code ak_trade_expansion:markets}. Mutable; callers mark the registry dirty.
  */
 public final class Employee {
-	public enum Role { CARRIER, CLERK }
+	/** v1.61 (Q-7): EXPLORER goes on expeditions to a kind of structure ({@link #goods} is the site's id) and brings finds back. */
+	public enum Role { CARRIER, CLERK, EXPLORER }
 
 	/**
 	 * HOME: at the home market (a carrier buying, a clerk selling). OUTBOUND / RETURNING: a carrier on the way.
@@ -36,7 +37,9 @@ public final class Employee {
 		/** v0.83: the employees of all players have traded as much as {@code staff.marketDailyUnits} at the market today. */
 		MARKET_BUSY,
 		/** v1.11: a clerk with nothing to sell waits for the goods of its orders to be today's specials. */
-		WAIT_SPECIAL
+		WAIT_SPECIAL,
+		/** v1.61: an explorer holds {@code staff.explorerMaxFinds} stacks of finds and waits for its owner to take them. */
+		FINDS_FULL
 	}
 
 	/** v0.83: the destination of a carrier choosing it again before every trip (in requests and on the screen). */
@@ -190,7 +193,8 @@ public final class Employee {
 			CargoLine.CODEC.listOf().optionalFieldOf("cargo", List.of()).forGetter(e -> List.copyOf(e.cargo)),
 			CargoLine.CODEC.listOf().optionalFieldOf("return_cargo", List.of()).forGetter(e -> List.copyOf(e.returnCargo)),
 			Order.CODEC.listOf().optionalFieldOf("orders", List.of()).forGetter(e -> List.copyOf(e.orders)),
-			CargoLine.CODEC.listOf().optionalFieldOf("bought", List.of()).forGetter(e -> List.copyOf(e.bought))
+			CargoLine.CODEC.listOf().optionalFieldOf("bought", List.of()).forGetter(e -> List.copyOf(e.bought)),
+			net.minecraft.world.item.ItemStack.CODEC.listOf().optionalFieldOf("finds", List.of()).forGetter(e -> List.copyOf(e.finds))
 	).apply(i, Employee::new));
 
 	final int id;
@@ -252,9 +256,12 @@ public final class Employee {
 	final List<Order> orders = new ArrayList<>();
 	/** v1.11: what a clerk bought for its orders, waiting for its owner (not counted in {@link #stock}). */
 	final List<CargoLine> bought = new ArrayList<>();
+	/** v1.61: what an explorer brought back, waiting for its owner. */
+	final List<net.minecraft.world.item.ItemStack> finds = new ArrayList<>();
 
 	private Employee(int id, UUID owner, String ownerName, Settings settings, State state, Stats stats, List<LogEntry> log, List<CargoLine> cargo,
-			List<CargoLine> returnCargo, List<Order> orders, List<CargoLine> bought) {
+			List<CargoLine> returnCargo, List<Order> orders, List<CargoLine> bought, List<net.minecraft.world.item.ItemStack> finds) {
+		finds.forEach(s -> this.finds.add(s.copy()));
 		this.cargo.addAll(cargo);
 		this.returnCargo.addAll(returnCargo);
 		orders.forEach(o -> this.orders.add(new Order(o.goods, o.maxPrice, o.remaining)));
@@ -298,7 +305,7 @@ public final class Employee {
 	static Employee hire(int id, UUID owner, String ownerName, Role role, long home, Identifier goods, long destination, int quantity,
 			long buyLimit, long sellLimit, long now, long day) {
 		Employee e = new Employee(id, owner, ownerName, new Settings(role, home, goods, destination, quantity, buyLimit, sellLimit, false, false, Optional.empty()),
-				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of());
+				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
 		return e;
 	}
 
@@ -363,9 +370,21 @@ public final class Employee {
 		return units;
 	}
 
-	/** v0.54: carrying anything (goods for the destination or return cargo; v1.11: a clerk's bought goods). */
+	/** v0.54: carrying anything (goods for the destination or return cargo; v1.11: a clerk's bought goods; v1.61: finds). */
 	boolean loaded() {
-		return stock > 0 || returnUnits() > 0 || boughtUnits() > 0;
+		return stock > 0 || returnUnits() > 0 || boughtUnits() > 0 || !finds.isEmpty();
+	}
+
+	/** v1.61: items an explorer brought back and holds. */
+	public int findItems() {
+		int items = 0;
+		for (net.minecraft.world.item.ItemStack s : finds) items += s.getCount();
+		return items;
+	}
+
+	/** v1.61: what an explorer holds (read only). */
+	public List<net.minecraft.world.item.ItemStack> finds() {
+		return java.util.Collections.unmodifiableList(finds);
 	}
 
 	/** v1.11: trading units a clerk bought for its orders. */
