@@ -4,6 +4,8 @@ import com.akf.tradeexpansion.adventure.AdventureNames;
 import com.akf.tradeexpansion.adventure.AdventureRelics;
 import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.adventure.CollectorRequests;
+import com.akf.tradeexpansion.adventure.MapShop;
+import com.akf.tradeexpansion.network.MapBuyC2S;
 import com.akf.tradeexpansion.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
@@ -169,6 +171,44 @@ final class ServerAdventureCases {
 					that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "the report with the template gave %s", ServerChapterCases.questResult(c, player));
 					equal(0, c.count(player, BuiltInRegistries.ITEM.getValue(dune)), "templates after the report with them");
 					that(c.balance(player) - before >= plainReward + 150, "the report with the template paid %d (plain %d)", c.balance(player) - before, plainReward);
+				})));
+		cases.add(partial("map_shop", List.of("63-32"),
+				"地図屋（市場に直接入れた品「砂漠のピラミッド 120c」）が、画面のスナップショットの地図の一覧に方角・距離・値段つきで出て、違う値段で買うと PRICE_CHANGED で何も取られず、"
+						+ "お金が足りないと INSUFFICIENT_FUNDS、正しい値段で買うと代金が財布から減って「遺跡の地図（砂漠のピラミッド）」が1枚もらえ、品が一覧から消えて、もう一度買うと NOT_AVAILABLE になること"
+						+ "（品が構造物を探して毎日そろう所・地図の見た目・画面のボタンは見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.openStall(player, stall);
+					long now = c.now();
+					BlockPos target = stall.east(400).north(300);
+					MapShop.setOffers(market, now, List.of(new MapShop.Offer(PYRAMID, target, 120)));
+					var maps = com.akf.tradeexpansion.network.MarketSnapshotS2C.of(market, player, now).maps();
+					that(maps.size() == 1 && maps.getFirst().structure().equals(PYRAMID) && maps.getFirst().price() == 120
+							&& maps.getFirst().dx() == target.getX() - market.center().getX() && maps.getFirst().dz() == target.getZ() - market.center().getZ(),
+							"the snapshot's maps are %s", maps);
+					c.emptyInventory(player);
+					c.forget(player);
+					MapShop.buy(player, new MapBuyC2S(market.id(), PYRAMID, 120, false));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.INSUFFICIENT_FUNDS, "buying with no money gave %s", ServerChapterCases.questResult(c, player));
+					c.giveMoney(player, 500);
+					long before = c.balance(player);
+					c.forget(player);
+					MapShop.buy(player, new MapBuyC2S(market.id(), PYRAMID, 100, false));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.PRICE_CHANGED, "buying for a wrong price gave %s", ServerChapterCases.questResult(c, player));
+					equal(before, c.balance(player), "money after a refused purchase");
+					equal(0, c.count(player, Items.FILLED_MAP), "maps after a refused purchase");
+					c.forget(player);
+					MapShop.buy(player, new MapBuyC2S(market.id(), PYRAMID, 120, false));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "buying the map gave %s", ServerChapterCases.questResult(c, player));
+					equal(before - 120, c.balance(player), "money after buying the map");
+					equal(1, c.count(player, Items.FILLED_MAP), "maps after buying");
+					ItemStack map = findMap(player);
+					that(map.get(DataComponents.ITEM_NAME) != null && map.get(DataComponents.ITEM_NAME).getContents() instanceof TranslatableContents t
+							&& t.getKey().equals("item.ak_trade_expansion.ruin_map"), "the map is named %s", map.get(DataComponents.ITEM_NAME));
+					that(MapShop.offers(market, now).isEmpty(), "the bought map is still offered: %s", MapShop.offers(market, now));
+					c.forget(player);
+					MapShop.buy(player, new MapBuyC2S(market.id(), PYRAMID, 120, false));
+					that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_AVAILABLE, "buying a sold map gave %s", ServerChapterCases.questResult(c, player));
+					equal(1, c.count(player, Items.FILLED_MAP), "maps after buying a sold map");
 				})));
 		cases.add(partial("adventure_relic", List.of("63-17"),
 				"遺跡の品の依頼（市場に直接入れた「試練の間から試練の鍵 ×3」）は、題が「～から～を持ち帰る」で絵が品、受ける前の報告は NOT_DONE_YET、受けると地図がもらえ、"

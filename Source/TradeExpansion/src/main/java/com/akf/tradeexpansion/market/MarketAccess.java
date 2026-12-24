@@ -48,6 +48,7 @@ public final class MarketAccess {
 			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.festival.today", MarketNames.name(market),
 					formatMultiplier(Festival.festivalMultiplier(market))).withStyle(ChatFormatting.LIGHT_PURPLE));
 		}
+		com.akf.tradeexpansion.adventure.MapShop.prepare(level, market, now); // AB-14 (v1.44): the map shop's offers of the day
 		ServerPlayNetworking.send(player, MarketSnapshotS2C.of(market, player, now));
 		LedgerService.notePrices(player, market, now); // T: price notes of the notebook
 		BankService.sendAccount(player);

@@ -113,6 +113,9 @@ public final class ConfigValidator {
 		ad.relicShare = clamp("adventure.relicShare", ad.relicShare, 0, 1);
 		ad.relicReward = clamp("adventure.relicReward", ad.relicReward, 0, 1_000_000);
 		ad.exploreBonusShare = clamp("adventure.exploreBonusShare", ad.exploreBonusShare, 0, 10);
+		ad.mapOffers = clamp("adventure.mapOffers", ad.mapOffers, 0, 5);
+		ad.mapPrice = clamp("adventure.mapPrice", ad.mapPrice, 1, 1_000_000);
+		ad.mapSearchesPerDay = clamp("adventure.mapSearchesPerDay", ad.mapSearchesPerDay, 0, 1000);
 		ad.frontierRadius = clamp("adventure.frontierRadius", ad.frontierRadius, 16, 1024);
 		ad.frontierMultiplier = clamp("adventure.frontierMultiplier", ad.frontierMultiplier, 1, 10);
 		ad.frontierExtraGoods = clamp("adventure.frontierExtraGoods", ad.frontierExtraGoods, 0, 10);

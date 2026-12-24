@@ -1161,6 +1161,14 @@ public final class TradeExpansionConfig {
 		 * pays the reward × this × the relic's factor more (0 = no extras).
 		 */
 		public double exploreBonusShare = 0.5;
+		/** AB-14 (v1.44): the request tab sells explorer maps to structures of exploreStructures (the map shop). */
+		public boolean mapShop = true;
+		/** AB-14: maps a market offers a day (each to a different kind of structure). */
+		public int mapOffers = 2;
+		/** AB-14: price of a map (copper), grown with the distance like exploreReward (rewardPerThousandBlocks, rewardMaxMultiplier). */
+		public double mapPrice = 80;
+		/** AB-14: structure searches for the map offers a day of the market clock on the whole server (apart from searchesPerDay). */
+		public int mapSearchesPerDay = 16;
 		/** AB-9: chance of ancient coins in ruins' chests and suspicious sand and gravel, × the rates of design AB-9 (0 = none). */
 		public double ancientCoins = 1.0;
 		/** AB-10 (v1.38): share of the exploration requests that ask to bring back a relic of the structure (when it has one). */
@@ -1199,21 +1207,29 @@ public final class TradeExpansionConfig {
 			return a;
 		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Part5.of(a)))))).codec();
 
-		/** The fields after Part4's 16: the extras of the explorations (AB-2, v1.42). */
-		private record Part5(double exploreBonusShare) {
+		/** The fields after Part4's 16: the extras of the explorations (AB-2, v1.42), the map shop (AB-14, v1.44). */
+		private record Part5(double exploreBonusShare, boolean mapShop, int mapOffers, double mapPrice, int mapSearchesPerDay) {
 			static final MapCodec<Part5> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
-						Codec.DOUBLE.fieldOf("exploreBonusShare").orElse(d.exploreBonusShare).forGetter(Part5::exploreBonusShare)
+						Codec.DOUBLE.fieldOf("exploreBonusShare").orElse(d.exploreBonusShare).forGetter(Part5::exploreBonusShare),
+						Codec.BOOL.fieldOf("mapShop").orElse(d.mapShop).forGetter(Part5::mapShop),
+						Codec.INT.fieldOf("mapOffers").orElse(d.mapOffers).forGetter(Part5::mapOffers),
+						Codec.DOUBLE.fieldOf("mapPrice").orElse(d.mapPrice).forGetter(Part5::mapPrice),
+						Codec.INT.fieldOf("mapSearchesPerDay").orElse(d.mapSearchesPerDay).forGetter(Part5::mapSearchesPerDay)
 				).apply(i, Part5::new);
 			});
 
 			static Part5 of(Adventure a) {
-				return new Part5(a.exploreBonusShare);
+				return new Part5(a.exploreBonusShare, a.mapShop, a.mapOffers, a.mapPrice, a.mapSearchesPerDay);
 			}
 
 			void apply(Adventure a) {
 				a.exploreBonusShare = exploreBonusShare;
+				a.mapShop = mapShop;
+				a.mapOffers = mapOffers;
+				a.mapPrice = mapPrice;
+				a.mapSearchesPerDay = mapSearchesPerDay;
 			}
 		}
 

@@ -347,6 +347,10 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.relicShare` | `0.5` | 0〜1 | 探検の依頼のうち、構造物の品（鍛冶型・試練の鍵など）を持ち帰る依頼にする割合（品のある構造物だけ） | `"relicShare": 0` |
 | `adventure.relicReward` | `300` | 0〜1,000,000 | 遺跡の品の依頼の報酬のもと（c）。品ごとの倍率を掛け、遠いほど増える | `"relicReward": 500` |
 | `adventure.exploreBonusShare` | `0.5` | 0〜10 | 探検の依頼のおまけの品を納めた時の上乗せ（探検の報酬 × この値 × 品ごとの倍率）。0 でおまけを付けない | `"exploreBonusShare": 1.0` |
+| `adventure.mapShop` | `true` | — | 地図屋。交易画面の依頼タブで、近くの遺跡（`exploreStructures` の構造物）への地図をコインで売る | `"mapShop": false` |
+| `adventure.mapOffers` | `2` | 0〜5 | 1つの市場が1日に売る地図の数（構造物の種類はそれぞれ違う）。0 で売らない | `"mapOffers": 3` |
+| `adventure.mapPrice` | `80` | 1〜1,000,000 | 地図の値段（銅貨）。探検の報酬と同じく、遠いほど上がる（`rewardPerThousandBlocks`・`rewardMaxMultiplier`。既定では 80c〜240c） | `"mapPrice": 150` |
+| `adventure.mapSearchesPerDay` | `16` | 0〜1000 | 地図屋の品をそろえるために、サーバー全体で1日に構造物を探す回数の上限（冒険の依頼の `searchesPerDay` とは別）。重い時は下げる | `"mapSearchesPerDay": 8` |
 | `adventure.frontier` | `true` | — | 危険な構造物の近くの市場を前線の市場にし、食料・松明・矢などの補給品を高く買い取らせる | `"frontier": false` |
 | `adventure.frontierStructures` | ネザー要塞など4種類 | 構造物の ID のリスト | 前線の市場にする構造物。既定：`fortress`・`bastion_remnant`（ネザー）・`ancient_city`・`mansion`（オーバーワールド）。名前空間を省くと `minecraft` | `"frontierStructures": ["minecraft:fortress"]` |
 | `adventure.frontierRadius` | `160` | 16〜1024 | 市場の中心からこのブロック数以内に構造物があれば前線の市場になる（市場ができた時に1回だけ調べる） | `"frontierRadius": 256` |
