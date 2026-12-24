@@ -483,6 +483,13 @@ public final class ConfigScreen {
 				.option(doubleField("residents.friendshipHalfLifeDays", d.residents.friendshipHalfLifeDays, () -> edit.residents.friendshipHalfLifeDays, v -> edit.residents.friendshipHalfLifeDays = v, 0, 1000))
 				.option(doubleField("residents.tradeDiscountPerLevel", d.residents.tradeDiscountPerLevel, () -> edit.residents.tradeDiscountPerLevel, v -> edit.residents.tradeDiscountPerLevel = v, 0, 0.3))
 				.option(doubleField("residents.stallBonusPerLevel", d.residents.stallBonusPerLevel, () -> edit.residents.stallBonusPerLevel, v -> edit.residents.stallBonusPerLevel = v, 0, 0.1))
+				// AD (v1.54): settlements
+				.option(bool("settlement.enabled", d.settlement.enabled, () -> edit.settlement.enabled, v -> edit.settlement.enabled = v))
+				.option(intField("settlement.goods", d.settlement.goods, () -> edit.settlement.goods, v -> edit.settlement.goods = v, 1, 100))
+				.option(doubleField("settlement.settlerChancePerDay", d.settlement.settlerChancePerDay, () -> edit.settlement.settlerChancePerDay, v -> edit.settlement.settlerChancePerDay = v, 0, 1))
+				.option(doubleField("settlement.settlerChancePerFacility", d.settlement.settlerChancePerFacility, () -> edit.settlement.settlerChancePerFacility, v -> edit.settlement.settlerChancePerFacility = v, 0, 1))
+				.option(intField("settlement.abandonDays", d.settlement.abandonDays, () -> edit.settlement.abandonDays, v -> edit.settlement.abandonDays = v, 0, 10_000))
+				.option(doubleField("settlement.growReputation", d.settlement.growReputation, () -> edit.settlement.growReputation, v -> edit.settlement.growReputation = v, 0, 10_000))
 				.option(doubleField("development.bankInterestMaxMultiplier", dd.bankInterestMaxMultiplier, () -> dev.bankInterestMaxMultiplier, v -> dev.bankInterestMaxMultiplier = v, 1, 100))
 				.option(doubleField("development.fountainReputationMultiplier", dd.fountainReputationMultiplier, () -> dev.fountainReputationMultiplier, v -> dev.fountainReputationMultiplier = v, 1, 10))
 				.option(doubleField("development.parkPointsMultiplier", dd.parkPointsMultiplier, () -> dev.parkPointsMultiplier, v -> dev.parkPointsMultiplier = v, 1, 10))

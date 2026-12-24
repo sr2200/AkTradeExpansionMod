@@ -1,0 +1,12 @@
+{
+  "item": "ak_trade_expansion:settlement_permit",
+  "base_price": 1250,
+  "elasticity": 4,
+  "target_stock": 2,
+  "max_stock": 4,
+  "restock_per_day": 0.5,
+  "grade": 3,
+  "buy": true,
+  "sell": false,
+  "auto_add": []
+}

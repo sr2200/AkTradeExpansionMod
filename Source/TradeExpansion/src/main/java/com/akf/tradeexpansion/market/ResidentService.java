@@ -149,9 +149,10 @@ public final class ResidentService {
 
 	/** Spawns {@code count} plain villagers on a free spot near {@code center}. */
 	public static List<Villager> spawn(ServerLevel level, BlockPos center, int count) {
-		BlockPos spot = center;
+		BlockPos spot = level.getBlockState(center).isAir() ? center : center.above();
 		for (BlockPos p : BlockPos.betweenClosed(center.offset(-3, 0, -3), center.offset(3, 1, 3))) {
-			if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir() && !level.getBlockState(p.below()).isAir()) {
+			if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir() && !level.getBlockState(p.below()).isAir()
+					&& level.getFluidState(p.below()).isEmpty()) { // not on lava (Nether) or water
 				spot = p.immutable();
 				break;
 			}
@@ -166,9 +167,9 @@ public final class ResidentService {
 
 	// ---- Z-2: moving
 
-	/** Markets whose residents can move: not in the Nether / End (no beds there). */
+	/** Markets whose residents can move: not in the Nether / End (no beds there), nor settlements (AD: new people come there). */
 	private static boolean movable(Market market) {
-		return !market.dimension().equals(Level.NETHER) && !market.dimension().equals(Level.END);
+		return !market.isSettlement() && !market.dimension().equals(Level.NETHER) && !market.dimension().equals(Level.END);
 	}
 
 	public static double appeal(Market market) {

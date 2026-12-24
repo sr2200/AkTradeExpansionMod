@@ -36,6 +36,7 @@ public final class ModCreativeTab {
 					output.accept(ModItems.WALLET);
 					output.accept(ModItems.MERCHANT_NOTEBOOK);
 					output.accept(ModItems.WAYBILL);
+					output.accept(ModItems.SETTLEMENT_PERMIT); // AD (v1.54)
 					output.accept(ModItems.SCRATCH_CARD);
 					SpecialtyItem.ALL.forEach(output::accept); // W-3
 					output.accept(ModEntities.TRADER_SPAWN_EGG);

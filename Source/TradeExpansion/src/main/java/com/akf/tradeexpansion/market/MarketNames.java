@@ -43,7 +43,12 @@ public final class MarketNames {
 
 	/** Screen title / board line: "name (level)". */
 	public static Component title(Market market) {
-		return Component.translatable("container.ak_trade_expansion.market_title", name(market), MarketStallBlockEntity.levelName(market.level()));
+		return Component.translatable("container.ak_trade_expansion.market_title", name(market), levelName(market));
+	}
+
+	/** "Hamlet" .. "City" (D-4), or "Being settled" (AD, v1.54). */
+	public static Component levelName(Market market) {
+		return market.isSettlement() ? Component.translatable("market_level.ak_trade_expansion.settlement") : MarketStallBlockEntity.levelName(market.level());
 	}
 
 	/**

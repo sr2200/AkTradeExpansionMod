@@ -68,6 +68,33 @@ final class ClientResidentCases {
 		throw new AssertionError("the residents list has no resident " + name + ": " + view.list());
 	}
 
+	/**
+	 * Opens the town tab with the traveller still on its way: the server settles arrivals every 5 seconds (a villager that
+	 * may also stand in the way of the click), so it is put on its way again, and once more if it arrived just then.
+	 */
+	private static MarketScreen openWithTraveller(Session s) {
+		BlockPos stall = s.stall;
+		for (int i = 0; ; i++) {
+			s.context.setScreen(() -> null);
+			s.world.getServer().runOnServer(server -> {
+				Market market = market(server, stall);
+				for (Resident r : market.residents()) {
+					net.minecraft.world.entity.Entity e = r.name() == TRAVELLER ? server.overworld().getEntity(r.entity()) : null;
+					if (e != null) e.discard();
+				}
+				market.residents().removeIf(r -> r.name() == TRAVELLER);
+				market.arrivals().removeIf(r -> r.name() == TRAVELLER);
+				long now = MarketClock.now(server.overworld());
+				market.arrivals().add(Resident.newcomer(UUID.randomUUID(), TRAVELLER, -1, now, Resident.Cause.INN, Optional.empty())
+						.movedTo(UUID.randomUUID(), market.id(), now));
+			});
+			s.context.waitTicks(3);
+			MarketScreen screen = ClientTownCases.openTown(s);
+			if (i >= 3 || snapshot(s.context, screen).development().residents().list().stream()
+					.anyMatch(r -> r.state() == MarketSnapshotS2C.ResidentView.ARRIVING)) return screen;
+		}
+	}
+
 	/** 60-13: the residents list. */
 	static void list(Session s, CaseResult.Builder result) {
 		ClientGameTestContext context = s.context;
@@ -82,14 +109,11 @@ final class ClientResidentCases {
 				Resident friend = Resident.newcomer(UUID.randomUUID(), FRIEND, -1, now, Resident.Cause.INN, Optional.empty())
 						.withBond(new Resident.Bond(me, 35.5, now, ResidentService.day(now), 2));
 				Resident newcomer = Resident.newcomer(UUID.randomUUID(), NEWCOMER, -1, now - 3 * PriceModel.TICKS_PER_DAY, Resident.Cause.SHORTAGE, Optional.empty());
-				Resident traveller = Resident.newcomer(UUID.randomUUID(), TRAVELLER, -1, now, Resident.Cause.INN, Optional.empty())
-						.movedTo(UUID.randomUUID(), market.id(), now);
 				market.residents().add(friend);
 				market.residents().add(newcomer);
-				market.arrivals().add(traveller);
 				MarketRegistry.get(server).setDirty();
 			});
-			MarketScreen screen = ClientTownCases.openTown(s);
+			MarketScreen screen = openWithTraveller(s);
 			MarketSnapshotS2C.ResidentsView view = snapshot(context, screen).development().residents();
 			check(view.enabled() && view.friendship(), "the snapshot has no residents list: %s", view);
 			int living = (int) view.list().stream().filter(r -> r.state() != MarketSnapshotS2C.ResidentView.ARRIVING).count();
@@ -145,7 +169,7 @@ final class ClientResidentCases {
 			// The layout of the list with the friend selected, at every size, in Japanese and English.
 			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
 				ClientChecklistTests.setLanguage(context, language);
-				MarketScreen sized = ClientTownCases.openTown(s);
+				MarketScreen sized = openWithTraveller(s);
 				for (int[] size : SIZES) {
 					context.getInput().resizeWindow(size[0], size[1]);
 					context.runOnClient(client -> {

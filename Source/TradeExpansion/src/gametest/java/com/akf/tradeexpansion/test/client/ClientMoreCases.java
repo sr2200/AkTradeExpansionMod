@@ -139,7 +139,8 @@ final class ClientMoreCases {
 				if (WalletService.balance(player(server)) < 200_000) WalletService.give(player(server), 200_000);
 			});
 			MarketScreen screen = reopen(s, "buy");
-			GoodView buy = visibleGoods(context, screen).stream().filter(v -> v.unit() == 1 && v.patch().isEmpty() && !v.special() && v.stock() >= 1)
+			GoodView buy = visibleGoods(context, screen).stream().filter(v -> v.unit() == 1 && v.patch().isEmpty() && !v.special() && v.stock() >= 1
+							&& v.params().targetStock() >= 8) // stock above the target drains again (the settlement permit)
 					.max(java.util.Comparator.comparingDouble(v -> v.params().basePrice() / v.params().elasticity()))
 					.orElseThrow(() -> new AssertionError("no good to buy"));
 			long p0 = PriceModel.buyPrice(buy.params(), state(context, screen, buy.goods()).pressure());

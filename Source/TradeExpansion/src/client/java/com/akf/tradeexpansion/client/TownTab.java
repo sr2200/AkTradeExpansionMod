@@ -482,7 +482,8 @@ final class TownTab {
 		g.fill(tx, ty, tx + screen.listW, ty + TOWN_HEADER_H, COLOR_DARK);
 		Component pointsText = Component.translatable("screen.ak_trade_expansion.town.points", points(d.points()));
 		g.text(screen.screenFont(), pointsText, tx + 4, ty + 1, COLOR_GOLD);
-		String level = Component.translatable("screen.ak_trade_expansion.town.level", MarketStallBlockEntity.levelName(screen.snapshot().level()), screen.snapshot().level()).getString();
+		String level = Component.translatable("screen.ak_trade_expansion.town.level", screen.snapshot().settlement().isPresent() // AD (v1.54)
+				? Component.translatable("market_level.ak_trade_expansion.settlement") : MarketStallBlockEntity.levelName(screen.snapshot().level()), screen.snapshot().level()).getString();
 		int levelX = tx + screen.listW - 4 - screen.screenFont().width(level);
 		g.text(screen.screenFont(), level, levelX, ty + 1, COLOR_WHITE);
 		// K-2 (v0.78): the village's vigor, between the points and the level when it fits (always in the tooltip)

@@ -70,6 +70,7 @@ public class TradeExpansion implements ModInitializer {
 		LotteryService.register(); // X: the lottery draws
 		StockService.register(); // Y: guild share prices
 		ResidentService.register(); // Z: named residents
+		com.akf.tradeexpansion.market.SettlementService.register(); // AD (v1.54): settlements founded with a permit
 		FriendshipService.register(); // Z-3: friends among the residents
 		TradeAdvancements.init(); // R: advancement trigger and checks on join
 		EmeraldCoinRecipe.init();

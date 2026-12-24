@@ -2,7 +2,6 @@ package com.akf.tradeexpansion.market;
 
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.bank.BankService;
-import com.akf.tradeexpansion.block.MarketStallBlockEntity;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.development.Festival;
 import com.akf.tradeexpansion.lottery.LotteryService;
@@ -34,11 +33,12 @@ public final class MarketAccess {
 			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.frontier.found", MarketNames.name(market),
 					Frontier.structureName(market.frontier())).withStyle(ChatFormatting.GOLD));
 		}
+		SettlementService.update(level, registry, market, MarketClock.now(level)); // AD (v1.54): a settlement with enough people becomes a market
 		int resized = MarketFactory.resizeIfDue(level, market, registry.linkedTo(level.dimension()));
 		if (resized != 0) {
 			// D-4: tell the player the market has grown / shrunk.
 			player.sendSystemMessage(Component.translatable(resized > 0 ? "message.ak_trade_expansion.market_grew" : "message.ak_trade_expansion.market_shrank",
-					market.id(), MarketStallBlockEntity.levelName(market.level())).withStyle(resized > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
+					market.id(), MarketNames.levelName(market)).withStyle(resized > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW));
 		}
 		registry.setDirty();
 

@@ -77,6 +77,7 @@ public final class TradeExpansionConfig {
 	public Stocks stocks = new Stocks();
 	/** Z (v1.25): named residents who come to and move between markets. */
 	public Residents residents = new Residents();
+	public Settlement settlement = new Settlement();
 	/** AA (v1.28): player shops (the shop shelf). */
 	public Shop shop = new Shop();
 	/** AB (v1.35): adventures (bounty and exploration requests, raids, finding villages). */
@@ -179,6 +180,7 @@ public final class TradeExpansionConfig {
 			of("events", Events.CODEC, Events::new, c -> c.events, (c, v) -> c.events = v),
 			of("stocks", Stocks.CODEC, Stocks::new, c -> c.stocks, (c, v) -> c.stocks = v),
 			of("residents", Residents.CODEC, Residents::new, c -> c.residents, (c, v) -> c.residents = v),
+			of("settlement", Settlement.CODEC, Settlement::new, c -> c.settlement, (c, v) -> c.settlement = v),
 			of("shop", Shop.CODEC, Shop::new, c -> c.shop, (c, v) -> c.shop = v),
 			of("adventure", Adventure.CODEC, Adventure::new, c -> c.adventure, (c, v) -> c.adventure = v));
 
@@ -1043,6 +1045,46 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("tradeDiscountPerLevel").orElse(d.tradeDiscountPerLevel).forGetter(c -> c.tradeDiscountPerLevel),
 					Codec.DOUBLE.fieldOf("stallBonusPerLevel").orElse(d.stallBonusPerLevel).forGetter(c -> c.stallBonusPerLevel)
 			).apply(i, Residents::new);
+		});
+	}
+
+	/** AD (v1.54): settlements founded with a permit. */
+	public static final class Settlement {
+		/** Settlement permits found settlements (never with market.newMarketRequires = VILLAGE). */
+		public boolean enabled = true;
+		/** Regular goods a settlement lists. */
+		public int goods = 5;
+		/** Chance per day that a settler comes while there is a free bed. */
+		public double settlerChancePerDay = 0.5;
+		/** Added to the chance for each finished building. */
+		public double settlerChancePerFacility = 0.15;
+		/** Days without a visit, residents or buildings after which a settlement is given up (0 = never). */
+		public int abandonDays = 30;
+		/** The founder's reputation points when it becomes an ordinary market. */
+		public double growReputation = 100;
+
+		public Settlement() {
+		}
+
+		Settlement(boolean enabled, int goods, double settlerChancePerDay, double settlerChancePerFacility, int abandonDays, double growReputation) {
+			this.enabled = enabled;
+			this.goods = goods;
+			this.settlerChancePerDay = settlerChancePerDay;
+			this.settlerChancePerFacility = settlerChancePerFacility;
+			this.abandonDays = abandonDays;
+			this.growReputation = growReputation;
+		}
+
+		static final Codec<Settlement> CODEC = RecordCodecBuilder.create(i -> {
+			Settlement d = new Settlement();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.INT.fieldOf("goods").orElse(d.goods).forGetter(c -> c.goods),
+					Codec.DOUBLE.fieldOf("settlerChancePerDay").orElse(d.settlerChancePerDay).forGetter(c -> c.settlerChancePerDay),
+					Codec.DOUBLE.fieldOf("settlerChancePerFacility").orElse(d.settlerChancePerFacility).forGetter(c -> c.settlerChancePerFacility),
+					Codec.INT.fieldOf("abandonDays").orElse(d.abandonDays).forGetter(c -> c.abandonDays),
+					Codec.DOUBLE.fieldOf("growReputation").orElse(d.growReputation).forGetter(c -> c.growReputation)
+			).apply(i, Settlement::new);
 		});
 	}
 

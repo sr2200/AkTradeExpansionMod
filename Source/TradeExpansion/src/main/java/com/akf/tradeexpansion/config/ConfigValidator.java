@@ -145,6 +145,12 @@ public final class ConfigValidator {
 		rs.friendshipHalfLifeDays = clamp("residents.friendshipHalfLifeDays", rs.friendshipHalfLifeDays, 0, 1000);
 		rs.tradeDiscountPerLevel = clamp("residents.tradeDiscountPerLevel", rs.tradeDiscountPerLevel, 0, 0.3);
 		rs.stallBonusPerLevel = clamp("residents.stallBonusPerLevel", rs.stallBonusPerLevel, 0, 0.1);
+		TradeExpansionConfig.Settlement se = c.settlement; // AD
+		se.goods = clamp("settlement.goods", se.goods, 1, 100);
+		se.settlerChancePerDay = clamp("settlement.settlerChancePerDay", se.settlerChancePerDay, 0, 1);
+		se.settlerChancePerFacility = clamp("settlement.settlerChancePerFacility", se.settlerChancePerFacility, 0, 1);
+		se.abandonDays = clamp("settlement.abandonDays", se.abandonDays, 0, 10_000);
+		se.growReputation = clamp("settlement.growReputation", se.growReputation, 0, 10_000);
 		TradeExpansionConfig.Notebook nb = c.notebook; // T
 		nb.keepDays = clamp("notebook.keepDays", nb.keepDays, 1, 30);
 		nb.priceNotes = clamp("notebook.priceNotes", nb.priceNotes, 0, 64);

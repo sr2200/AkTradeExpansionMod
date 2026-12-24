@@ -63,7 +63,7 @@ public final class PlacementGuide {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 				if (player.getItemInHand(InteractionHand.MAIN_HAND).is(ModBlocks.MARKET_STALL.asItem())
 						|| player.getItemInHand(InteractionHand.OFF_HAND).is(ModBlocks.MARKET_STALL.asItem())) {
-					player.sendOverlayMessage(result(player.level(), targetPos(player)));
+					player.sendOverlayMessage(result(player, targetPos(player)));
 				}
 			}
 		}
@@ -88,12 +88,15 @@ public final class PlacementGuide {
 	}
 
 	/** "Joins market X" / "founds a new market" / the reason it is refused (C-1). */
-	public static Component result(ServerLevel level, BlockPos pos) {
+	public static Component result(ServerPlayer player, BlockPos pos) {
+		ServerLevel level = player.level();
 		MarketRegistry.Preview preview = MarketRegistry.get(level.getServer()).preview(level, pos, MarketOrigin.CRAFTED);
 		return switch (preview.kind()) {
 			case JOIN -> Component.translatable("message.ak_trade_expansion.where.join", MarketNames.name(preview.market())).withStyle(ChatFormatting.GREEN);
 			case NEW -> Component.translatable("message.ak_trade_expansion.where.new").withStyle(ChatFormatting.GREEN);
-			case REFUSED -> preview.reason().copy().withStyle(ChatFormatting.RED);
+			case REFUSED -> SettlementService.canFound(player, preview.rejection()) // AD (v1.54)
+					? Component.translatable("message.ak_trade_expansion.where.settlement").withStyle(ChatFormatting.GREEN)
+					: preview.reason().copy().withStyle(ChatFormatting.RED);
 		};
 	}
 
@@ -120,7 +123,7 @@ public final class PlacementGuide {
 		// D-4: the size a market here would have now (beds and villagers, the lower level wins).
 		lines.add(Component.translatable("message.ak_trade_expansion.where.level",
 				MarketStallBlockEntity.levelName(MarketFactory.measureLevel(level, pos))));
-		lines.add(Component.translatable("message.ak_trade_expansion.where.result", result(level, pos)));
+		lines.add(Component.translatable("message.ak_trade_expansion.where.result", result(player, pos)));
 		lines.add(Component.translatable("message.ak_trade_expansion.where.show_hint").withStyle(ChatFormatting.DARK_GRAY));
 		return lines;
 	}

@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:settlement_founded",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "settlement_grown"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.settlement_grown.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.settlement_grown.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 50
+  }
+}

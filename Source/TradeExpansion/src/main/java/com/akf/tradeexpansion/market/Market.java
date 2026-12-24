@@ -146,8 +146,39 @@ public final class Market {
 		).apply(i, Help::new));
 	}
 
+	/**
+	 * AD (v1.54): the market was founded with a settlement permit.
+	 *
+	 * @param founder who founded it
+	 * @param name    their name then
+	 * @param founded the day of the market clock
+	 * @param rolled  the last day a settler could have come ({@link Long#MIN_VALUE} = none yet)
+	 * @param grown   the day it became an ordinary market ({@link Long#MIN_VALUE} = still a settlement)
+	 */
+	public record Settlement(UUID founder, String name, long founded, long rolled, long grown) {
+		static final Codec<Settlement> CODEC = RecordCodecBuilder.create(i -> i.group(
+				UUIDUtil.CODEC.fieldOf("founder").forGetter(Settlement::founder),
+				Codec.STRING.optionalFieldOf("name", "").forGetter(Settlement::name),
+				Codec.LONG.optionalFieldOf("founded", 0L).forGetter(Settlement::founded),
+				Codec.LONG.optionalFieldOf("rolled", Long.MIN_VALUE).forGetter(Settlement::rolled),
+				Codec.LONG.optionalFieldOf("grown", Long.MIN_VALUE).forGetter(Settlement::grown)
+		).apply(i, Settlement::new));
+
+		public Settlement rolledOn(long day) {
+			return new Settlement(founder, name, founded, day, grown);
+		}
+
+		public Settlement grownOn(long day) {
+			return new Settlement(founder, name, founded, rolled, day);
+		}
+
+		public boolean hasGrown() {
+			return grown != Long.MIN_VALUE;
+		}
+	}
+
 	private record Village(Map<String, Integer> work, Map<String, Integer> skilled, int people, long cartDay, Optional<Cart> cart,
-			Map<String, Integer> sites, Optional<Goal> goal) {
+			Map<String, Integer> sites, Optional<Goal> goal, Optional<Settlement> settlement) {
 		static final MapCodec<Village> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_work", Map.of()).forGetter(Village::work),
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_skilled", Map.of()).forGetter(Village::skilled),
@@ -155,7 +186,8 @@ public final class Market {
 				Codec.LONG.optionalFieldOf("cart_day", Long.MIN_VALUE).forGetter(Village::cartDay),
 				Cart.CODEC.optionalFieldOf("cart").forGetter(Village::cart),
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("work_sites", Map.of()).forGetter(Village::sites),
-				Goal.CODEC.optionalFieldOf("work_goal").forGetter(Village::goal)
+				Goal.CODEC.optionalFieldOf("work_goal").forGetter(Village::goal),
+				Settlement.CODEC.optionalFieldOf("settlement").forGetter(Village::settlement)
 		).apply(i, Village::new));
 	}
 
@@ -288,6 +320,7 @@ public final class Market {
 			if (site != null && v > 0) m.workSites.put(site, v);
 		});
 		m.goal = pair.getSecond().getSecond().getSecond().goal().orElse(null);
+		m.settlement = pair.getSecond().getSecond().getSecond().settlement().orElse(null);
 		m.vigor = Math.clamp(growth.vigor(), 0, DemandMath.VIGOR_MAX);
 		m.shortagesFulfilled = Math.max(0, growth.fulfilled());
 		m.lastVisit = growth.lastVisit();
@@ -328,7 +361,7 @@ public final class Market {
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
 			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), Pair.of(new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum)),
 			new Village(Map.copyOf(m.villageWork), Map.copyOf(m.villageSkilled), m.villagePeople, m.cartDay, Optional.ofNullable(m.cart),
-			m.siteEntries(), Optional.ofNullable(m.goal)))))).codec();
+			m.siteEntries(), Optional.ofNullable(m.goal), Optional.ofNullable(m.settlement)))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -380,6 +413,8 @@ public final class Market {
 	private final Map<String, Integer> villageSkilled = new java.util.TreeMap<>();
 	/** AC-3: all villagers around the market, jobless ones too (last level check). */
 	private int villagePeople;
+	/** AD (v1.54): founded with a permit, or {@code null}. */
+	private Settlement settlement;
 	/** AC-4: the last day the carts ran (or were made up for). */
 	private long cartDay = Long.MIN_VALUE;
 	/** AC-4: the last cart trip, or null. */
@@ -494,6 +529,20 @@ public final class Market {
 	}
 
 	/** AC-3 (v1.50): all villagers around the market (jobless and nitwits too), as of the last level check. */
+	/** AD (v1.54): how it was founded with a permit (kept after it became an ordinary market), or {@code null}. */
+	public Settlement settlement() {
+		return settlement;
+	}
+
+	public void setSettlement(Settlement settlement) {
+		this.settlement = settlement;
+	}
+
+	/** AD: still a settlement (few goods, level 1) and not an ordinary market yet. */
+	public boolean isSettlement() {
+		return settlement != null && !settlement.hasGrown();
+	}
+
 	public int villagePeople() {
 		return villagePeople;
 	}

@@ -441,11 +441,19 @@ public final class MarketRegistry extends SavedData {
 		if (preview.kind() == Preview.Kind.REFUSED) {
 			return new Assignment(null, preview.rejection(), preview.nearestDistance(), false, preview.reason());
 		}
-		Market market = createMarket(level, pos, origin, linkedTo(level.dimension()));
+		Market market = createMarket(level, pos, origin, linkedTo(level.dimension()), null);
 		double nearestDistance = preview.nearestDistance();
 		market.stalls().add(pos.immutable());
 		setDirty();
 		return new Assignment(market, null, nearestDistance, true);
+	}
+
+	/** AD (v1.54): founds a settlement for the crafted stall at {@code pos}; the caller checked {@link #preview}. */
+	public Market foundSettlement(ServerLevel level, BlockPos pos, Market.Settlement settlement) {
+		Market market = createMarket(level, pos, MarketOrigin.CRAFTED, linkedTo(level.dimension()), settlement);
+		market.stalls().add(pos.immutable());
+		setDirty();
+		return market;
 	}
 
 	/**
@@ -487,8 +495,9 @@ public final class MarketRegistry extends SavedData {
 		}
 	}
 
-	private Market createMarket(ServerLevel level, BlockPos center, MarketOrigin origin, List<Market> sameDimension) {
+	private Market createMarket(ServerLevel level, BlockPos center, MarketOrigin origin, List<Market> sameDimension, Market.Settlement settlement) {
 		Market market = new Market(nextId++, level.dimension(), center.immutable(), origin, MarketClock.now(level));
+		market.setSettlement(settlement); // AD: before the goods are chosen (it lists fewer)
 		MarketFactory.populate(level, market, sameDimension);
 		markets.put(market.id(), market);
 		indexAdd(market);

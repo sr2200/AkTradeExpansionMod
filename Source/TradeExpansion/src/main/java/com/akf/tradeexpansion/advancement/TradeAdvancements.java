@@ -95,6 +95,8 @@ public final class TradeAdvancements implements AdvancementEvents {
 	/** Reputation with {@code market} and its buildings (when the player has helped develop it). */
 	public static void checkMarket(ServerPlayer player, Market market, long now) {
 		event(player, REPUTATION, Reputation.level(market, player.getUUID(), now));
+		// AD (v1.54): it grew while its founder was away
+		if (market.settlement() != null && market.settlement().hasGrown() && market.settlement().founder().equals(player.getUUID())) event(player, SETTLEMENT_GROWN);
 		if (market.contributors().containsKey(player.getUUID())) {
 			event(player, FACILITIES, market.completedFacilities());
 			int kinds = 0;

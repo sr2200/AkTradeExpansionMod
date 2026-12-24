@@ -46,6 +46,10 @@ public final class ItemTooltips {
 					crate.addTooltip(stack, mc.level == null ? null : MarketClock.now(mc.level), extra::add);
 				}
 				default -> {
+					if (stack.is(com.akf.tradeexpansion.registry.ModItems.SETTLEMENT_PERMIT)) { // AD (v1.54)
+						extra.add(Component.translatable("tooltip.ak_trade_expansion.settlement_permit").withStyle(net.minecraft.ChatFormatting.GRAY));
+						return;
+					}
 					if (com.akf.tradeexpansion.registry.ModItems.ANTIQUES.contains(stack.getItem())) {
 						// AB-15 (v1.45): the old people it is from, then where it sells
 						String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();

@@ -225,6 +225,19 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `residents.tradeDiscountPerLevel` | `0.05` | 0〜0.3 | 仲の段階1つにつき、その住人との取引が安くなる割合 | `"tradeDiscountPerLevel": 0.1` |
 | `residents.stallBonusPerLevel` | `0.01` | 0〜0.1 | 仲の段階1つにつき、その住人の村の屋台で評判の値引きに足す割合 | `"stallBonusPerLevel": 0.02` |
 
+## 開拓地（settlement）
+
+タブ：村の発展
+
+| キー | 既定値 | 範囲 | 説明 | 設定例 |
+|---|---|---|---|---|
+| `settlement.enabled` | `true` | true / false | 「開拓の許可状」で、村人のいない場所に開拓地を作れる（`market.newMarketRequires` が `VILLAGE` の時は作れない。OFF でも今ある開拓地は残り、旅の人だけ来なくなる） | `"enabled": false` |
+| `settlement.goods` | `5` | 1〜100 | 開拓地に並ぶ商品の数（本当の市場になると、ふつうの数に増える） | `"goods": 8` |
+| `settlement.settlerChancePerDay` | `0.5` | 0〜1 | 空いたベッドがある開拓地に、1日に旅の人が1人来る確率 | `"settlerChancePerDay": 1` |
+| `settlement.settlerChancePerFacility` | `0.15` | 0〜1 | 完成した建物1つごとに、旅の人が来る確率に足す分 | `"settlerChancePerFacility": 0.3` |
+| `settlement.abandonDays` | `30` | 0〜10,000 | 住人も建物もなく、この日数だれも屋台を使わなかった開拓地はなくなる（0 でなくならない） | `"abandonDays": 0` |
+| `settlement.growReputation` | `100` | 0〜10,000 | 開拓地が本当の市場になった時に、作った人がもらう評判の点 | `"growReputation": 200` |
+
 ## 自分の店（shop）
 
 タブ：取引

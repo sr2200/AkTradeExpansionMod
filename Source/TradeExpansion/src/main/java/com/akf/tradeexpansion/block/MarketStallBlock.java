@@ -7,6 +7,7 @@ import com.akf.tradeexpansion.market.MarketAccess;
 import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketOrigin;
 import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.market.SettlementService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -81,9 +82,8 @@ public class MarketStallBlock extends HorizontalDirectionalBlock implements Enti
 		if (!(level instanceof ServerLevel serverLevel) || !(placer instanceof ServerPlayer player)) return;
 		if (!(level.getBlockEntity(pos) instanceof MarketStallBlockEntity stall)) return;
 
-		MarketRegistry.Assignment assignment = stall.assign(serverLevel, MarketOrigin.CRAFTED);
+		MarketRegistry.Assignment assignment = assignOrFound(player, serverLevel, stall, stall.assign(serverLevel, MarketOrigin.CRAFTED));
 		if (assignment.market() == null) {
-			player.sendSystemMessage(tooCloseMessage(assignment));
 			level.destroyBlock(pos, !player.isCreative());
 		} else {
 			Market market = assignment.market();
@@ -106,11 +106,10 @@ public class MarketStallBlock extends HorizontalDirectionalBlock implements Enti
 		if (!stack.is(Items.NAME_TAG) || !stack.has(DataComponents.CUSTOM_NAME)) return InteractionResult.TRY_WITH_EMPTY_HAND;
 		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer
 				&& level.getBlockEntity(pos) instanceof MarketStallBlockEntity stall) {
-			MarketRegistry.Assignment assignment = stall.resolveMarket(serverLevel);
+			MarketRegistry.Assignment assignment = assignOrFound(serverPlayer, serverLevel, stall, stall.resolveMarket(serverLevel));
 			Market market = assignment.market();
 			String name = MarketNames.sanitize(stack.get(DataComponents.CUSTOM_NAME).getString());
 			if (market == null) {
-				player.sendSystemMessage(tooCloseMessage(assignment));
 				return InteractionResult.FAIL;
 			}
 			if (assignment.created()) AdventureService.onMarketFounded(serverPlayer, market, assignment.nearestDistance()); // AB-4
@@ -127,6 +126,13 @@ public class MarketStallBlock extends HorizontalDirectionalBlock implements Enti
 		return InteractionResult.SUCCESS;
 	}
 
+	/** Tells the player why the stall got no market; where nobody lives, a settlement permit founds a settlement (AD, v1.54). */
+	private static MarketRegistry.Assignment assignOrFound(ServerPlayer player, ServerLevel level, MarketStallBlockEntity stall, MarketRegistry.Assignment assignment) {
+		if (assignment.market() != null) return assignment;
+		if (!SettlementService.canFound(player, assignment.rejection())) player.sendSystemMessage(tooCloseMessage(assignment));
+		return SettlementService.tryFound(player, level, stall, assignment);
+	}
+
 	private static Component tooCloseMessage(MarketRegistry.Assignment assignment) {
 		if (assignment.reason() != null) return assignment.reason().copy().withStyle(ChatFormatting.RED); // C-1: distance or newMarketRequires
 		TradeExpansionConfig config = TradeExpansionConfig.get();
@@ -139,11 +145,10 @@ public class MarketStallBlock extends HorizontalDirectionalBlock implements Enti
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer
 				&& level.getBlockEntity(pos) instanceof MarketStallBlockEntity stall) {
-			MarketRegistry.Assignment assignment = stall.resolveMarket(serverLevel);
+			MarketRegistry.Assignment assignment = assignOrFound(serverPlayer, serverLevel, stall, stall.resolveMarket(serverLevel));
 			Market market = assignment.market();
 			if (market == null) {
 				// A crafted stall whose market was deleted and that may not found a new one here (A-3): keep the block.
-				player.sendSystemMessage(tooCloseMessage(assignment));
 				return InteractionResult.FAIL;
 			}
 			if (assignment.created()) AdventureService.onMarketFounded(serverPlayer, market, assignment.nearestDistance()); // AB-4

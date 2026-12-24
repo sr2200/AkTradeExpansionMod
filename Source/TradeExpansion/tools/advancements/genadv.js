@@ -156,6 +156,11 @@ const ADVANCEMENTS = [
   { id: 'relief_given', parent: 'first_quest', icon: 'minecraft:hay_block', criterion: event('relief_given'), xp: 20,
     ja: ['救いの手', '救援を求める村に品を届ける'], en: ['A Helping Hand', 'Bring goods to a village calling for relief'] },
   // v1.40 (AB-11 / AB-12): frontier markets and museums
+  // v1.54 (AD): settlements
+  { id: 'settlement_founded', parent: 'peddler', icon: 'ak_trade_expansion:settlement_permit', criterion: event('settlement_founded'), xp: 20,
+    ja: ['開拓の旗', '開拓の許可状を使って、だれも住んでいない場所に開拓地を作る'], en: ['Breaking Ground', 'Found a settlement where nobody lives with a settlement permit'] },
+  { id: 'settlement_grown', parent: 'settlement_founded', icon: 'minecraft:bell', criterion: event('settlement_grown'), frame: 'goal', xp: 50,
+    ja: ['ゼロからの村', '自分が作った開拓地を、本当の市場に育てる'], en: ['From Nothing', 'Grow a settlement you founded into a market'] },
   { id: 'frontier_supplied', parent: 'first_quest', icon: 'minecraft:torch', criterion: event('frontier_supplied'), xp: 30,
     ja: ['前線への補給', '前線の市場で補給品を売る'], en: ['Supply Line', 'Sell supplies at a frontier market'] },
   { id: 'museum_donated', parent: 'first_quest', icon: 'minecraft:decorated_pot', criterion: event('museum_donated', 1), xp: 20,

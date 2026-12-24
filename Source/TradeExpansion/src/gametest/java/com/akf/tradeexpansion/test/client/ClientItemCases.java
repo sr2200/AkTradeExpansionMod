@@ -178,11 +178,15 @@ final class ClientItemCases {
 			expected.add(ModBlocks.MARKET_STALL.asItem());
 			expected.add(ModBlocks.SIGNPOST.asItem());
 			expected.add(ModBlocks.STATION.asItem());
+			expected.add(ModBlocks.SHOP_SHELF.asItem()); // AA (v1.28)
 			for (CoinType type : CoinType.values()) expected.add(ModItems.coin(type));
 			expected.add(ModItems.EMERALD_COIN);
+			expected.add(ModItems.ANCIENT_COIN); // AB-9 (v1.37)
+			expected.addAll(ModItems.ANTIQUES); // AB-15 (v1.45)
 			expected.add(ModItems.WALLET);
 			expected.add(ModItems.MERCHANT_NOTEBOOK);
 			expected.add(ModItems.WAYBILL); // C-7 (v1.08)
+			expected.add(ModItems.SETTLEMENT_PERMIT); // AD (v1.54)
 			expected.add(ModItems.SCRATCH_CARD); // X (v1.17)
 			expected.addAll(SpecialtyItem.ALL); // W-3 (v1.09)
 			expected.add(ModEntities.TRADER_SPAWN_EGG);
