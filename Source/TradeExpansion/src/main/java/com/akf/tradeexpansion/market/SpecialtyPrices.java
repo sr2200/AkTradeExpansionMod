@@ -4,6 +4,7 @@ import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.MerchantMath;
 import com.akf.tradeexpansion.data.Specialties;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
@@ -24,6 +25,14 @@ public final class SpecialtyPrices {
 	private static int generation = -1;
 
 	private SpecialtyPrices() {
+	}
+
+	/** The server stopped: its markets are not kept in memory until the next world is opened. */
+	public static void init() {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			registry = null;
+			invalidate();
+		});
 	}
 
 	/** The running server's registry (a new world, or the first use after loading, clears the cache). */

@@ -74,6 +74,16 @@ public final class AdventureMath {
 		return (int) Math.max(100, Math.round(Math.max(0, distance) / 100.0) * 100);
 	}
 
+	/**
+	 * AB-11: how many rings a structure search must look at to find everything within {@code radius} blocks. The radius of
+	 * Minecraft's search counts cells of the structure's {@code spacing} (chunks), not chunks. One chunk is added because
+	 * a structure's position is somewhere inside its chunk.
+	 */
+	public static int searchRings(int radius, int spacing) {
+		int chunks = Math.ceilDiv(Math.max(0, radius), 16) + 1;
+		return Math.max(1, Math.ceilDiv(chunks, Math.max(1, spacing)));
+	}
+
 	/** AB-2: whether {@code (x, z)} is within {@code radius} blocks (horizontally) of {@code (tx, tz)}. */
 	public static boolean near(double x, double z, double tx, double tz, double radius) {
 		double dx = x - tx;

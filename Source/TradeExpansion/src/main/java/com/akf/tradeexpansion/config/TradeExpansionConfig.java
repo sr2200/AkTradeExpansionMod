@@ -1092,7 +1092,7 @@ public final class TradeExpansionConfig {
 		public double durationDays = 5.0;
 		/** AB-2: structure searches a day on the whole server (they are slow), 0 = no adventure requests. */
 		public int searchesPerDay = 8;
-		/** AB-2: how far a structure is searched for (chunks around the market). */
+		/** AB-2: how far a structure is searched for (cells of the structure's spacing, like the explorer maps; not chunks). */
 		public int searchRadiusChunks = 50;
 		/** AB-2: the target lies at least this far from the market (blocks). */
 		public double minDistance = 150;

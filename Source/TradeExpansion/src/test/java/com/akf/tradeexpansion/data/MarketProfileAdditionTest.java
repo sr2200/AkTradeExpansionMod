@@ -65,6 +65,27 @@ class MarketProfileAdditionTest {
 	}
 
 	@Test
+	void keptMultipliersUseTheFirstEntry() {
+		MarketProfile profile = parse(MarketProfile.CODEC, """
+				{"pools": [{"entries": [{"goods": "ak_trade_expansion:bread", "base_price_multiplier": 1.5}]},
+				           {"entries": [{"goods": "ak_trade_expansion:bread", "base_price_multiplier": 3}]}],
+				 "price_modifiers": [{"item": "minecraft:bread", "multiplier": 2}]}
+				""");
+		Identifier id = Identifier.parse("test:profile");
+		Identifier item = Identifier.parse("minecraft:bread");
+		var before = MarketProfiles.all();
+		try {
+			MarketProfiles.replace(java.util.Map.of(id, profile));
+			assertEquals(3.0, MarketProfiles.multiplier(id, BREAD, item), 1e-9);
+			assertEquals(profile.multiplier(BREAD, item), MarketProfiles.multiplier(id, BREAD, item), 1e-9);
+			assertEquals(1.0, MarketProfiles.multiplier(id, FLOWER, Identifier.parse("minecraft:poppy")), 1e-9);
+			assertEquals(1.0, MarketProfiles.multiplier(null, BREAD, item), 1e-9);
+		} finally {
+			MarketProfiles.replace(before);
+		}
+	}
+
+	@Test
 	void modifierNeedsExactlyOneTarget() {
 		assertTrue(MarketProfile.PriceModifier.CODEC.parse(JsonOps.INSTANCE,
 				JsonParser.parseString("{\"item\": \"minecraft:bread\", \"goods\": \"ak_trade_expansion:bread\", \"multiplier\": 2}")).isError());

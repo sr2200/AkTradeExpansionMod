@@ -12,7 +12,6 @@ import com.akf.tradeexpansion.core.TrendMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.data.GoodsGroups;
-import com.akf.tradeexpansion.data.MarketProfile;
 import com.akf.tradeexpansion.data.MarketProfiles;
 import com.akf.tradeexpansion.data.RainGoods;
 import com.akf.tradeexpansion.development.Facility;
@@ -1070,9 +1069,7 @@ public final class Market {
 
 	/** The profile's price factor (D-1) × the buildings' data bonus (N-12, v0.98). */
 	private double profileMultiplier(Identifier goodsId, GoodsDefinition def) {
-		MarketProfile profile = MarketProfiles.get(profileId);
-		double m = profile == null ? 1.0 : profile.multiplier(goodsId, def.item());
-		return m * FacilityBonuses.priceMultiplier(this, goodsId, def.item());
+		return MarketProfiles.multiplier(profileId, goodsId, def.item()) * FacilityBonuses.priceMultiplier(this, goodsId, def.item());
 	}
 
 	/**

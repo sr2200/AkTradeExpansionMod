@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.market;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.AdventureMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.mojang.datafixers.util.Pair;
@@ -18,6 +19,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -109,8 +112,14 @@ public final class Frontier {
 		if (holders.isEmpty()) return "";
 		Pair<BlockPos, Holder<Structure>> nearest;
 		try {
-			int chunks = Math.max(1, (c.frontierRadius + 15) / 16);
-			nearest = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holders), center, chunks, false);
+			// Only as far as the radius reaches: a structure further away is not wanted.
+			int rings = 1;
+			for (Holder<Structure> holder : holders) {
+				for (StructurePlacement placement : level.getChunkSource().getGeneratorState().getPlacementsForStructure(holder)) {
+					if (placement instanceof RandomSpreadStructurePlacement spread) rings = Math.max(rings, AdventureMath.searchRings(c.frontierRadius, spread.spacing()));
+				}
+			}
+			nearest = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(holders), center, rings, false);
 		} catch (RuntimeException e) {
 			TradeExpansion.LOGGER.warn("Frontier structure search near {} failed: {}", center, e.toString());
 			return "";

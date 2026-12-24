@@ -600,7 +600,7 @@
   "config.ak_trade_expansion.adventure.searchesPerDay": "Structure searches a day",
   "config.ak_trade_expansion.adventure.searchesPerDay.desc": "Structure searches a day on the whole server (they are slow). 0 = no adventure requests",
   "config.ak_trade_expansion.adventure.searchRadiusChunks": "Search radius",
-  "config.ak_trade_expansion.adventure.searchRadiusChunks.desc": "How far a structure is searched for (chunks around the market)",
+  "config.ak_trade_expansion.adventure.searchRadiusChunks.desc": "How far a structure is searched for (in steps of the structure's spacing, not chunks)",
   "config.ak_trade_expansion.adventure.minDistance": "Minimum distance",
   "config.ak_trade_expansion.adventure.minDistance.desc": "The target lies at least this far from the market (blocks)",
   "config.ak_trade_expansion.adventure.bountyKills": "Bounty kills",
