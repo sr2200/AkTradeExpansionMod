@@ -231,6 +231,25 @@ class BundledDataTest {
 		}
 	}
 
+	/** AC-5 (v1.52): the six work goals decode, want materials and coins, and list goods that exist. */
+	@Test
+	void workGoalsDecode() throws IOException {
+		Map<String, WorkGoals.Definition> goals = decodeAll("work_goal", WorkGoals.Definition.CODEC);
+		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
+		assertEquals(6, goals.size());
+		for (Map.Entry<String, WorkGoals.Definition> e : goals.entrySet()) {
+			WorkGoals.Definition def = e.getValue();
+			assertTrue(def.coins() > 0, e.getKey());
+			assertFalse(def.materials().isEmpty(), e.getKey());
+			def.materials().forEach(w -> assertTrue(w.item().isPresent() != w.tag().isPresent(), e.getKey() + ": item or tag"));
+			assertFalse(def.goods().isEmpty(), e.getKey());
+			for (net.minecraft.resources.Identifier g : def.goods()) {
+				assertEquals("ak_trade_expansion", g.getNamespace(), e.getKey() + ": " + g);
+				assertTrue(goods.containsKey(g.getPath()), e.getKey() + ": unknown goods " + g);
+			}
+		}
+	}
+
 	/**
 	 * N-5 (v0.39): every style has every building; each holds exactly one facility sign of its own kind, uses only blocks
 	 * that exist, and the Nether / End inns have no beds (they explode there).

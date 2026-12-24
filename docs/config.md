@@ -472,6 +472,16 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `villager.transportPerVillager` | `1.0` | 0〜10 | 荷車が1日に運ぶ品の数＝村人の数 × この値 | `"transportPerVillager": 0.5` |
 | `villager.transportMax` | `64` | 0〜1024 | 荷車が1日に運ぶ品の数の上限（行きと帰りの合計） | `"transportMax": 32` |
 | `villager.transportPressure` | `0.5` | 0〜2 | 運んだ1個ごとに、余っていた市場の安値と足りなかった市場の高値がこれだけ元に戻る（0 で値段は動かさない） | `"transportPressure": 0` |
+| `villager.goals` | `true` | true / false | 村人のいる村が作業目標（畑を広げる・鍛冶場を直すなど）を出し、資材とコインを集めて完成させると作業場のレベルが上がる（村の作業目標） | `"goals": false` |
+| `villager.goalMinVillagers` | `3` | 0〜100 | 作業目標を出す村の村人の数（無職も含む） | `"goalMinVillagers": 5` |
+| `villager.goalMaxLevel` | `3` | 1〜10 | 作業場（作業目標の種類ごと）のレベルの上限 | `"goalMaxLevel": 5` |
+| `villager.goalStockPerLevel` | `0.25` | 0〜2 | 作業場のレベル1つにつき、その作業場の品の目標在庫がこれだけ（割合）増える | `"goalStockPerLevel": 0.5` |
+| `villager.goalRestockPerLevel` | `0.25` | 0〜2 | 作業場のレベル1つにつき、その作業場の品の入荷の速さがこれだけ（割合）増える | `"goalRestockPerLevel": 0.5` |
+| `villager.goalWorkPerLevel` | `5` | 0〜50 | 作業場のレベル1つを、その系統の村人のレベルいくつ分として数えるか（村人の仕事の入荷・値段と村の特徴に効く） | `"goalWorkPerLevel": 0` |
+| `villager.goalExtraGoods` | `3` | 0〜10 | 作業場のレベル1つにつき市場の品が1つ増える。その上限（0 で増やさない） | `"goalExtraGoods": 0` |
+| `villager.goalExpireDays` | `14` | 0〜365 | だれも手伝わない作業目標が別の目標に替わる日数（0 で替わらない） | `"goalExpireDays": 7` |
+| `villager.goalPoints` | `300` | 0〜100000 | 作業目標が完成した時の村の発展度（× 作業場のレベル。手伝った量の割合で分ける） | `"goalPoints": 500` |
+| `villager.goalReputation` | `60` | 0〜10000 | 作業目標が完成した時の評判（× 作業場のレベル。手伝った量の割合で分ける） | `"goalReputation": 100` |
 
 ## 評判（reputation）
 

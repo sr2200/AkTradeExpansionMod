@@ -1,0 +1,34 @@
+{
+  "order": 4,
+  "icon": "minecraft:anvil",
+  "trait": "smith",
+  "goods": [
+    "ak_trade_expansion:iron_sword",
+    "ak_trade_expansion:iron_axe",
+    "ak_trade_expansion:iron_pickaxe",
+    "ak_trade_expansion:iron_shovel",
+    "ak_trade_expansion:iron_helmet",
+    "ak_trade_expansion:iron_chestplate",
+    "ak_trade_expansion:iron_leggings",
+    "ak_trade_expansion:iron_boots",
+    "ak_trade_expansion:shield",
+    "ak_trade_expansion:bucket"
+  ],
+  "materials": [
+    {
+      "item": "minecraft:iron_ingot",
+      "count": 32
+    },
+    {
+      "item": "minecraft:furnace",
+      "count": 4,
+      "value": 8
+    },
+    {
+      "item": "minecraft:anvil",
+      "count": 1,
+      "value": 250
+    }
+  ],
+  "coins": 800
+}

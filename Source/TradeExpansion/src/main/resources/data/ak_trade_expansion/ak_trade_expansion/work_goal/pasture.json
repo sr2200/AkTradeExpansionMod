@@ -1,0 +1,30 @@
+{
+  "order": 1,
+  "icon": "minecraft:hay_block",
+  "trait": "pasture",
+  "goods": [
+    "ak_trade_expansion:beef",
+    "ak_trade_expansion:porkchop",
+    "ak_trade_expansion:chicken",
+    "ak_trade_expansion:mutton",
+    "ak_trade_expansion:white_wool",
+    "ak_trade_expansion:leather"
+  ],
+  "materials": [
+    {
+      "tag": "minecraft:fences",
+      "count": 32,
+      "value": 3
+    },
+    {
+      "item": "minecraft:hay_block",
+      "count": 16
+    },
+    {
+      "item": "minecraft:lead",
+      "count": 4,
+      "value": 20
+    }
+  ],
+  "coins": 600
+}

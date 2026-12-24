@@ -11,13 +11,17 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  *
  * @param amount   DONATE_COINS: copper to donate; UPGRADE (N-11, v0.86): the direction chosen at level 1 (0 = a, 1 = b)
  * @param facility DONATE_ITEMS / BUILD / UPGRADE: facility id ({@code ak_trade_expansion:warehouse}), empty otherwise
- * @param useCard  DONATE_COINS: pay from the bank account (E-8, no card fee)
+ * @param useCard  DONATE_COINS / GOAL_COINS: pay from the bank account (E-8, no card fee)
  */
 public record DevelopmentRequestC2S(long marketId, Action action, long amount, String facility, boolean useCard) implements CustomPacketPayload {
 	public enum Action {
 		DONATE_COINS, DONATE_ITEMS, BUILD, MARKER,
 		/** N-11 (v0.86): raise a completed building to the next level. */
-		UPGRADE
+		UPGRADE,
+		/** AC-5 (v1.52): give the materials the work goal still needs. */
+		GOAL_ITEMS,
+		/** AC-5: give copper ({@code amount}) to the work goal. */
+		GOAL_COINS
 	}
 
 	public static final Type<DevelopmentRequestC2S> TYPE = new Type<>(TradeExpansion.id("development_request"));

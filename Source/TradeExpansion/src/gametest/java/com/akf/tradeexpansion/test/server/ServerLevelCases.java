@@ -542,6 +542,95 @@ final class ServerLevelCases {
 						market.setVillagePeople(people0);
 					}
 				})));
+		cases.add(partial("village_goals", List.of("64-10"),
+				"村人が3人以上いる市場は、触れた時に作業目標を1つ出すこと。資材は足りない分だけ受け取り（骨粉 40個のうち 32個）、コインは残りの額まで（1,000c のうち 500c）受け取ること。"
+						+ "全部そろうと作業場（畑）が Lv1 になり、手伝った人に発展度 300・評判 60 が入り、完成のチャットが届き、別の目標が出ること。畑の品（小麦）の目標在庫と入荷が ×1.25 になり、"
+						+ "村人の仕事に農民 Lv5 分として数えられ（村の特徴にも）、市場の品の数の目標が1つ増え、スナップショットに目標と作業場が入ること。"
+						+ "設定 villager.goals を切ると目標が出ず効果も無くなること（画面の表示と、長く遊んだ時の目標の替わり方は見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					Identifier farm = TradeExpansion.id("farm");
+					Identifier wheat = TradeExpansion.id("wheat");
+					int people0 = market.villagePeople();
+					var sites0 = new java.util.LinkedHashMap<>(market.workSites());
+					Market.Goal goal0 = market.goal();
+					long now = c.now();
+					long today = Math.floorDiv(now, com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY);
+					try {
+						market.workSites().clear();
+						market.setGoal(null);
+						market.setVillagePeople(2);
+						that(!com.akf.tradeexpansion.development.WorkGoalService.refresh(c.level(), market, now) && market.goal() == null, "a goal with 2 villagers: %s", market.goal());
+						market.setVillagePeople(5);
+						that(com.akf.tradeexpansion.development.WorkGoalService.refresh(c.level(), market, now) && market.goal() != null, "no goal with 5 villagers");
+						equal(1, market.goal().level(), "level of the first goal");
+						that(!com.akf.tradeexpansion.development.WorkGoalService.refresh(c.level(), market, now), "the goal changed on the same day");
+
+						market.setGoal(new Market.Goal(farm, 1, today, java.util.Map.of(), 0, List.of()));
+						c.openStall(player, stall);
+						c.emptyInventory(player);
+						ServerCases.giveItemsOutsideHotbar(player, Items.BONE_MEAL, 40);
+						var r = dev(c, player, market, DevelopmentRequestC2S.Action.GOAL_ITEMS, 0, "");
+						that(r.result() == TradeResult.SUCCESS, "giving materials gave %s", r.result());
+						equal(32, r.amount(), "materials taken");
+						equal(32, market.goal().given().getOrDefault("minecraft:bone_meal", 0), "bone meal given");
+						equal(8, player.getInventory().countItem(Items.BONE_MEAL), "bone meal left");
+						that(dev(c, player, market, DevelopmentRequestC2S.Action.GOAL_ITEMS, 0, "").result() == TradeResult.NOTHING_TO_DONATE, "giving bone meal again was taken");
+						c.giveMoney(player, 1_000);
+						long money = c.balance(player);
+						r = dev(c, player, market, DevelopmentRequestC2S.Action.GOAL_COINS, 1_000, "");
+						that(r.result() == TradeResult.SUCCESS, "giving coins gave %s", r.result());
+						equal(500, r.amount(), "coins taken");
+						equal(money - 500, c.balance(player), "money after giving coins");
+						that(market.goal() != null && market.goal().id().equals(farm) && market.workSites().isEmpty(), "finished too early: %s", market.goal());
+
+						double points = points(c, market);
+						double rep = com.akf.tradeexpansion.market.Reputation.points(market, player.getUUID(), c.now());
+						ServerCases.giveItemsOutsideHotbar(player, Items.WHEAT_SEEDS, 64);
+						ServerCases.giveItemsOutsideHotbar(player, Items.IRON_HOE, 1);
+						ServerCases.giveItemsOutsideHotbar(player, Items.STONE_HOE, 1);
+						r = dev(c, player, market, DevelopmentRequestC2S.Action.GOAL_ITEMS, 0, "");
+						that(r.result() == TradeResult.SUCCESS && r.amount() == 66, "giving the rest gave %s (%s)", r.result(), r.amount());
+						equal(1, market.workSites().getOrDefault(farm, 0), "farm level");
+						that(market.goal() != null && !market.goal().id().equals(farm), "the next goal: %s", market.goal());
+						that(Math.abs(points(c, market) - points - 300) < 1e-6, "development +%s", points(c, market) - points);
+						double gained = com.akf.tradeexpansion.market.Reputation.points(market, player.getUUID(), c.now()) - rep;
+						that(gained > 0 && Math.abs(gained - 60) < 1e-6, "reputation +%s", gained);
+						that(c.gotMessage(player, "message.ak_trade_expansion.work_goal.finished"), "no finished message: %s", c.messages(player));
+						market.setVillagePeople(5); // resize counted the test's villagers again
+
+						that(Math.abs(com.akf.tradeexpansion.development.WorkGoalService.stockMultiplier(market, wheat) - 1.25) < 1e-9, "wheat T × %s", com.akf.tradeexpansion.development.WorkGoalService.stockMultiplier(market, wheat));
+						that(Math.abs(com.akf.tradeexpansion.development.WorkGoalService.restockMultiplier(market, wheat) - 1.25) < 1e-9, "wheat r × %s", com.akf.tradeexpansion.development.WorkGoalService.restockMultiplier(market, wheat));
+						that(com.akf.tradeexpansion.development.WorkGoalService.restockMultiplier(market, TradeExpansion.id("diamond")) == 1.0, "diamond changes");
+						equal(5, com.akf.tradeexpansion.development.WorkGoalService.work(market, wheat), "wheat work");
+						equal(5, com.akf.tradeexpansion.development.WorkGoalService.traitWork(market).getOrDefault("farmer", 0), "farmer levels of the trait");
+						equal(1, com.akf.tradeexpansion.development.WorkGoalService.extraGoods(market), "extra goods");
+						that(market.regularGoods().contains(wheat) || market.regularGoods().stream().anyMatch(com.akf.tradeexpansion.development.WorkGoalService.goods(market)::contains),
+								"no farm goods listed: %s", market.regularGoods());
+						var view = view(c, player, stall);
+						that(view.goal().isPresent() && view.goal().get().id().equals(market.goal().id()), "the snapshot's goal: %s", view.goal());
+						that(view.sites().size() == 1 && view.sites().getFirst().id().equals(farm) && view.sites().getFirst().level() == 1, "the snapshot's sites: %s", view.sites());
+						player.closeContainer();
+						if (market.good(wheat) == null) market.addGood(wheat, new com.akf.tradeexpansion.core.GoodState(1.0, 0, 16, 0L));
+						c.config(cfg -> {
+							cfg.villager.production = false; // only the site's multipliers
+							cfg.villager.shopping = false;
+						});
+						var on = market.params(wheat);
+						c.config(cfg -> cfg.villager.goals = false);
+						var off = market.params(wheat);
+						that(Math.abs(on.targetStock() / off.targetStock() - 1.25) < 1e-6, "T of wheat %s with, %s without", on.targetStock(), off.targetStock());
+						that(off.restockPerDay() == 0 || Math.abs(on.restockPerDay() / off.restockPerDay() - 1.25) < 1e-6, "r of wheat %s with, %s without",
+								on.restockPerDay(), off.restockPerDay());
+						that(!com.akf.tradeexpansion.development.WorkGoalService.enabled(market), "goals with villager.goals off");
+						equal(0, com.akf.tradeexpansion.development.WorkGoalService.extraGoods(market), "extra goods with villager.goals off");
+						that(com.akf.tradeexpansion.development.WorkGoalService.stockMultiplier(market, wheat) == 1.0, "wheat T with villager.goals off");
+					} finally {
+						market.workSites().clear();
+						market.workSites().putAll(sites0);
+						market.setGoal(goal0);
+						market.setVillagePeople(people0);
+					}
+				})));
 		cases.add(partial("village_carts", List.of("64-8"),
 				"村人のいる市場は1日に1回、近くの市場へ荷車を出し、こちらの目標在庫より多い品を相手の足りない分だけ運び（相手の目標まで）、運んだ分だけ"
 						+ "こちらの安値と相手の高値が 0.5 ずつ戻る（0 を越えない）こと。帰りに相手の余りを持ち帰り、両方の市場に行き先と数が残り、スナップショットに入ること。"

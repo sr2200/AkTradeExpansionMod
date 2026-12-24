@@ -401,7 +401,18 @@ public final class ConfigScreen {
 				.option(intField("villager.transportRange", d.villager.transportRange, () -> edit.villager.transportRange, v -> edit.villager.transportRange = v, 16, 4096))
 				.option(doubleField("villager.transportPerVillager", d.villager.transportPerVillager, () -> edit.villager.transportPerVillager, v -> edit.villager.transportPerVillager = v, 0, 10))
 				.option(intField("villager.transportMax", d.villager.transportMax, () -> edit.villager.transportMax, v -> edit.villager.transportMax = v, 0, 1024))
-				.option(doubleField("villager.transportPressure", d.villager.transportPressure, () -> edit.villager.transportPressure, v -> edit.villager.transportPressure = v, 0, 2));
+				.option(doubleField("villager.transportPressure", d.villager.transportPressure, () -> edit.villager.transportPressure, v -> edit.villager.transportPressure = v, 0, 2))
+				// AC-5 (v1.52): the work goals
+				.option(bool("villager.goals", d.villager.goals, () -> edit.villager.goals, v -> edit.villager.goals = v))
+				.option(intField("villager.goalMinVillagers", d.villager.goalMinVillagers, () -> edit.villager.goalMinVillagers, v -> edit.villager.goalMinVillagers = v, 0, 100))
+				.option(intField("villager.goalMaxLevel", d.villager.goalMaxLevel, () -> edit.villager.goalMaxLevel, v -> edit.villager.goalMaxLevel = v, 1, 10))
+				.option(doubleField("villager.goalStockPerLevel", d.villager.goalStockPerLevel, () -> edit.villager.goalStockPerLevel, v -> edit.villager.goalStockPerLevel = v, 0, 2))
+				.option(doubleField("villager.goalRestockPerLevel", d.villager.goalRestockPerLevel, () -> edit.villager.goalRestockPerLevel, v -> edit.villager.goalRestockPerLevel = v, 0, 2))
+				.option(intField("villager.goalWorkPerLevel", d.villager.goalWorkPerLevel, () -> edit.villager.goalWorkPerLevel, v -> edit.villager.goalWorkPerLevel = v, 0, 50))
+				.option(intField("villager.goalExtraGoods", d.villager.goalExtraGoods, () -> edit.villager.goalExtraGoods, v -> edit.villager.goalExtraGoods = v, 0, 10))
+				.option(intField("villager.goalExpireDays", d.villager.goalExpireDays, () -> edit.villager.goalExpireDays, v -> edit.villager.goalExpireDays = v, 0, 365))
+				.option(doubleField("villager.goalPoints", d.villager.goalPoints, () -> edit.villager.goalPoints, v -> edit.villager.goalPoints = v, 0, 100_000))
+				.option(doubleField("villager.goalReputation", d.villager.goalReputation, () -> edit.villager.goalReputation, v -> edit.villager.goalReputation = v, 0, 10_000));
 
 		// M (v0.29): reputation of each player with each market.
 		TradeExpansionConfig.Reputation rep = edit.reputation;

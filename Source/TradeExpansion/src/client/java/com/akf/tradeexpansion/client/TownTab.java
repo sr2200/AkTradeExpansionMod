@@ -57,6 +57,13 @@ final class TownTab {
 	/** Z-4: index of the selected resident, or -1. */
 	private int selectedResident = -1;
 	private Button residentsButton;
+	/** AC-5 (v1.52): the left list shows the village's work goal instead of the buildings. */
+	private boolean goalMode;
+	private Button goalButton;
+	/** AC-5: 100c, 1,000c and what is left. */
+	private final List<Button> goalCoinButtons = new ArrayList<>();
+	private Button goalItemsButton;
+	private static final long[] GOAL_COINS = {100, 1_000};
 
 	TownTab(MarketScreen screen) {
 		this.screen = screen;
@@ -82,6 +89,58 @@ final class TownTab {
 		branchBButton = add.apply(FittedButton.createWrapping(Component.empty(), b -> upgradeRequest(1), x + panelX + PANEL_W - half, y + 122, half, 16));
 		// Z-4: where the build button is, while no building is selected
 		residentsButton = add.apply(FittedButton.createWrapping(Component.empty(), b -> toggleResidents(), x + panelX, y + 122, PANEL_W, 16));
+		// AC-5 (v1.52): the work goal: its button under the residents', and in its mode the coins and the materials
+		goalCoinButtons.clear();
+		for (int i = 0; i < 3; i++) {
+			int index = i;
+			goalCoinButtons.add(add.apply(Button.builder(Component.empty(), b -> goalCoins(index)).bounds(x + panelX, y + 50 + i * 16, PANEL_W, 14).build()));
+		}
+		goalItemsButton = add.apply(Button.builder(Component.empty(), b -> townRequest(DevelopmentRequestC2S.Action.GOAL_ITEMS, ""))
+				.bounds(x + panelX, y + 104, PANEL_W, 14).build());
+		goalButton = add.apply(FittedButton.createWrapping(Component.empty(), b -> toggleGoal(), x + panelX, y + 139, PANEL_W, 14));
+	}
+
+	/** AC-5: between the buildings and the work goal. */
+	private void toggleGoal() {
+		goalMode = !goalMode;
+		residentsMode = false;
+		selectedFacility = null;
+		screen.refreshButtons();
+	}
+
+	private Optional<MarketSnapshotS2C.GoalView> goal() {
+		return screen.snapshot() == null ? Optional.empty() : screen.snapshot().development().goal();
+	}
+
+	/** AC-5: copper the goal still needs. */
+	private static long coinsLeft(MarketSnapshotS2C.GoalView goal) {
+		return Math.max(0, goal.coins() - goal.coinsGiven());
+	}
+
+	private void goalCoins(int index) {
+		Optional<MarketSnapshotS2C.GoalView> goal = goal();
+		if (screen.pending || goal.isEmpty()) return;
+		long left = coinsLeft(goal.get());
+		long amount = index < GOAL_COINS.length ? Math.min(GOAL_COINS[index], left) : left;
+		if (amount <= 0) return;
+		screen.pending = true;
+		ClientPlayNetworking.send(new DevelopmentRequestC2S(screen.marketId(), DevelopmentRequestC2S.Action.GOAL_COINS, amount, "", screen.payingByCard()));
+		screen.refreshButtons();
+	}
+
+	/** AC-5: materials of the goal the player carries, up to what it still needs. */
+	private int goalDonatable(MarketSnapshotS2C.GoalView goal) {
+		Player player = screen.player();
+		if (player == null) return 0;
+		int total = 0;
+		for (MarketSnapshotS2C.WantedView w : goal.materials()) total += Math.min(held(w, player), Math.max(0, w.required() - w.donated()));
+		return total;
+	}
+
+	private int held(MarketSnapshotS2C.WantedView w, Player player) {
+		int held = 0;
+		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) held += wantedCount(w, player.getInventory().getItem(slot));
+		return held + wantedCount(w, screen.sellSlotItem());
 	}
 
 	/** Z-4: between the buildings and the residents. */
@@ -111,6 +170,7 @@ final class TownTab {
 		residentsMode = false;
 		residentScroll = 0;
 		selectedResident = -1;
+		goalMode = false;
 	}
 
 	/** Hides every button of the tab (the "sell all" box is open). */
@@ -122,19 +182,42 @@ final class TownTab {
 		donateItemsButton.setVisible(false);
 		markerButton.setVisible(false);
 		residentsButton.setVisible(false);
+		goalButton.setVisible(false);
+		goalItemsButton.setVisible(false);
+		for (Button b : goalCoinButtons) b.setVisible(false);
 	}
 
 	/** Shows and enables the buttons; {@code visible}: the tab is open. */
 	void updateButtons(boolean visible) {
 		MarketSnapshotS2C.ResidentsView view = residents();
 		if (!view.enabled()) residentsMode = false;
-		MarketSnapshotS2C.FacilityView facility = visible && !residentsMode ? selectedFacilityView() : null;
+		Optional<MarketSnapshotS2C.GoalView> goal = goal();
+		if (goal.isEmpty()) goalMode = false;
+		MarketSnapshotS2C.FacilityView facility = visible && !residentsMode && !goalMode ? selectedFacilityView() : null;
 		for (Button b : townWidgets) {
-			b.setVisible(visible && facility == null && !residentsMode);
+			b.setVisible(visible && facility == null && !residentsMode && !goalMode);
 			b.active = !screen.pending;
 		}
-		markerButton.setVisible(visible && facility == null && !residentsMode);
-		residentsButton.setVisible(visible && facility == null && view.enabled());
+		markerButton.setVisible(visible && facility == null && !residentsMode && !goalMode);
+		residentsButton.setVisible(visible && facility == null && view.enabled() && !goalMode);
+		// AC-5 (v1.52): the work goal
+		goalButton.setVisible(visible && facility == null && !residentsMode && goal.isPresent());
+		goalButton.setMessage(goalMode ? Component.translatable("screen.ak_trade_expansion.town.goal.back")
+				: goal.map(gv -> Component.translatable("screen.ak_trade_expansion.town.goal.button", goalName(gv.id()))).orElse(Component.empty()));
+		goalButton.active = true;
+		long left = goal.map(TownTab::coinsLeft).orElse(0L);
+		for (int i = 0; i < goalCoinButtons.size(); i++) {
+			Button b = goalCoinButtons.get(i);
+			b.setVisible(visible && goalMode);
+			long amount = i < GOAL_COINS.length ? GOAL_COINS[i] : left;
+			b.setMessage(i < GOAL_COINS.length ? Component.literal(CoinItem.formatCopper(amount))
+					: Component.translatable("screen.ak_trade_expansion.town.goal.coins_rest", CoinItem.formatCopper(left)));
+			b.active = !screen.pending && left > 0;
+		}
+		int donatableGoal = goal.map(this::goalDonatable).orElse(0);
+		goalItemsButton.setVisible(visible && goalMode);
+		goalItemsButton.setMessage(Component.translatable("screen.ak_trade_expansion.town.goal.give_items", donatableGoal));
+		goalItemsButton.active = !screen.pending && donatableGoal > 0;
 		residentsButton.setMessage(residentsMode ? Component.translatable("screen.ak_trade_expansion.town.residents.back")
 				: Component.translatable("screen.ak_trade_expansion.town.residents", living(view)));
 		markerButton.active = !screen.pending;
@@ -176,6 +259,7 @@ final class TownTab {
 
 	/** A click on the facility list (screen coordinates relative to the screen's corner): selects or unselects a row. */
 	boolean click(double mx, double my) {
+		if (goalMode) return false; // AC-5: the goal's rows are not chosen
 		if (residentsMode) return residentClick(mx, my);
 		if (screen.snapshot() == null || mx < LIST_X || mx >= LIST_X + screen.listW || my < LIST_Y + TOWN_HEADER_H) return false;
 		List<MarketSnapshotS2C.FacilityView> facilities = screen.snapshot().development().facilities();
@@ -190,7 +274,7 @@ final class TownTab {
 
 	/** The mouse wheel over the facility list; false when the list does not scroll. */
 	boolean scroll(double scrollY) {
-		if (screen.snapshot() == null) return false;
+		if (screen.snapshot() == null || goalMode) return false;
 		if (residentsMode) {
 			int count = residents().list().size();
 			int max = Math.max(0, count - townVisible(count));
@@ -388,6 +472,10 @@ final class TownTab {
 		if (screen.snapshot() == null) return;
 		if (residentsMode) {
 			extractResidents(g, tx, ty, px, y, mouseX, mouseY);
+			return;
+		}
+		if (goalMode && goal().isPresent()) {
+			extractGoal(g, goal().get(), tx, ty, px, y, mouseX, mouseY);
 			return;
 		}
 		MarketSnapshotS2C.DevelopmentView d = screen.snapshot().development();
@@ -670,6 +758,104 @@ final class TownTab {
 		}
 		lines.add(Component.translatable("screen.ak_trade_expansion.town.mine", points(d.mine())).withStyle(net.minecraft.ChatFormatting.GOLD));
 		return lines;
+	}
+
+	// ---- AC-5 (v1.52): the work goal ----
+
+	static Component goalName(Identifier id) {
+		return Component.translatable("work_goal." + id.getNamespace() + "." + id.getPath());
+	}
+
+	/** What the goal is and what the finished site does (its goods by name). */
+	private List<Component> goalTooltip(MarketSnapshotS2C.GoalView goal, List<MarketSnapshotS2C.SiteView> sites) {
+		List<Component> lines = new ArrayList<>();
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.goal.title", goalName(goal.id()), goal.level()).withStyle(net.minecraft.ChatFormatting.GOLD));
+		lines.add(Component.translatable("work_goal." + goal.id().getNamespace() + "." + goal.id().getPath() + ".desc"));
+		List<String> names = new ArrayList<>();
+		for (Identifier g : goal.goods()) {
+			Identifier item = itemOf(g);
+			names.add(item == null ? g.getPath() : new ItemStack(BuiltInRegistries.ITEM.getValue(item)).getHoverName().getString());
+		}
+		lines.add(Component.translatable("screen.ak_trade_expansion.town.goal.effect", String.join("・", names)).withStyle(net.minecraft.ChatFormatting.GREEN));
+		if (goal.daysLeft() >= 0) lines.add(Component.translatable("screen.ak_trade_expansion.town.goal.days_left", goal.daysLeft()).withStyle(net.minecraft.ChatFormatting.GRAY));
+		if (!sites.isEmpty()) lines.add(sitesLine(sites).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
+		return lines;
+	}
+
+	/** The item of a good: from the market's goods, else the vanilla item of the same name (null when there is none). */
+	private Identifier itemOf(Identifier goodsId) {
+		for (MarketSnapshotS2C.GoodView v : screen.snapshot().goods()) if (v.goods().equals(goodsId)) return v.item();
+		Identifier vanilla = Identifier.withDefaultNamespace(goodsId.getPath());
+		return BuiltInRegistries.ITEM.containsKey(vanilla) ? vanilla : null;
+	}
+
+	private static Component sitesLine(List<MarketSnapshotS2C.SiteView> sites) {
+		List<String> parts = new ArrayList<>();
+		for (MarketSnapshotS2C.SiteView s : sites) parts.add(Component.translatable("screen.ak_trade_expansion.town.goal.site", goalName(s.id()), s.level()).getString());
+		return Component.translatable("screen.ak_trade_expansion.town.goal.sites", String.join("・", parts));
+	}
+
+	/** Header (the goal and the level it builds to), one row per material and one for the coins, the sites; the panel's name. */
+	private void extractGoal(GuiGraphicsExtractor g, MarketSnapshotS2C.GoalView goal, int tx, int ty, int px, int y, int mouseX, int mouseY) {
+		List<MarketSnapshotS2C.SiteView> sites = screen.snapshot().development().sites();
+		g.fill(tx, ty, tx + screen.listW, ty + TOWN_HEADER_H, COLOR_DARK);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.town.goal.title", goalName(goal.id()), goal.level()).getString(), tx + 4, ty + 1,
+				screen.listW - 8, COLOR_GOLD, true);
+		boolean overHeader = mouseX >= tx && mouseX < tx + screen.listW && mouseY >= ty && mouseY < ty + TOWN_HEADER_H;
+		Player player = screen.player();
+		Component hoveredRow = null;
+		int rows = goal.materials().size() + 1;
+		int rowH = townRowH(rows);
+		float iconScale = Math.min(1f, (rowH - 2) / 16f);
+		int textDy = (rowH - 8) / 2;
+		for (int i = 0; i < rows; i++) {
+			int rowY = ty + TOWN_HEADER_H + i * rowH;
+			boolean over = mouseX >= tx && mouseX < tx + screen.listW && mouseY >= rowY && mouseY < rowY + rowH;
+			if (over) g.fill(tx, rowY, tx + screen.listW, rowY + rowH, 0xFF9B9B9B);
+			ItemStack icon;
+			Component name;
+			String status;
+			boolean done;
+			if (i < goal.materials().size()) {
+				MarketSnapshotS2C.WantedView w = goal.materials().get(i);
+				icon = new ItemStack(BuiltInRegistries.ITEM.getValue(w.item()));
+				name = icon.getHoverName();
+				if (!w.tag().isEmpty()) name = Component.translatable("screen.ak_trade_expansion.town.wanted.tag", name);
+				status = Math.min(w.donated(), w.required()) + " / " + w.required();
+				done = w.donated() >= w.required();
+				if (over) hoveredRow = Component.translatable("screen.ak_trade_expansion.town.goal.held", name, player == null ? 0 : held(w, player),
+						Math.max(0, w.required() - w.donated()));
+			} else {
+				icon = new ItemStack(com.akf.tradeexpansion.registry.ModItems.GOLD_COIN);
+				name = Component.translatable("screen.ak_trade_expansion.town.goal.coins");
+				status = CoinItem.formatCopper(Math.min(goal.coinsGiven(), goal.coins())) + " / " + CoinItem.formatCopper(goal.coins());
+				done = goal.coinsGiven() >= goal.coins();
+			}
+			g.pose().pushMatrix();
+			g.pose().translate(tx + 2 + (16 - 16 * iconScale) / 2, rowY + (rowH - 16 * iconScale) / 2);
+			g.pose().scale(iconScale, iconScale);
+			g.item(icon, 0, 0);
+			g.pose().popMatrix();
+			g.text(screen.screenFont(), status, tx + screen.listW - 6 - screen.screenFont().width(status), rowY + textDy, done ? COLOR_GREEN : COLOR_WHITE);
+			screen.fit(g, name.getString(), tx + 20, rowY + textDy, screen.listW - 32 - screen.screenFont().width(status), COLOR_WHITE, true);
+		}
+		int bottom = ty + screen.rows * ROW_H;
+		String footer = goal.daysLeft() >= 0 ? Component.translatable("screen.ak_trade_expansion.town.goal.days_left", goal.daysLeft()).getString()
+				: sites.isEmpty() ? Component.translatable("screen.ak_trade_expansion.town.goal.no_sites").getString() : sitesLine(sites).getString();
+		screen.fit(g, footer, tx + 4, bottom - 10, screen.listW - 8, COLOR_GRAY, true);
+		boolean overFooter = mouseX >= tx && mouseX < tx + screen.listW && mouseY >= bottom - 12 && mouseY < bottom;
+
+		// the panel: the goal's icon and name over the buttons, what the player gave between them
+		g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(goal.icon())), px, y + 32);
+		screen.fit(g, goalName(goal.id()).getString(), px + 18, y + 36, PANEL_W - 18, COLOR_TEXT, false);
+		boolean overName = mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 30 && mouseY < y + 48;
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.town.goal.mine", CoinItem.formatCopper((long) Math.floor(goal.mine()))).getString(),
+				px, y + 124, PANEL_W, COLOR_DARK, false);
+
+		if (hoveredRow != null) g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(hoveredRow)), Optional.empty(), mouseX, tooltipY(mouseY));
+		else if (overHeader || overName || overFooter) {
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(goalTooltip(goal, sites)), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
 	}
 
 	// ---- Z-4 (v1.26): the residents list ----
