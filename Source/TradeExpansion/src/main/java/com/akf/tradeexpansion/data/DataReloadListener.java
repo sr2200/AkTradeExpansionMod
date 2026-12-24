@@ -73,7 +73,15 @@ public final class DataReloadListener {
 						materials.add(w);
 					}
 				}
-				valid.put(id, new WorkGoals.Definition(def.order(), def.icon(), def.trait(), List.copyOf(goods), List.copyOf(materials), def.coins()));
+				java.util.Optional<WorkGoals.Decor> decor = def.decor();
+				if (decor.isPresent()) {
+					String problem = com.akf.tradeexpansion.development.WorkSiteDecor.problem(decor.get());
+					if (problem != null) {
+						TradeExpansion.LOGGER.warn("Work goal {}: decor skipped: {}", id, problem);
+						decor = java.util.Optional.empty();
+					}
+				}
+				valid.put(id, new WorkGoals.Definition(def.order(), def.icon(), def.trait(), List.copyOf(goods), List.copyOf(materials), def.coins(), decor));
 			});
 			WorkGoals.replace(valid);
 			TradeExpansion.LOGGER.info("Loaded {} work goals", valid.size());

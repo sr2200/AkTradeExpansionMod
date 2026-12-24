@@ -194,6 +194,7 @@ public final class WorkGoalService {
 		if (def == null || !ready(goal, def)) return false;
 		TradeExpansionConfig.Villager c = config();
 		market.workSites().put(goal.id(), Math.min(c.goalMaxLevel, goal.level()));
+		WorkSiteDecor.onSiteRaised(level, market, goal.id()); // v1.57: a plot near the market for each level
 		double all = goal.helpers().stream().mapToDouble(Market.Help::value).sum();
 		for (Market.Help h : goal.helpers()) {
 			double points = GoalMath.share(h.value(), all, c.goalPoints * goal.level());

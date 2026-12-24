@@ -25,5 +25,24 @@
       "value": 6
     }
   ],
-  "coins": 400
+  "coins": 400,
+  "decor": {
+    "layers": [
+      [
+        "CSA",
+        "CCSs",
+        "A"
+      ],
+      [
+        "C",
+        "Cs"
+      ]
+    ],
+    "key": {
+      "C": "minecraft:cobblestone",
+      "S": "minecraft:stone",
+      "A": "minecraft:andesite",
+      "s": "minecraft:cobblestone_slab[type=bottom]"
+    }
+  }
 }

@@ -542,14 +542,16 @@ final class ServerLevelCases {
 						market.setVillagePeople(people0);
 					}
 				})));
-		cases.add(partial("village_goals", List.of("64-10", "64-13"),
+		cases.add(partial("village_goals", List.of("64-10", "64-13", "64-14"),
 				"村人が3人以上いる市場は、触れた時に作業目標を1つ出すこと。資材は足りない分だけ受け取り（骨粉 40個のうち 32個）、コインは残りの額まで（1,000c のうち 500c）受け取ること。"
 						+ "全部そろうと作業場（畑）が Lv1 になり、手伝った人に発展度 300・評判 60 が入り、完成のチャットが届き、別の目標が出ること。畑の品（小麦）の目標在庫と入荷が ×1.25 になり、"
 						+ "村人の仕事に農民 Lv5 分として数えられ（村の特徴にも）、市場の品の数の目標が1つ増え、スナップショットに目標と作業場が入ること。"
-						+ "設定 villager.goals を切ると目標が出ず効果も無くなること。完成すると、いちばん多く手伝った人の名前で掲示板のニュースに出ること（画面の表示と、長く遊んだ時の目標の替わり方は見ていない）",
+						+ "設定 villager.goals を切ると目標が出ず効果も無くなること。完成すると、いちばん多く手伝った人の名前で掲示板のニュースに出ること。"
+						+ "作業場の飾りが市場の近くの空き地（屋台の隣でなく、ほかの飾りと重ならない所）に置かれ、畑の飾りに耕地・水・小麦があり、6つの作業目標どれにも飾りがあり、設定 villager.goalDecor を切ると置かれないこと（画面の表示と、長く遊んだ時の目標の替わり方、飾りの見た目は見ていない）",
 				ctx -> town(ctx, (c, player, market, stall) -> {
 					Identifier farm = TradeExpansion.id("farm");
 					Identifier wheat = TradeExpansion.id("wheat");
+					c.config(cfg -> cfg.villager.goalDecor = false); // the decor is checked on its own below (it changes the shared world)
 					int people0 = market.villagePeople();
 					var sites0 = new java.util.LinkedHashMap<>(market.workSites());
 					Market.Goal goal0 = market.goal();
@@ -633,6 +635,8 @@ final class ServerLevelCases {
 						that(!com.akf.tradeexpansion.development.WorkGoalService.enabled(market), "goals with villager.goals off");
 						equal(0, com.akf.tradeexpansion.development.WorkGoalService.extraGoods(market), "extra goods with villager.goals off");
 						that(com.akf.tradeexpansion.development.WorkGoalService.stockMultiplier(market, wheat) == 1.0, "wheat T with villager.goals off");
+						c.config(cfg -> cfg.villager.goals = true);
+						workSiteDecor(c, market, farm);
 					} finally {
 						market.workSites().clear();
 						market.workSites().putAll(sites0);
@@ -818,5 +822,54 @@ final class ServerLevelCases {
 
 	private static int villagers(ServerCtx c, Market market) {
 		return c.level().getEntitiesOfClass(Villager.class, new AABB(market.center()).inflate(48, 12, 48)).size();
+	}
+
+	/**
+	 * 64-14 (v1.57): the decor of each work site goes up on a free place near the market (not next to the stall, not
+	 * over another one), with the blocks of its data (the farm's field, water and crops), and not with
+	 * {@code villager.goalDecor} off. Everything put up is taken down again.
+	 */
+	private static void workSiteDecor(ServerCtx c, Market market, Identifier farm) {
+		List<com.akf.tradeexpansion.development.WorkSiteDecor.Placed> placed = new java.util.ArrayList<>();
+		try {
+			that(com.akf.tradeexpansion.development.WorkSiteDecor.onSiteRaised(c.level(), market, farm) == null, "decor with villager.goalDecor off");
+			c.config(cfg -> cfg.villager.goalDecor = true);
+			var first = com.akf.tradeexpansion.development.WorkSiteDecor.onSiteRaised(c.level(), market, farm);
+			that(first != null, "no decor for the farm");
+			placed.add(first);
+			int farmland = 0, water = 0, wheat = 0;
+			for (BlockPos p : BlockPos.betweenClosed(first.box().minX(), first.box().minY(), first.box().minZ(), first.box().maxX(), first.box().maxY(), first.box().maxZ())) {
+				var state = c.level().getBlockState(p);
+				if (state.is(net.minecraft.world.level.block.Blocks.FARMLAND)) farmland++;
+				if (state.is(net.minecraft.world.level.block.Blocks.WATER)) water++;
+				if (state.is(net.minecraft.world.level.block.Blocks.WHEAT)) wheat++;
+			}
+			equal(14, farmland, "farmland of the farm's decor");
+			equal(1, water, "water of the farm's decor");
+			equal(5, wheat, "wheat of the farm's decor");
+			int radius = com.akf.tradeexpansion.development.Development.siteRadius(market);
+			BlockPos center = market.center();
+			for (Identifier id : com.akf.tradeexpansion.data.WorkGoals.all().keySet()) {
+				that(com.akf.tradeexpansion.data.WorkGoals.get(id).decor().isPresent(), "no decor in the data of %s", id);
+				var next = com.akf.tradeexpansion.development.WorkSiteDecor.onSiteRaised(c.level(), market, id);
+				that(next != null, "no place for the decor of %s", id);
+				for (var other : placed) that(!other.box().intersects(next.box()), "the decor of %s %s is over another %s", id, next.box(), other.box());
+				placed.add(next);
+			}
+			for (var p : placed) {
+				var box = p.box();
+				double dx = (box.minX() + box.maxX()) / 2.0 - center.getX();
+				double dz = (box.minZ() + box.maxZ()) / 2.0 - center.getZ();
+				double distance = Math.sqrt(dx * dx + dz * dz);
+				that(distance >= com.akf.tradeexpansion.development.WorkSiteDecor.MIN_DISTANCE - 3 && distance <= radius + 8,
+						"a decor %s is %.1f from the center (radius %d)", box, distance, radius);
+				for (BlockPos s : market.stalls()) that(!box.inflatedBy(1).isInside(s), "a decor %s is at the stall %s", box, s);
+			}
+		} finally {
+			for (int i = placed.size() - 1; i >= 0; i--) {
+				var before = new java.util.ArrayList<>(placed.get(i).before().entrySet());
+				for (int j = before.size() - 1; j >= 0; j--) c.level().setBlock(before.get(j).getKey(), before.get(j).getValue(), 2 | 16);
+			}
+		}
 	}
 }

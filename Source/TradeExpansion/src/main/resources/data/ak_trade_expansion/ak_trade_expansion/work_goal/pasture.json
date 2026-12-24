@@ -26,5 +26,25 @@
       "value": 20
     }
   ],
-  "coins": 600
+  "coins": 600,
+  "decor": {
+    "layers": [
+      [
+        "ffgff",
+        "f   f",
+        "f H f",
+        "f  Hf",
+        "fffff"
+      ],
+      [
+        "n"
+      ]
+    ],
+    "key": {
+      "f": "minecraft:oak_fence",
+      "g": "minecraft:oak_fence_gate[facing=north]",
+      "H": "minecraft:hay_block[axis=y]",
+      "n": "minecraft:lantern[hanging=false]"
+    }
+  }
 }

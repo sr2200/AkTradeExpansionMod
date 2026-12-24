@@ -25,5 +25,22 @@
       "value": 1
     }
   ],
-  "coins": 500
+  "coins": 500,
+  "decor": {
+    "layers": [
+      [
+        "KK f",
+        "K ss"
+      ],
+      [
+        "K  n"
+      ]
+    ],
+    "key": {
+      "K": "minecraft:dried_kelp_block",
+      "f": "minecraft:spruce_fence",
+      "s": "minecraft:spruce_slab[type=bottom]",
+      "n": "minecraft:lantern[hanging=false]"
+    }
+  }
 }

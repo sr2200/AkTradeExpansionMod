@@ -1008,6 +1008,8 @@
   "config.ak_trade_expansion.villager.goalPoints.desc": "作業目標が完成した時の発展度（× 作業場のレベル。手伝った量で分ける）",
   "config.ak_trade_expansion.villager.goalReputation": "作業目標の評判",
   "config.ak_trade_expansion.villager.goalReputation.desc": "作業目標が完成した時の評判（× 作業場のレベル。手伝った量で分ける）",
+  "config.ak_trade_expansion.villager.goalDecor": "作業場の飾り",
+  "config.ak_trade_expansion.villager.goalDecor.desc": "作業場のレベルが上がるたびに、市場の近くの空き地に小さな飾り（畑・囲い・丸太の山など）を置く",
   "screen.ak_trade_expansion.village_shopping.tooltip": "村人の買い物 1日 %s個・値段 %s",
   "screen.ak_trade_expansion.board.deal_buy_count": "安%s",
   "screen.ak_trade_expansion.board.deal_sell_count": "高%s",
