@@ -118,13 +118,45 @@ public final class Market {
 		).apply(i, Cart::new));
 	}
 
-	private record Village(Map<String, Integer> work, Map<String, Integer> skilled, int people, long cartDay, Optional<Cart> cart) {
+	/**
+	 * AC-5 (v1.52): the village's current work goal: which, the site level it builds to, the day it was posted, the
+	 * materials (by {@code Wanted.key()}) and copper given so far, and who helped (value of what they gave).
+	 */
+	public record Goal(Identifier id, int level, long posted, Map<String, Integer> given, long coins, List<Help> helpers) {
+		static final Codec<Goal> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Identifier.CODEC.fieldOf("id").forGetter(Goal::id),
+				Codec.INT.optionalFieldOf("level", 1).forGetter(Goal::level),
+				Codec.LONG.optionalFieldOf("posted", 0L).forGetter(Goal::posted),
+				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("given", Map.of()).forGetter(Goal::given),
+				Codec.LONG.optionalFieldOf("coins", 0L).forGetter(Goal::coins),
+				Help.CODEC.listOf().optionalFieldOf("helpers", List.of()).forGetter(Goal::helpers)
+		).apply(i, Goal::new));
+
+		/** Whether anybody gave anything yet. */
+		public boolean helped() {
+			return coins > 0 || given.values().stream().anyMatch(n -> n > 0);
+		}
+	}
+
+	/** AC-5: one helper of a work goal and the value (copper) of what they gave. */
+	public record Help(UUID player, String name, double value) {
+		static final Codec<Help> CODEC = RecordCodecBuilder.create(i -> i.group(
+				UUIDUtil.CODEC.fieldOf("player").forGetter(Help::player),
+				Codec.STRING.optionalFieldOf("name", "").forGetter(Help::name),
+				Codec.DOUBLE.optionalFieldOf("value", 0.0).forGetter(Help::value)
+		).apply(i, Help::new));
+	}
+
+	private record Village(Map<String, Integer> work, Map<String, Integer> skilled, int people, long cartDay, Optional<Cart> cart,
+			Map<String, Integer> sites, Optional<Goal> goal) {
 		static final MapCodec<Village> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_work", Map.of()).forGetter(Village::work),
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_skilled", Map.of()).forGetter(Village::skilled),
 				Codec.INT.optionalFieldOf("village_people", 0).forGetter(Village::people),
 				Codec.LONG.optionalFieldOf("cart_day", Long.MIN_VALUE).forGetter(Village::cartDay),
-				Cart.CODEC.optionalFieldOf("cart").forGetter(Village::cart)
+				Cart.CODEC.optionalFieldOf("cart").forGetter(Village::cart),
+				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("work_sites", Map.of()).forGetter(Village::sites),
+				Goal.CODEC.optionalFieldOf("work_goal").forGetter(Village::goal)
 		).apply(i, Village::new));
 	}
 
@@ -252,6 +284,11 @@ public final class Market {
 		m.villagePeople = Math.max(0, pair.getSecond().getSecond().getSecond().people());
 		m.cartDay = pair.getSecond().getSecond().getSecond().cartDay();
 		m.cart = pair.getSecond().getSecond().getSecond().cart().orElse(null);
+		pair.getSecond().getSecond().getSecond().sites().forEach((k, v) -> {
+			Identifier site = Identifier.tryParse(k);
+			if (site != null && v > 0) m.workSites.put(site, v);
+		});
+		m.goal = pair.getSecond().getSecond().getSecond().goal().orElse(null);
 		m.vigor = Math.clamp(growth.vigor(), 0, DemandMath.VIGOR_MAX);
 		m.shortagesFulfilled = Math.max(0, growth.fulfilled());
 		m.lastVisit = growth.lastVisit();
@@ -291,7 +328,8 @@ public final class Market {
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
 			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), Pair.of(new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum)),
-			new Village(Map.copyOf(m.villageWork), Map.copyOf(m.villageSkilled), m.villagePeople, m.cartDay, Optional.ofNullable(m.cart)))))).codec();
+			new Village(Map.copyOf(m.villageWork), Map.copyOf(m.villageSkilled), m.villagePeople, m.cartDay, Optional.ofNullable(m.cart),
+			m.siteEntries(), Optional.ofNullable(m.goal)))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -347,6 +385,10 @@ public final class Market {
 	private long cartDay = Long.MIN_VALUE;
 	/** AC-4: the last cart trip, or null. */
 	private Cart cart;
+	/** AC-5: work site → its level. */
+	private final Map<Identifier, Integer> workSites = new LinkedHashMap<>();
+	/** AC-5: the current work goal, or null. */
+	private Goal goal;
 	/** AB-12 (v1.40): the item ids shown in the market's museum, in the order they were donated. */
 	private final List<String> museum = new ArrayList<>();
 	/** AB-5: recent feats of players for this market, oldest first. */
@@ -477,6 +519,26 @@ public final class Market {
 
 	public void setCart(Cart cart) {
 		this.cart = cart;
+	}
+
+	/** AC-5 (v1.52): work site (work goal id) → its level. */
+	public Map<Identifier, Integer> workSites() {
+		return workSites;
+	}
+
+	private Map<String, Integer> siteEntries() {
+		Map<String, Integer> map = new LinkedHashMap<>();
+		workSites.forEach((k, v) -> map.put(k.toString(), v));
+		return map;
+	}
+
+	/** AC-5: the current work goal, or null. */
+	public Goal goal() {
+		return goal;
+	}
+
+	public void setGoal(Goal goal) {
+		this.goal = goal;
 	}
 
 	public void setVillageWork(Map<String, Integer> work, Map<String, Integer> skilled) {
@@ -960,6 +1022,14 @@ public final class Market {
 		double work = VillageWork.restockMultiplier(this, goodsId); // AC-1 (v1.48): what the villagers make
 		if (work != 1.0) params = new GoodParams(params.basePrice(), params.elasticity(), params.spread(), params.targetStock(), params.maxStock(),
 				params.restockPerDay() * work, params.minMultiplier(), params.maxMultiplier(), params.consumePerDay(), params.halfLifeDays());
+		double siteStock = com.akf.tradeexpansion.development.WorkGoalService.stockMultiplier(this, goodsId); // AC-5 (v1.52): the work sites
+		double siteRestock = com.akf.tradeexpansion.development.WorkGoalService.restockMultiplier(this, goodsId);
+		if (siteStock != 1.0 || siteRestock != 1.0) {
+			double target = params.targetStock() * siteStock;
+			double cap = params.maxStock() >= 1e9 ? params.maxStock() : Math.max(params.maxStock(), Math.ceil(target));
+			params = new GoodParams(params.basePrice(), params.elasticity(), params.spread(), target, cap, params.restockPerDay() * siteRestock,
+					params.minMultiplier(), params.maxMultiplier(), params.consumePerDay(), params.halfLifeDays());
+		}
 		if (shopping > 0) { // AC-3: the stock refills slower and excess stock goes faster
 			params = new GoodParams(params.basePrice(), params.elasticity(), params.spread(), params.targetStock(), params.maxStock(),
 					com.akf.tradeexpansion.core.VillageWorkMath.shoppingRestock(params.restockPerDay(), shopping), params.minMultiplier(),

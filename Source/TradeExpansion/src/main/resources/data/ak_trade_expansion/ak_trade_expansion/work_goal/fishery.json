@@ -1,0 +1,29 @@
+{
+  "order": 3,
+  "icon": "minecraft:fishing_rod",
+  "trait": "fishing",
+  "goods": [
+    "ak_trade_expansion:cod",
+    "ak_trade_expansion:salmon",
+    "ak_trade_expansion:ink_sac",
+    "ak_trade_expansion:lily_pad"
+  ],
+  "materials": [
+    {
+      "item": "minecraft:fishing_rod",
+      "count": 4,
+      "value": 15
+    },
+    {
+      "item": "minecraft:barrel",
+      "count": 8,
+      "value": 8
+    },
+    {
+      "tag": "minecraft:planks",
+      "count": 32,
+      "value": 1
+    }
+  ],
+  "coins": 500
+}

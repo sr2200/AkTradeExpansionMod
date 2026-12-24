@@ -215,6 +215,7 @@ public final class MarketFactory {
 		target += FacilityBonuses.extraGoods(market); // N-12 (v0.98): goods the buildings bring
 		target += Frontier.extraGoods(market); // AB-11 (v1.40): the supplies of a frontier market
 		target += VillageWork.extraGoods(market); // AC-2 (v1.48): goods of the skilled villagers
+		target += com.akf.tradeexpansion.development.WorkGoalService.extraGoods(market); // AC-5 (v1.52): goods of the work sites
 		return target;
 	}
 
@@ -236,7 +237,12 @@ public final class MarketFactory {
 		bonus.addAll(0, supplies.subList(0, frontierCount));
 		// AC-2 (v1.48): then the goods of the skilled villagers (those not listed yet, as many as they add)
 		List<Identifier> crafts = VillageWork.goods(market).stream().filter(id -> !market.regularGoods().contains(id)).toList();
-		bonus.addAll(frontierCount, crafts.subList(0, Math.min(crafts.size(), VillageWork.extraGoods(market))));
+		int craftCount = Math.min(crafts.size(), VillageWork.extraGoods(market));
+		bonus.addAll(frontierCount, crafts.subList(0, craftCount));
+		// AC-5 (v1.52): then the goods of the work sites
+		List<Identifier> sites = com.akf.tradeexpansion.development.WorkGoalService.goods(market).stream()
+				.filter(id -> !market.regularGoods().contains(id) && !crafts.contains(id)).toList();
+		bonus.addAll(frontierCount + craftCount, sites.subList(0, Math.min(sites.size(), com.akf.tradeexpansion.development.WorkGoalService.extraGoods(market))));
 		for (Identifier id : bonus) {
 			if (market.regularGoods().size() >= target) break;
 			if (GoodsCatalog.get(id) == null || market.regularGoods().contains(id)) continue;

@@ -466,6 +466,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				case BUILD -> Component.translatable("screen.ak_trade_expansion.town.build_started", points(result.points()));
 				case UPGRADE -> Component.translatable("screen.ak_trade_expansion.town.upgrade_started", points(result.points()));
 				case MARKER -> Component.translatable("screen.ak_trade_expansion.town.marker_given");
+				case GOAL_ITEMS -> Component.translatable("screen.ak_trade_expansion.town.goal.gave_items", result.amount()); // AC-5 (v1.52)
+				case GOAL_COINS -> Component.translatable("screen.ak_trade_expansion.town.goal.gave_coins", CoinItem.formatCopper(result.amount()));
 			}, true);
 		} else {
 			setStatus(Component.translatable(result.result().translationKey()), false);

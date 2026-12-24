@@ -32,6 +32,7 @@ public final class MarketUpkeep {
 		changed |= DemandService.refresh(level, market, now);
 		changed |= TrendService.refresh(level, market, now);
 		changed |= QuestService.refresh(level, market, now);
+		changed |= com.akf.tradeexpansion.development.WorkGoalService.refresh(level, market, now); // AC-5 (v1.52): the village's work goal
 		if (changed) registry.setDirty();
 		return now;
 	}

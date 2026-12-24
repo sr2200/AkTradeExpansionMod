@@ -1,0 +1,29 @@
+{
+  "order": 5,
+  "icon": "minecraft:stone_pickaxe",
+  "trait": "craft",
+  "goods": [
+    "ak_trade_expansion:cobblestone",
+    "ak_trade_expansion:sandstone",
+    "ak_trade_expansion:clay_ball",
+    "ak_trade_expansion:gravel",
+    "ak_trade_expansion:sand"
+  ],
+  "materials": [
+    {
+      "tag": "minecraft:pickaxes",
+      "count": 2,
+      "value": 20
+    },
+    {
+      "item": "minecraft:torch",
+      "count": 32
+    },
+    {
+      "item": "minecraft:rail",
+      "count": 16,
+      "value": 6
+    }
+  ],
+  "coins": 400
+}

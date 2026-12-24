@@ -44,6 +44,40 @@ public final class DataReloadListener {
 		loader.addListenerOrdering(TradeExpansion.id("market_profile_additions"), TradeExpansion.id("specialties"));
 		loader.registerReloadListener(TradeExpansion.id("market_events"), new Events()); // V: the goods and groups must be loaded
 		loader.addListenerOrdering(TradeExpansion.id("goods_groups"), TradeExpansion.id("market_events"));
+		loader.registerReloadListener(TradeExpansion.id("work_goals"), new Goals()); // AC-5 (v1.52): the goods must be loaded
+		loader.addListenerOrdering(TradeExpansion.id("goods"), TradeExpansion.id("work_goals"));
+	}
+
+	/** AC-5 (v1.52): the villages' work goals (unknown goods are dropped, a material without item or tag is skipped). */
+	private static final class Goals extends SimpleJsonResourceReloadListener<WorkGoals.Definition> {
+		Goals() {
+			super(WorkGoals.Definition.CODEC, FileToIdConverter.json("ak_trade_expansion/work_goal"));
+		}
+
+		@Override
+		protected void apply(Map<Identifier, WorkGoals.Definition> loaded, ResourceManager manager, ProfilerFiller profiler) {
+			Map<Identifier, WorkGoals.Definition> valid = new LinkedHashMap<>();
+			loaded.forEach((id, def) -> {
+				List<Identifier> goods = new ArrayList<>();
+				for (Identifier g : def.goods()) {
+					if (GoodsCatalog.get(g) == null) TradeExpansion.LOGGER.warn("Work goal {}: unknown goods {}, skipped", id, g);
+					else if (!goods.contains(g)) goods.add(g);
+				}
+				List<FacilityDefinition.Wanted> materials = new ArrayList<>();
+				for (FacilityDefinition.Wanted w : def.materials()) {
+					if (w.item().isEmpty() == w.tag().isEmpty()) {
+						TradeExpansion.LOGGER.warn("Work goal {}: each material needs either \"item\" or \"tag\", skipped", id);
+					} else if (w.item().isPresent() && !BuiltInRegistries.ITEM.containsKey(w.item().get())) {
+						TradeExpansion.LOGGER.warn("Work goal {}: unknown item {}, skipped", id, w.item().get());
+					} else {
+						materials.add(w);
+					}
+				}
+				valid.put(id, new WorkGoals.Definition(def.order(), def.icon(), def.trait(), List.copyOf(goods), List.copyOf(materials), def.coins()));
+			});
+			WorkGoals.replace(valid);
+			TradeExpansion.LOGGER.info("Loaded {} work goals", valid.size());
+		}
 	}
 
 	/** W-3: regional specialties (unknown goods are skipped, unknown profiles only warned about). */

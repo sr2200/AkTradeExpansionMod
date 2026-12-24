@@ -67,8 +67,10 @@ public final class VillageWork {
 	}
 
 	private static int work(Market market, Identifier goodsId) {
-		if (!on() || market.villageWork().isEmpty() || !goodsId.getNamespace().equals(TradeExpansion.MOD_ID)) return 0;
-		return VillageWorkMath.work(market.villageWork(), goodsId.getPath());
+		if (!on()) return 0;
+		int sites = com.akf.tradeexpansion.development.WorkGoalService.work(market, goodsId); // AC-5 (v1.52): the work sites help
+		if (market.villageWork().isEmpty() || !goodsId.getNamespace().equals(TradeExpansion.MOD_ID)) return sites;
+		return VillageWorkMath.work(market.villageWork(), goodsId.getPath()) + sites;
 	}
 
 	/** AC-1: multiplier of the restock r of {@code goodsId} at {@code market} (1 when off or nobody makes it). */
@@ -132,6 +134,9 @@ public final class VillageWork {
 
 	/** AC-2: the village's trait ("" when none or off). */
 	public static String trait(Market market) {
-		return on() ? VillageWorkMath.trait(market.villageWork()) : "";
+		if (!on()) return "";
+		Map<String, Integer> levels = new TreeMap<>(market.villageWork());
+		com.akf.tradeexpansion.development.WorkGoalService.traitWork(market).forEach((k, v) -> levels.merge(k, v, Integer::sum)); // AC-5
+		return VillageWorkMath.trait(levels);
 	}
 }

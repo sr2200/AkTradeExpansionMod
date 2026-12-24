@@ -402,9 +402,10 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 */
 	public record DevelopmentView(boolean enabled, double points, double mine, List<ContributorView> top, int measuredLevel, int bonus,
 			boolean bank, boolean canChoose, int buildLevel, int freeBuilds, List<FacilityView> facilities, int festivalIn, double vigor,
-			double vigorMultiplier, int shortagesFulfilled, int villagersEvery, Levels levels, ResidentsView residents) {
+			double vigorMultiplier, int shortagesFulfilled, int villagersEvery, Levels levels, ResidentsView residents, Optional<GoalView> goal,
+			List<SiteView> sites) {
 		public static final DevelopmentView DISABLED = new DevelopmentView(false, 0, 0, List.of(), 1, 0, false, false, 0, 0, List.of(), -1,
-				100, 1, 0, 0, Levels.OFF, ResidentsView.OFF);
+				100, 1, 0, 0, Levels.OFF, ResidentsView.OFF, Optional.empty(), List.of());
 
 		/**
 		 * N-11 (v0.86): the settings of the buildings' levels the screen needs to show how strong they are
@@ -452,14 +453,62 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			buf.writeVarInt(villagersEvery);
 			Levels.CODEC.encode(buf, levels);
 			ResidentsView.CODEC.encode(buf, residents);
+			ByteBufCodecs.optional(GoalView.CODEC).encode(buf, goal);
+			SiteView.CODEC.apply(ByteBufCodecs.list()).encode(buf, sites);
 		}
 
 		private static DevelopmentView read(RegistryFriendlyByteBuf buf) {
 			return new DevelopmentView(buf.readBoolean(), buf.readDouble(), buf.readDouble(), ContributorView.CODEC.apply(ByteBufCodecs.list()).decode(buf),
 					buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(),
 					FacilityView.CODEC.apply(ByteBufCodecs.list()).decode(buf), buf.readVarInt() - 1, buf.readDouble(), buf.readDouble(),
-					buf.readVarInt(), buf.readVarInt(), Levels.CODEC.decode(buf), ResidentsView.CODEC.decode(buf));
+					buf.readVarInt(), buf.readVarInt(), Levels.CODEC.decode(buf), ResidentsView.CODEC.decode(buf),
+					ByteBufCodecs.optional(GoalView.CODEC).decode(buf), SiteView.CODEC.apply(ByteBufCodecs.list()).decode(buf));
 		}
+	}
+
+	/**
+	 * AC-5 (v1.52): the village's work goal.
+	 *
+	 * @param id         the goal (names: {@code work_goal.<ns>.<path>})
+	 * @param level      the site level it builds to
+	 * @param materials  what it needs (required for this level, given so far)
+	 * @param coins      copper it needs at this level
+	 * @param coinsGiven copper given so far
+	 * @param daysLeft   days until it is replaced while nobody helps, -1 when it stays
+	 * @param mine       value (copper) of what the viewing player gave
+	 * @param goods      goods the finished site makes
+	 */
+	public record GoalView(Identifier id, Identifier icon, int level, List<WantedView> materials, long coins, long coinsGiven, int daysLeft, double mine,
+			List<Identifier> goods) {
+		static final StreamCodec<RegistryFriendlyByteBuf, GoalView> CODEC = StreamCodec.of((buf, v) -> {
+			Identifier.STREAM_CODEC.encode(buf, v.id);
+			Identifier.STREAM_CODEC.encode(buf, v.icon);
+			buf.writeVarInt(v.level);
+			WantedView.CODEC.apply(ByteBufCodecs.list()).encode(buf, v.materials);
+			buf.writeVarLong(v.coins);
+			buf.writeVarLong(v.coinsGiven);
+			buf.writeVarInt(v.daysLeft + 1);
+			buf.writeDouble(v.mine);
+			Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, v.goods);
+		}, buf -> new GoalView(Identifier.STREAM_CODEC.decode(buf), Identifier.STREAM_CODEC.decode(buf), buf.readVarInt(),
+				WantedView.CODEC.apply(ByteBufCodecs.list()).decode(buf), buf.readVarLong(), buf.readVarLong(), buf.readVarInt() - 1, buf.readDouble(),
+				Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf)));
+
+		/** Items still to give. */
+		public int itemsLeft() {
+			int n = 0;
+			for (WantedView w : materials) n += Math.max(0, w.required() - w.donated());
+			return n;
+		}
+	}
+
+	/** AC-5: a finished work site and its level. */
+	public record SiteView(Identifier id, Identifier icon, int level) {
+		static final StreamCodec<RegistryFriendlyByteBuf, SiteView> CODEC = StreamCodec.composite(
+				Identifier.STREAM_CODEC, SiteView::id,
+				Identifier.STREAM_CODEC, SiteView::icon,
+				ByteBufCodecs.VAR_INT, SiteView::level,
+				SiteView::new);
 	}
 
 	/**
@@ -777,7 +826,36 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				Festival.daysUntil(market, now), market.vigor(), Development.vigorMultiplier(market),
 				market.shortagesFulfilled(), TradeExpansionConfig.get().demand.villagersEvery,
 				new DevelopmentView.Levels(c.upgradeEnabled, List.copyOf(c.upgradeEffectSteps), c.upgradePerkBonus),
-				residentsView(market, player, now));
+				residentsView(market, player, now), goalView(market, player, now), siteViews(market));
+	}
+
+	/** AC-5 (v1.52): the work goal as {@code player} sees it, or empty. */
+	private static Optional<GoalView> goalView(Market market, ServerPlayer player, long now) {
+		Market.Goal goal = market.goal();
+		com.akf.tradeexpansion.data.WorkGoals.Definition def = goal == null ? null : com.akf.tradeexpansion.data.WorkGoals.get(goal.id());
+		if (def == null || !TradeExpansionConfig.get().villager.goals) return Optional.empty();
+		List<WantedView> materials = new ArrayList<>();
+		for (com.akf.tradeexpansion.data.FacilityDefinition.Wanted w : def.materials()) {
+			materials.add(new WantedView(BuiltInRegistries.ITEM.getKey(w.displayItem()), w.tag().map(Identifier::toString).orElse(""),
+					com.akf.tradeexpansion.core.GoalMath.required(w.count(), goal.level()), goal.given().getOrDefault(w.key(), 0)));
+		}
+		int expire = TradeExpansionConfig.get().villager.goalExpireDays;
+		long today = Math.floorDiv(now, com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY);
+		int daysLeft = goal.helped() || expire <= 0 ? -1 : (int) Math.max(0, expire - (today - goal.posted()));
+		double mine = goal.helpers().stream().filter(h -> h.player().equals(player.getUUID())).mapToDouble(Market.Help::value).sum();
+		return Optional.of(new GoalView(goal.id(), def.icon(), goal.level(), materials, com.akf.tradeexpansion.core.GoalMath.coins(def.coins(), goal.level()),
+				goal.coins(), daysLeft, mine, def.goods()));
+	}
+
+	/** AC-5: the market's work sites, in the goals' order. */
+	private static List<SiteView> siteViews(Market market) {
+		List<SiteView> sites = new ArrayList<>();
+		if (!TradeExpansionConfig.get().villager.goals) return sites;
+		com.akf.tradeexpansion.data.WorkGoals.all().forEach((id, def) -> {
+			int lvl = market.workSites().getOrDefault(id, 0);
+			if (lvl > 0) sites.add(new SiteView(id, def.icon(), lvl));
+		});
+		return sites;
 	}
 
 	/** Z-4 (v1.26): the market's residents and the ones on their way, with the viewer's friendship. */

@@ -2022,6 +2022,26 @@ public final class TradeExpansionConfig {
 		public int transportMax = 64;
 		/** AC-4: share of each carried item that also moves the pressure X (prices even out a little). */
 		public double transportPressure = 0.5;
+		/** AC-5 (v1.52): villages post work goals players finish with materials and coins. */
+		public boolean goals = true;
+		/** AC-5: villagers a market needs to post a goal. */
+		public int goalMinVillagers = 3;
+		/** AC-5: the highest level of a work site. */
+		public int goalMaxLevel = 3;
+		/** AC-5: target stock T of a site's goods grows by this per level. */
+		public double goalStockPerLevel = 0.25;
+		/** AC-5: restock r of a site's goods grows by this per level. */
+		public double goalRestockPerLevel = 0.25;
+		/** AC-5: a site counts as this many villager levels of its trait per level (AC-1 / AC-2). */
+		public int goalWorkPerLevel = 5;
+		/** AC-5: goods the sites add to the market (one per level), at most this many. */
+		public int goalExtraGoods = 3;
+		/** AC-5: a goal nobody helped with is replaced after this many days (0 = never). */
+		public int goalExpireDays = 14;
+		/** AC-5: development points a finished goal gives, × the level. */
+		public double goalPoints = 300;
+		/** AC-5: reputation a finished goal gives, × the level, shared by what each helper gave. */
+		public double goalReputation = 60;
 
 		public Villager() {
 		}
@@ -2029,12 +2049,22 @@ public final class TradeExpansionConfig {
 		Villager(boolean coinTrades, int emeraldPrice, boolean wanderingTraderCoins, double minGoodsPriceMultiplier, boolean acceptEmeralds,
 				int emeraldMultiplier, boolean production, double productionPerLevel, double productionMax, double productionPricePerLevel,
 				double productionPriceMax, int productionExtraGoods, boolean shopping, double shoppingPerVillager, double shoppingPriceMax,
-				Transport transport) {
-			this.transport = transport.transport();
-			this.transportRange = transport.range();
-			this.transportPerVillager = transport.perVillager();
-			this.transportMax = transport.max();
-			this.transportPressure = transport.pressure();
+				Extra extra) {
+			this.transport = extra.transport();
+			this.transportRange = extra.range();
+			this.transportPerVillager = extra.perVillager();
+			this.transportMax = extra.max();
+			this.transportPressure = extra.pressure();
+			this.goals = extra.goals();
+			this.goalMinVillagers = extra.goalMinVillagers();
+			this.goalMaxLevel = extra.goalMaxLevel();
+			this.goalStockPerLevel = extra.goalStockPerLevel();
+			this.goalRestockPerLevel = extra.goalRestockPerLevel();
+			this.goalWorkPerLevel = extra.goalWorkPerLevel();
+			this.goalExtraGoods = extra.goalExtraGoods();
+			this.goalExpireDays = extra.goalExpireDays();
+			this.goalPoints = extra.goalPoints();
+			this.goalReputation = extra.goalReputation();
 			this.shopping = shopping;
 			this.shoppingPerVillager = shoppingPerVillager;
 			this.shoppingPriceMax = shoppingPriceMax;
@@ -2068,18 +2098,32 @@ public final class TradeExpansionConfig {
 				Codec.BOOL.fieldOf("shopping").orElse(true).forGetter(c -> c.shopping),
 				Codec.DOUBLE.fieldOf("shoppingPerVillager").orElse(1.0).forGetter(c -> c.shoppingPerVillager),
 				Codec.DOUBLE.fieldOf("shoppingPriceMax").orElse(0.2).forGetter(c -> c.shoppingPriceMax),
-				Transport.CODEC.forGetter(c -> new Transport(c.transport, c.transportRange, c.transportPerVillager, c.transportMax, c.transportPressure))
+				Extra.CODEC.forGetter(c -> new Extra(c.transport, c.transportRange, c.transportPerVillager, c.transportMax, c.transportPressure,
+						c.goals, c.goalMinVillagers, c.goalMaxLevel, c.goalStockPerLevel, c.goalRestockPerLevel, c.goalWorkPerLevel, c.goalExtraGoods,
+						c.goalExpireDays, c.goalPoints, c.goalReputation))
 		).apply(i, Villager::new));
 
-		/** AC-4: the carts' fields, in the same JSON object (the codec holds 16 fields at most). */
-		record Transport(boolean transport, int range, double perVillager, int max, double pressure) {
-			static final com.mojang.serialization.MapCodec<Transport> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-					Codec.BOOL.fieldOf("transport").orElse(true).forGetter(Transport::transport),
-					Codec.INT.fieldOf("transportRange").orElse(384).forGetter(Transport::range),
-					Codec.DOUBLE.fieldOf("transportPerVillager").orElse(1.0).forGetter(Transport::perVillager),
-					Codec.INT.fieldOf("transportMax").orElse(64).forGetter(Transport::max),
-					Codec.DOUBLE.fieldOf("transportPressure").orElse(0.5).forGetter(Transport::pressure)
-			).apply(i, Transport::new));
+		/** AC-4 / AC-5: the carts' and work goals' fields, in the same JSON object (the codec holds 16 fields at most). */
+		record Extra(boolean transport, int range, double perVillager, int max, double pressure, boolean goals, int goalMinVillagers,
+				int goalMaxLevel, double goalStockPerLevel, double goalRestockPerLevel, int goalWorkPerLevel, int goalExtraGoods, int goalExpireDays,
+				double goalPoints, double goalReputation) {
+			static final com.mojang.serialization.MapCodec<Extra> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+					Codec.BOOL.fieldOf("transport").orElse(true).forGetter(Extra::transport),
+					Codec.INT.fieldOf("transportRange").orElse(384).forGetter(Extra::range),
+					Codec.DOUBLE.fieldOf("transportPerVillager").orElse(1.0).forGetter(Extra::perVillager),
+					Codec.INT.fieldOf("transportMax").orElse(64).forGetter(Extra::max),
+					Codec.DOUBLE.fieldOf("transportPressure").orElse(0.5).forGetter(Extra::pressure),
+					Codec.BOOL.fieldOf("goals").orElse(true).forGetter(Extra::goals),
+					Codec.INT.fieldOf("goalMinVillagers").orElse(3).forGetter(Extra::goalMinVillagers),
+					Codec.INT.fieldOf("goalMaxLevel").orElse(3).forGetter(Extra::goalMaxLevel),
+					Codec.DOUBLE.fieldOf("goalStockPerLevel").orElse(0.25).forGetter(Extra::goalStockPerLevel),
+					Codec.DOUBLE.fieldOf("goalRestockPerLevel").orElse(0.25).forGetter(Extra::goalRestockPerLevel),
+					Codec.INT.fieldOf("goalWorkPerLevel").orElse(5).forGetter(Extra::goalWorkPerLevel),
+					Codec.INT.fieldOf("goalExtraGoods").orElse(3).forGetter(Extra::goalExtraGoods),
+					Codec.INT.fieldOf("goalExpireDays").orElse(14).forGetter(Extra::goalExpireDays),
+					Codec.DOUBLE.fieldOf("goalPoints").orElse(300.0).forGetter(Extra::goalPoints),
+					Codec.DOUBLE.fieldOf("goalReputation").orElse(60.0).forGetter(Extra::goalReputation)
+			).apply(i, Extra::new));
 		}
 	}
 

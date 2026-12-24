@@ -63,10 +63,13 @@ public final class DevelopmentService {
 				case BUILD -> build(player, market, request, now);
 				case UPGRADE -> upgrade(player, market, request, now);
 				case MARKER -> marker(player, request);
+				case GOAL_ITEMS -> goalItems(player, menu, market, request, now);
+				case GOAL_COINS -> goalCoins(player, market, request, now);
 			};
 		}
 		if (result.result() == TradeResult.SUCCESS) {
-			if (request.action() == DevelopmentRequestC2S.Action.DONATE_COINS || request.action() == DevelopmentRequestC2S.Action.DONATE_ITEMS) {
+			if (request.action() == DevelopmentRequestC2S.Action.DONATE_COINS || request.action() == DevelopmentRequestC2S.Action.DONATE_ITEMS
+					|| request.action() == DevelopmentRequestC2S.Action.GOAL_ITEMS || request.action() == DevelopmentRequestC2S.Action.GOAL_COINS) {
 				TradeAdvancements.event(player, TradeAdvancements.DONATED); // R
 			}
 			TradeAdvancements.checkMarket(player, market, now);
@@ -175,6 +178,39 @@ public final class DevelopmentService {
 		}
 		inventory.placeItemBackInInventory(new ItemStack(ModBlocks.CONSTRUCTION_MARKER), Prediction.SERVER_ONLY);
 		return new DevelopmentResultS2C(TradeResult.SUCCESS, request.action(), 1, 0);
+	}
+
+	/** AC-5 (v1.52): the materials of the work goal the player carries, up to what it still needs. */
+	private static DevelopmentResultS2C goalItems(ServerPlayer player, MarketMenu menu, Market market, DevelopmentRequestC2S request, long now) {
+		if (market.goal() == null) return fail(TradeResult.NOT_AVAILABLE, request);
+		int items = WorkGoalService.giveItems(player, market, (w, max) -> take(player, menu.sellSlot(), w, max), w -> value(market, w), now);
+		if (items == 0) return fail(TradeResult.NOTHING_TO_DONATE, request);
+		if (TradeExpansionConfig.get().log.trades) {
+			TradeExpansion.LOGGER.info("{} GOAL {} items @market#{}", player.getPlainTextName(), items, market.id());
+		}
+		return new DevelopmentResultS2C(TradeResult.SUCCESS, request.action(), items, 0);
+	}
+
+	/** AC-5: copper toward the work goal, at most what it still needs (from the wallets and loose coins, or the account). */
+	private static DevelopmentResultS2C goalCoins(ServerPlayer player, Market market, DevelopmentRequestC2S request, long now) {
+		if (request.amount() <= 0 || request.amount() > MAX_DONATION) return fail(TradeResult.INVALID_REQUEST, request);
+		if (market.goal() == null) return fail(TradeResult.NOT_AVAILABLE, request);
+		long amount = WorkGoalService.coinsAccepted(market, request.amount());
+		if (amount <= 0) return fail(TradeResult.NOTHING_TO_DONATE, request);
+		boolean card = request.useCard();
+		if (card && !BankService.hasValidCard(player)) return fail(TradeResult.CARD_INVALID, request);
+		if (card) {
+			BankAccounts bank = BankService.accounts(player);
+			if (bank.balance(player.getUUID()) < amount) return fail(TradeResult.INSUFFICIENT_FUNDS, request);
+			bank.add(player.getUUID(), -amount); // no card fee, as donations (N-2)
+		} else if (!WalletService.pay(player, amount)) {
+			return fail(TradeResult.INSUFFICIENT_FUNDS, request);
+		}
+		WorkGoalService.giveCoins(player, market, amount, now);
+		if (TradeExpansionConfig.get().log.trades) {
+			TradeExpansion.LOGGER.info("{} GOAL {} @market#{}{}", player.getPlainTextName(), CoinItem.formatCopper(amount), market.id(), card ? " (card)" : "");
+		}
+		return new DevelopmentResultS2C(TradeResult.SUCCESS, request.action(), amount, 0);
 	}
 
 	/** N-2: coins (from the wallets and loose coins, or from the account with a card) become development points. */

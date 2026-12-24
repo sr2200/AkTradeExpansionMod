@@ -297,6 +297,15 @@ public final class ConfigValidator {
 		c.villager.transportPerVillager = clamp("villager.transportPerVillager", c.villager.transportPerVillager, 0, 10);
 		c.villager.transportMax = clamp("villager.transportMax", c.villager.transportMax, 0, 1024);
 		c.villager.transportPressure = clamp("villager.transportPressure", c.villager.transportPressure, 0, 2);
+		c.villager.goalMinVillagers = clamp("villager.goalMinVillagers", c.villager.goalMinVillagers, 0, 100);
+		c.villager.goalMaxLevel = clamp("villager.goalMaxLevel", c.villager.goalMaxLevel, 1, 10);
+		c.villager.goalStockPerLevel = clamp("villager.goalStockPerLevel", c.villager.goalStockPerLevel, 0, 2);
+		c.villager.goalRestockPerLevel = clamp("villager.goalRestockPerLevel", c.villager.goalRestockPerLevel, 0, 2);
+		c.villager.goalWorkPerLevel = clamp("villager.goalWorkPerLevel", c.villager.goalWorkPerLevel, 0, 50);
+		c.villager.goalExtraGoods = clamp("villager.goalExtraGoods", c.villager.goalExtraGoods, 0, 10);
+		c.villager.goalExpireDays = clamp("villager.goalExpireDays", c.villager.goalExpireDays, 0, 365);
+		c.villager.goalPoints = clamp("villager.goalPoints", c.villager.goalPoints, 0, 100_000);
+		c.villager.goalReputation = clamp("villager.goalReputation", c.villager.goalReputation, 0, 10_000);
 
 		TradeExpansionConfig.Reputation rp = c.reputation;
 		rp.levelThresholds = intList("reputation.levelThresholds", rp.levelThresholds, 5, 1, 1_000_000, true, List.of(50, 150, 400, 1000, 2500));
