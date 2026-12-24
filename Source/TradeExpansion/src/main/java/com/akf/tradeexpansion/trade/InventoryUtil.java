@@ -27,11 +27,17 @@ public final class InventoryUtil {
 	 * Which stacks count as a good (D-2): the item with exactly {@code patch} (empty = plain items only), and with
 	 * {@code acceptDamaged} also plain items whose only difference is damage (A-4 reduced-price buying).
 	 * With a {@code valuation} (S-7, v0.93) also the stacks it prices, except those that {@code others} (the market's
-	 * other goods) match: those are sold as that goods.
+	 * other goods) match: those are sold as that goods. With {@code only} (v1.63) a stack counts only when it passes it
+	 * too (AB-10: a relic found at the request's ruin).
 	 */
-	public record Match(Item item, DataComponentPatch patch, boolean acceptDamaged, ItemValuation valuation, List<Match> others) {
+	public record Match(Item item, DataComponentPatch patch, boolean acceptDamaged, ItemValuation valuation, List<Match> others,
+			java.util.function.Predicate<ItemStack> only) {
 		public Match {
 			others = others == null ? List.of() : List.copyOf(others);
+		}
+
+		public Match(Item item, DataComponentPatch patch, boolean acceptDamaged, ItemValuation valuation, List<Match> others) {
+			this(item, patch, acceptDamaged, valuation, others, null);
 		}
 
 		public Match(Item item, DataComponentPatch patch, boolean acceptDamaged) {
@@ -44,11 +50,12 @@ public final class InventoryUtil {
 
 		/** This match with the market's other goods that come first (S-7); unchanged without a valuation. */
 		public Match withOthers(List<Match> others) {
-			return valuation == null ? this : new Match(item, patch, acceptDamaged, valuation, others);
+			return valuation == null ? this : new Match(item, patch, acceptDamaged, valuation, others, only);
 		}
 
 		/** Price ratio of one item of {@code stack}: 1 exact, &lt; 1 damaged (A-4), the valuation's (S-7), or -1 if it does not count. */
 		public double ratio(ItemStack stack) {
+			if (only != null && !stack.isEmpty() && !only.test(stack)) return -1;
 			if (exact(stack)) return 1.0;
 			double damaged = damagedRatio(stack);
 			if (damaged >= 0) return damaged;
@@ -65,11 +72,12 @@ public final class InventoryUtil {
 		}
 
 		public boolean exact(ItemStack stack) {
-			return stack.is(item) && withoutProvenance(stack.getComponentsPatch()).equals(patch);
+			return stack.is(item) && withoutProvenance(stack.getComponentsPatch()).equals(patch) && (only == null || only.test(stack));
 		}
 
 		/** Remaining durability ratio of a damaged-only stack, or -1 if it does not qualify. */
 		public double damagedRatio(ItemStack stack) {
+			if (only != null && !only.test(stack)) return -1;
 			if (!acceptDamaged || !patch.isEmpty() || !stack.is(item) || !stack.isDamageableItem()) return -1;
 			DataComponentPatch p = withoutProvenance(stack.getComponentsPatch());
 			if (p.isEmpty() || !p.forget(t -> t == DataComponents.DAMAGE).isEmpty()) return -1;

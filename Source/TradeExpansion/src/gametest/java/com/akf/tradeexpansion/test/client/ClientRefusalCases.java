@@ -439,7 +439,8 @@ final class ClientRefusalCases {
 				net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player(server), new ConfigSyncS2C(sync.ratios(),
 						sync.sneakUseExchange(), sync.halfLifeDays(), sync.restockMultiplier(), sync.clock(), sync.maxPerTransaction(),
 						sync.maxDistance(), sync.walletCapacity(), sync.bankMinMarketLevel(), sync.cardFee(), sync.cardTransactionFee(),
-						sync.allowShiftAll(), sync.interestRatePerDay(), sync.interestMaxBalance(), 0.3, sync.clockOffset(), sync.ancientCoinPrice()));
+						sync.allowShiftAll(), sync.interestRatePerDay(), sync.interestMaxBalance(), 0.3, sync.clockOffset(), sync.ancientCoinPrice(),
+						sync.relicProvenance(), sync.relicProvenanceRadius()));
 			});
 			if (!waitClient(c -> Math.abs(TradeExpansionConfig.get().currency.exchangeFee - 0.3) < 1e-9, context, 40)) {
 				problems.add("the client did not take the server's fee 30% (it has " + TradeExpansionConfig.get().currency.exchangeFee + ")");

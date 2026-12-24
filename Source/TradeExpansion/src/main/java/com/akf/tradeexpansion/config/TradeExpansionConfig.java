@@ -1340,21 +1340,47 @@ public final class TradeExpansionConfig {
 		public double surveyPricePerChunk = 0.5;
 		/** AB-20: at most this much copper for one map. */
 		public double surveyMaxPerMap = 1000;
+		/** v1.63 (AB-10): a relic request (and an exploration's extra items) counts only finds of its ruin (their provenance, AB-19). */
+		public boolean relicProvenance = true;
+		/** v1.63: a find counts when it was found within this many blocks of the request's target. */
+		public double relicProvenanceRadius = 160;
 
 		public Adventure() {
 		}
 
 		static final Codec<Adventure> CODEC = Codec.mapPair(Part1.CODEC, Codec.mapPair(Part2.CODEC, Codec.mapPair(Part3.CODEC,
-				Codec.mapPair(Part4.CODEC, Codec.mapPair(Part5.CODEC, Part6.CODEC))))).xmap(pair -> {
+				Codec.mapPair(Part4.CODEC, Codec.mapPair(Part5.CODEC, Codec.mapPair(Part6.CODEC, Part7.CODEC)))))).xmap(pair -> {
 			Adventure a = new Adventure();
 			pair.getFirst().apply(a);
 			pair.getSecond().getFirst().apply(a);
 			pair.getSecond().getSecond().getFirst().apply(a);
 			pair.getSecond().getSecond().getSecond().getFirst().apply(a);
 			pair.getSecond().getSecond().getSecond().getSecond().getFirst().apply(a);
-			pair.getSecond().getSecond().getSecond().getSecond().getSecond().apply(a);
+			pair.getSecond().getSecond().getSecond().getSecond().getSecond().getFirst().apply(a);
+			pair.getSecond().getSecond().getSecond().getSecond().getSecond().getSecond().apply(a);
 			return a;
-		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Pair.of(Part5.of(a), Part6.of(a))))))).codec();
+		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Pair.of(Part5.of(a),
+				Pair.of(Part6.of(a), Part7.of(a)))))))).codec();
+
+		/** The fields after Part6: the relics found at the request's ruin (v1.63). */
+		private record Part7(boolean relicProvenance, double relicProvenanceRadius) {
+			static final MapCodec<Part7> CODEC = RecordCodecBuilder.mapCodec(i -> {
+				Adventure d = new Adventure();
+				return i.group(
+						Codec.BOOL.fieldOf("relicProvenance").orElse(d.relicProvenance).forGetter(Part7::relicProvenance),
+						Codec.DOUBLE.fieldOf("relicProvenanceRadius").orElse(d.relicProvenanceRadius).forGetter(Part7::relicProvenanceRadius)
+				).apply(i, Part7::new);
+			});
+
+			static Part7 of(Adventure a) {
+				return new Part7(a.relicProvenance, a.relicProvenanceRadius);
+			}
+
+			void apply(Adventure a) {
+				a.relicProvenance = relicProvenance;
+				a.relicProvenanceRadius = relicProvenanceRadius;
+			}
+		}
 
 		/** The fields after Part5: the escorts (AB-17, v1.58), the provenance of finds (AB-19, v1.60), the surveyed maps (AB-20, v1.62). */
 		private record Part6(boolean escort, double escortShare, double escortMinDistance, double escortMaxDistance, double escortReward,

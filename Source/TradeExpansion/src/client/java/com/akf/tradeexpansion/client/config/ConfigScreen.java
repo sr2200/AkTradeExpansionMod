@@ -346,6 +346,9 @@ public final class ConfigScreen {
 				.option(bool("adventure.provenance", add.provenance, () -> ad.provenance, v -> ad.provenance = v))
 				.option(doubleField("adventure.provenancePerThousand", add.provenancePerThousand, () -> ad.provenancePerThousand, v -> ad.provenancePerThousand = v, 0, 10))
 				.option(doubleField("adventure.provenanceMax", add.provenanceMax, () -> ad.provenanceMax, v -> ad.provenanceMax = v, 1, 10))
+				// v1.63: relics found at the request's ruin
+				.option(bool("adventure.relicProvenance", add.relicProvenance, () -> ad.relicProvenance, v -> ad.relicProvenance = v))
+				.option(doubleField("adventure.relicProvenanceRadius", add.relicProvenanceRadius, () -> ad.relicProvenanceRadius, v -> ad.relicProvenanceRadius = v, 16, 10_000))
 				// AB-20 (v1.62): surveyed maps
 				.option(bool("adventure.surveyMaps", add.surveyMaps, () -> ad.surveyMaps, v -> ad.surveyMaps = v))
 				.option(doubleField("adventure.surveyPricePerChunk", add.surveyPricePerChunk, () -> ad.surveyPricePerChunk, v -> ad.surveyPricePerChunk = v, 0, 1000))

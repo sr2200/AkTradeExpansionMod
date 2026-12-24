@@ -140,6 +140,7 @@ public final class ConfigValidator {
 		ad.provenancePerThousand = clamp("adventure.provenancePerThousand", ad.provenancePerThousand, 0, 10);
 		ad.provenanceMax = clamp("adventure.provenanceMax", ad.provenanceMax, 1, 10);
 		ad.surveyPricePerChunk = clamp("adventure.surveyPricePerChunk", ad.surveyPricePerChunk, 0, 1000);
+		ad.relicProvenanceRadius = clamp("adventure.relicProvenanceRadius", ad.relicProvenanceRadius, 16, 10_000);
 		ad.surveyMaxPerMap = clamp("adventure.surveyMaxPerMap", ad.surveyMaxPerMap, 0, 1_000_000);
 		TradeExpansionConfig.Auction au = c.auction; // AE (v1.59)
 		au.minLevel = clamp("auction.minLevel", au.minLevel, 1, 5);
