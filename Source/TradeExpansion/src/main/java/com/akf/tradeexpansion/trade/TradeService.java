@@ -127,8 +127,10 @@ public final class TradeService {
 			PriceModel.applyBuy(params, state, qty);
 		} else {
 			if (InventoryUtil.count(player, match, sellSlot) < itemCount) return fail(TradeResult.INSUFFICIENT_ITEMS, request);
+			long extra = com.akf.tradeexpansion.adventure.ProvenanceService.extra(player, market, match, sellSlot, itemCount, total, false); // AB-19
 			InventoryUtil.remove(player, match, sellSlot, itemCount);
-			Payments.receive(player, total, card); // proceeds go to the account when paying by card (E-8)
+			Payments.receive(player, total + extra, card); // proceeds go to the account when paying by card (E-8)
+			com.akf.tradeexpansion.adventure.ProvenanceService.tell(player, extra);
 			PriceModel.applySell(params, state, qty);
 		}
 		// 6-8. Reputation, development, shortages, propagation (C-2) and the log

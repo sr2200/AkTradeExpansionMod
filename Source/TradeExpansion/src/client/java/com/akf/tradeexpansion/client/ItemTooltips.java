@@ -48,19 +48,24 @@ public final class ItemTooltips {
 				default -> {
 					if (stack.is(com.akf.tradeexpansion.registry.ModItems.SETTLEMENT_PERMIT)) { // AD (v1.54)
 						extra.add(Component.translatable("tooltip.ak_trade_expansion.settlement_permit").withStyle(net.minecraft.ChatFormatting.GRAY));
-						return;
-					}
-					if (com.akf.tradeexpansion.registry.ModItems.ANTIQUES.contains(stack.getItem())) {
+					} else if (com.akf.tradeexpansion.registry.ModItems.ANTIQUES.contains(stack.getItem())) {
 						// AB-15 (v1.45): the old people it is from, then where it sells
 						String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
 						extra.add(Component.translatable("tooltip.ak_trade_expansion." + path).withStyle(net.minecraft.ChatFormatting.GOLD));
 						extra.add(Component.translatable("tooltip.ak_trade_expansion." + path + ".where").withStyle(net.minecraft.ChatFormatting.GRAY));
-						return;
+					} else if (stack.is(com.akf.tradeexpansion.registry.ModItems.ANCIENT_COIN)) {
+						extra.add(Component.translatable("tooltip.ak_trade_expansion.ancient_coin").withStyle(net.minecraft.ChatFormatting.GRAY));
 					}
-					if (!stack.is(com.akf.tradeexpansion.registry.ModItems.ANCIENT_COIN)) return;
-					extra.add(Component.translatable("tooltip.ak_trade_expansion.ancient_coin").withStyle(net.minecraft.ChatFormatting.GRAY));
 				}
 			}
+			// AB-19 (v1.60): where a find came from
+			com.akf.tradeexpansion.adventure.Provenance provenance = stack.get(com.akf.tradeexpansion.registry.ModDataComponents.PROVENANCE);
+			if (provenance != null) {
+				extra.add(Component.translatable("tooltip.ak_trade_expansion.provenance", com.akf.tradeexpansion.adventure.AdventureNames.structure(provenance.site()),
+						provenance.day() + 1).withStyle(net.minecraft.ChatFormatting.GOLD));
+				extra.add(Component.translatable("tooltip.ak_trade_expansion.provenance.where").withStyle(net.minecraft.ChatFormatting.GRAY));
+			}
+			if (extra.isEmpty()) return;
 			lines.addAll(Math.min(1, lines.size()), extra);
 		});
 	}

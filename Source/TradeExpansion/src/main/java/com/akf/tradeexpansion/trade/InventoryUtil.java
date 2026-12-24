@@ -65,16 +65,21 @@ public final class InventoryUtil {
 		}
 
 		public boolean exact(ItemStack stack) {
-			return stack.is(item) && stack.getComponentsPatch().equals(patch);
+			return stack.is(item) && withoutProvenance(stack.getComponentsPatch()).equals(patch);
 		}
 
 		/** Remaining durability ratio of a damaged-only stack, or -1 if it does not qualify. */
 		public double damagedRatio(ItemStack stack) {
 			if (!acceptDamaged || !patch.isEmpty() || !stack.is(item) || !stack.isDamageableItem()) return -1;
-			DataComponentPatch p = stack.getComponentsPatch();
+			DataComponentPatch p = withoutProvenance(stack.getComponentsPatch());
 			if (p.isEmpty() || !p.forget(t -> t == DataComponents.DAMAGE).isEmpty()) return -1;
 			return Math.max(0, 1.0 - stack.getDamageValue() / (double) stack.getMaxDamage());
 		}
+	}
+
+	/** AB-19 (v1.60): where a find came from does not make it another good. */
+	static DataComponentPatch withoutProvenance(DataComponentPatch patch) {
+		return patch.isEmpty() ? patch : patch.forget(t -> t == com.akf.tradeexpansion.registry.ModDataComponents.PROVENANCE);
 	}
 
 	public static int countPlain(Player player, Item item) {
@@ -142,6 +147,14 @@ public final class InventoryUtil {
 		double[] ratios = new double[qty];
 		for (int i = 0; i < qty; i++) ratios[i] = order.get(i).ratio();
 		return ratios;
+	}
+
+	/** AB-19 (v1.60): the stacks of the first {@code qty} items that would be sold, one entry per item (fewer if there are fewer). */
+	public static List<ItemStack> soldStacks(Player player, Match match, Container extra, int qty, boolean skipHotbar) {
+		List<Unit> order = sellOrder(player, match, extra, skipHotbar);
+		List<ItemStack> stacks = new ArrayList<>();
+		for (int i = 0; i < qty && i < order.size(); i++) stacks.add(order.get(i).stack());
+		return stacks;
 	}
 
 	/** Removes {@code qty} items in selling order (exact first, then the best damaged ones). */

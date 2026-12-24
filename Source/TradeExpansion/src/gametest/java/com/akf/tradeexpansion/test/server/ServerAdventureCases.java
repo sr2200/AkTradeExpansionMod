@@ -581,6 +581,83 @@ final class ServerAdventureCases {
 					that(r == TradeResult.SUCCESS, "selling an ancient coin gave %s", r);
 					equal(1, c.count(player, ModItems.ANCIENT_COIN), "ancient coins left");
 				})));
+		cases.add(partial("provenance", List.of("63-45", "63-46"),
+				"遺跡の外で出た遺物には出土の記録が付かず、/place で置いた砂漠のピラミッドの中で出たチェストの砂の王の杯には「砂漠のピラミッド・日・場所」が付くこと。出土の記録の付いた品も同じ品として売れ、"
+						+ "2,000 ブロック離れた市場で売ると 1.5 倍（上限）、200 ブロックで 1.05 倍の上乗せが入ってチャットが出て、記録の無い品は上乗せが無いこと。別の次元の出土は上限、設定を切ると記録が付かず上乗せも無いこと。保存し直しても残ること"
+						+ "（本当に遺跡で拾う所・ツールチップの見た目は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.config(cfg -> { cfg.adventure.antiques = 10; cfg.adventure.ancientCoins = 0; cfg.adventure.provenance = true; });
+					var PROV = com.akf.tradeexpansion.registry.ModDataComponents.PROVENANCE;
+					// 63-45: no structure here: no provenance
+					List<ItemStack> outside = roll(c, "chests/desert_pyramid", LootContextParamSets.CHEST, stall, player);
+					that(outside.stream().filter(st -> st.is(ModItems.ANTIQUE_GOBLET)).allMatch(st -> st.get(PROV) == null), "a find outside every structure has a provenance: %s", outside);
+					// a desert pyramid placed far away
+					BlockPos site = ctx.center().east(2400);
+					c.floor(site);
+					// "/place structure" only puts the blocks: make the start the way it does and keep it in the chunk, as worldgen would
+					var level = c.level();
+					var holder = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+							.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, Identifier.withDefaultNamespace("desert_pyramid")));
+					var generator = level.getChunkSource().getGenerator();
+					var randomState = level.getChunkSource().randomState();
+					var chunkPos = net.minecraft.world.level.ChunkPos.containing(site);
+					var start = holder.value().generate(holder, level.dimension(), level.registryAccess(), generator, generator.getBiomeSource(), randomState.createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED),
+							randomState, level.getServer().getStructureTemplateManager(), level.getSeed(), chunkPos, level, b -> true);
+					that(!start.getPieces().isEmpty(), "the desert pyramid was not made");
+					var chunk = level.getChunk(site);
+					chunk.setStartForStructure(holder.value(), start);
+					chunk.addReferenceForStructure(holder.value(), net.minecraft.world.level.ChunkPos.pack(site));
+					BlockPos inside = start.getBoundingBox().getCenter();
+					that(com.akf.tradeexpansion.adventure.ProvenanceService.at(c.level(), inside) != null, "no structure piece at %s", inside);
+					List<ItemStack> found = roll(c, "chests/desert_pyramid", LootContextParamSets.CHEST, inside, player);
+					ItemStack goblet = found.stream().filter(st -> st.is(ModItems.ANTIQUE_GOBLET)).findFirst().orElse(null);
+					that(goblet != null, "no goblet in the chest: %s", found);
+					var provenance = goblet.get(PROV);
+					that(provenance != null && provenance.site().equals(Identifier.withDefaultNamespace("desert_pyramid")), "the goblet's provenance: %s", provenance);
+					equal(inside.getX(), provenance.x(), "x of the find");
+					equal(inside.getZ(), provenance.z(), "z of the find");
+					that(found.stream().filter(st -> !st.is(com.akf.tradeexpansion.data.GoodsGroups.RELIC_ITEMS)).allMatch(st -> st.get(PROV) == null),
+							"a find that is no relic has a provenance: %s", found);
+					// saved and loaded again
+					var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, c.server().registryAccess());
+					ItemStack copy = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, goblet).getOrThrow()).getOrThrow();
+					that(provenance.equals(copy.get(PROV)), "the provenance after saving: %s", copy.get(PROV));
+					// 63-46: sold far away for more (a trial key, which every overworld market buys)
+					Identifier key = Identifier.parse("ak_trade_expansion:trial_key");
+					c.openStall(player, stall);
+					that(market.good(key) != null, "the market does not buy trial keys");
+					c.emptyInventory(player);
+					long day = AdventureService.day(c.now());
+					ItemStack far = new ItemStack(Items.TRIAL_KEY);
+					far.set(PROV, new com.akf.tradeexpansion.adventure.Provenance(Identifier.withDefaultNamespace("trial_chambers"), day, c.level().dimension(),
+							market.center().getX() + 2000, market.center().getZ()));
+					ItemStack near = new ItemStack(Items.TRIAL_KEY);
+					near.set(PROV, new com.akf.tradeexpansion.adventure.Provenance(Identifier.withDefaultNamespace("trial_chambers"), day, c.level().dimension(),
+							market.center().getX() + 200, market.center().getZ()));
+					player.getInventory().setItem(0, far);
+					player.getInventory().setItem(1, near);
+					player.getInventory().setItem(2, new ItemStack(Items.TRIAL_KEY));
+					equal(3, com.akf.tradeexpansion.trade.InventoryUtil.count(player, com.akf.tradeexpansion.data.GoodsCatalog.match(key), null), "trial keys that count as the goods");
+					double[] expected = {1.5, 1.05, 1.0};
+					for (int i = 0; i < 3; i++) {
+						long total = c.previewTotal(player, market, key, false, 1);
+						long before = c.balance(player);
+						c.forget(player);
+						var r = c.tradeRaw(player, market.id(), key, false, 1, total, false, false);
+						that(r == TradeResult.SUCCESS, "selling trial key %d gave %s", i + 1, r);
+						long extra = com.akf.tradeexpansion.core.ProvenanceMath.extra(total, expected[i], 1);
+						equal(total + extra, c.balance(player) - before, "money for trial key " + (i + 1));
+						that(extra == 0 || c.gotMessage(player, "message.ak_trade_expansion.provenance.extra"), "no message of the extra: %s", c.messages(player));
+						that(extra > 0 || !c.gotMessage(player, "message.ak_trade_expansion.provenance.extra"), "a message of an extra for a plain key");
+					}
+					var nether = new com.akf.tradeexpansion.adventure.Provenance(Identifier.withDefaultNamespace("fortress"), day, net.minecraft.world.level.Level.NETHER,
+							market.center().getX(), market.center().getZ());
+					that(Math.abs(com.akf.tradeexpansion.adventure.ProvenanceService.multiplier(nether, market) - 1.5) < 1e-9, "a find from the Nether");
+					c.config(cfg -> cfg.adventure.provenance = false);
+					that(com.akf.tradeexpansion.adventure.ProvenanceService.multiplier(nether, market) == 1.0, "a multiplier with adventure.provenance off");
+					List<ItemStack> off = roll(c, "chests/desert_pyramid", LootContextParamSets.CHEST, inside, player);
+					that(off.stream().allMatch(st -> st.get(PROV) == null), "a provenance with adventure.provenance off: %s", off);
+				})));
 		cases.add(partial("antiques", List.of("63-34"),
 				"砂漠のピラミッドのチェストに砂の王の杯が入り、怪しげな砂（砂漠の井戸）はときどき元の品の代わりに杯1つになり、古い金貨が出た時は杯は出ないこと（設定の倍率を上げて確かめる）。倍率0なら出ないこと。"
 						+ "骨董品4つが売るだけの遺物の商品で、遺跡の品の依頼（砂漠のピラミッド・古代都市）と収集家が求めること（本当の遺跡を探す・砂漠の市場で売るところは見ていない）",

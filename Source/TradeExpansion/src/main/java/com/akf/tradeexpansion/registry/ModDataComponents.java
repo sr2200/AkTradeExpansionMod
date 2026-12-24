@@ -43,6 +43,11 @@ public final class ModDataComponents {
 	public static final DataComponentType<Cargo> CARGO = register("cargo",
 			DataComponentType.<Cargo>builder().persistent(Cargo.CODEC).networkSynchronized(Cargo.STREAM_CODEC).build());
 
+	/** AB-19 (v1.60): where a find from a ruin came from. */
+	public static final DataComponentType<com.akf.tradeexpansion.adventure.Provenance> PROVENANCE = register("provenance",
+			DataComponentType.<com.akf.tradeexpansion.adventure.Provenance>builder().persistent(com.akf.tradeexpansion.adventure.Provenance.CODEC)
+					.networkSynchronized(com.akf.tradeexpansion.adventure.Provenance.STREAM_CODEC).build());
+
 	/** C-7: whose a waybill is and where its cart sells. */
 	public static final DataComponentType<Waybill> WAYBILL = register("waybill",
 			DataComponentType.<Waybill>builder().persistent(Waybill.CODEC)

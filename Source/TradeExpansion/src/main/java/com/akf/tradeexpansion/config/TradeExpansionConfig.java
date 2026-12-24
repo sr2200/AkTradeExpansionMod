@@ -1328,6 +1328,12 @@ public final class TradeExpansionConfig {
 		public double escortDiscount = 0.5;
 		/** AB-17: days the trader stays at the destination. */
 		public double escortStayDays = 1.0;
+		/** AB-19 (v1.60): finds from ruins carry where they were found and sell for more far from there. */
+		public boolean provenance = true;
+		/** AB-19: the price of a find rises by this share for each 1,000 blocks from where it was found. */
+		public double provenancePerThousand = 0.25;
+		/** AB-19: at most this multiple of the price (also for a find from another dimension). */
+		public double provenanceMax = 1.5;
 
 		public Adventure() {
 		}
@@ -1344,9 +1350,10 @@ public final class TradeExpansionConfig {
 			return a;
 		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Pair.of(Part5.of(a), Part6.of(a))))))).codec();
 
-		/** The fields after Part5: the escorts (AB-17, v1.58). */
+		/** The fields after Part5: the escorts (AB-17, v1.58), the provenance of finds (AB-19, v1.60). */
 		private record Part6(boolean escort, double escortShare, double escortMinDistance, double escortMaxDistance, double escortReward,
-				int escortAmbushes, int escortRaiders, double escortDiscount, double escortStayDays) {
+				int escortAmbushes, int escortRaiders, double escortDiscount, double escortStayDays, boolean provenance, double provenancePerThousand,
+				double provenanceMax) {
 			static final MapCodec<Part6> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1358,13 +1365,16 @@ public final class TradeExpansionConfig {
 						Codec.INT.fieldOf("escortAmbushes").orElse(d.escortAmbushes).forGetter(Part6::escortAmbushes),
 						Codec.INT.fieldOf("escortRaiders").orElse(d.escortRaiders).forGetter(Part6::escortRaiders),
 						Codec.DOUBLE.fieldOf("escortDiscount").orElse(d.escortDiscount).forGetter(Part6::escortDiscount),
-						Codec.DOUBLE.fieldOf("escortStayDays").orElse(d.escortStayDays).forGetter(Part6::escortStayDays)
+						Codec.DOUBLE.fieldOf("escortStayDays").orElse(d.escortStayDays).forGetter(Part6::escortStayDays),
+						Codec.BOOL.fieldOf("provenance").orElse(d.provenance).forGetter(Part6::provenance),
+						Codec.DOUBLE.fieldOf("provenancePerThousand").orElse(d.provenancePerThousand).forGetter(Part6::provenancePerThousand),
+						Codec.DOUBLE.fieldOf("provenanceMax").orElse(d.provenanceMax).forGetter(Part6::provenanceMax)
 				).apply(i, Part6::new);
 			});
 
 			static Part6 of(Adventure a) {
 				return new Part6(a.escort, a.escortShare, a.escortMinDistance, a.escortMaxDistance, a.escortReward, a.escortAmbushes, a.escortRaiders,
-						a.escortDiscount, a.escortStayDays);
+						a.escortDiscount, a.escortStayDays, a.provenance, a.provenancePerThousand, a.provenanceMax);
 			}
 
 			void apply(Adventure a) {
@@ -1377,6 +1387,9 @@ public final class TradeExpansionConfig {
 				a.escortRaiders = escortRaiders;
 				a.escortDiscount = escortDiscount;
 				a.escortStayDays = escortStayDays;
+				a.provenance = provenance;
+				a.provenancePerThousand = provenancePerThousand;
+				a.provenanceMax = provenanceMax;
 			}
 		}
 

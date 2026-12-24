@@ -99,13 +99,16 @@ public final class SellAllService {
 		// 3. Sell: items out, market state, propagation, reputation (as single sales), then the money once.
 		Set<Long> changed = new HashSet<>();
 		changed.add(market.id());
+		long extra = 0; // AB-19 (v1.60): finds sold far from where they were found
 		for (Planned p : plan) {
+			extra += com.akf.tradeexpansion.adventure.ProvenanceService.extra(player, market, p.match(), sellSlot, p.units() * p.def().unit(), p.total(), true);
 			InventoryUtil.remove(player, p.match(), sellSlot, p.units() * p.def().unit(), true);
 			PriceModel.applySell(p.params(), p.state(), p.units());
 			TradeService.afterLine(player, registry, market, p.goods(), p.def(), p.state(), false, p.units(), p.total(), card, now, " (sell all)")
 					.forEach(m -> changed.add(m.id()));
 		}
-		Payments.receive(player, total, card); // proceeds go to the account when paying by card (E-8)
+		Payments.receive(player, total + extra, card); // proceeds go to the account when paying by card (E-8)
+		com.akf.tradeexpansion.adventure.ProvenanceService.tell(player, extra);
 		registry.setDirty();
 		for (Planned p : plan) { // S: API event, one per goods
 			TradeService.fireEvent(player, market, p.goods(), p.def(), false, p.units(), p.total(), card,

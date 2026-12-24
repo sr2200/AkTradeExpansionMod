@@ -1,6 +1,6 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4 / Fabric）
 
-- 版：v1.59（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-24
+- 版：v1.60（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-24
 - 対象：Minecraft Java Edition 26.4、Java 25（v1.00 までは 26.3）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4 に移した）：Fabric Loader 0.20.1、Fabric API 0.169.3+26.4、Loom 1.19-SNAPSHOT（実際に解決されたのは 1.19.3、`net.fabricmc.fabric-loom`）、Gradle 9.8.2、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
 - 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、村人と村の生産 AC、開拓地 AD（v1.54））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
@@ -977,6 +977,7 @@ MarketRegistry
 - 【v1.35】市場の `discovery`（村を見つけた人：`player`・`name`・`day`、AB-4）と `feats`（冒険のニュース：`kind`・`player`・`day`・`structure`、AB-5）。依頼の `adventure`（`kind`・`target`・`done`・`kills`、AB-2。【v1.38】`kind` に `relic`、持ち帰る品 `relic`、AB-10。【v1.58】`kind` に `escort`、`escort`：`destination`・`trader`・`ambushes`、AB-17。【v1.43】おまけの品 `bonus`：`item`・`quantity`・`reward`、AB-10）。【v1.36】依頼の `relief`（`given`：`player`・`name`・`count` のリスト、AB-7）。【v1.59】市場の `auction`（競り：`item`・`value`・`start_day`・`end_day`・`bid`・`bidder`・`bidder_name`・`bidders`・`guild`・`limit`・`guild_bid`・`answered_day`・`ended`・`delivered`、AE章）、`feats` の種類 `relief`（【v1.56】作業目標の完成 `work_goal`、AC-5。【v1.58】行商人の護衛 `escort`、AB-17）。【v1.40】市場の `frontier`（近くの危険な構造物の ID。調べて無かった時は空の文字列、AB-11）と `museum`（博物館に飾った品の ID のリスト、AB-12）。【v1.48】市場の `village_work`（職業の ID のパス → 村人のレベルの合計、AC-1）。【v1.49】市場の `village_skilled`（職業の ID のパス → レベル4以上の村人の数、AC-2）。【v1.50】市場の `village_people`（無職を含む村人の数、AC-3）。【v1.51】市場の `cart_day`（最後に荷車を出した日）と `cart`（最後の行き来：`day`・`partner`・`sent`・`received`、AC-4）。【v1.52】市場の `work_sites`（作業目標の ID → 作業場のレベル）と `work_goal`（今の作業目標：`id`・`level`・`posted`・`given`・`coins`・`helpers`、AC-5）。どれも省略可能。村人の側は名前（カスタム名）とエンティティのタグ `ak_trade_expansion.resident` を持つ。
 - 【v1.54】市場の `settlement`（開拓の許可状で作った市場：`founder`・`name`・`founded`：作った日・`rolled`：最後に旅の人を判定した日・`grown`：本当の市場になった日。まだ開拓地なら `grown` は無い、AD章）
 - 【v1.08】市場の `station_blocks`：その市場の駅のブロックの座標の一覧（C-8。省略時は無し）。送り状の中身はアイテムのデータコンポーネント `ak_trade_expansion:waybill`（C-7）。
+- 【v1.60】遺物の出土の記録はアイテムのデータコンポーネント `ak_trade_expansion:provenance`（`site`・`day`・`dimension`・`x`・`z`、AB-19）。
 - 【v0.66 で整理】上の図より後に足した市場の項目（どれも省略可能で、`schema_version` は 2 のまま）：`measured_level`（N-3）、`shelved`（D-4）、`specials`・`special_day`（D-5）、`reputation`・`bonus_specials`（M章）、`development`・`development_since`・`contributors`・`facilities`・`facility_donations`・`markers`（N-7）、`trends`・`trend_period`（P章）、`rival_day`（O-6）、`rerolls`（D-1、v0.77。`market reroll` の回数）。ワールド全体の項目：`rival_day`・`next_campaign_id`・`campaigns`（O-6）、`next_employee_id`・`employees`（Q-4）、`clock_offset`。保存の往復は `MarketCodecTest` で確かめる。
 - 書き込み：取引時に `setDirty()`。保存はバニラの自動保存に任せる。
 - 【v0.9】銀行口座は別の SavedData `ak_trade_expansion:bank`（サーバー全体に1つ）：`accounts: Map<UUID, Account>`、`Account { balance: long, cardNumber: int }`。財布の残高はアイテム側（データコンポーネント）に持つので、保存データには入らない。
@@ -1335,6 +1336,9 @@ MarketRegistry
 | 冒険 | `adventure.escortRaiders` | 3 | 1〜10 | 【v1.58】1回に出る略奪者の数（AB-17） |
 | 冒険 | `adventure.escortDiscount` | 0.5 | 0〜0.9 | 【v1.58】送り届けた行商人の値引きの割合（AB-17） |
 | 冒険 | `adventure.escortStayDays` | 1.0 | 0〜30 | 【v1.58】送り届けた行商人が行き先に残る日数（AB-17） |
+| 冒険 | `adventure.provenance` | true | bool | 【v1.60】遺跡で見つけた遺物に出土の記録を付け、遠くで売るとおまけを足す（AB-19） |
+| 冒険 | `adventure.provenancePerThousand` | 0.25 | 0〜10 | 【v1.60】出土した場所から 1,000 ブロックごとに増える売値の割合（AB-19） |
+| 冒険 | `adventure.provenanceMax` | 1.5 | 1〜10 | 【v1.60】出土の記録による売値の倍率の上限（AB-19） |
 | 競り | `auction.enabled` | true | bool | 【v1.59】市場が珍しい品を掲示板の競りに出す（AE章）。OFF でも始まっている競りは終わりまで続く |
 | 競り | `auction.minLevel` | 2 | 1〜5 | 【v1.59】このレベル以上の市場だけが競りを出す |
 | 競り | `auction.chancePerDay` | 0.15 | 0〜1 | 【v1.59】競りの無い市場が1日に競りを出す確率 |
@@ -3581,6 +3585,26 @@ TODO.todo の「持ち帰りの得意品」。冒険で手に入れた品を、�
 
 - 荷を守る雇いの護衛（NPC）は作らない。プレイヤーが自分で守るか、仲間と運ぶ。駅馬車（C-8）は荷箱を持った人を乗せないので、荷箱は歩くか馬で運ぶ。
 
+#### AB-19. 出土の記録【v1.60 追加】
+
+遺跡で見つけた遺物に、見つけた場所と日を記録する。見つけた場所から遠い市場ほど高く売れる。TODO.todo の「出土の記録（来歴）」の最初の版。
+
+| 項目 | 内容 |
+|---|---|
+| 付く品 | 遺物（品のタグ `ak_trade_expansion:relics`、AB-13。骨董品 AB-15 も入る） |
+| 付く時 | 遺跡のチェスト（戦利品の表 `minecraft:chests/…`。ヴォールトの報酬も）と怪しげな砂・砂利（`minecraft:archaeology/…`）の戦利品を引いた時。引いた場所に構造物の部品があれば、その構造物の ID・その日（AB-2 の冒険の日）・次元・X・Z をアイテムのデータコンポーネント `ak_trade_expansion:provenance` に書く。構造物の外・チャンクを作っている最中（サーバーのスレッド以外）は付けない。村人から買った品・作った品・取引で手に入れた品には付かない |
+| ツールチップ | 「出土：砂漠のピラミッド（12日目）」（金色）と「出土した場所から遠い村ほど高く売れる」（灰色） |
+| 売値 | 売る時、記録のある品1個ごとに、売値の平均（売値の合計 ÷ 個数）×（倍率 − 1）をおまけとして足す。倍率 ＝ min(`adventure.provenanceMax`（1.5）、1 ＋ `provenancePerThousand`（0.25）× 出土した場所から市場の中心までの距離 ÷ 1000)（`core/ProvenanceMath`）。既定で 1,000 ブロックで 1.25 倍、2,000 ブロック以上で 1.5 倍。別の次元で出た品は最大の倍率。まとめて売る（全部売る・同じ品を売る）時も同じ。おまけを足した時はチャット「出土の記録で +○○c」（金色） |
+| 同じ品 | 記録のある品も、記録の無い品と同じ商品として売れる（`InventoryUtil.Match` は付加情報を比べる時に `provenance` を見ない）。重ねられるのは記録が同じ品だけ |
+| 保存 | アイテムのデータコンポーネント `ak_trade_expansion:provenance`（`site`・`day`・`dimension`・`x`・`z`。通信もする） |
+| 設定 | `adventure.provenance`（true）・`provenancePerThousand`（0.25）・`provenanceMax`（1.5） |
+| 実装 | `adventure/Provenance`・`ProvenanceService`、`core/ProvenanceMath`、`loot/AncientCoins`（戦利品の時）、`trade/TradeService`・`SellAllService`（おまけ）、ツールチップは `client/ItemTooltips` |
+
+- 交易画面の売値の表示（クライアントのプレビュー）にはおまけを入れない。確定した時にサーバーが足す（価格の式は変えないので `PRICE_CHANGED` にならない）。
+- おまけは帳簿（T章）の売上と API のイベントには入れない（品の値段ではなく、別に払うお金のため）。
+- 遺跡の宝箱は一度きりなので、遠くへ運んで高く売る楽しみを足すだけで、稼ぎ続けることはできない。遺物を1つの市場で売れる数の上限（AB-13）もそのまま。
+- まだ作らないもの（TODO.todo）：収集家の鑑定と骨董の好きな村、同じ時代の骨董品をそろえて売る、探検の依頼の「その遺跡で拾った品」だけを数える形。
+
 ### AC. 村人と村の生産【v1.48 追加】
 
 TODO.todo の「村人と村の生産」。村人の働きや暮らしを市場の在庫につなぎ、プレイヤーだけでなく村も相場を動かす。段階に分けて作る：段階1 職業ごとの入荷（AC-1、v1.48）、段階2 職業の組み合わせが村の特徴になる（AC-2、v1.49）、段階3 村人の買い物（AC-3、v1.50）、段階4 村人の定期輸送（AC-4、v1.51）、段階5 村の作業目標（AC-5、v1.52）。
@@ -4514,6 +4538,7 @@ src/main/resources/
 | v1.57 | 2026-12-24 | 村の作業目標の飾り（AC-5・G章）：作業場のレベルが上がるたびに、市場の近くの空き地（中心から 10 ブロック以上、建物と同じ探し方）に小さな飾りを置く。形はデータパック `work_goal` の `decor`（同梱の6つすべてに足した）。設定 `villager.goalDecor` |
 | v1.58 | 2026-12-24 | 行商人の護衛（AB-17 新設。AB-2・AB-5・F-1・F-2・G章）：冒険の依頼に、行商人を別の市場まで送り届ける護衛を足す。受けると行商人が出てついてきて、道中で略奪者が襲い、着けばその場で報酬、行商人は行き先でしばらく安く売る。倒れると失敗。保存に依頼の `escort`・ニュースの種類 `escort`。`TradeResult.ESCORT_TAKEN`。設定 `adventure.escort` ほか8つ。キャラバンの襲撃（AB-18 新設。J-2）：荷箱を運ぶ途中で略奪者が1回襲い、そのかわり輸送依頼の報酬を 1.25 倍。荷箱のデータに `ambushes`。設定 `quest.transportAmbushes`・`transportAmbushRaiders`・`transportAmbushReward`。`VersionCheck.PROTOCOL` を 19 に |
 | v1.59 | 2026-12-24 | 競り（AE章 新設。F-1・F-2・G章・I章・T章）：掲示板に珍しい品（エリトラ・不死のトーテム・修繕の本など）が3日だけ出て、プレイヤーが商会と値を競る。入札はすぐ払い、上回られたら口座に戻る。商会は毎朝、見えない上限まで値を上げ、締め切りの朝にいちばん高い値を付けていた人が落とす。結果は朝の日報。保存に市場の `auction`。`AuctionBidC2S`、`BoardS2C` の `lots`、`QuestResultS2C` の種類 `BID`、`TradeResult.AUCTION_LEADING`。設定 `auction.*` 9つ。`VersionCheck.PROTOCOL` を 20 に |
+| v1.60 | 2026-12-24 | 出土の記録（AB-19 新設、TODO.todo の「出土の記録（来歴）」の最初の版。F-1・G章）：遺跡のチェスト・ヴォールト・怪しげな砂と砂利から出た遺物に、見つけた構造物・日・場所をアイテムのデータコンポーネント `ak_trade_expansion:provenance` で記録し、ツールチップに「出土：砂漠のピラミッド（12日目）」を出す。売る時、出土した場所から市場までの距離 1,000 ブロックごとに売値を 0.25 増やす（上限 1.5 倍）おまけを足す。設定 `adventure.provenance`・`provenancePerThousand`・`provenanceMax` |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |
 | v1.52 | 2026-12-24 | 村人と村の生産の段階5 村の作業目標（AC-5 新設。F-1・F-2・G章）：村人が3人以上いる市場が作業目標（データパック `work_goal`、同梱6つ：畑・牧場・伐採場・漁場・鍛冶場・石切り場）を1つ出し、発展タブで資材とコインを集めて完成させると作業場のレベル（最大3、減らない）が上がる。作業場の品の目標在庫と入荷が +25%／レベル、村人の仕事に 5 レベル分／レベル（村の特徴にも）、市場の品が1つ増える（上限3）。発展度 300・評判 60（× レベル）を手伝った量で分ける。14日だれも手伝わなければ替わる。建物にはしない・飾りは置かない。保存に `work_sites`・`work_goal`（省略可）。設定 `villager.goals` ほか9つ。`DevelopmentRequestC2S` に `GOAL_ITEMS`・`GOAL_COINS`、`DevelopmentView` に目標と作業場を足したので `VersionCheck.PROTOCOL` を 16 に |
 | v1.35 | 2026-12-21 | 冒険と市場（AB章 新設、ideas.md L章の段階1。F-1・F-2・G章・J章・R章・S-1）：市場の依頼に討伐の懸賞（前哨基地の近くで略奪者を倒す）と探検の依頼（構造物に入る）を足した。受けると目的地の地図がもらえ、果たして依頼を出した市場で「報告する」と報酬。襲撃に勝った村の英雄に近くの市場からお礼（コイン・評判・発展度）。村の屋台を初めて使って市場を作った人を発見者にして報酬と名付けの権利。どれも掲示板のニュースに出る。設定 `adventure`（24項目）、保存に省略可能な `discovery`・`feats`・依頼の `adventure`、結果コード `NOT_DONE_YET`、`QuestResultS2C` の種類 `REPORT`、`BoardS2C` に冒険のニュース（`VersionCheck.PROTOCOL` を 4 に）、API の `RequestKind.ADVENTURE`、進捗5つ（`village_found`・`raid_defended`・`explored`・`bounty_done`）、`AdventureMathTest` |

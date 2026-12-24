@@ -391,6 +391,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.escortRaiders` | `3` | 1〜10 | 1回の襲撃で出る略奪者の数（ピリジャーとヴィンディケーター） | `"escortRaiders": 5` |
 | `adventure.escortDiscount` | `0.5` | 0〜0.9 | 送り届けた行商人が行き先で値引きする割合（0.5 で半額、0 で値引きしない） | `"escortDiscount": 0.3` |
 | `adventure.escortStayDays` | `1.0` | 0〜30 | 送り届けた行商人が行き先の村に残る日数（ゲーム内の日数） | `"escortStayDays": 3` |
+| `adventure.provenance` | `true` | true / false | 遺跡で見つけた遺物に出土の記録（見つけた場所と日）を付け、遠くの市場で売るとおまけを足す | `"provenance": false` |
+| `adventure.provenancePerThousand` | `0.25` | 0〜10 | 出土した場所から 1,000 ブロック離れるごとに増える売値の割合（0.25 で 1,000 ブロック先は 1.25 倍） | `"provenancePerThousand": 0.5` |
+| `adventure.provenanceMax` | `1.5` | 1〜10 | 出土の記録による売値の倍率の上限（1 でおまけなし） | `"provenanceMax": 2.0` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
 | `adventure.antiques` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から骨董品（砂の王の杯など4種）が出る確率の倍率（0 で出ない） | `"antiques": 0.5` |
 

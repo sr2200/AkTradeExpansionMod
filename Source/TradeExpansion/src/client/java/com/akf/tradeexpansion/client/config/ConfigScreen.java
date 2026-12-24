@@ -342,6 +342,10 @@ public final class ConfigScreen {
 				.option(intField("adventure.escortRaiders", add.escortRaiders, () -> ad.escortRaiders, v -> ad.escortRaiders = v, 1, 10))
 				.option(doubleField("adventure.escortDiscount", add.escortDiscount, () -> ad.escortDiscount, v -> ad.escortDiscount = v, 0, 0.9))
 				.option(doubleField("adventure.escortStayDays", add.escortStayDays, () -> ad.escortStayDays, v -> ad.escortStayDays = v, 0, 30))
+				// AB-19 (v1.60): the provenance of finds
+				.option(bool("adventure.provenance", add.provenance, () -> ad.provenance, v -> ad.provenance = v))
+				.option(doubleField("adventure.provenancePerThousand", add.provenancePerThousand, () -> ad.provenancePerThousand, v -> ad.provenancePerThousand = v, 0, 10))
+				.option(doubleField("adventure.provenanceMax", add.provenanceMax, () -> ad.provenanceMax, v -> ad.provenanceMax = v, 1, 10))
 				// AE (v1.59): the auctions on the board
 				.option(bool("auction.enabled", d.auction.enabled, () -> edit.auction.enabled, v -> edit.auction.enabled = v))
 				.option(intField("auction.minLevel", d.auction.minLevel, () -> edit.auction.minLevel, v -> edit.auction.minLevel = v, 1, 5))
