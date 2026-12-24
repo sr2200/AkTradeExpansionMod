@@ -610,7 +610,22 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private static final Comparator<GoodView> BY_PRICE = Comparator.<GoodView>comparingDouble(v -> v.params().basePrice())
 			.thenComparing(v -> v.goods().toString());
 
+	/** The list of {@link #visibleGoods()} and what it was made for; made again every tick (the player's items change). */
+	private List<GoodView> visibleGoods;
+	private MarketSnapshotS2C visibleGoodsOf;
+	private Tab visibleGoodsTab;
+
+	/** The rows of the buy / sell tab (read only); drawing a frame asks for them several times. */
 	private List<GoodView> visibleGoods() {
+		if (visibleGoods == null || visibleGoodsOf != snapshot || visibleGoodsTab != tab) {
+			visibleGoods = List.copyOf(listGoods());
+			visibleGoodsOf = snapshot;
+			visibleGoodsTab = tab;
+		}
+		return visibleGoods;
+	}
+
+	private List<GoodView> listGoods() {
 		List<GoodView> list = new ArrayList<>();
 		if (snapshot == null) return list;
 		Player player = player();
@@ -895,6 +910,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	@Override
 	protected void containerTick() {
 		super.containerTick();
+		visibleGoods = null;
 		autoSelectFromSellSlot();
 		staffTab.tick(tab == Tab.STAFF);
 		// The box's prices recover over time like the single-sale preview: the server prices the sale when it arrives,

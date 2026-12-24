@@ -600,7 +600,7 @@
   "config.ak_trade_expansion.adventure.searchesPerDay": "構造物を探す回数",
   "config.ak_trade_expansion.adventure.searchesPerDay.desc": "サーバー全体で1日に構造物を探す回数の上限（探す処理は重い）。0 で冒険の依頼を出さない",
   "config.ak_trade_expansion.adventure.searchRadiusChunks": "構造物を探す範囲",
-  "config.ak_trade_expansion.adventure.searchRadiusChunks.desc": "市場から何チャンクの範囲で構造物を探すか",
+  "config.ak_trade_expansion.adventure.searchRadiusChunks.desc": "構造物を探す広さ（構造物の配置間隔いくつ分か。チャンク数ではない）",
   "config.ak_trade_expansion.adventure.minDistance": "目的地の最小の距離",
   "config.ak_trade_expansion.adventure.minDistance.desc": "これより市場に近い構造物は目的地にしない（ブロック）",
   "config.ak_trade_expansion.adventure.bountyKills": "懸賞で倒す数",

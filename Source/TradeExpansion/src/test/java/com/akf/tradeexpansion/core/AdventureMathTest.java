@@ -65,6 +65,14 @@ class AdventureMathTest {
 	}
 
 	@Test
+	void searchRingsReachTheRadius() {
+		assertEquals(1, AdventureMath.searchRings(160, 24)); // 11 chunks, an ancient city's cell is 24
+		assertEquals(1, AdventureMath.searchRings(0, 27));
+		assertEquals(2, AdventureMath.searchRings(400, 24)); // 26 chunks
+		assertEquals(65, AdventureMath.searchRings(1024, 1));
+	}
+
+	@Test
 	void rumorDistanceIsRoughlyTold() {
 		assertEquals(1200, AdventureMath.rumorDistance(1234));
 		assertEquals(1300, AdventureMath.rumorDistance(1250));

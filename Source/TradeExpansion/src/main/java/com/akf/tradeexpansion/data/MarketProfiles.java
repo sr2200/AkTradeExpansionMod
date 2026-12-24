@@ -9,6 +9,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +21,8 @@ import java.util.Random;
  */
 public final class MarketProfiles {
 	private static Map<Identifier, MarketProfile> profiles = Map.of();
+	/** Profile id → {@link MarketProfile#entryMultipliers()}, made when the profiles are loaded. */
+	private static Map<Identifier, Map<Identifier, Double>> entryMultipliers = Map.of();
 
 	private MarketProfiles() {
 	}
@@ -33,7 +36,17 @@ public final class MarketProfiles {
 	}
 
 	static void replace(Map<Identifier, MarketProfile> loaded) {
+		Map<Identifier, Map<Identifier, Double>> multipliers = new HashMap<>();
+		loaded.forEach((id, profile) -> multipliers.put(id, profile.entryMultipliers()));
 		profiles = Collections.unmodifiableMap(new LinkedHashMap<>(loaded));
+		entryMultipliers = multipliers;
+	}
+
+	/** {@link MarketProfile#multiplier} of the profile {@code id} without looking through its pools (1 for an unknown profile). */
+	public static double multiplier(Identifier id, Identifier goodsId, Identifier itemId) {
+		MarketProfile profile = get(id);
+		if (profile == null) return 1.0;
+		return entryMultipliers.getOrDefault(id, Map.of()).getOrDefault(goodsId, 1.0) * profile.modifierMultiplier(goodsId, itemId);
 	}
 
 	private static boolean isFallback(Identifier id) {

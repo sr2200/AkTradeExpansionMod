@@ -309,7 +309,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.bountyShare` | `0.4` | 0〜1 | 冒険の依頼のうち討伐の懸賞になる割合（残りは探検）。どちらかの構造物がその次元に無ければ、もう片方になる | `"bountyShare": 0.5` |
 | `adventure.durationDays` | `5.0` | 0.25〜100 | 冒険の依頼の期限（ゲーム内の日数） | `"durationDays": 7` |
 | `adventure.searchesPerDay` | `8` | 0〜1000 | サーバー全体で1日（市場の時計）に構造物を探す回数の上限。探す処理は重いので回数を抑える。0 で冒険の依頼を出さない | `"searchesPerDay": 4` |
-| `adventure.searchRadiusChunks` | `50` | 4〜200 | 市場から何チャンクの範囲で構造物を探すか（バニラの探検家の地図は 100） | `"searchRadiusChunks": 80` |
+| `adventure.searchRadiusChunks` | `50` | 4〜200 | 構造物を探す広さ。チャンク数ではなく、その構造物の配置間隔（種類により約20〜80チャンク）いくつ分まで探すか（見つかった所でやめる） | `"searchRadiusChunks": 80` |
 | `adventure.minDistance` | `150` | 0〜3000 | これより市場に近い構造物は目的地にしない（ブロック） | `"minDistance": 300` |
 | `adventure.exploreStructures` | 砂漠のピラミッドなど14種類 | 構造物の ID のリスト | 探検の依頼の目的地にする構造物。市場と同じ次元で生成されるものだけを使う。既定：`desert_pyramid`・`jungle_pyramid`・`igloo`・`swamp_hut`・`shipwreck`・`ocean_ruin_cold`・`ocean_ruin_warm`・`trail_ruins`・`trial_chambers`・`ancient_city`・`monument`・`mansion`（以上オーバーワールド）・`fortress`・`bastion_remnant`（ネザー）。名前空間を省くと `minecraft` | `"exploreStructures": ["minecraft:ancient_city"]` |
 | `adventure.bountyStructures` | `["minecraft:pillager_outpost"]` | 構造物の ID のリスト | 討伐の懸賞の目的地にする構造物 | `"bountyStructures": []`（懸賞を出さない） |

@@ -15,7 +15,9 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -94,11 +96,21 @@ public record MarketProfile(
 
 	/** Profile price factor of one good: the first entry's base_price_multiplier × every matching price_modifier. */
 	public double multiplier(Identifier goodsId, Identifier itemId) {
-		double m = pools.stream().flatMap(p -> p.entries().stream())
-				.filter(e -> e.goods().equals(goodsId))
-				.findFirst()
-				.map(Entry::basePriceMultiplier)
-				.orElse(1.0);
+		return entryMultipliers().getOrDefault(goodsId, 1.0) * modifierMultiplier(goodsId, itemId);
+	}
+
+	/** The base_price_multiplier of each good's first entry ({@link MarketProfiles} keeps it: prices are worked out often). */
+	Map<Identifier, Double> entryMultipliers() {
+		Map<Identifier, Double> map = new HashMap<>();
+		for (Pool pool : pools) {
+			for (Entry e : pool.entries()) map.putIfAbsent(e.goods(), e.basePriceMultiplier());
+		}
+		return map;
+	}
+
+	/** The product of every price_modifier that matches the good. */
+	double modifierMultiplier(Identifier goodsId, Identifier itemId) {
+		double m = 1.0;
 		for (PriceModifier modifier : priceModifiers) {
 			if (modifier.matches(goodsId, itemId)) m *= modifier.multiplier();
 		}
