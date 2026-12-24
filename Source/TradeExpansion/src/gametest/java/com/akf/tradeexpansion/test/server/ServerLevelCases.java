@@ -342,6 +342,58 @@ final class ServerLevelCases {
 					equal(3, com.akf.tradeexpansion.adventure.Museum.frames(c.level(), f.box()).size(), "frames hung again by the sign");
 					com.akf.tradeexpansion.adventure.Museum.removeFrames(c.level(), f); // leave no entities for the other cases
 				})));
+		cases.add(partial("haul_demand", List.of("63-38"),
+				"火の付いたネザーへの門が近くにある地上の市場ではネザーの品（ネザー水晶）の基準価格が 1.3 倍になり、門が無くなると戻ること。博物館のある市場では遺物（試練の鍵）が 1.25 倍、"
+						+ "前線の市場ではモブの素材（骨）が 1.15 倍になり、スナップショットに倍率と理由が入ること。設定 adventure.haul を切ると倍率が無くなること（ツールチップの見た目は見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					var H = com.akf.tradeexpansion.market.HaulDemand.Reason.NONE;
+					Identifier quartz = TradeExpansion.id("quartz");
+					Identifier key = TradeExpansion.id("trial_key");
+					Identifier bone = TradeExpansion.id("bone");
+					that(com.akf.tradeexpansion.market.HaulDemand.reason(market, quartz) == H, "quartz fetches more without a portal");
+					net.minecraft.core.BlockPos portal = market.center().above(3).east(6);
+					var portalState = net.minecraft.world.level.block.Blocks.NETHER_PORTAL.defaultBlockState();
+					c.level().setBlock(portal, portalState, net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+					try {
+						com.akf.tradeexpansion.market.HaulDemand.check(c.level(), market, c.now(), true);
+						that(com.akf.tradeexpansion.market.HaulDemand.reason(market, quartz) == com.akf.tradeexpansion.market.HaulDemand.Reason.PORTAL,
+								"quartz near a portal: %s", com.akf.tradeexpansion.market.HaulDemand.reason(market, quartz));
+						double near = com.akf.tradeexpansion.market.HaulDemand.multiplier(market, quartz);
+						that(Math.abs(near - 1.3) < 1e-9, "quartz near a portal × %s", near);
+						that(com.akf.tradeexpansion.market.HaulDemand.multiplier(market, bone) == 1.0, "bone near a portal (not a frontier)");
+					} finally {
+						c.level().setBlock(portal, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+								| net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+					}
+					com.akf.tradeexpansion.market.HaulDemand.check(c.level(), market, c.now(), true);
+					that(com.akf.tradeexpansion.market.HaulDemand.multiplier(market, quartz) == 1.0, "quartz after the portal is gone");
+
+					builder(c, player, market);
+					buildAndComplete(c, player, market, TradeExpansion.id("museum"));
+					double relic = com.akf.tradeexpansion.market.HaulDemand.multiplier(market, key);
+					that(Math.abs(relic - 1.25) < 1e-9, "a trial key at a market with a museum × %s", relic);
+					String frontier = market.frontier();
+					market.setFrontier("minecraft:fortress");
+					try {
+						double mob = com.akf.tradeexpansion.market.HaulDemand.multiplier(market, bone);
+						that(Math.abs(mob - 1.15) < 1e-9, "a bone at a frontier market × %s", mob);
+						if (market.good(key) != null) {
+							c.openStall(player, stall);
+							var snapshot = c.lastSnapshot(player);
+							var view = snapshot.goods().stream().filter(g -> g.goods().equals(key)).findFirst().orElseThrow();
+							that(Math.abs(view.haulMultiplier() - 1.25) < 1e-9 && view.haulReason() == com.akf.tradeexpansion.market.HaulDemand.Reason.MUSEUM.ordinal(),
+									"the snapshot's haul of the trial key: %s / %s", view.haulMultiplier(), view.haulReason());
+							player.closeContainer();
+						}
+						double withHaul = market.basePriceFor(key);
+						c.config(cfg -> cfg.adventure.haul = false);
+						double without = market.basePriceFor(key);
+						that(Math.abs(withHaul / without - 1.25) < 1e-6, "B of the trial key %s with, %s without", withHaul, without);
+						that(com.akf.tradeexpansion.market.HaulDemand.multiplier(market, bone) == 1.0, "a bone with adventure.haul off");
+					} finally {
+						market.setFrontier(frontier);
+					}
+				})));
 		cases.add(partial("merchant_crest", List.of("62-1", "62-2", "62-3"),
 				"自分が建てた倉庫の看板を模様のある旗で右クリックすると、建てた人と紋が覚えられて進捗「わが紋」が取れ、Lv2 に上げると建物の旗がすべてその旗（色と模様）になり、"
 						+ "旗が物として落ちないこと。同じ旗でもう一度右クリックすると紋が外れて建物の元の旗に戻り、もう一度で掲げ直せること。"

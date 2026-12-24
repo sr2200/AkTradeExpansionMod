@@ -1234,6 +1234,11 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			lines.add(Component.translatable("screen.ak_trade_expansion.frontier.supply", multiplier(view.frontierMultiplier()),
 					Frontier.structureName(snapshot.frontier())).withColor(COLOR_ORANGE));
 		}
+		if (view.haulMultiplier() > 1.0 && view.haulReason() > 0 && view.haulReason() < com.akf.tradeexpansion.market.HaulDemand.Reason.values().length) {
+			// AB-16 (v1.47): what adventurers bring back fetches more here
+			lines.add(Component.translatable("screen.ak_trade_expansion.haul.tooltip", multiplier(view.haulMultiplier()),
+					com.akf.tradeexpansion.market.HaulDemand.Reason.values()[view.haulReason()].label()).withColor(COLOR_ORANGE));
+		}
 		if (view.rainMultiplier() != 1.0) { // U (v0.82): a rainy spell
 			lines.add(Component.translatable("screen.ak_trade_expansion.weather.rain.tooltip", multiplier(view.rainMultiplier())).withColor(COLOR_RAIN));
 		}

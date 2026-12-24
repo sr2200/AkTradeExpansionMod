@@ -361,6 +361,11 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.museumCollectionMultiplier` | `10` | 1〜100 | 博物館の部門（土器の破片・鍛冶型・レコード・古銭と骨董品・そのほかの遺物）の最後の1つを寄贈した時の、発展度と評判の倍率 | `"museumCollectionMultiplier": 5` |
 | `adventure.museumFamePerExhibit` | `0.01` | 0〜1 | 博物館の名声：展示1つごとに、その村で上がる評判が増える割合（0.01 で 1%） | `"museumFamePerExhibit": 0.02` |
 | `adventure.museumFameMax` | `0.5` | 0〜10 | 博物館の名声で評判の上がり方が増える割合の上限（0.5 で +50%。0 で名声なし） | `"museumFameMax": 0.3` |
+| `adventure.haul` | `true` | true/false | 持ち帰りの得意品：ネザーへの門の近くの市場はネザーの品を、博物館のある市場は遺物を、前線の市場はモブの素材を高く売り買いする | `"haul": false` |
+| `adventure.haulPortalRadius` | `128` | 0〜512 | 地上の市場の中心からこのブロック数以内に火の付いたネザーへの門があると、ネザーの品が高くなる（0 で門の得意品なし） | `"haulPortalRadius": 64` |
+| `adventure.haulNetherMultiplier` | `1.3` | 1〜10 | 門の近くの市場での、ネザーの品の基準価格の倍率（売り買いとも） | `"haulNetherMultiplier": 1.5` |
+| `adventure.haulRelicMultiplier` | `1.25` | 1〜10 | 博物館のある市場での、遺物（骨董品を含む）の基準価格の倍率 | `"haulRelicMultiplier": 1.5` |
+| `adventure.haulMobMultiplier` | `1.15` | 1〜10 | 前線の市場での、モブの素材の基準価格の倍率 | `"haulMobMultiplier": 1.2` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
 | `adventure.antiques` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から骨董品（砂の王の杯など4種）が出る確率の倍率（0 で出ない） | `"antiques": 0.5` |
 

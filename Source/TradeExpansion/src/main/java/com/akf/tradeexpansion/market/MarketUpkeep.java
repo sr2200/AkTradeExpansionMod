@@ -21,6 +21,7 @@ public final class MarketUpkeep {
 		long now = MarketClock.now(level);
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
 		boolean changed = WeatherService.apply(level.getServer(), market); // U: before prices are used
+		HaulDemand.check(level, market, now, false); // AB-16 (v1.47): a Nether portal near (kept in memory, not saved)
 		changed |= EventService.advance(level, registry, now); // V: also rolled on the server tick
 		changed |= EventService.apply(registry, market, now); // V: before prices are used
 		market.refresh(now);
