@@ -1,0 +1,125 @@
+package com.akf.tradeexpansion.test.client;
+
+import com.akf.tradeexpansion.board.AuctionService;
+import com.akf.tradeexpansion.client.MarketScreen;
+import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.data.RivalGuilds;
+import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.market.AuctionLot;
+import com.akf.tradeexpansion.test.AutotestReport;
+import com.akf.tradeexpansion.test.CaseResult;
+import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static com.akf.tradeexpansion.test.client.ClientUtil.*;
+
+/** AE (v1.59): an auction on the board (checklist 67-2, 67-3, 67-7). */
+final class ClientAuctionCases {
+	private static final int[][] SIZES = {{854, 480, 0}, {1920, 1080, 2}, {1920, 1080, 4}};
+
+	private ClientAuctionCases() {
+	}
+
+	private static String squeeze(String s) {
+		return s.replaceAll("\\s", "");
+	}
+
+	/**
+	 * The stall's market holds an auction (set on the server: elytra, the guild bid 3,300c): its row comes first on the
+	 * board, a click chooses it, the right panel shows the highest bid and the bid buttons, at every size and in both
+	 * languages; "Bid" makes the player the leader on the server.
+	 */
+	static void board(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		BlockPos stall = s.stall;
+		s.world.getServer().runOnServer(server -> WalletService.give(player(server), 10_000));
+		List<String> problems = new ArrayList<>();
+		try {
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				long marketId = s.world.getServer().computeOnServer(server -> {
+					long today = AuctionService.today(server);
+					Identifier guild = RivalGuilds.all().keySet().iterator().next();
+					var market = market(server, stall);
+					market.setAuction(AuctionLot.open("minecraft:elytra", 6000, today, today + 3, 3000, guild, 4000).withGuildBid(3300, today));
+					return market.id();
+				});
+				MarketScreen screen = ClientDisplayCases.reopen(s);
+				context.clickScreenButton("screen.ak_trade_expansion.tab.board");
+				context.waitTicks(10);
+				Object tab = get(screen, "boardTab");
+				context.runOnClient(c -> set(screen, "scroll", 0));
+				int x = context.computeOnClient(c -> leftPos(screen)) + constant(MarketScreen.class, "LIST_X") + 20;
+				int y = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y") + 5;
+				// the row's tooltip
+				moveTo(context, x, y);
+				context.waitTicks(2);
+				List<TextRecorder.Text> hovered = TextRecorder.capture(context);
+				String tip = squeeze(String.join("", strings(tooltip(hovered))));
+				String rules = context.computeOnClient(c -> Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.choose").getString());
+				check(tip.contains(squeeze(rules)), "the lot's tooltip does not say \"%s\": %s", rules, tip);
+				problems.addAll(context.computeOnClient(client -> LayoutCheck.check(language + " lot tooltip", tooltip(hovered),
+						client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScaledHeight(), null)));
+				clickAt(context, x, y);
+				context.waitTicks(2);
+				check(Long.valueOf(marketId).equals(get(tab, "selectedLot")), "the click did not choose the lot: %s", get(tab, "selectedLot"));
+				check(String.valueOf(get(screen, "tab")).equals("BOARD"), "the click on the lot left the board: %s", get(screen, "tab"));
+				String bid = context.computeOnClient(c -> Component.translatable("screen.ak_trade_expansion.board.auction.bid", CoinItem.formatCopper(3630)).getString());
+				String highest = context.computeOnClient(c -> Component.translatable("screen.ak_trade_expansion.board.auction.panel.bid", CoinItem.formatCopper(3300)).getString());
+				for (int[] size : SIZES) {
+					context.getInput().resizeWindow(size[0], size[1]);
+					context.runOnClient(client -> {
+						client.options.guiScale().set(size[2]);
+						client.resizeGui();
+					});
+					context.waitTicks(3);
+					String where = String.format("%s %dx%d GUI %d auction", language, size[0], size[1], size[2]);
+					ClientChecklistTests.checkLayout(context, result, where, size == SIZES[0], problems, null);
+					String shown = ClientStaffCases.all(context);
+					check(shown.contains(squeeze(highest)), "%s: the panel does not say \"%s\": %s", where, highest, shown);
+					check(shown.contains(squeeze(bid)), "%s: no button \"%s\": %s", where, bid, shown);
+				}
+				context.getInput().resizeWindow(854, 480);
+				context.runOnClient(client -> {
+					client.options.guiScale().set(0);
+					client.resizeGui();
+				});
+				context.waitTicks(3);
+				if (language.equals(ClientChecklistTests.LANGUAGE)) {
+					clickWidget(context, bid);
+					context.waitTicks(10);
+					UUID leader = s.world.getServer().computeOnServer(server -> market(server, stall).auction().bidder().orElse(null));
+					UUID me = s.world.getServer().computeOnServer(server -> player(server).getUUID());
+					check(me.equals(leader), "\"%s\" did not make the player the leader: %s", bid, leader);
+					screenshot(context, result, "67-3_auction_bid");
+					// leading now: the buttons cannot be pressed
+					s.world.getServer().runOnServer(server -> {
+						var lot = market(server, stall).auction();
+						check(lot.bid() == 3630, "the bid on the server is %s", lot.bid());
+					});
+				}
+				context.setScreen(() -> null);
+			}
+		} finally {
+			context.getInput().resizeWindow(854, 480);
+			context.runOnClient(client -> {
+				client.options.guiScale().set(0);
+				client.resizeGui();
+			});
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			mouseAway(context);
+			context.setScreen(() -> null);
+			s.world.getServer().runOnServer(server -> market(server, stall).setAuction(null));
+		}
+		problems.forEach(p -> AutotestReport.LOGGER.info("LAYOUT {}", p));
+		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+}

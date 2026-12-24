@@ -72,6 +72,11 @@ public final class ClientNetworkHandlers {
 				screen.onStaff(payload);
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(com.akf.tradeexpansion.network.MapAppraisalS2C.TYPE, (payload, context) -> { // AB-20 (v1.62)
+			if (context.client().gui.screen() instanceof MarketScreen screen) {
+				screen.onMapAppraisal(payload);
+			}
+		});
 		ClientPlayNetworking.registerGlobalReceiver(QuestResultS2C.TYPE, (payload, context) -> {
 			if (context.client().gui.screen() instanceof MarketScreen screen) {
 				screen.onQuestResult(payload);

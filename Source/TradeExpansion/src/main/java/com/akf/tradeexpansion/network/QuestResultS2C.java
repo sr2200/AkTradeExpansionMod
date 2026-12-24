@@ -21,7 +21,11 @@ public record QuestResultS2C(TradeResult result, Kind kind, long amount, int cou
 		/** AB-7 (v1.36): goods delivered to a relief request ({@code count}: units). */
 		RELIEF,
 		/** AB-14 (v1.44): a map bought from the map shop ({@code amount}: the price). */
-		BUY_MAP
+		BUY_MAP,
+		/** AE (v1.59): a bid on an auction of the board ({@code amount}: the bid). */
+		BID,
+		/** AB-20 (v1.62): surveyed maps sold ({@code amount}: the price, {@code count}: maps). */
+		SELL_MAP
 	}
 
 	public static final Type<QuestResultS2C> TYPE = new Type<>(TradeExpansion.id("quest_result"));

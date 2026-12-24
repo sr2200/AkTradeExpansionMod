@@ -1,0 +1,199 @@
+package com.akf.tradeexpansion.test.server;
+
+import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.board.AuctionService;
+import com.akf.tradeexpansion.board.BoardService;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.AuctionMath;
+import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.data.RivalGuilds;
+import com.akf.tradeexpansion.market.AuctionLot;
+import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.network.AuctionBidC2S;
+import com.akf.tradeexpansion.network.BoardRequestC2S;
+import com.akf.tradeexpansion.network.BoardS2C;
+import com.akf.tradeexpansion.notebook.LedgerService;
+import com.akf.tradeexpansion.trade.TradeResult;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Items;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.akf.tradeexpansion.test.server.AutotestCheck.equal;
+import static com.akf.tradeexpansion.test.server.AutotestCheck.that;
+import static com.akf.tradeexpansion.test.server.ServerCase.partial;
+
+/** AE (v1.59): auctions on the bulletin board (checklist chapter 67). */
+final class ServerAuctionCases {
+	private ServerAuctionCases() {
+	}
+
+	private static void days(ServerCtx c, int days) {
+		c.registry().addClockOffset(days * (long) PriceModel.TICKS_PER_DAY);
+	}
+
+	private static long bank(ServerCtx c, ServerPlayer player) {
+		return BankService.accounts(c.server(), player.getUUID()).balance(player.getUUID());
+	}
+
+	private static BoardS2C board(ServerCtx c, ServerPlayer player, Market here) {
+		c.forget(player);
+		BoardService.handle(player, new BoardRequestC2S(here.id()));
+		List<BoardS2C> boards = c.payloads(player, BoardS2C.class);
+		that(!boards.isEmpty(), "no board was sent");
+		return boards.getLast();
+	}
+
+	private static BoardS2C.LotView lot(BoardS2C board, Market market) {
+		return board.lots().stream().filter(l -> l.marketId() == market.id()).findFirst().orElse(null);
+	}
+
+	private static TradeResult bid(ServerCtx c, ServerPlayer player, Market here, Market lotMarket, long expected, long amount) {
+		c.forget(player);
+		AuctionService.bid(player, new AuctionBidC2S(here.id(), lotMarket.id(), expected, amount, false));
+		return ServerChapterCases.questResult(c, player);
+	}
+
+	private static void result(TradeResult expected, TradeResult actual, String what) {
+		that(expected == actual, "%s: %s", what, actual);
+	}
+
+	private static boolean hasKey(List<Component> lines, String key) {
+		return lines.stream().anyMatch(l -> l.getContents() instanceof TranslatableContents t && t.getKey().equals(key));
+	}
+
+	static List<ServerCase> all() {
+		List<ServerCase> cases = new ArrayList<>();
+		cases.add(partial("auction", List.of("67-1", "67-2", "67-3", "67-4", "67-5", "67-6"),
+				"設定 auction.chancePerDay を 1 にすると、レベルが足りない市場は競りを出さず、足りる市場は次の日に始めの値・締め切り・商会の付いた競りを出すこと。"
+						+ "掲示板に半径の中の競りが出て、入札するとお金が減って自分が最高になり、ほかの人に上回られると口座に戻ってチャットが出ること。"
+						+ "自分が最高の時・値段が変わった時・お金が足りない時・半径の外の競りは断られること。毎朝商会が上限まで値を上げ、上限を越えると上げないこと。"
+						+ "締め切りの朝に終わって落とした人に品が届き、日報に結果が出て、3日たつと消えること。だれも入札しないと商会が落とすこと。保存し直しても残ること"
+						+ "（画面のボタン・本当の何日もの遊びは見ていない）",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0, 300}, (c, player, m) -> {
+					Market a = m.get(0);
+					Market b = m.get(1);
+					// 67-1: put up once a day by markets of the level
+					a.setAuction(null);
+					c.config(cfg -> {
+						cfg.auction.enabled = true;
+						cfg.auction.chancePerDay = 1;
+						cfg.auction.minLevel = a.level() + 1;
+					});
+					days(c, 1);
+					AuctionService.update(c.server());
+					that(a.auction() == null, "a market below auction.minLevel put a lot up: %s", a.auction());
+					c.config(cfg -> cfg.auction.minLevel = 1);
+					AuctionService.update(c.server());
+					that(a.auction() == null, "a second roll on the same day");
+					days(c, 1);
+					long today = AuctionService.today(c.server());
+					AuctionService.update(c.server());
+					AuctionLot opened = a.auction();
+					that(opened != null, "no lot was put up with chancePerDay 1");
+					TradeExpansionConfig.Auction config = TradeExpansionConfig.get().auction;
+					equal(AuctionMath.startBid(opened.value(), config.startRatio), opened.bid(), "opening bid");
+					equal(today + config.durationDays, opened.endDay(), "last morning");
+					that(RivalGuilds.all().containsKey(opened.guild()), "guild %s", opened.guild());
+					that(opened.limit() >= Math.round(opened.value() * config.rivalMin) && opened.limit() <= Math.round(opened.value() * config.rivalMax),
+							"guild's limit %s for value %s", opened.limit(), opened.value());
+					that(!AuctionService.stack(c.server().registryAccess(), opened.item()).isEmpty(), "unknown item %s", opened.item());
+					c.config(cfg -> cfg.auction.chancePerDay = 0);
+
+					// a known lot: elytra, opening bid 3000, the guild pays up to 4000
+					Identifier guild = RivalGuilds.all().keySet().iterator().next();
+					a.setAuction(AuctionLot.open("minecraft:elytra", 6000, today, today + 3, 3000, guild, 4000));
+					b.setAuction(AuctionLot.open("minecraft:enchanted_book#minecraft:mending", 1500, today, today + 3, 750, guild, 1000));
+					// 67-2: the board lists the lots within its radius (this market's too)
+					BoardS2C board = board(c, player, a);
+					BoardS2C.LotView view = lot(board, a);
+					that(view != null && lot(board, b) != null, "lots on the board: %s", board.lots());
+					that(view.item().is(Items.ELYTRA), "item %s", view.item());
+					equal(3000L, view.bid(), "bid shown");
+					equal(3000L, view.nextBid(), "next bid shown");
+					equal(BoardS2C.LotView.NOBODY, view.leader(), "leader shown");
+					equal(2, view.daysLeft(), "days left shown");
+					that(lot(board, b).item().is(Items.ENCHANTED_BOOK) && lot(board, b).name().getString().contains(
+							Component.translatable("enchantment.minecraft.mending").getString()), "the book: %s", lot(board, b).name().getString());
+					equal(a.id(), board.newsMarket(0), "the first news row is the nearest lot");
+
+					// 67-3: bids
+					ServerPlayer other = c.player(player.blockPosition());
+					ServerChapterCases.openAt(c, other, m, 0);
+					c.emptyInventory(player);
+					c.emptyInventory(other);
+					long bankBefore = bank(c, player);
+					result(TradeResult.INSUFFICIENT_FUNDS, bid(c, player, a, a, 3000, 3000), "bid without money");
+					c.giveMoney(player, 10_000);
+					c.giveMoney(other, 10_000);
+					result(TradeResult.INVALID_REQUEST, bid(c, player, a, a, 3000, 2999), "bid under the opening bid");
+					result(TradeResult.SUCCESS, bid(c, player, a, a, 3000, 3000), "first bid");
+					equal(7_000L, c.balance(player), "money after the bid");
+					view = lot(board(c, player, a), a);
+					equal(BoardS2C.LotView.YOU, view.leader(), "leader after the bid");
+					equal(3300L, view.nextBid(), "next bid after the bid");
+					result(TradeResult.AUCTION_LEADING, bid(c, player, a, a, 3000, 3300), "bid on one's own lead");
+					result(TradeResult.PRICE_CHANGED, bid(c, other, a, a, 2000, 3300), "bid on an old price");
+					result(TradeResult.SUCCESS, bid(c, other, a, a, 3000, 3300), "the other player's bid");
+					equal(bankBefore + 3000, bank(c, player), "the outbid player's account");
+					that(c.gotMessage(player, "message.ak_trade_expansion.auction.outbid"), "no outbid message: %s", c.messages(player));
+					equal(BoardS2C.LotView.PLAYER, lot(board(c, player, a), a).leader(), "leader seen by the outbid player");
+					// beyond the board's radius
+					c.config(cfg -> cfg.board.radius = 100);
+					result(TradeResult.NOT_AVAILABLE, bid(c, player, a, b, 750, 750), "bid on a lot beyond the radius");
+					that(lot(board(c, player, a), b) == null, "a lot beyond the radius is listed");
+					c.config(cfg -> cfg.board.radius = new TradeExpansionConfig.Board().radius);
+
+					// 67-4: the guild answers each morning up to its limit
+					long otherBank = bank(c, other);
+					days(c, 1);
+					AuctionService.update(c.server());
+					that(a.auction().guildBid() && a.auction().bidder().isEmpty(), "the guild did not answer: %s", a.auction());
+					equal(3630L, a.auction().bid(), "the guild's bid");
+					equal(otherBank + 3300, bank(c, other), "account of the player the guild outbid");
+					equal(BoardS2C.LotView.GUILD, lot(board(c, player, a), a).leader(), "leader after the guild's bid");
+					result(TradeResult.SUCCESS, bid(c, player, a, a, 3630, 3993), "bid over the guild");
+					days(c, 1);
+					AuctionService.update(c.server());
+					that(a.auction().bidder().filter(player.getUUID()::equals).isPresent(), "the guild went over its limit: %s", a.auction());
+
+					// 67-5: the last morning ends it; the winner gets the item and the report tells
+					days(c, 1);
+					AuctionService.update(c.server());
+					that(a.auction().ended(), "the lot did not end on its last morning: %s", a.auction());
+					AuctionService.update(c.server());
+					that(a.auction().delivered() && c.count(player, Items.ELYTRA) == 1, "the elytra was not handed over: %s", a.auction());
+					that(c.gotMessage(player, "message.ak_trade_expansion.auction.delivered"), "no message of the delivery: %s", c.messages(player));
+					long reportDay = LedgerService.today(c.server());
+					that(hasKey(AuctionService.reportLines(player, reportDay - 1, reportDay), "notebook.ak_trade_expansion.report.auction.won"),
+							"no 'won' line in the report");
+					that(hasKey(AuctionService.reportLines(other, reportDay - 1, reportDay), "notebook.ak_trade_expansion.report.auction.lost"),
+							"no 'lost' line in the other player's report");
+					view = lot(board(c, player, a), a);
+					that(view != null && view.ended() && view.leader() == BoardS2C.LotView.YOU, "the result on the board: %s", view);
+					// saved and loaded again
+					var ops = RegistryOps.create(JsonOps.INSTANCE, c.server().registryAccess());
+					Market copy = Market.CODEC.parse(ops, Market.CODEC.encodeStart(ops, a).getOrThrow()).getOrThrow();
+					that(a.auction().equals(copy.auction()), "the lot after saving: %s", copy.auction());
+
+					// 67-6: gone after a few days; nobody bid: the guild takes it
+					days(c, AuctionService.NEWS_DAYS);
+					AuctionService.update(c.server());
+					that(a.auction() == null, "the result stayed: %s", a.auction());
+					long now = AuctionService.today(c.server());
+					a.setAuction(AuctionLot.open("minecraft:totem_of_undying", 1800, now - 3, now, 900, guild, 1500));
+					AuctionService.update(c.server());
+					that(a.auction().ended() && a.auction().bidder().isEmpty() && a.auction().delivered(), "the guild did not take the unbid lot: %s", a.auction());
+					equal(BoardS2C.LotView.GUILD, lot(board(c, player, a), a).leader(), "winner of the unbid lot");
+					a.setAuction(null);
+					b.setAuction(null);
+				})));
+		return cases;
+	}
+}

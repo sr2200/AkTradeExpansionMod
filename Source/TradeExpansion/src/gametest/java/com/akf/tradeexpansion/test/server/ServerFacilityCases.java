@@ -642,7 +642,7 @@ final class ServerFacilityCases {
 		TradeExpansionConfig.Quest q = TradeExpansionConfig.get().quest;
 		double value = a.basePriceFor(r.goods()) * r.quantity();
 		double multiplier = QuestMath.transportMultiplier(MarketRegistry.linkedDistance(a, b), q.transportBaseMultiplier, q.transportPerThousandBlocks,
-				q.transportMaxMultiplier) * factor;
+				q.transportMaxMultiplier) * QuestMath.ambushMultiplier(q.transportAmbushes, q.transportAmbushReward) * factor; // AB-18 (v1.58)
 		long expected = Math.max(1, (long) Math.ceil(value * multiplier - 1e-9));
 		equal(expected, r.reward(), "reward of a transport request of " + r.quantity() + " " + r.goods() + " (x" + factor + ")");
 	}

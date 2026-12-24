@@ -302,7 +302,8 @@ public final class QuestService {
 		double value = market.basePriceFor(goodsId) * quantity;
 		long deposit = Math.max(1, (long) Math.ceil(value - 1e-9));
 		double multiplier = QuestMath.transportMultiplier(MarketRegistry.linkedDistance(market, destination), config.transportBaseMultiplier,
-				config.transportPerThousandBlocks, config.transportMaxMultiplier);
+				config.transportPerThousandBlocks, config.transportMaxMultiplier)
+				* QuestMath.ambushMultiplier(config.transportAmbushes, config.transportAmbushReward); // AB-18 (v1.58): pays for the danger
 		if (harbor(market) || harbor(destination)) { // v0.51; N-11: the stronger of the two harbors
 			double base = TradeExpansionConfig.get().development.harborRewardMultiplier;
 			multiplier *= Math.max(harbor(market) ? FacilityEffects.raise(market, FacilityKind.HARBOR, 0, base) : 1.0,
@@ -346,6 +347,12 @@ public final class QuestService {
 				takeCargo(player, registry, market, i, request.useCard(), now);
 				return;
 			}
+			if (r.isEscort()) { // AB-17 (v1.58): one player escorts the trader, who comes out now
+				TradeResult result = com.akf.tradeexpansion.adventure.EscortService.accept(player, registry, market, i, now);
+				if (result == TradeResult.SUCCESS) TradeService.broadcast(player.level().getServer(), registry, Set.of(market.id()), now);
+				else ServerPlayNetworking.send(player, new QuestResultS2C(result, QuestResultS2C.Kind.TAKE_CARGO, 0, 0));
+				return;
+			}
 			if (r.accepted().contains(player.getUUID()) || r.isRelief()) return; // AB-7: relief requests are not accepted, just delivered
 			requests.set(i, r.accept(player.getUUID()));
 			if (r.isAdventure()) AdventureService.giveMap(player, market, r); // AB-2: a map to the target
@@ -385,7 +392,7 @@ public final class QuestService {
 				ItemStack crate = new ItemStack(ModItems.CARGO_CRATE);
 				crate.set(ModDataComponents.CARGO, new Cargo(market.id(), MarketNames.name(market), destination.id(), MarketNames.name(destination),
 						destination.center(), destination.dimension(), r.goods(), def.item(), r.quantity(), reward, deposit, r.deadline(),
-						r.difficulty(), r.id()));
+						r.difficulty(), r.id(), 0));
 				Payments.payWhile(player, market, deposit, card, () -> give(player, crate));
 				market.requests().set(index, r.accept(player.getUUID()));
 				registry.setDirty();
@@ -508,7 +515,20 @@ public final class QuestService {
 			if (items.item() == Items.AIR || InventoryUtil.count(player, items, extra) < bonus.quantity()) return -2;
 			InventoryUtil.remove(player, items, extra, bonus.quantity());
 		}
-		long reward = Reputation.reward(market, player.getUUID(), target, now) + (bonus == null ? 0 : bonus.reward());
+		String note = bonus != null ? " with " + bonus.quantity() + " " + bonus.item() : "";
+		return finishAdventure(player, registry, market, target, bonus == null ? 0 : bonus.reward(), card, note, now);
+	}
+
+	/**
+	 * AB-2: pays an adventure request the player did (reported, or AB-17: an escort that arrived) like a delivered request
+	 * (reputation, development, ledger, rank, news), removes it and tells the others.
+	 *
+	 * @param extra copper paid on top of the reward (an exploration's extra)
+	 * @return the reward paid
+	 */
+	public static long finishAdventure(ServerPlayer player, MarketRegistry registry, Market market, Request target, long extra, boolean card,
+			String note, long now) {
+		long reward = Reputation.reward(market, player.getUUID(), target, now) + extra;
 		reward = MerchantRanks.requestReward(player.level().getServer(), player.getUUID(), reward); // W-1: wealthy merchant
 		Payments.receive(player, reward, card);
 		Reputation.onDeliver(market, player.getUUID(), target, now);
@@ -522,7 +542,7 @@ public final class QuestService {
 		registry.setDirty();
 		if (TradeExpansionConfig.get().log.trades) {
 			TradeExpansion.LOGGER.info("{} REPORT {} {} @market#{} reward={}{}", player.getPlainTextName(), target.adventure().get().kind().getSerializedName(),
-					target.goods(), market.id(), CoinItem.formatCopper(reward), (card ? " (card)" : "") + (bonus != null ? " with " + bonus.quantity() + " " + bonus.item() : ""));
+					target.goods(), market.id(), CoinItem.formatCopper(reward), (card ? " (card)" : "") + note);
 		}
 		TradeService.broadcast(player.level().getServer(), registry, Set.of(market.id()), now);
 		TradeExpansionEvents.REQUEST_COMPLETED.invoker().onRequestCompleted(new TradeExpansionEvents.RequestCompleted(

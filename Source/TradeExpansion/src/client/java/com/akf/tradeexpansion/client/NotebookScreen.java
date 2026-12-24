@@ -518,8 +518,8 @@ public class NotebookScreen extends Screen {
 			int pw = Math.min(font.width(purse), room / 3);
 			cutText(g, purse, x + w - 2 - pw, ry + 10, pw, COLOR_MUTED);
 			boolean carrier = v.role() == 0;
-			String goods = v.auto() ? Component.translatable("staff.ak_trade_expansion.auto").getString() : stack.getHoverName().getString();
-			String label = Component.translatable("staff.ak_trade_expansion.role." + (carrier ? "carrier" : "clerk")).getString() + "：" + goods
+			String goods = StaffTab.goodsName(v, stack).getString(); // v1.61: an explorer's site
+			String label = StaffTab.role(v.role()).getString() + "：" + goods
 					+ (carrier ? " → " + StaffTab.destinationLabel(v).getString() : "");
 			cutText(g, label, tx, ry + 1, room - sw - 6, v.phase() == 4 ? COLOR_MUTED : COLOR_TEXT);
 			cutText(g, "＠" + v.homeName().getString(), tx, ry + 10, room - pw - 6, COLOR_MUTED);

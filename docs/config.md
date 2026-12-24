@@ -309,6 +309,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `quest.transportBaseMultiplier` | `0.2` | 0〜10 | 輸送依頼の報酬倍率の基本（報酬＝品の値段×倍率。保証金は別に戻る） | `"transportBaseMultiplier": 0.5` |
 | `quest.transportPerThousandBlocks` | `0.8` | 0〜10 | 距離1000ブロックごとに報酬倍率へ足す値 | `"transportPerThousandBlocks": 1.0` |
 | `quest.transportMaxMultiplier` | `2.0` | 0〜10 | 輸送依頼の報酬倍率の上限 | `"transportMaxMultiplier": 3.0` |
+| `quest.transportAmbushes` | `1` | 0〜10 | 荷箱を運ぶ途中で略奪者が襲う回数（道のりに等しく散らす。0 で襲わない） | `"transportAmbushes": 2` |
+| `quest.transportAmbushRaiders` | `3` | 1〜10 | 荷箱を狙う1回の略奪者の数 | `"transportAmbushRaiders": 5` |
+| `quest.transportAmbushReward` | `0.25` | 0〜5 | 襲撃1回につき輸送依頼の報酬が増える割合（0.25 で +25%） | `"transportAmbushReward": 0.5` |
 
 ## 冒険（adventure）
 
@@ -379,8 +382,39 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.haulNetherMultiplier` | `1.3` | 1〜10 | 門の近くの市場での、ネザーの品の基準価格の倍率（売り買いとも） | `"haulNetherMultiplier": 1.5` |
 | `adventure.haulRelicMultiplier` | `1.25` | 1〜10 | 博物館のある市場での、遺物（骨董品を含む）の基準価格の倍率 | `"haulRelicMultiplier": 1.5` |
 | `adventure.haulMobMultiplier` | `1.15` | 1〜10 | 前線の市場での、モブの素材の基準価格の倍率 | `"haulMobMultiplier": 1.2` |
+| `adventure.escort` | `true` | true / false | 冒険の依頼に、行商人をほかの村まで送り届ける護衛の依頼を混ぜる | `"escort": false` |
+| `adventure.escortShare` | `0.3` | 0〜1 | 冒険の依頼のうち護衛の依頼になる割合（行き先の村がある時。無ければ構造物の依頼になる） | `"escortShare": 0.5` |
+| `adventure.escortMinDistance` | `160` | 0〜10000 | 護衛の行き先の村までの最も近い距離（ブロック） | `"escortMinDistance": 300` |
+| `adventure.escortMaxDistance` | `800` | `escortMinDistance`〜10000 | 護衛の行き先の村までの最も遠い距離（ブロック） | `"escortMaxDistance": 1500` |
+| `adventure.escortReward` | `200` | 0〜100000 | 護衛の報酬のもと（c）。探検の依頼と同じく遠いほど増える | `"escortReward": 300` |
+| `adventure.escortAmbushes` | `2` | 0〜10 | 道中で略奪者が行商人を襲う回数（道のりに等しく散らす。0 で襲わない） | `"escortAmbushes": 3` |
+| `adventure.escortRaiders` | `3` | 1〜10 | 1回の襲撃で出る略奪者の数（ピリジャーとヴィンディケーター） | `"escortRaiders": 5` |
+| `adventure.escortDiscount` | `0.5` | 0〜0.9 | 送り届けた行商人が行き先で値引きする割合（0.5 で半額、0 で値引きしない） | `"escortDiscount": 0.3` |
+| `adventure.escortStayDays` | `1.0` | 0〜30 | 送り届けた行商人が行き先の村に残る日数（ゲーム内の日数） | `"escortStayDays": 3` |
+| `adventure.provenance` | `true` | true / false | 遺跡で見つけた遺物に出土の記録（見つけた場所と日）を付け、遠くの市場で売るとおまけを足す | `"provenance": false` |
+| `adventure.provenancePerThousand` | `0.25` | 0〜10 | 出土した場所から 1,000 ブロック離れるごとに増える売値の割合（0.25 で 1,000 ブロック先は 1.25 倍） | `"provenancePerThousand": 0.5` |
+| `adventure.provenanceMax` | `1.5` | 1〜10 | 出土の記録による売値の倍率の上限（1 でおまけなし） | `"provenanceMax": 2.0` |
+| `adventure.surveyMaps` | `true` | true / false | 製図家のいる市場が、歩いて埋めた地図を、まだ誰も売っていない土地の広さで買い取る（依頼タブ） | `"surveyMaps": false` |
+| `adventure.surveyPricePerChunk` | `0.5` | 0〜1000 | 地図に載った新しい土地1チャンクあたりの買い取り値（c）。縮尺0の地図を全部埋めると 64 チャンク | `"surveyPricePerChunk": 1.0` |
+| `adventure.surveyMaxPerMap` | `1000` | 0〜1000000 | 地図1枚の買い取り値の上限（c）。縮尺の大きい地図で稼ぎすぎないように | `"surveyMaxPerMap": 500` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
 | `adventure.antiques` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から骨董品（砂の王の杯など4種）が出る確率の倍率（0 で出ない） | `"antiques": 0.5` |
+
+## 競り（auction）
+
+タブ：掲示板・依頼・需要（冒険の設定の後）。品のリスト（`items`）は設定ファイルで直す。設計書 AE章
+
+| キー | 既定値 | 範囲 | 説明 | 設定例 |
+|---|---|---|---|---|
+| `auction.enabled` | `true` | true / false | 市場が珍しい品を掲示板の競りに出す（OFF でも、始まっている競りは終わりまで続く） | `"enabled": false` |
+| `auction.minLevel` | `2` | 1〜5 | このレベル以上の市場だけが競りを出す | `"minLevel": 3` |
+| `auction.chancePerDay` | `0.15` | 0〜1 | 競りの無い市場が1日に競りを出す確率 | `"chancePerDay": 0.3` |
+| `auction.durationDays` | `3` | 1〜30 | 競りを出してから締め切りの朝までの日数 | `"durationDays": 5` |
+| `auction.startRatio` | `0.5` | 0.01〜10 | 始めの値 ＝ 品の値打ち × この値 | `"startRatio": 0.3` |
+| `auction.raise` | `0.1` | 0.01〜1 | 入札は、いちばん高い値をこの割合以上上回る（0.1＝10%） | `"raise": 0.05` |
+| `auction.rivalMin` | `0.9` | 0〜10 | 競る商会が値を上げる上限 ＝ 品の値打ち × `rivalMin`〜`rivalMax` のどこか | `"rivalMin": 0.7` |
+| `auction.rivalMax` | `1.5` | `rivalMin`〜10 | 同じく上限の倍率の最大 | `"rivalMax": 1.2` |
+| `auction.items` | エリトラ 6000 ほか7品 | 文字列のリスト | 競りに出す品と値打ち（c）。`名前空間:アイテム=値打ち`、エンチャントの本は `minecraft:enchanted_book#名前空間:エンチャント=値打ち`（最大のレベル） | `"items": ["minecraft:elytra=8000", "minecraft:enchanted_book#minecraft:mending=2000"]` |
 
 ## 品不足（demand）
 
@@ -615,6 +649,12 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `staff.marketDailyUnits` | `2048` | 0〜1000000 | 1つの村で、全員の雇い人が1日に売り買いできる数の合計（取引の単位）。超えると次の日まで待つ。0 で上限なし | `"marketDailyUnits": 0` |
 | `staff.noMarginNoticeDays` | `1.0` | 0〜30 | 品を決めた運び屋が、この日数のあいだ儲からないと一度チャットで知らせる。0 で知らせない | `"noMarginNoticeDays": 0` |
 | `staff.clerkOrders` | `3` | 0〜10 | 番頭1人が受けられる、本日の掘り出し物の注文の数。0 で注文できない | `"clerkOrders": 5` |
+| `staff.explorerHireFee` | `500` | 0〜100000000 | 探検家の契約金（c）。戻らない | `"explorerHireFee": 300` |
+| `staff.explorerFeePerDay` | `100` | 0〜100000000 | 探検1日あたりの給金（c）。出かける時に探検家の所持金から払う | `"explorerFeePerDay": 50` |
+| `staff.explorerProvisionsPerDay` | `8` | 0〜640 | 探検1日あたりに雇った村で買う食料の数（そのとき1個あたりいちばん安い食べ物）。0 で買わない | `"explorerProvisionsPerDay": 4` |
+| `staff.explorerRestDays` | `1.0` | 0〜30 | 探検にしくじって帰った探検家が休む日数（ゲーム内の日数） | `"explorerRestDays": 0.5` |
+| `staff.explorerMaxFinds` | `27` | 1〜270 | 探検家が持ち帰った品を持っておけるスタックの数。いっぱいになると、受け取るまで出かけない | `"explorerMaxFinds": 54` |
+| `staff.explorerSites` | 8件（下） | 文字列のリスト | 探検家の行き先。1行が `構造物\|戦利品の表\|回数\|日数\|成功の見込み\|アイコン`（例 `minecraft:desert_pyramid\|minecraft:chests/desert_pyramid\|2\|2.0\|0.85\|minecraft:sandstone`：砂漠のピラミッドの宝箱を2回引く・2日・成功85%・砂岩の絵）。形の合わない行は捨てる。既定はほかに、ジャングルの寺院・難破船・海底遺跡（怪しげな砂利）・旅路の遺跡（怪しげな砂）・試練の間・森の洋館・古代都市 | — |
 | `staff.showEmployees` | `true` | true / false | 番頭と、雇った村にいる運び屋を、市場の近くに村人として立たせる（話しかけると雇い人タブが開く） | `"showEmployees": false` |
 
 ## ログ・コマンド・バニラ（log / command / vanilla）

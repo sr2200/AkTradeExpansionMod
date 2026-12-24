@@ -18,7 +18,7 @@ import java.util.List;
  * @param radius   the radius actually used, in blocks ({@code board.radius} of the server, times the tavern's multiplier)
  */
 public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News> news, List<EventNews> events, List<MoveNews> moves,
-		List<FeatNews> feats) implements CustomPacketPayload {
+		List<FeatNews> feats, List<LotView> lots) implements CustomPacketPayload {
 	public static final Type<BoardS2C> TYPE = new Type<>(TradeExpansion.id("board"));
 
 	/**
@@ -165,7 +165,64 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 
 	/** The board without the feats of players (as before v1.35). */
 	public BoardS2C(long marketId, int radius, List<Entry> markets, List<News> news, List<EventNews> events, List<MoveNews> moves) {
-		this(marketId, radius, markets, news, events, moves, List.of());
+		this(marketId, radius, markets, news, events, moves, List.of(), List.of());
+	}
+
+	/** The board without auctions (as before v1.59). */
+	public BoardS2C(long marketId, int radius, List<Entry> markets, List<News> news, List<EventNews> events, List<MoveNews> moves,
+			List<FeatNews> feats) {
+		this(marketId, radius, markets, news, events, moves, feats, List.of());
+	}
+
+	/**
+	 * AE (v1.59): a lot up for auction at a market around (or its result, for a few days after it ended).
+	 *
+	 * @param marketId   the market of the lot
+	 * @param item       the item
+	 * @param name       its name (an enchanted book: "修繕の本")
+	 * @param market     the market's name
+	 * @param dx / dz    offset of the market from the current one, 0 / 0 when it is the current market
+	 * @param bid        the highest bid (the opening bid while nobody bid)
+	 * @param nextBid    the least next bid
+	 * @param leader     {@link #NOBODY}, {@link #YOU}, {@link #PLAYER} or {@link #GUILD}
+	 * @param leaderName the leading player's name (empty when not a player)
+	 * @param guild      the rival guild bidding against the players
+	 * @param daysLeft   mornings before the last one (0 = ends next morning); after it ended: days ago
+	 * @param ended      the auction is over (the leader won)
+	 */
+	public record LotView(long marketId, net.minecraft.world.item.ItemStack item, Component name, Component market, int dx, int dz, long bid,
+			long nextBid, int leader, String leaderName, Identifier guild, int daysLeft, boolean ended) {
+		public static final int NOBODY = 0;
+		public static final int YOU = 1;
+		public static final int PLAYER = 2;
+		public static final int GUILD = 3;
+
+		static final StreamCodec<RegistryFriendlyByteBuf, LotView> CODEC = new StreamCodec<>() {
+			@Override
+			public LotView decode(RegistryFriendlyByteBuf buf) {
+				return new LotView(buf.readVarLong(), net.minecraft.world.item.ItemStack.OPTIONAL_STREAM_CODEC.decode(buf),
+						ComponentSerialization.STREAM_CODEC.decode(buf), ComponentSerialization.STREAM_CODEC.decode(buf), buf.readVarInt(),
+						buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readUtf(), Identifier.STREAM_CODEC.decode(buf),
+						buf.readVarInt(), buf.readBoolean());
+			}
+
+			@Override
+			public void encode(RegistryFriendlyByteBuf buf, LotView v) {
+				buf.writeVarLong(v.marketId());
+				net.minecraft.world.item.ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, v.item());
+				ComponentSerialization.STREAM_CODEC.encode(buf, v.name());
+				ComponentSerialization.STREAM_CODEC.encode(buf, v.market());
+				buf.writeVarInt(v.dx());
+				buf.writeVarInt(v.dz());
+				buf.writeVarLong(v.bid());
+				buf.writeVarLong(v.nextBid());
+				buf.writeVarInt(v.leader());
+				buf.writeUtf(v.leaderName());
+				Identifier.STREAM_CODEC.encode(buf, v.guild());
+				buf.writeVarInt(v.daysLeft());
+				buf.writeBoolean(v.ended());
+			}
+		};
 	}
 
 	/**
@@ -203,16 +260,23 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 	}
 
 	/**
-	 * Rows of news on the board: market events first, then the moves of residents (Z-2), the feats of players (AB-5),
-	 * then the rival campaigns.
+	 * Rows of news on the board: the auctions first (AE, v1.59), then market events, the moves of residents (Z-2), the
+	 * feats of players (AB-5), then the rival campaigns.
 	 */
 	public int newsCount() {
-		return events.size() + moves.size() + feats.size() + news.size();
+		return lots.size() + events.size() + moves.size() + feats.size() + news.size();
+	}
+
+	/** AE (v1.59): the lot of news row {@code index}, or {@code null}. */
+	public LotView newsLot(int index) {
+		return index >= 0 && index < lots.size() ? lots.get(index) : null;
 	}
 
 	/** The center market of news row {@code index} ({@link #newsCount}), or -1. */
 	public long newsMarket(int index) {
 		if (index < 0) return -1;
+		if (index < lots.size()) return lots.get(index).marketId();
+		index -= lots.size();
 		if (index < events.size()) return events.get(index).marketId();
 		index -= events.size();
 		if (index < moves.size()) return moves.get(index).toId();
@@ -224,7 +288,7 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 
 	/** Y (v1.32): the guild of news row {@code index} when it is a rival campaign, or {@code null}. */
 	public Identifier newsGuild(int index) {
-		int i = index - events.size() - moves.size() - feats.size();
+		int i = index - lots.size() - events.size() - moves.size() - feats.size();
 		return i >= 0 && i < news.size() ? news.get(i).guild() : null;
 	}
 
@@ -236,6 +300,7 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 			EventNews.CODEC.apply(ByteBufCodecs.list()), BoardS2C::events,
 			MoveNews.CODEC.apply(ByteBufCodecs.list()), BoardS2C::moves,
 			FeatNews.CODEC.apply(ByteBufCodecs.list()), BoardS2C::feats,
+			LotView.CODEC.apply(ByteBufCodecs.list()), BoardS2C::lots,
 			BoardS2C::new);
 
 	@Override

@@ -17,7 +17,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 
 /**
  * An employee at its home market (design Q-6, v0.83): the villager model, dressed as a plains villager with a
- * profession's clothes by role (carrier: leatherworker, clerk: librarian). The vanilla textures are put together into
+ * profession's clothes by role (carrier: leatherworker, clerk: librarian, v1.61 explorer: cartographer). The vanilla textures are put together into
  * one at load time (so resource packs that change them change the employees too), reloaded with the other textures.
  */
 public class HiredHandRenderer extends MobRenderer<HiredHandEntity, HiredHandRenderer.State, VillagerModel> {
@@ -25,8 +25,10 @@ public class HiredHandRenderer extends MobRenderer<HiredHandEntity, HiredHandRen
 	private static final Identifier TYPE = Identifier.withDefaultNamespace("textures/entity/villager/type/plains.png");
 	private static final Identifier[] PROFESSIONS = {
 			Identifier.withDefaultNamespace("textures/entity/villager/profession/leatherworker.png"),
-			Identifier.withDefaultNamespace("textures/entity/villager/profession/librarian.png")};
-	private static final Identifier[] TEXTURES = {TradeExpansion.id("textures/entity/hired_hand/carrier"), TradeExpansion.id("textures/entity/hired_hand/clerk")};
+			Identifier.withDefaultNamespace("textures/entity/villager/profession/librarian.png"),
+			Identifier.withDefaultNamespace("textures/entity/villager/profession/cartographer.png")};
+	private static final Identifier[] TEXTURES = {TradeExpansion.id("textures/entity/hired_hand/carrier"), TradeExpansion.id("textures/entity/hired_hand/clerk"),
+			TradeExpansion.id("textures/entity/hired_hand/explorer")};
 	private static boolean registered;
 
 	public HiredHandRenderer(EntityRendererProvider.Context context) {

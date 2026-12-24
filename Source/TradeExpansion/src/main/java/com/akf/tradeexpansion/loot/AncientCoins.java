@@ -50,6 +50,7 @@ public final class AncientCoins {
 			TradeExpansionConfig.Adventure config = TradeExpansionConfig.get().adventure;
 			boolean replaced = roll != null && apply(roll, config.ancientCoins, context.getRandom(), drops) && roll.replace();
 			Antiques.apply(path, config.antiques, replaced, context.getRandom(), drops); // AB-15 (v1.45)
+			com.akf.tradeexpansion.adventure.ProvenanceService.mark(path, context, drops); // AB-19 (v1.60)
 		}));
 	}
 

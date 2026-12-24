@@ -82,6 +82,7 @@ public final class TradeExpansionConfig {
 	public Shop shop = new Shop();
 	/** AB (v1.35): adventures (bounty and exploration requests, raids, finding villages). */
 	public Adventure adventure = new Adventure();
+	public Auction auction = new Auction();
 
 	public TradeExpansionConfig(Currency currency, Price price, Recovery recovery, Distance distance, Market market, Wallet wallet,
 			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client, Freight freight,
@@ -182,7 +183,8 @@ public final class TradeExpansionConfig {
 			of("residents", Residents.CODEC, Residents::new, c -> c.residents, (c, v) -> c.residents = v),
 			of("settlement", Settlement.CODEC, Settlement::new, c -> c.settlement, (c, v) -> c.settlement = v),
 			of("shop", Shop.CODEC, Shop::new, c -> c.shop, (c, v) -> c.shop = v),
-			of("adventure", Adventure.CODEC, Adventure::new, c -> c.adventure, (c, v) -> c.adventure = v));
+			of("adventure", Adventure.CODEC, Adventure::new, c -> c.adventure, (c, v) -> c.adventure = v),
+			of("auction", Auction.CODEC, Auction::new, c -> c.auction, (c, v) -> c.auction = v));
 
 	public static final Codec<TradeExpansionConfig> CODEC = new MapCodec<TradeExpansionConfig>() {
 		@Override
@@ -1124,6 +1126,60 @@ public final class TradeExpansionConfig {
 		});
 	}
 
+	/** AE (v1.59): auctions on the bulletin board. */
+	public static final class Auction {
+		/** Markets put rare items up for auction. */
+		public boolean enabled = true;
+		/** Only markets of this level or higher put lots up. */
+		public int minLevel = 2;
+		/** Chance a day that a market without a lot puts one up. */
+		public double chancePerDay = 0.15;
+		/** Mornings until a lot ends (the result comes in the morning report of the last one). */
+		public int durationDays = 3;
+		/** The opening bid: the item's value times this. */
+		public double startRatio = 0.5;
+		/** Each bid raises the highest one by at least this share. */
+		public double raise = 0.1;
+		/** The rival guild pays up to the value times a multiplier between these. */
+		public double rivalMin = 0.9;
+		public double rivalMax = 1.5;
+		/** The items and their values (copper): {@code namespace:item=value}, an enchanted book {@code minecraft:enchanted_book#namespace:enchantment=value}. */
+		public List<String> items = new ArrayList<>(List.of("minecraft:elytra=6000", "minecraft:totem_of_undying=1800",
+				"minecraft:enchanted_golden_apple=2400", "minecraft:heart_of_the_sea=1500", "minecraft:trident=2400",
+				"minecraft:nether_star=3000", "minecraft:enchanted_book#minecraft:mending=1500"));
+
+		public Auction() {
+		}
+
+		Auction(boolean enabled, int minLevel, double chancePerDay, int durationDays, double startRatio, double raise, double rivalMin,
+				double rivalMax, List<String> items) {
+			this.enabled = enabled;
+			this.minLevel = minLevel;
+			this.chancePerDay = chancePerDay;
+			this.durationDays = durationDays;
+			this.startRatio = startRatio;
+			this.raise = raise;
+			this.rivalMin = rivalMin;
+			this.rivalMax = rivalMax;
+			this.items = new ArrayList<>(items);
+		}
+
+		static final Codec<Auction> CODEC = RecordCodecBuilder.create(i -> {
+			Auction d = new Auction();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.INT.fieldOf("minLevel").orElse(d.minLevel).forGetter(c -> c.minLevel),
+					Codec.DOUBLE.fieldOf("chancePerDay").orElse(d.chancePerDay).forGetter(c -> c.chancePerDay),
+					Codec.INT.fieldOf("durationDays").orElse(d.durationDays).forGetter(c -> c.durationDays),
+					Codec.DOUBLE.fieldOf("startRatio").orElse(d.startRatio).forGetter(c -> c.startRatio),
+					Codec.DOUBLE.fieldOf("raise").orElse(d.raise).forGetter(c -> c.raise),
+					Codec.DOUBLE.fieldOf("rivalMin").orElse(d.rivalMin).forGetter(c -> c.rivalMin),
+					Codec.DOUBLE.fieldOf("rivalMax").orElse(d.rivalMax).forGetter(c -> c.rivalMax),
+					Codec.STRING.listOf().fieldOf("items").orElse(d.items).forGetter(c -> c.items)
+			).apply(i, Auction::new);
+		});
+	}
+
 	/** AB (v1.35): adventures. */
 	public static final class Adventure {
 		/** AB-2: markets post bounty and exploration requests. */
@@ -1254,20 +1310,101 @@ public final class TradeExpansionConfig {
 		public double haulRelicMultiplier = 1.25;
 		/** AB-16: multiplier of B of the mob drops at a frontier market (less: mobs can be hunted again). */
 		public double haulMobMultiplier = 1.15;
+		/** AB-17 (v1.58): some adventure requests ask to escort a wandering trader to another market. */
+		public boolean escort = true;
+		/** AB-17: share of the adventure requests that are escorts (when another market is in reach). */
+		public double escortShare = 0.3;
+		/** AB-17: the destination is at least this far (blocks). */
+		public double escortMinDistance = 160;
+		/** AB-17: the destination is at most this far (blocks). */
+		public double escortMaxDistance = 800;
+		/** AB-17: reward of an escort (copper), grown with the distance like exploreReward. */
+		public double escortReward = 200;
+		/** AB-17: raiders attack the trader this many times on the way (spread over the distance). */
+		public int escortAmbushes = 2;
+		/** AB-17: raiders of one attack. */
+		public int escortRaiders = 3;
+		/** AB-17: the trader sells this much cheaper at the destination (0.5 = half price). */
+		public double escortDiscount = 0.5;
+		/** AB-17: days the trader stays at the destination. */
+		public double escortStayDays = 1.0;
+		/** AB-19 (v1.60): finds from ruins carry where they were found and sell for more far from there. */
+		public boolean provenance = true;
+		/** AB-19: the price of a find rises by this share for each 1,000 blocks from where it was found. */
+		public double provenancePerThousand = 0.25;
+		/** AB-19: at most this multiple of the price (also for a find from another dimension). */
+		public double provenanceMax = 1.5;
+		/** AB-20 (v1.62): a market with a cartographer buys walked maps for the land no sold map showed yet. */
+		public boolean surveyMaps = true;
+		/** AB-20: copper for each chunk of new land on a sold map. */
+		public double surveyPricePerChunk = 0.5;
+		/** AB-20: at most this much copper for one map. */
+		public double surveyMaxPerMap = 1000;
 
 		public Adventure() {
 		}
 
 		static final Codec<Adventure> CODEC = Codec.mapPair(Part1.CODEC, Codec.mapPair(Part2.CODEC, Codec.mapPair(Part3.CODEC,
-				Codec.mapPair(Part4.CODEC, Part5.CODEC)))).xmap(pair -> {
+				Codec.mapPair(Part4.CODEC, Codec.mapPair(Part5.CODEC, Part6.CODEC))))).xmap(pair -> {
 			Adventure a = new Adventure();
 			pair.getFirst().apply(a);
 			pair.getSecond().getFirst().apply(a);
 			pair.getSecond().getSecond().getFirst().apply(a);
 			pair.getSecond().getSecond().getSecond().getFirst().apply(a);
-			pair.getSecond().getSecond().getSecond().getSecond().apply(a);
+			pair.getSecond().getSecond().getSecond().getSecond().getFirst().apply(a);
+			pair.getSecond().getSecond().getSecond().getSecond().getSecond().apply(a);
 			return a;
-		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Part5.of(a)))))).codec();
+		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Pair.of(Part5.of(a), Part6.of(a))))))).codec();
+
+		/** The fields after Part5: the escorts (AB-17, v1.58), the provenance of finds (AB-19, v1.60), the surveyed maps (AB-20, v1.62). */
+		private record Part6(boolean escort, double escortShare, double escortMinDistance, double escortMaxDistance, double escortReward,
+				int escortAmbushes, int escortRaiders, double escortDiscount, double escortStayDays, boolean provenance, double provenancePerThousand,
+				double provenanceMax, boolean surveyMaps, double surveyPricePerChunk, double surveyMaxPerMap) {
+			static final MapCodec<Part6> CODEC = RecordCodecBuilder.mapCodec(i -> {
+				Adventure d = new Adventure();
+				return i.group(
+						Codec.BOOL.fieldOf("escort").orElse(d.escort).forGetter(Part6::escort),
+						Codec.DOUBLE.fieldOf("escortShare").orElse(d.escortShare).forGetter(Part6::escortShare),
+						Codec.DOUBLE.fieldOf("escortMinDistance").orElse(d.escortMinDistance).forGetter(Part6::escortMinDistance),
+						Codec.DOUBLE.fieldOf("escortMaxDistance").orElse(d.escortMaxDistance).forGetter(Part6::escortMaxDistance),
+						Codec.DOUBLE.fieldOf("escortReward").orElse(d.escortReward).forGetter(Part6::escortReward),
+						Codec.INT.fieldOf("escortAmbushes").orElse(d.escortAmbushes).forGetter(Part6::escortAmbushes),
+						Codec.INT.fieldOf("escortRaiders").orElse(d.escortRaiders).forGetter(Part6::escortRaiders),
+						Codec.DOUBLE.fieldOf("escortDiscount").orElse(d.escortDiscount).forGetter(Part6::escortDiscount),
+						Codec.DOUBLE.fieldOf("escortStayDays").orElse(d.escortStayDays).forGetter(Part6::escortStayDays),
+						Codec.BOOL.fieldOf("provenance").orElse(d.provenance).forGetter(Part6::provenance),
+						Codec.DOUBLE.fieldOf("provenancePerThousand").orElse(d.provenancePerThousand).forGetter(Part6::provenancePerThousand),
+						Codec.DOUBLE.fieldOf("provenanceMax").orElse(d.provenanceMax).forGetter(Part6::provenanceMax),
+						Codec.BOOL.fieldOf("surveyMaps").orElse(d.surveyMaps).forGetter(Part6::surveyMaps),
+						Codec.DOUBLE.fieldOf("surveyPricePerChunk").orElse(d.surveyPricePerChunk).forGetter(Part6::surveyPricePerChunk),
+						Codec.DOUBLE.fieldOf("surveyMaxPerMap").orElse(d.surveyMaxPerMap).forGetter(Part6::surveyMaxPerMap)
+				).apply(i, Part6::new);
+			});
+
+			static Part6 of(Adventure a) {
+				return new Part6(a.escort, a.escortShare, a.escortMinDistance, a.escortMaxDistance, a.escortReward, a.escortAmbushes, a.escortRaiders,
+						a.escortDiscount, a.escortStayDays, a.provenance, a.provenancePerThousand, a.provenanceMax, a.surveyMaps,
+						a.surveyPricePerChunk, a.surveyMaxPerMap);
+			}
+
+			void apply(Adventure a) {
+				a.escort = escort;
+				a.escortShare = escortShare;
+				a.escortMinDistance = escortMinDistance;
+				a.escortMaxDistance = escortMaxDistance;
+				a.escortReward = escortReward;
+				a.escortAmbushes = escortAmbushes;
+				a.escortRaiders = escortRaiders;
+				a.escortDiscount = escortDiscount;
+				a.escortStayDays = escortStayDays;
+				a.provenance = provenance;
+				a.provenancePerThousand = provenancePerThousand;
+				a.provenanceMax = provenanceMax;
+				a.surveyMaps = surveyMaps;
+				a.surveyPricePerChunk = surveyPricePerChunk;
+				a.surveyMaxPerMap = surveyMaxPerMap;
+			}
+		}
 
 		/** The fields after Part4's 16: the extras of the explorations (AB-2, v1.42), the map shop (AB-14, v1.44), the antiques (AB-15, v1.45), the museum's fame (AB-12, v1.46), the hauls (AB-16, v1.47). */
 		private record Part5(double exploreBonusShare, boolean mapShop, int mapOffers, double mapPrice, int mapSearchesPerDay, double antiques,
@@ -1670,13 +1807,23 @@ public final class TradeExpansionConfig {
 		public double transportBaseMultiplier = 0.2;
 		public double transportPerThousandBlocks = 0.8;
 		public double transportMaxMultiplier = 2.0;
+		/** AB-18 (v1.58): raiders attack a player carrying a cargo crate this many times on the way (0 = never). */
+		public int transportAmbushes = 1;
+		/** AB-18: raiders of one attack on a cargo crate. */
+		public int transportAmbushRaiders = 3;
+		/** AB-18: the transport reward grows by this for each ambush (0.25 = +25%). */
+		public double transportAmbushReward = 0.25;
 
 		public Quest() {
 		}
 
 		Quest(int maxPerMarket, double refreshDays, double durationDays, List<Double> rewardMultipliers, List<Integer> difficultyThresholds,
 				int transportPerMarket, double transportMinDistance, double transportMaxDistance, double transportBaseMultiplier,
-				double transportPerThousandBlocks, double transportMaxMultiplier) {
+				double transportPerThousandBlocks, double transportMaxMultiplier, int transportAmbushes, int transportAmbushRaiders,
+				double transportAmbushReward) {
+			this.transportAmbushes = transportAmbushes;
+			this.transportAmbushRaiders = transportAmbushRaiders;
+			this.transportAmbushReward = transportAmbushReward;
 			this.maxPerMarket = maxPerMarket;
 			this.refreshDays = refreshDays;
 			this.durationDays = durationDays;
@@ -1703,7 +1850,10 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("transportMaxDistance").orElse(d.transportMaxDistance).forGetter(c -> c.transportMaxDistance),
 					Codec.DOUBLE.fieldOf("transportBaseMultiplier").orElse(d.transportBaseMultiplier).forGetter(c -> c.transportBaseMultiplier),
 					Codec.DOUBLE.fieldOf("transportPerThousandBlocks").orElse(d.transportPerThousandBlocks).forGetter(c -> c.transportPerThousandBlocks),
-					Codec.DOUBLE.fieldOf("transportMaxMultiplier").orElse(d.transportMaxMultiplier).forGetter(c -> c.transportMaxMultiplier)
+					Codec.DOUBLE.fieldOf("transportMaxMultiplier").orElse(d.transportMaxMultiplier).forGetter(c -> c.transportMaxMultiplier),
+					Codec.INT.fieldOf("transportAmbushes").orElse(d.transportAmbushes).forGetter(c -> c.transportAmbushes),
+					Codec.INT.fieldOf("transportAmbushRaiders").orElse(d.transportAmbushRaiders).forGetter(c -> c.transportAmbushRaiders),
+					Codec.DOUBLE.fieldOf("transportAmbushReward").orElse(d.transportAmbushReward).forGetter(c -> c.transportAmbushReward)
 			).apply(i, Quest::new);
 		});
 	}
@@ -1878,6 +2028,26 @@ public final class TradeExpansionConfig {
 		public double noMarginNoticeDays = 1.0;
 		/** v1.11: orders of today's specials one clerk takes (Q-2; 0 = clerks take none). */
 		public int clerkOrders = 3;
+		/** v1.61 (Q-7): hire fee of an explorer. */
+		public long explorerHireFee = 500;
+		/** v1.61: an explorer's pay for each day of an expedition (from its purse when it sets out). */
+		public long explorerFeePerDay = 100;
+		/** v1.61: food items an explorer buys at its home market for each day of an expedition (0 = none). */
+		public int explorerProvisionsPerDay = 8;
+		/** v1.61: days an explorer rests after a failed expedition. */
+		public double explorerRestDays = 1.0;
+		/** v1.61: stacks of finds an explorer holds; it waits at home while it holds this many. */
+		public int explorerMaxFinds = 27;
+		/** v1.61: where explorers go: {@code site|loot_table|rolls|days|success|icon} (core/ExplorerMath.parse). */
+		public List<String> explorerSites = new ArrayList<>(List.of(
+				"minecraft:desert_pyramid|minecraft:chests/desert_pyramid|2|2.0|0.85|minecraft:sandstone",
+				"minecraft:jungle_pyramid|minecraft:chests/jungle_temple|2|2.0|0.8|minecraft:mossy_cobblestone",
+				"minecraft:shipwreck|minecraft:chests/shipwreck_treasure|2|2.0|0.85|minecraft:oak_boat",
+				"minecraft:ocean_ruin_cold|minecraft:archaeology/ocean_ruin_cold|4|2.5|0.8|minecraft:suspicious_gravel",
+				"minecraft:trail_ruins|minecraft:archaeology/trail_ruins_rare|3|3.0|0.8|minecraft:suspicious_sand",
+				"minecraft:trial_chambers|minecraft:chests/trial_chambers/reward|2|3.0|0.7|minecraft:trial_key",
+				"minecraft:mansion|minecraft:chests/woodland_mansion|2|4.0|0.6|minecraft:dark_oak_log",
+				"minecraft:ancient_city|minecraft:chests/ancient_city|2|4.0|0.5|minecraft:sculk"));
 
 		public Staff() {
 		}
@@ -1915,7 +2085,29 @@ public final class TradeExpansionConfig {
 			this.marketDailyUnits = accident.marketDailyUnits();
 			this.showEmployees = accident.showEmployees();
 			this.noMarginNoticeDays = accident.noMarginNoticeDays();
-			this.clerkOrders = accident.clerkOrders();
+			this.clerkOrders = accident.later().clerkOrders();
+			this.explorerHireFee = accident.later().explorerHireFee();
+			this.explorerFeePerDay = accident.later().explorerFeePerDay();
+			this.explorerProvisionsPerDay = accident.later().explorerProvisionsPerDay();
+			this.explorerRestDays = accident.later().explorerRestDays();
+			this.explorerMaxFinds = accident.later().explorerMaxFinds();
+			this.explorerSites = new ArrayList<>(accident.later().explorerSites());
+		}
+
+		/** v1.61: fields added after the accident part was full (flat in the same JSON object). */
+		private record Later(int clerkOrders, long explorerHireFee, long explorerFeePerDay, int explorerProvisionsPerDay, double explorerRestDays,
+				int explorerMaxFinds, List<String> explorerSites) {
+			static MapCodec<Later> codec(Staff d) {
+				return RecordCodecBuilder.mapCodec(i -> i.group(
+						Codec.INT.fieldOf("clerkOrders").orElse(d.clerkOrders).forGetter(Later::clerkOrders),
+						Codec.LONG.fieldOf("explorerHireFee").orElse(d.explorerHireFee).forGetter(Later::explorerHireFee),
+						Codec.LONG.fieldOf("explorerFeePerDay").orElse(d.explorerFeePerDay).forGetter(Later::explorerFeePerDay),
+						Codec.INT.fieldOf("explorerProvisionsPerDay").orElse(d.explorerProvisionsPerDay).forGetter(Later::explorerProvisionsPerDay),
+						Codec.DOUBLE.fieldOf("explorerRestDays").orElse(d.explorerRestDays).forGetter(Later::explorerRestDays),
+						Codec.INT.fieldOf("explorerMaxFinds").orElse(d.explorerMaxFinds).forGetter(Later::explorerMaxFinds),
+						Codec.STRING.listOf().fieldOf("explorerSites").orElse(d.explorerSites).forGetter(Later::explorerSites)
+				).apply(i, Later::new));
+			}
 		}
 
 		/**
@@ -1924,7 +2116,7 @@ public final class TradeExpansionConfig {
 		 */
 		private record Accident(double base, double perThousandBlocks, double max, double lossMin, double lossMax, double restDays,
 				double quitChance, boolean notifyChat, boolean backhaul, double clerkCommission, double clerkPriceImpact, int roamChoices,
-				int marketDailyUnits, boolean showEmployees, double noMarginNoticeDays, int clerkOrders) {
+				int marketDailyUnits, boolean showEmployees, double noMarginNoticeDays, Later later) {
 			static MapCodec<Accident> codec(Staff d) {
 				return RecordCodecBuilder.mapCodec(i -> i.group(
 						Codec.DOUBLE.fieldOf("accidentBase").orElse(d.accidentBase).forGetter(Accident::base),
@@ -1942,7 +2134,7 @@ public final class TradeExpansionConfig {
 						Codec.INT.fieldOf("marketDailyUnits").orElse(d.marketDailyUnits).forGetter(Accident::marketDailyUnits),
 						Codec.BOOL.fieldOf("showEmployees").orElse(d.showEmployees).forGetter(Accident::showEmployees),
 						Codec.DOUBLE.fieldOf("noMarginNoticeDays").orElse(d.noMarginNoticeDays).forGetter(Accident::noMarginNoticeDays),
-						Codec.INT.fieldOf("clerkOrders").orElse(d.clerkOrders).forGetter(Accident::clerkOrders)
+						Later.codec(d).forGetter(Accident::later)
 				).apply(i, Accident::new));
 			}
 		}
@@ -1967,7 +2159,9 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("carrierPriceImpact").orElse(d.carrierPriceImpact).forGetter(c -> c.carrierPriceImpact),
 					Accident.codec(d).forGetter(c -> new Accident(c.accidentBase, c.accidentPerThousandBlocks, c.accidentMax, c.accidentLossMin,
 							c.accidentLossMax, c.accidentRestDays, c.quitChance, c.notifyChat, c.carrierBackhaul, c.clerkCommission, c.clerkPriceImpact,
-							c.carrierRoamChoices, c.marketDailyUnits, c.showEmployees, c.noMarginNoticeDays, c.clerkOrders))
+							c.carrierRoamChoices, c.marketDailyUnits, c.showEmployees, c.noMarginNoticeDays,
+							new Later(c.clerkOrders, c.explorerHireFee, c.explorerFeePerDay, c.explorerProvisionsPerDay, c.explorerRestDays,
+									c.explorerMaxFinds, List.copyOf(c.explorerSites))))
 			).apply(i, Staff::new);
 		});
 	}

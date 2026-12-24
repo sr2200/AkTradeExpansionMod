@@ -74,11 +74,12 @@ import java.util.List;
  * @param maps         AB-14 (v1.44): the maps the market's map shop sells today
  * @param villageTrait AC-2 (v1.48): the village's trait ({@code VillageWorkMath.TRAITS} key), "" for none
  * @param cart         AC-4 (v1.51): the last cart trip of the market within the last week
+ * @param survey       AB-20 (v1.62): the market buys surveyed maps (it has a cartographer), at these prices
  */
 public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, int level, List<GoodView> goods,
 		List<RequestView> requests, BulkDiscount bulkDiscount, ReputationView reputation, DevelopmentView development,
 		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier, List<MapOfferView> maps,
-		String villageTrait, Optional<CartView> cart, Optional<SettlementView> settlement) implements CustomPacketPayload {
+		String villageTrait, Optional<CartView> cart, Optional<SettlementView> settlement, Optional<SurveyView> survey) implements CustomPacketPayload {
 	public static final Type<MarketSnapshotS2C> TYPE = new Type<>(TradeExpansion.id("market_snapshot"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MarketSnapshotS2C> CODEC = StreamCodec.ofMember(MarketSnapshotS2C::write, MarketSnapshotS2C::read);
 
@@ -129,6 +130,20 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			return Optional.of(new SettlementView((int) MarketFactory.countBeds(level, market.center()), com.akf.tradeexpansion.market.SettlementService.minBeds(level),
 					(int) MarketFactory.countVillagers(level, market.center()), com.akf.tradeexpansion.market.SettlementService.minVillagers(level),
 					com.akf.tradeexpansion.market.SettlementService.chance(market)));
+		}
+	}
+
+	/** AB-20 (v1.62): what the market pays for surveyed maps: copper per chunk of new land, at most {@code maxPerMap} a map. */
+	public record SurveyView(double perChunk, double maxPerMap) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, SurveyView> CODEC = StreamCodec.composite(
+				ByteBufCodecs.DOUBLE, SurveyView::perChunk,
+				ByteBufCodecs.DOUBLE, SurveyView::maxPerMap,
+				SurveyView::new);
+
+		static Optional<SurveyView> of(Market market) {
+			if (!com.akf.tradeexpansion.adventure.SurveyShop.buys(market)) return Optional.empty();
+			TradeExpansionConfig.Adventure a = TradeExpansionConfig.get().adventure;
+			return Optional.of(new SurveyView(a.surveyPricePerChunk, a.surveyMaxPerMap));
 		}
 	}
 
@@ -341,14 +356,17 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param accepted  the player accepted it (J-2: took its cargo crate)
 	 * @param locked    3-star request the player cannot deliver yet (reputation.hardQuestLevel)
 	 * @param transport J-2 (v0.35): where a transport request goes
+	 * @param escort    AB-17 (v1.58): where the trader of an escort goes (no deposit)
 	 */
-	public record RequestView(Request request, Identifier item, boolean accepted, boolean locked, Optional<TransportView> transport) {
+	public record RequestView(Request request, Identifier item, boolean accepted, boolean locked, Optional<TransportView> transport,
+			Optional<TransportView> escort) {
 		static final StreamCodec<RegistryFriendlyByteBuf, RequestView> CODEC = StreamCodec.composite(
 				Request.STREAM_CODEC, RequestView::request,
 				Identifier.STREAM_CODEC, RequestView::item,
 				ByteBufCodecs.BOOL, RequestView::accepted,
 				ByteBufCodecs.BOOL, RequestView::locked,
 				ByteBufCodecs.optional(TransportView.CODEC), RequestView::transport,
+				ByteBufCodecs.optional(TransportView.CODEC), RequestView::escort,
 				RequestView::new);
 	}
 
@@ -370,7 +388,17 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 
 		static Optional<TransportView> of(MarketRegistry registry, Market source, Request request) {
 			if (request.transport().isEmpty()) return Optional.empty();
-			Market destination = registry.get(request.transport().get().destination());
+			return of(registry, source, request.transport().get().destination(), request.transport().get().deposit());
+		}
+
+		/** AB-17 (v1.58): where the trader of an escort goes. */
+		static Optional<TransportView> escort(MarketRegistry registry, Market source, Request request) {
+			Optional<Request.Adventure.Escort> escort = request.adventure().flatMap(Request.Adventure::escort);
+			return escort.isEmpty() ? Optional.empty() : of(registry, source, escort.get().destination(), 0);
+		}
+
+		private static Optional<TransportView> of(MarketRegistry registry, Market source, long destinationId, long deposit) {
+			Market destination = registry.get(destinationId);
 			if (destination == null) return Optional.empty();
 			boolean sameDimension = source.dimension().equals(destination.dimension());
 			int ss = !sameDimension && source.dimension().equals(Level.NETHER) ? 8 : 1;
@@ -378,7 +406,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			int dx = destination.center().getX() * sd - source.center().getX() * ss;
 			int dz = destination.center().getZ() * sd - source.center().getZ() * ss;
 			return Optional.of(new TransportView(MarketNames.name(destination), dx, dz,
-					(int) Math.round(MarketRegistry.linkedDistance(source, destination)), request.transport().get().deposit()));
+					(int) Math.round(MarketRegistry.linkedDistance(source, destination)), deposit));
 		}
 	}
 
@@ -719,7 +747,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			// S-8: another mod's kind shows its icon; AB-2: an adventure a map (exploration) or a crossbow (bounty)
 			Identifier item = r.isCustom() ? r.custom().get().icon() : r.isAdventure() ? AdventureNames.icon(r.adventure().get()) : def.item();
 			requests.add(new RequestView(r.withReward(Reputation.reward(market, uuid, r, gameTime)), item, r.accepted().contains(uuid),
-					!Reputation.canDeliver(market, uuid, r, gameTime), TransportView.of(registry, market, r)));
+					!Reputation.canDeliver(market, uuid, r, gameTime), TransportView.of(registry, market, r), TransportView.escort(registry, market, r)));
 		}
 		TradeExpansionConfig.Reputation rc = TradeExpansionConfig.get().reputation;
 		int level = Reputation.level(market, uuid, gameTime);
@@ -731,7 +759,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid)), MintView.of(market),
 				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime),
 				com.akf.tradeexpansion.market.VillageWork.trait(market), CartView.of(registry, market, gameTime),
-				SettlementView.of(market, player));
+				SettlementView.of(market, player), SurveyView.of(market));
 	}
 
 	/**
@@ -949,6 +977,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		buf.writeUtf(villageTrait);
 		ByteBufCodecs.optional(CartView.CODEC).encode(buf, cart);
 		ByteBufCodecs.optional(SettlementView.CODEC).encode(buf, settlement);
+		ByteBufCodecs.optional(SurveyView.CODEC).encode(buf, survey);
 	}
 
 	private static MarketSnapshotS2C read(RegistryFriendlyByteBuf buf) {
@@ -969,7 +998,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		boolean staffTab = buf.readBoolean();
 		return new MarketSnapshotS2C(marketId, center, gameTime, level, goods, requests, new BulkDiscount(tiers), reputation, development, trends,
 				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf(), MapOfferView.CODEC.apply(ByteBufCodecs.list()).decode(buf),
-				buf.readUtf(), ByteBufCodecs.optional(CartView.CODEC).decode(buf), ByteBufCodecs.optional(SettlementView.CODEC).decode(buf));
+				buf.readUtf(), ByteBufCodecs.optional(CartView.CODEC).decode(buf), ByteBufCodecs.optional(SettlementView.CODEC).decode(buf),
+				ByteBufCodecs.optional(SurveyView.CODEC).decode(buf));
 	}
 
 	@Override

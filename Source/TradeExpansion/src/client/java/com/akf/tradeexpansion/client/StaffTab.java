@@ -60,8 +60,11 @@ final class StaffTab {
 
 	/** Roles and phases / statuses by ordinal (as {@code Employee}). */
 	private static final int CARRIER = 0;
+	private static final int CLERK = 1;
+	/** v1.61 (Q-7). */
+	private static final int EXPLORER = 2;
 	private static final String[] STATUSES = {"working", "wait_price", "wait_stock", "wait_funds", "wait_sell", "not_dealt", "unpaid", "paused",
-			"sold_out", "resting", "quit", "home_gone", "no_margin", "market_busy", "wait_special"};
+			"sold_out", "resting", "quit", "home_gone", "no_margin", "market_busy", "wait_special", "finds_full"};
 	private static final int PHASE_HOME = 0;
 	private static final int PHASE_OUTBOUND = 1;
 	private static final int PHASE_AWAY = 2;
@@ -78,6 +81,8 @@ final class StaffTab {
 	private int selected = -1;
 	/** Hiring: carrier (true) or clerk; the good and the destination chosen so far. Editing: {@link #editing} &gt;= 0. */
 	private boolean hiringCarrier;
+	/** v1.61: hiring (or changing) an explorer: {@link #goods} is the site. */
+	private boolean hiringExplorer;
 	private Identifier goods;
 	private StaffS2C.Destination destination;
 	private int editing = -1;
@@ -104,6 +109,7 @@ final class StaffTab {
 	private final List<Button> listButtons = new ArrayList<>();
 	private Button hireCarrierButton;
 	private Button hireClerkButton;
+	private Button hireExplorerButton;
 	private Button depositSmallButton;
 	private Button depositLargeButton;
 	private Button withdrawButton;
@@ -138,10 +144,12 @@ final class StaffTab {
 	void init(UnaryOperator<Button> add, int x, int y, int panelX) {
 		listButtons.clear();
 		int px = x + panelX;
-		hireCarrierButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.hire.carrier"), b -> startHire(true))
-				.bounds(px, y + 104, PANEL_W, 14).build());
-		hireClerkButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.hire.clerk"), b -> startHire(false))
-				.bounds(px, y + 121, PANEL_W, 14).build());
+		hireCarrierButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.hire.carrier"), b -> startHire(CARRIER))
+				.bounds(px, y + 90, PANEL_W, 14).build());
+		hireClerkButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.hire.clerk"), b -> startHire(CLERK))
+				.bounds(px, y + 106, PANEL_W, 14).build());
+		hireExplorerButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.hire.explorer"), b -> startHire(EXPLORER))
+				.bounds(px, y + 122, PANEL_W, 14).build());
 		depositSmallButton = add.apply(FittedButton.create(Component.literal("+100c"), b -> deposit(100), px, y + 80, 38, 14));
 		depositLargeButton = add.apply(FittedButton.create(Component.literal("+1,000c"), b -> deposit(1000), px + 40, y + 80, 38, 14));
 		withdrawButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.withdraw"), b -> send(StaffRequestC2S.Action.WITHDRAW_MONEY, 0), px, y + 95, 38, 14));
@@ -180,27 +188,32 @@ final class StaffTab {
 		boolean canHire = data != null && data.info().enabled() && hireBlocker() == null;
 		hireCarrierButton.setVisible(list && view == null);
 		hireClerkButton.setVisible(list && view == null);
+		hireExplorerButton.setVisible(list && view == null);
 		hireCarrierButton.active = canHire && !pending && data != null && !data.carrierGoods().isEmpty();
 		hireClerkButton.active = canHire && !pending && data != null && !data.clerkGoods().isEmpty();
+		hireExplorerButton.active = canHire && !pending && data != null && !data.sites().isEmpty();
 		if (data != null) {
 			Component blocker = hireBlocker();
 			hireCarrierButton.setTooltip(Tooltip.create(blocker != null ? blocker : Component.translatable("screen.ak_trade_expansion.staff.hire.carrier.tooltip",
 					CoinItem.formatCopper(data.info().carrierFee()), percent(data.info().commission()))));
 			hireClerkButton.setTooltip(Tooltip.create(blocker != null ? blocker : Component.translatable("screen.ak_trade_expansion.staff.hire.clerk.tooltip",
 					CoinItem.formatCopper(data.info().clerkFee()), percent(data.info().clerkCommission()))));
+			hireExplorerButton.setTooltip(Tooltip.create(blocker != null ? blocker : Component.translatable("screen.ak_trade_expansion.staff.hire.explorer.tooltip",
+					CoinItem.formatCopper(data.info().explorerFee()))));
 		}
 		for (Button b : listButtons) b.setVisible(false);
 		if (view != null) {
 			boolean quit = view.phase() == PHASE_QUIT;
 			boolean home = view.atHome();
 			boolean carrier = view.role() == CARRIER;
-			boolean carrierHome = !carrier || view.phase() == PHASE_HOME || quit;
+			boolean explorer = view.role() == EXPLORER; // v1.61
+			boolean carrierHome = view.role() == CLERK || view.phase() == PHASE_HOME || quit; // a carrier or explorer at home
 			depositSmallButton.setVisible(home && !quit);
 			depositLargeButton.setVisible(home && !quit);
 			withdrawButton.setVisible(home);
-			configureButton.setVisible(home && !quit);
-			depositItemsButton.setVisible(home && !quit && !carrier);
-			withdrawItemsButton.setVisible(home && (!carrier || view.stock() > 0 || view.returnItems() > 0));
+			configureButton.setVisible(home && !quit && !explorer);
+			depositItemsButton.setVisible(home && !quit && view.role() == CLERK);
+			withdrawItemsButton.setVisible(home && (view.role() == CLERK || view.stock() > 0 || view.returnItems() > 0));
 			pauseButton.setVisible(!quit);
 			changeButton.setVisible(home && !quit);
 			changeButton.active = !pending && carrierHome;
@@ -215,7 +228,7 @@ final class StaffTab {
 			figureButton.active = !pending;
 			figureButton.setTooltip(Tooltip.create(Component.translatable("screen.ak_trade_expansion.staff.figure.tooltip")));
 			// v1.11: a clerk's orders share the row with "dismiss"
-			boolean orders = home && !quit && !carrier && (data.info().clerkOrders() > 0 || !view.orders().isEmpty());
+			boolean orders = home && !quit && view.role() == CLERK && (data.info().clerkOrders() > 0 || !view.orders().isEmpty());
 			ordersButton.setVisible(orders);
 			ordersButton.active = !pending;
 			ordersButton.setMessage(view.orders().isEmpty() ? Component.translatable("screen.ak_trade_expansion.staff.orders")
@@ -240,7 +253,11 @@ final class StaffTab {
 					: "trade.ak_trade_expansion.result.staff_away")));
 			pauseButton.setMessage(Component.translatable(view.paused() ? "screen.ak_trade_expansion.staff.resume" : "screen.ak_trade_expansion.staff.pause"));
 			pauseButton.setTooltip(Tooltip.create(Component.translatable(carrier ? "screen.ak_trade_expansion.staff.pause.carrier.tooltip"
-					: "screen.ak_trade_expansion.staff.pause.clerk.tooltip")));
+					: explorer ? "screen.ak_trade_expansion.staff.pause.explorer.tooltip" : "screen.ak_trade_expansion.staff.pause.clerk.tooltip")));
+			if (explorer) {
+				withdrawItemsButton.setTooltip(Tooltip.create(Component.translatable(carrierHome ? "screen.ak_trade_expansion.staff.withdraw_finds.tooltip"
+						: "trade.ak_trade_expansion.result.staff_away")));
+			}
 			dismissButton.setMessage(Component.translatable(quit ? "screen.ak_trade_expansion.staff.settle" : "screen.ak_trade_expansion.staff.dismiss"));
 			dismissButton.setTooltip(Tooltip.create(Component.translatable(!carrierHome ? "trade.ak_trade_expansion.result.staff_away"
 					: quit ? "screen.ak_trade_expansion.staff.settle.tooltip" : "screen.ak_trade_expansion.staff.dismiss.tooltip")));
@@ -273,9 +290,9 @@ final class StaffTab {
 		} else if (setup && data != null) {
 			confirmButton.setMessage(editing >= 0 || changing >= 0 ? Component.translatable("screen.ak_trade_expansion.staff.apply")
 					: Component.translatable("screen.ak_trade_expansion.staff.confirm",
-					CoinItem.formatCopper(hiringCarrier ? data.info().carrierFee() : data.info().clerkFee())));
+					CoinItem.formatCopper(hiringExplorer ? data.info().explorerFee() : hiringCarrier ? data.info().carrierFee() : data.info().clerkFee())));
 			// v1.11: a clerk may be hired with nothing left with it yet (for orders only)
-			confirmButton.active = !pending && (hiringCarrier || editing >= 0
+			confirmButton.active = !pending && (hiringCarrier || hiringExplorer || editing >= 0
 					|| (changing >= 0 ? quantity <= availableUnits(goods) : quantity <= heldUnits(goods)));
 		}
 	}
@@ -340,7 +357,7 @@ final class StaffTab {
 			if (result == TradeResult.SUCCESS) {
 				String amount = CoinItem.formatCopper(newData.amount());
 				screen.status(switch (action) {
-					case HIRE_CARRIER, HIRE_CLERK -> Component.translatable("screen.ak_trade_expansion.staff.done.hired", amount);
+					case HIRE_CARRIER, HIRE_CLERK, HIRE_EXPLORER -> Component.translatable("screen.ak_trade_expansion.staff.done.hired", amount);
 					case DEPOSIT_MONEY -> Component.translatable("screen.ak_trade_expansion.staff.done.deposit", amount);
 					case WITHDRAW_MONEY -> Component.translatable("screen.ak_trade_expansion.staff.done.withdraw", amount);
 					case DEPOSIT_ITEMS -> Component.translatable("screen.ak_trade_expansion.staff.done.deposit_items", newData.amount());
@@ -354,7 +371,8 @@ final class StaffTab {
 							: "screen.ak_trade_expansion.staff.done.order_cancel");
 					default -> Component.translatable("screen.ak_trade_expansion.staff.done.other");
 				}, true);
-				if (action == StaffRequestC2S.Action.HIRE_CARRIER || action == StaffRequestC2S.Action.HIRE_CLERK || action == StaffRequestC2S.Action.CONFIGURE
+				if (action == StaffRequestC2S.Action.HIRE_CARRIER || action == StaffRequestC2S.Action.HIRE_CLERK || action == StaffRequestC2S.Action.HIRE_EXPLORER
+						|| action == StaffRequestC2S.Action.CONFIGURE
 						|| action == StaffRequestC2S.Action.CHANGE) {
 					mode = Mode.LIST;
 					editing = -1;
@@ -396,14 +414,15 @@ final class StaffTab {
 		send(StaffRequestC2S.Action.DEPOSIT_MONEY, shift() ? amount * 10 : amount);
 	}
 
-	private void startHire(boolean carrier) {
-		hiringCarrier = carrier;
+	private void startHire(int role) {
+		hiringCarrier = role == CARRIER;
+		hiringExplorer = role == EXPLORER;
 		editing = -1;
 		changing = -1;
 		goods = null;
 		destination = null;
 		mode = Mode.PICK_GOODS;
-		requestHints();
+		if (!hiringExplorer) requestHints(); // v1.61: the sites come with every list
 		screen.resetScroll();
 		screen.refreshButtons();
 	}
@@ -486,10 +505,11 @@ final class StaffTab {
 		changing = view.id();
 		editing = -1;
 		hiringCarrier = view.role() == CARRIER;
+		hiringExplorer = view.role() == EXPLORER;
 		goods = null;
 		destination = null;
 		mode = Mode.PICK_GOODS;
-		requestHints();
+		if (!hiringExplorer) requestHints();
 		screen.resetScroll();
 		screen.refreshButtons();
 	}
@@ -513,6 +533,7 @@ final class StaffTab {
 		if (view == null) return;
 		editing = view.id();
 		hiringCarrier = view.role() == CARRIER;
+		hiringExplorer = false; // explorers have no settings
 		goods = view.goods();
 		destination = null;
 		quantity = view.quantity();
@@ -552,6 +573,10 @@ final class StaffTab {
 			if (goods == null || orderView() == null) return;
 			request = new StaffRequestC2S(screen.marketId(), StaffRequestC2S.Action.ORDER, orderClerk, goods, -1, quantity, buyLimit, 0, 0,
 					screen.payingByCard());
+		} else if (hiringExplorer) { // v1.61
+			if (goods == null) return;
+			request = new StaffRequestC2S(screen.marketId(), changing >= 0 ? StaffRequestC2S.Action.CHANGE : StaffRequestC2S.Action.HIRE_EXPLORER,
+					changing, goods, -1, 0, 0, 0, 0, screen.payingByCard());
 		} else if (changing >= 0) {
 			if (goods == null || hiringCarrier && destination == null) return;
 			request = new StaffRequestC2S(screen.marketId(), StaffRequestC2S.Action.CHANGE, changing, goods, hiringCarrier ? destination.id() : -1, quantity,
@@ -578,6 +603,7 @@ final class StaffTab {
 	/** Setup rows: 0 = units (carrier per trip / clerk to leave, not when editing a clerk), 1 = buy limit (carrier), 2 = sell limit. */
 	private boolean spinnerShown(int row) {
 		if (mode == Mode.ORDER_SETUP) return row < 2; // v1.11: items to buy, highest price
+		if (hiringExplorer) return false; // v1.61: nothing to set
 		return switch (row) {
 			case 0 -> hiringCarrier || editing < 0;
 			case 1 -> hiringCarrier && !auto();
@@ -619,7 +645,7 @@ final class StaffTab {
 	int rowCount() {
 		return switch (mode) {
 			case LIST -> data == null ? 0 : data.staff().size();
-			case PICK_GOODS -> pickableGoods().size() + autoRows();
+			case PICK_GOODS -> hiringExplorer ? (data == null ? 0 : data.sites().size()) : pickableGoods().size() + autoRows();
 			case PICK_DESTINATION -> sortedDestinations().size();
 			case SETUP, ORDER_SETUP, FIGURE -> 0;
 			case ORDERS -> orderRows();
@@ -662,6 +688,14 @@ final class StaffTab {
 				}
 			}
 			case PICK_GOODS -> {
+				if (hiringExplorer) { // v1.61: a site
+					if (data == null || index >= data.sites().size()) return;
+					goods = data.sites().get(index).site();
+					mode = Mode.SETUP;
+					screen.resetScroll();
+					screen.refreshButtons();
+					return;
+				}
 				if (hiringCarrier && index == 0) {
 					goods = Employee.AUTO; // v0.48.1: おまかせ
 					mode = Mode.PICK_DESTINATION;
@@ -1033,8 +1067,20 @@ final class StaffTab {
 		return hiringCarrier ? 1 : 0;
 	}
 
-	private static Component goodsName(StaffS2C.View v, ItemStack stack) {
+	static Component goodsName(StaffS2C.View v, ItemStack stack) {
+		if (v.role() == EXPLORER) return v.destinationName(); // v1.61: the site
 		return v.auto() ? Component.translatable("staff.ak_trade_expansion.auto") : stack.getHoverName();
+	}
+
+	/** v1.61: the site {@code id} of the list, or {@code null}. */
+	private StaffS2C.Site site(Identifier id) {
+		if (data == null || id == null) return null;
+		for (StaffS2C.Site s : data.sites()) if (s.site().equals(id)) return s;
+		return null;
+	}
+
+	private static Component siteName(Identifier site) {
+		return Component.translatableWithFallback("adventure.ak_trade_expansion.structure." + site.getNamespace() + "." + site.getPath(), site.getPath());
 	}
 
 	private static boolean shift() {
@@ -1057,8 +1103,10 @@ final class StaffTab {
 				else extractEmployeePanel(g, font, view, px, y);
 			}
 			case PICK_GOODS -> {
-				extractGoodsList(g, font, lx, ly, listW, rows, scroll, mouseX, mouseY);
-				g.textWithWordWrap(font, Component.translatable(hiringCarrier ? "screen.ak_trade_expansion.staff.pick_goods.carrier"
+				if (hiringExplorer) extractSites(g, font, lx, ly, listW, rows, scroll, mouseX, mouseY); // v1.61
+				else extractGoodsList(g, font, lx, ly, listW, rows, scroll, mouseX, mouseY);
+				g.textWithWordWrap(font, Component.translatable(hiringExplorer ? "screen.ak_trade_expansion.staff.pick_goods.explorer"
+						: hiringCarrier ? "screen.ak_trade_expansion.staff.pick_goods.carrier"
 						: "screen.ak_trade_expansion.staff.pick_goods.clerk"), px, y + 38, PANEL_W, COLOR_TEXT, false);
 			}
 			case PICK_DESTINATION -> {
@@ -1131,14 +1179,16 @@ final class StaffTab {
 		String key = "screen.ak_trade_expansion.staff.status." + status;
 		int minutes = minutesUntil(v.nextTime());
 		return switch (status) {
-			case "quit", "home_gone", "unpaid", "wait_funds", "not_dealt" -> new StatusText(Component.translatable(key).getString(), COLOR_RED);
+			case "quit", "home_gone", "unpaid", "wait_funds", "not_dealt", "finds_full" -> new StatusText(Component.translatable(key).getString(), COLOR_RED);
 			case "paused", "sold_out" -> new StatusText(Component.translatable(key).getString(), COLOR_GRAY);
 			case "resting" -> new StatusText(Component.translatable(key, minutes).getString(), COLOR_ORANGE);
 			case "working" -> switch (v.phase()) {
-				case PHASE_OUTBOUND -> new StatusText(Component.translatable("screen.ak_trade_expansion.staff.phase.outbound", minutes).getString(), COLOR_GOLD);
+				case PHASE_OUTBOUND -> new StatusText(Component.translatable(v.role() == EXPLORER ? "screen.ak_trade_expansion.staff.phase.exploring"
+						: "screen.ak_trade_expansion.staff.phase.outbound", minutes).getString(), COLOR_GOLD);
 				case PHASE_RETURNING -> new StatusText(Component.translatable("screen.ak_trade_expansion.staff.phase.returning", minutes).getString(), COLOR_GOLD);
 				case PHASE_AWAY -> new StatusText(Component.translatable("screen.ak_trade_expansion.staff.phase.away").getString(), COLOR_GREEN);
 				default -> new StatusText(Component.translatable(v.role() == CARRIER ? "screen.ak_trade_expansion.staff.phase.home.carrier"
+						: v.role() == EXPLORER ? "screen.ak_trade_expansion.staff.phase.home.explorer"
 						: "screen.ak_trade_expansion.staff.phase.home.clerk").getString(), COLOR_GREEN);
 			};
 			default -> new StatusText(Component.translatable(key).getString(), COLOR_ORANGE);
@@ -1158,6 +1208,16 @@ final class StaffTab {
 		String status = STATUSES[Math.clamp(v.status(), 0, STATUSES.length - 1)];
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.hint." + status).withStyle(ChatFormatting.GRAY));
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.home", v.homeName()));
+		if (v.role() == EXPLORER) { // v1.61: what it did and spent; what its finds are worth is not known
+			lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.explorer", v.trips(), v.lost(), v.sold(), v.stock()));
+			lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.explorer.costs", CoinItem.formatCopper(v.wages()),
+					CoinItem.formatCopper(v.spent())));
+			if (!v.log().isEmpty()) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.log").withStyle(ChatFormatting.GOLD));
+				for (int i = 0; i < Math.min(6, v.log().size()); i++) lines.add(Component.literal("・").append(v.log().get(i)).withStyle(ChatFormatting.GRAY));
+			}
+			return lines;
+		}
 		if (v.role() == CARRIER) {
 			lines.add(v.auto()
 					? Component.translatable("screen.ak_trade_expansion.staff.tooltip.route.auto", destinationLabel(v), v.distance(), v.quantity(), v.kinds())
@@ -1199,8 +1259,8 @@ final class StaffTab {
 				COLOR_TEXT, false);
 		Component blocker = hireBlocker();
 		Component text = blocker != null ? blocker : Component.translatable("screen.ak_trade_expansion.staff.hire_hint");
-		// Up to the hire buttons (y + 104).
-		wrapped(g, font, text, px, y + 50, PANEL_W, 52, blocker != null ? COLOR_WARNING : COLOR_DARK);
+		// Up to the hire buttons (y + 90; v1.61: three of them).
+		wrapped(g, font, text, px, y + 50, PANEL_W, 38, blocker != null ? COLOR_WARNING : COLOR_DARK);
 	}
 
 	/**
@@ -1244,7 +1304,9 @@ final class StaffTab {
 		StatusText status = statusText(v);
 		screen.fit(g, status.text(), px, y + 53, PANEL_W, status.color() == COLOR_RED ? COLOR_WARNING : status.color() == COLOR_GREEN ? COLOR_OK
 				: status.color() == COLOR_GRAY ? COLOR_DARK : 0xFF906010, false);
-		String stock = v.role() == CARRIER && v.returnItems() > 0 // v0.54: with return cargo
+		String stock = v.role() == EXPLORER // v1.61: its finds
+				? Component.translatable("screen.ak_trade_expansion.staff.finds", v.stock()).getString()
+				: v.role() == CARRIER && v.returnItems() > 0 // v0.54: with return cargo
 				? Component.translatable("screen.ak_trade_expansion.staff.cargo.return", v.stock() * v.unit(), v.returnItems()).getString()
 				: v.role() != CARRIER && v.boughtItems() > 0 // v1.11: with goods bought for its orders
 				? Component.translatable("screen.ak_trade_expansion.staff.stock.bought", v.stock() * v.unit(), v.boughtItems()).getString()
@@ -1440,6 +1502,10 @@ final class StaffTab {
 		GoodView view = goodView(goods);
 		Component item = view == null ? Component.literal(String.valueOf(goods)) : view.displayStack().getHoverName();
 		StaffS2C.View edited = editing < 0 ? null : data.staff().stream().filter(v -> v.id() == editing).findFirst().orElse(null);
+		if (hiringExplorer) { // v1.61
+			extractPage(g, font, explorerSummary(), lx, ly, listW, rows, scroll);
+			return;
+		}
 		if (hiringCarrier) {
 			Component to = destination != null ? destination.name() : edited != null ? edited.destinationName() : Component.empty();
 			int distance = destination != null ? destination.distance() : edited != null ? edited.distance() : 0;
@@ -1618,8 +1684,72 @@ final class StaffTab {
 		return new ItemStack(BuiltInRegistries.ITEM.getValue(item));
 	}
 
-	private static Component role(int role) {
-		return Component.translatable("staff.ak_trade_expansion.role." + (role == CARRIER ? "carrier" : "clerk"));
+	static Component role(int role) {
+		return Component.translatable("staff.ak_trade_expansion.role." + switch (role) {
+			case CARRIER -> "carrier";
+			case EXPLORER -> "explorer";
+			default -> "clerk";
+		});
+	}
+
+	// ---- v1.61 (Q-7): the explorer ----
+
+	/** The sites an explorer may go to: name, days and chance of success. */
+	private void extractSites(GuiGraphicsExtractor g, Font font, int lx, int ly, int listW, int rows, int scroll, int mouseX, int mouseY) {
+		List<StaffS2C.Site> sites = data.sites();
+		if (sites.isEmpty()) {
+			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.staff.no_sites"), lx + 4, ly + 4, listW - 12, COLOR_WHITE, false);
+			return;
+		}
+		StaffS2C.View old = changedView();
+		for (int row = 0; row < rows && scroll + row < sites.size(); row++) {
+			StaffS2C.Site s = sites.get(scroll + row);
+			int ry = ly + row * ROW_H;
+			boolean over = mouseX >= lx && mouseX < lx + listW - 6 && mouseY >= ry && mouseY < ry + ROW_H;
+			boolean current = old != null && s.site().equals(old.goods());
+			if (current) g.fill(lx, ry, lx + listW, ry + ROW_H, COLOR_SELECTED);
+			else if (over) g.fill(lx, ry, lx + listW, ry + ROW_H, COLOR_HOVER);
+			g.item(stack(s.icon()), lx + 2, ry + 1);
+			String right = Component.translatable("screen.ak_trade_expansion.staff.site.row", days(s.days()), percent(s.success())).getString();
+			int rw = font.width(right);
+			g.text(font, right, lx + listW - 9 - rw, ry + 5, s.success() >= 0.75 ? COLOR_GREEN : s.success() >= 0.6 ? COLOR_GOLD : COLOR_ORANGE);
+			screen.fit(g, siteName(s.site()).getString(), lx + 20, ry + 5, listW - 34 - rw, COLOR_WHITE, true);
+			if (over) {
+				List<Component> tip = new ArrayList<>();
+				tip.add(siteName(s.site()));
+				tip.add(Component.translatable("screen.ak_trade_expansion.staff.site.tooltip", days(s.days()), percent(s.success()), s.rolls(),
+						CoinItem.formatCopper(s.fee()), s.provisions()).withStyle(ChatFormatting.GRAY));
+				g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, screen.width, tip), Optional.empty(), mouseX, mouseY);
+			}
+		}
+	}
+
+	/** The explanation of the explorer being hired (or sent to another site). */
+	private List<Component> explorerSummary() {
+		List<Component> lines = new ArrayList<>();
+		StaffS2C.Info info = data.info();
+		StaffS2C.Site s = site(goods);
+		if (s == null) return lines;
+		String name = siteName(s.site()).getString(); // plain text: a component argument made the line wrap at its end
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer", name).withColor(COLOR_GOLD));
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.trip", days(s.days()),
+				minutes(Math.round(s.days() * PriceModel.TICKS_PER_DAY)), percent(s.success())));
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.cost", CoinItem.formatCopper(s.fee()), s.provisions()));
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.found", name, s.rolls()));
+		lines.add(info.quitChance() > 0
+				? Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.fail.quit", days(info.explorerRestDays()), percent(info.quitChance()))
+				: Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.fail", days(info.explorerRestDays())));
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.finds", info.explorerMaxFinds()));
+		if (changing < 0) {
+			lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.cost.explorer", CoinItem.formatCopper(info.explorerFee())));
+			lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.purse.explorer").withStyle(ChatFormatting.GRAY));
+		}
+		return lines;
+	}
+
+	/** "2" or "2.5" (days). */
+	private static String days(double days) {
+		return days == Math.rint(days) ? String.valueOf((long) days) : String.format(Locale.ROOT, "%.1f", days);
 	}
 
 	private static Component reputationName(int level) {

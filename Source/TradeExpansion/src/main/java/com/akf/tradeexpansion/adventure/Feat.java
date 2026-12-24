@@ -28,7 +28,9 @@ public record Feat(Kind kind, String player, long day, Optional<Identifier> stru
 		/** AB-7 (v1.36): a relief request was filled; {@code player} delivered the most, {@code structure} is the goods' id. */
 		RELIEF("relief"),
 		/** AC-5 (v1.56): a work goal was finished; {@code player} gave the most, {@code structure} is the goal's id. */
-		WORK_GOAL("work_goal");
+		WORK_GOAL("work_goal"),
+		/** AB-17 (v1.58): a wandering trader was escorted here (the feat is the destination's); {@code player} escorted it. */
+		ESCORT("escort");
 
 		public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 		private final String name;

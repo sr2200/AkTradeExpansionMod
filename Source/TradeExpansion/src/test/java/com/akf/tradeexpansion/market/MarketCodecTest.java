@@ -89,6 +89,14 @@ class MarketCodecTest {
 		Identifier mansion = Identifier.parse("minecraft:mansion");
 		Identifier vex = Identifier.parse("minecraft:vex_armor_trim_smithing_template");
 		m.requests().add(Request.adventure(8, mansion, 1, 900, 95_000, 2, Request.Adventure.relic(new BlockPos(-900, 70, 40), vex)).accept(PLAYER));
+		// AB-17 (v1.58): an escort accepted, its trader out and one ambush done; and the news of an escort
+		Request.Adventure escort = Request.Adventure.escort(new BlockPos(400, 64, 10), 12);
+		escort = escort.withEscort(new Request.Adventure.Escort(12, Optional.of(OTHER), 1));
+		m.requests().add(Request.adventure(9, Identifier.parse("minecraft:wandering_trader"), 1, 350, 96_000, 1, escort).accept(PLAYER));
+		m.feats().add(new Feat(Feat.Kind.ESCORT, "Alex", 5, Optional.empty()));
+		// AE (v1.59): a lot up for auction with a player's bid
+		m.setAuction(AuctionLot.open("minecraft:elytra", 6000, 10, 13, 3000, Identifier.parse("ak_trade_expansion:north_wind"), 4000)
+				.withPlayerBid(PLAYER, "Steve", 3300));
 
 		Market back = roundTrip(m);
 		assertEquals(5, back.id());
@@ -109,7 +117,14 @@ class MarketCodecTest {
 		assertEquals(900, bread.lastTradeGameTime());
 		assertEquals(List.of(1.0, 2.0), bread.history());
 		assertEquals(7, bread.lastSampleDay());
-		assertEquals(6, back.requests().size());
+		assertEquals(7, back.requests().size());
+		assertEquals(m.auction(), back.auction());
+		assertEquals(List.of(PLAYER), back.auction().bidders());
+		Request escortBack = back.requests().stream().filter(r -> r.id() == 9).findFirst().orElseThrow();
+		assertTrue(escortBack.isEscort() && escortBack.escortTaken());
+		assertEquals(new Request.Adventure.Escort(12, Optional.of(OTHER), 1), escortBack.adventure().orElseThrow().escort().orElseThrow());
+		assertEquals(new BlockPos(400, 64, 10), escortBack.adventure().orElseThrow().target());
+		assertTrue(back.requests().stream().filter(r -> r.id() == 6).findFirst().orElseThrow().adventure().orElseThrow().escort().isEmpty());
 		Request relief = back.requests().get(4);
 		assertEquals(BREAD, relief.goods());
 		assertEquals(50, relief.quantity());
@@ -133,7 +148,7 @@ class MarketCodecTest {
 		assertEquals(List.of(PLAYER), a.done());
 		assertTrue(back.requests().getFirst().adventure().isEmpty());
 		assertEquals(new Market.Discovery(PLAYER, "Alex", 3), back.discovery());
-		assertEquals(List.of(new Feat(Feat.Kind.BOUNTY, "Alex", 4, Optional.of(outpost))), back.feats());
+		assertEquals(List.of(new Feat(Feat.Kind.BOUNTY, "Alex", 4, Optional.of(outpost)), new Feat(Feat.Kind.ESCORT, "Alex", 5, Optional.empty())), back.feats());
 		assertEquals(List.of(PLAYER), back.requests().getFirst().accepted());
 		assertEquals(new Request.Transport(9, 120), back.requests().get(1).transport().orElseThrow());
 		assertTrue(back.requests().getFirst().event().isEmpty());

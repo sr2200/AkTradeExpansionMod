@@ -5,6 +5,15 @@ import com.akf.tradeexpansion.adventure.AdventureRelics;
 import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.adventure.CollectorRequests;
 import com.akf.tradeexpansion.adventure.MapShop;
+import com.akf.tradeexpansion.adventure.SurveyData;
+import com.akf.tradeexpansion.adventure.SurveyShop;
+import com.akf.tradeexpansion.network.MapAppraisalS2C;
+import com.akf.tradeexpansion.network.MapSellC2S;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import com.akf.tradeexpansion.network.MapBuyC2S;
 import com.akf.tradeexpansion.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -210,6 +219,73 @@ final class ServerAdventureCases {
 					that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_AVAILABLE, "buying a sold map gave %s", ServerChapterCases.questResult(c, player));
 					equal(1, c.count(player, Items.FILLED_MAP), "maps after buying a sold map");
 				})));
+		cases.add(partial("survey_maps", List.of("63-49", "63-50", "63-51"),
+				"製図家のいない市場はスナップショットに地図の買い取りが無く、売ると NOT_AVAILABLE。製図家がいると買い取りが出て、全部埋めた縮尺0の地図（64チャンク）と半分埋めた隣の地図（32チャンク）は"
+						+ "見積もりが2枚・96チャンク・48c、目印の付いた地図（探検家の地図）は数えないこと。違う値段で売ると PRICE_CHANGED で何も取られず、正しい値段で売ると2枚が1枚ずつ減って48c入り、"
+						+ "同じ地図の写しはもう値が付かず（見積もり0枚、売ると NOT_AVAILABLE）、売った土地は保存し直しても残ること（本当に歩いて地図を埋める所・画面は見ていない）",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.adventure.surveyMaps = true;
+						cfg.adventure.surveyPricePerChunk = 0.5;
+						cfg.adventure.surveyMaxPerMap = 1000;
+					});
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						var server = player.level().getServer();
+						SurveyData.get(server).clear();
+						market.setVillageWork(java.util.Map.of(), java.util.Map.of());
+						c.openStall(player, stall);
+						long now = c.now();
+						that(MarketSnapshotS2C.of(market, player, now).survey().isEmpty(), "a market without a cartographer buys maps");
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), true, 0, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_AVAILABLE, "selling without a cartographer gave %s",
+								ServerChapterCases.questResult(c, player));
+						market.setVillageWork(java.util.Map.of("cartographer", 1), java.util.Map.of());
+						var survey = MarketSnapshotS2C.of(market, player, now).survey();
+						that(survey.isPresent() && survey.get().perChunk() == 0.5 && survey.get().maxPerMap() == 1000, "the snapshot's survey is %s", survey);
+						c.emptyInventory(player);
+						ServerLevel level = player.level();
+						// A walked map (all 128 x 128 blocks), two copies of it, the half-walked map next to it and an explorer map.
+						ItemStack full = MapItem.create(level, stall.getX(), stall.getZ(), (byte) 0, false, false);
+						java.util.Arrays.fill(MapItem.getSavedData(full, level).colors, (byte) 5);
+						full.setCount(2);
+						ItemStack half = MapItem.create(level, stall.getX() + 128, stall.getZ(), (byte) 0, false, false);
+						byte[] colors = MapItem.getSavedData(half, level).colors;
+						for (int z = 0; z < 128; z++) for (int x = 0; x < 64; x++) colors[x + z * 128] = 5;
+						ItemStack explorer = MapItem.create(level, stall.getX(), stall.getZ(), (byte) 0, false, false);
+						java.util.Arrays.fill(MapItem.getSavedData(explorer, level).colors, (byte) 5);
+						MapItemSavedData.addTargetDecoration(explorer, stall.east(30), "+", MapDecorationTypes.TARGET_X);
+						player.getInventory().setItem(9, full);
+						player.getInventory().setItem(10, half);
+						player.getInventory().setItem(11, explorer);
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), false, 0, false));
+						MapAppraisalS2C a = appraisal(c, player);
+						that(a.maps() == 2 && a.chunks() == 96 && a.price() == 48, "the appraisal is %s", a);
+						long before = c.balance(player);
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), true, 40, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.PRICE_CHANGED, "selling for a wrong price gave %s",
+								ServerChapterCases.questResult(c, player));
+						equal(4, c.count(player, Items.FILLED_MAP), "maps after a refused sale");
+						equal(before, c.balance(player), "money after a refused sale");
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), true, 48, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "selling the maps gave %s", ServerChapterCases.questResult(c, player));
+						equal(before + 48, c.balance(player), "money after selling the maps");
+						equal(2, c.count(player, Items.FILLED_MAP), "maps after selling (the copy and the explorer map stay)");
+						that(appraisal(c, player).maps() == 0, "the appraisal after the sale is %s", appraisal(c, player));
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), true, 0, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_AVAILABLE, "selling the copy gave %s", ServerChapterCases.questResult(c, player));
+						// The sold land is saved.
+						String dimension = level.dimension().identifier().toString();
+						var saved = SurveyData.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, SurveyData.get(server)).getOrThrow();
+						SurveyData loaded = SurveyData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
+						equal(96, loaded.sold(dimension).size(), "chunks after saving and loading");
+						SurveyData.get(server).clear();
+					});
+				}));
 		cases.add(partial("adventure_relic", List.of("63-17"),
 				"遺跡の品の依頼（市場に直接入れた「試練の間から試練の鍵 ×3」）は、題が「～から～を持ち帰る」で絵が品、受ける前の報告は NOT_DONE_YET、受けると地図がもらえ、"
 						+ "2個では INSUFFICIENT_ITEMS で何も取られず、3個そろえて報告すると品が3個減って報酬が入り、依頼が消えて掲示板に探検のニュースが出ること。"
@@ -285,6 +361,148 @@ final class ServerAdventureCases {
 					that(c.balance(player) - before >= 300, "the reward was %d", c.balance(player) - before);
 					ServerAdvancementCases.done(c, player, "bounty_done", "after reporting a bounty");
 				})));
+		cases.add(partial("adventure_escort", List.of("63-40", "63-41", "63-42", "63-43"),
+				"護衛の依頼が 160〜800 ブロックの別の市場を行き先に作られ（範囲に市場が無ければ作られない）、受けると行商人が出て護衛の地図がもらえ、ほかの人は ESCORT_TAKEN で受けられないこと。"
+						+ "行商人は 3 ブロックより離れると受けた人の方へ歩き、20 ブロックより離れると呼び寄せられ、道のりの 1/3 を過ぎると略奪者の襲撃が1回数えられ（2回目はまだ）、"
+						+ "略奪者は行商人を狙うこと。行き先の 16 ブロック以内に着くと報酬が入って依頼が消え、行き先の掲示板に護衛のニュースが出て、行商人が印を外され値引きして"
+						+ "しばらく残ること。行商人が倒れると依頼が消えて評判が下がり、失敗のチャットが届くこと（本当に歩いて連れて行く所・略奪者との戦い・画面の表示は見ていない）",
+				ctx -> {
+					BlockPos mid = ctx.center().east(150);
+					ctx.floor(mid);
+					ctx.floor(mid.east(26));
+					ServerChapterCases.markets(ctx, new int[] {0, 300}, (c, player, m) -> {
+						Market a = m.get(0);
+						Market b = m.get(1);
+						long now = c.now();
+						c.config(cfg -> cfg.adventure.escortMaxDistance = 100);
+						that(com.akf.tradeexpansion.adventure.EscortService.create(c.level(), a, new java.util.Random(1), now) == null, "an escort with no market in reach");
+						c.config(cfg -> cfg.adventure.escortMaxDistance = 800);
+						Request request = com.akf.tradeexpansion.adventure.EscortService.create(c.level(), a, new java.util.Random(1), now);
+						that(request != null && request.isEscort(), "no escort request: %s", request);
+						equal(b.id(), request.adventure().get().escort().get().destination(), "destination of the escort");
+						that(b.center().equals(request.adventure().get().target()), "target of the escort: %s", request.adventure().get().target());
+						a.requests().add(0, request);
+						BlockPos stall = a.stalls().iterator().next();
+						c.openStall(player, stall);
+						QuestService.accept(player, new QuestAcceptC2S(a.id(), request.id(), false));
+						Request accepted = a.requests().stream().filter(r -> r.id() == request.id()).findFirst().orElseThrow();
+						that(accepted.accepted().contains(player.getUUID()), "the escort was not accepted");
+						var traderId = accepted.adventure().get().escort().get().trader();
+						that(traderId.isPresent(), "no trader in the escort");
+						var trader = (net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader) c.level().getEntity(traderId.get());
+						that(trader != null && trader.entityTags().contains(com.akf.tradeexpansion.adventure.EscortService.TAG), "the trader is missing or untagged: %s", trader);
+						ItemStack map = findMap(player);
+						that(map.get(DataComponents.ITEM_NAME) != null && map.get(DataComponents.ITEM_NAME).getContents() instanceof TranslatableContents t
+								&& t.getKey().equals("item.ak_trade_expansion.escort_map"), "the map is named %s", map.get(DataComponents.ITEM_NAME));
+						ServerPlayer other = c.player(stall.south(2));
+						c.openStall(other, stall);
+						c.forget(other);
+						QuestService.accept(other, new QuestAcceptC2S(a.id(), request.id(), false));
+						that(ServerChapterCases.questResult(c, other) == TradeResult.ESCORT_TAKEN, "another player's accept gave %s", ServerChapterCases.questResult(c, other));
+						player.closeContainer();
+						other.closeContainer();
+
+						// 63-41: following, being brought along, the ambushes
+						trader.teleportTo(mid.getX() + 0.5, mid.getY(), mid.getZ() + 0.5);
+						player.teleportTo(mid.getX() + 8.5, mid.getY(), mid.getZ() + 0.5);
+						trader.setOnGround(true); // paths are made only on the ground (in play the trader stands on it)
+						com.akf.tradeexpansion.adventure.EscortService.tick(c.level().getServer());
+						that(trader.getNavigation().isInProgress(), "the trader does not walk after the player (%.1f blocks)", trader.distanceTo(player));
+						Request onWay = a.requests().stream().filter(r -> r.id() == request.id()).findFirst().orElseThrow();
+						equal(1, onWay.adventure().get().escort().get().ambushes(), "ambushes half way");
+						com.akf.tradeexpansion.adventure.EscortService.tick(c.level().getServer());
+						equal(1, a.requests().stream().filter(r -> r.id() == request.id()).findFirst().orElseThrow().adventure().get().escort().get().ambushes(),
+								"ambushes half way after a second check");
+						BlockPos far = mid.east(26);
+						player.teleportTo(far.getX() + 0.5, far.getY(), far.getZ() + 0.5);
+						player.setOnGround(true);
+						com.akf.tradeexpansion.adventure.EscortService.tick(c.level().getServer());
+						that(trader.distanceTo(player) < 3, "the trader was not brought to the player (%.1f blocks)", trader.distanceTo(player));
+						int raiders = com.akf.tradeexpansion.adventure.EscortService.ambush(c.level(), trader, 3, 7L, 3, 6);
+						equal(3, raiders, "raiders of an ambush");
+						var spawned = c.level().getEntitiesOfClass(net.minecraft.world.entity.raid.Raider.class, trader.getBoundingBox().inflate(8));
+						that(spawned.size() >= 3 && spawned.stream().allMatch(r -> r.getTarget() == trader), "the raiders do not go for the trader: %s", spawned);
+						spawned.forEach(net.minecraft.world.entity.Entity::discard);
+
+						// 63-42: arriving
+						long before = c.balance(player);
+						BlockPos bs = b.center();
+						player.teleportTo(bs.getX() + 3.5, bs.getY(), bs.getZ() + 0.5);
+						trader.teleportTo(bs.getX() + 1.5, bs.getY(), bs.getZ() + 0.5);
+						c.forget(player);
+						com.akf.tradeexpansion.adventure.EscortService.tick(c.level().getServer());
+						that(a.requests().stream().noneMatch(r -> r.id() == request.id()), "the escort is still listed after arriving");
+						that(c.balance(player) - before >= request.reward(), "the reward was %d (expected %d)", c.balance(player) - before, request.reward());
+						that(c.gotMessage(player, "message.ak_trade_expansion.escort.arrived"), "no arrival message: %s", c.messages(player));
+						that(!trader.entityTags().contains(com.akf.tradeexpansion.adventure.EscortService.TAG), "the trader is still tagged");
+						that(trader.getDespawnDelay() > 0 && trader.getDespawnDelay() <= PriceModel.TICKS_PER_DAY, "the trader stays %d ticks", trader.getDespawnDelay());
+						that(trader.getOffers().stream().anyMatch(o -> o.getSpecialPriceDiff() < 0) || trader.getOffers().stream().allMatch(o -> o.getBaseCostA().getCount() <= 1),
+								"the trader's offers are not cheaper: %s", trader.getOffers());
+						that(b.feats().stream().anyMatch(f -> f.kind() == Feat.Kind.ESCORT && f.player().equals(player.getPlainTextName())), "no escort news at the destination: %s", b.feats());
+						c.openStall(player, b.stalls().iterator().next());
+						BoardS2C board = board(c, player, b);
+						player.closeContainer();
+						that(board.feats().stream().anyMatch(f -> f.kind() == Feat.Kind.ESCORT.ordinal() && f.marketId() == b.id()), "no escort news on the board: %s", board.feats());
+
+						// 63-43: the trader dies
+						Request second = com.akf.tradeexpansion.adventure.EscortService.create(c.level(), a, new java.util.Random(2), c.now());
+						that(second != null, "no second escort request");
+						a.requests().add(0, second);
+						player.teleportTo(stall.getX() + 0.5, stall.getY(), stall.getZ() + 2.5);
+						c.openStall(player, stall);
+						QuestService.accept(player, new QuestAcceptC2S(a.id(), second.id(), false));
+						player.closeContainer();
+						var secondTrader = c.level().getEntity(a.requests().stream().filter(r -> r.id() == second.id()).findFirst().orElseThrow()
+								.adventure().get().escort().get().trader().orElseThrow());
+						double rep = Reputation.points(a, player.getUUID(), c.now());
+						c.forget(player);
+						((net.minecraft.world.entity.LivingEntity) secondTrader).hurtServer(c.level(), c.level().damageSources().generic(), 1000);
+						that(a.requests().stream().noneMatch(r -> r.id() == second.id()), "the escort is still listed after the trader died");
+						that(Reputation.points(a, player.getUUID(), c.now()) < rep, "no reputation lost (%s, before %s)", Reputation.points(a, player.getUUID(), c.now()), rep);
+						that(c.gotMessage(player, "message.ak_trade_expansion.escort.failed"), "no failure message: %s", c.messages(player));
+						trader.discard();
+					});
+				}));
+		cases.add(partial("caravan_ambush", List.of("63-44"),
+				"輸送依頼の荷箱を持って運ぶと、道のりの半分を過ぎた所で略奪者の襲撃が1回数えられ（荷箱に残る）、同じ荷箱では2回目が無く、行き先の近くや出発してすぐは襲われないこと。"
+						+ "設定 quest.transportAmbushes を 0 にすると襲われないこと。輸送依頼の報酬が襲撃の分（+25%）だけ増えること（本当に運ぶ所・略奪者との戦いは見ていない）",
+				ctx -> {
+					BlockPos mid = ctx.center().east(150);
+					ctx.floor(mid);
+					ServerChapterCases.markets(ctx, new int[] {0, 300}, (c, player, m) -> {
+						Market a = m.get(0);
+						Market b = m.get(1);
+						Market from = a.center().getX() < b.center().getX() ? a : b;
+						Market to = from == a ? b : a;
+						ItemStack crate = new ItemStack(ModItems.CARGO_CRATE);
+						Identifier goods = to.regularGoods().iterator().next();
+						crate.set(com.akf.tradeexpansion.registry.ModDataComponents.CARGO, new com.akf.tradeexpansion.quest.Cargo(from.id(),
+								com.akf.tradeexpansion.market.MarketNames.name(from), to.id(), com.akf.tradeexpansion.market.MarketNames.name(to), to.center(),
+								to.dimension(), goods, com.akf.tradeexpansion.data.GoodsCatalog.get(goods).item(), 1, 100, 50, c.now() + PriceModel.TICKS_PER_DAY, 1, -1));
+						c.emptyInventory(player);
+						player.getInventory().setItem(9, crate);
+						TradeExpansionConfig.Quest q = TradeExpansionConfig.get().quest;
+						BlockPos start = from.center();
+						player.teleportTo(start.getX() + 0.5, start.getY(), start.getZ() + 2.5);
+						that(!com.akf.tradeexpansion.adventure.CaravanService.check(player, q), "an attack right after leaving");
+						player.teleportTo(mid.getX() + 0.5, mid.getY(), mid.getZ() + 0.5);
+						c.config(cfg -> cfg.quest.transportAmbushes = 0);
+						com.akf.tradeexpansion.adventure.CaravanService.tick(c.server());
+						equal(0, com.akf.tradeexpansion.quest.Cargo.of(player.getInventory().getItem(9)).ambushes(), "attacks with quest.transportAmbushes 0");
+						c.config(cfg -> cfg.quest.transportAmbushes = 1);
+						com.akf.tradeexpansion.adventure.CaravanService.tick(c.server());
+						equal(1, com.akf.tradeexpansion.quest.Cargo.of(player.getInventory().getItem(9)).ambushes(), "attacks half way");
+						that(!com.akf.tradeexpansion.adventure.CaravanService.check(player, TradeExpansionConfig.get().quest), "a second attack on the same crate");
+						// the reward pays for the danger
+						double bonus = com.akf.tradeexpansion.core.QuestMath.ambushMultiplier(TradeExpansionConfig.get().quest.transportAmbushes,
+								TradeExpansionConfig.get().quest.transportAmbushReward);
+						that(Math.abs(bonus - 1.25) < 1e-9, "reward multiplier of the attacks: %s", bonus);
+						c.config(cfg -> cfg.quest.transportAmbushes = 3);
+						BlockPos end = to.center();
+						player.teleportTo(end.getX() + 0.5, end.getY(), end.getZ() + 2.5);
+						that(!com.akf.tradeexpansion.adventure.CaravanService.check(player, TradeExpansionConfig.get().quest), "an attack next to the destination");
+					});
+				}));
 		cases.add(partial("adventure_raid", List.of("63-5"),
 				"襲撃に勝った時の処理（RaidMixin が呼ぶもの）を市場の近くで呼ぶと、設定どおりのお礼が財布に入り、評判と発展度が上がって、チャットと進捗「村の守り手」と掲示板のニュースが出ること。"
 						+ "市場から遠い襲撃では何も出ないこと（本物の襲撃は起こしていない）",
@@ -438,6 +656,83 @@ final class ServerAdventureCases {
 					var r = c.tradeRaw(player, market.id(), ANCIENT_COIN, false, 1, total, false, false);
 					that(r == TradeResult.SUCCESS, "selling an ancient coin gave %s", r);
 					equal(1, c.count(player, ModItems.ANCIENT_COIN), "ancient coins left");
+				})));
+		cases.add(partial("provenance", List.of("63-45", "63-46"),
+				"遺跡の外で出た遺物には出土の記録が付かず、/place で置いた砂漠のピラミッドの中で出たチェストの砂の王の杯には「砂漠のピラミッド・日・場所」が付くこと。出土の記録の付いた品も同じ品として売れ、"
+						+ "2,000 ブロック離れた市場で売ると 1.5 倍（上限）、200 ブロックで 1.05 倍の上乗せが入ってチャットが出て、記録の無い品は上乗せが無いこと。別の次元の出土は上限、設定を切ると記録が付かず上乗せも無いこと。保存し直しても残ること"
+						+ "（本当に遺跡で拾う所・ツールチップの見た目は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.config(cfg -> { cfg.adventure.antiques = 10; cfg.adventure.ancientCoins = 0; cfg.adventure.provenance = true; });
+					var PROV = com.akf.tradeexpansion.registry.ModDataComponents.PROVENANCE;
+					// 63-45: no structure here: no provenance
+					List<ItemStack> outside = roll(c, "chests/desert_pyramid", LootContextParamSets.CHEST, stall, player);
+					that(outside.stream().filter(st -> st.is(ModItems.ANTIQUE_GOBLET)).allMatch(st -> st.get(PROV) == null), "a find outside every structure has a provenance: %s", outside);
+					// a desert pyramid placed far away
+					BlockPos site = ctx.center().east(2400);
+					c.floor(site);
+					// "/place structure" only puts the blocks: make the start the way it does and keep it in the chunk, as worldgen would
+					var level = c.level();
+					var holder = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+							.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, Identifier.withDefaultNamespace("desert_pyramid")));
+					var generator = level.getChunkSource().getGenerator();
+					var randomState = level.getChunkSource().randomState();
+					var chunkPos = net.minecraft.world.level.ChunkPos.containing(site);
+					var start = holder.value().generate(holder, level.dimension(), level.registryAccess(), generator, generator.getBiomeSource(), randomState.createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED),
+							randomState, level.getServer().getStructureTemplateManager(), level.getSeed(), chunkPos, level, b -> true);
+					that(!start.getPieces().isEmpty(), "the desert pyramid was not made");
+					var chunk = level.getChunk(site);
+					chunk.setStartForStructure(holder.value(), start);
+					chunk.addReferenceForStructure(holder.value(), net.minecraft.world.level.ChunkPos.pack(site));
+					BlockPos inside = start.getBoundingBox().getCenter();
+					that(com.akf.tradeexpansion.adventure.ProvenanceService.at(c.level(), inside) != null, "no structure piece at %s", inside);
+					List<ItemStack> found = roll(c, "chests/desert_pyramid", LootContextParamSets.CHEST, inside, player);
+					ItemStack goblet = found.stream().filter(st -> st.is(ModItems.ANTIQUE_GOBLET)).findFirst().orElse(null);
+					that(goblet != null, "no goblet in the chest: %s", found);
+					var provenance = goblet.get(PROV);
+					that(provenance != null && provenance.site().equals(Identifier.withDefaultNamespace("desert_pyramid")), "the goblet's provenance: %s", provenance);
+					equal(inside.getX(), provenance.x(), "x of the find");
+					equal(inside.getZ(), provenance.z(), "z of the find");
+					that(found.stream().filter(st -> !st.is(com.akf.tradeexpansion.data.GoodsGroups.RELIC_ITEMS)).allMatch(st -> st.get(PROV) == null),
+							"a find that is no relic has a provenance: %s", found);
+					// saved and loaded again
+					var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, c.server().registryAccess());
+					ItemStack copy = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, goblet).getOrThrow()).getOrThrow();
+					that(provenance.equals(copy.get(PROV)), "the provenance after saving: %s", copy.get(PROV));
+					// 63-46: sold far away for more (a trial key, which every overworld market buys)
+					Identifier key = Identifier.parse("ak_trade_expansion:trial_key");
+					c.openStall(player, stall);
+					that(market.good(key) != null, "the market does not buy trial keys");
+					c.emptyInventory(player);
+					long day = AdventureService.day(c.now());
+					ItemStack far = new ItemStack(Items.TRIAL_KEY);
+					far.set(PROV, new com.akf.tradeexpansion.adventure.Provenance(Identifier.withDefaultNamespace("trial_chambers"), day, c.level().dimension(),
+							market.center().getX() + 2000, market.center().getZ()));
+					ItemStack near = new ItemStack(Items.TRIAL_KEY);
+					near.set(PROV, new com.akf.tradeexpansion.adventure.Provenance(Identifier.withDefaultNamespace("trial_chambers"), day, c.level().dimension(),
+							market.center().getX() + 200, market.center().getZ()));
+					player.getInventory().setItem(0, far);
+					player.getInventory().setItem(1, near);
+					player.getInventory().setItem(2, new ItemStack(Items.TRIAL_KEY));
+					equal(3, com.akf.tradeexpansion.trade.InventoryUtil.count(player, com.akf.tradeexpansion.data.GoodsCatalog.match(key), null), "trial keys that count as the goods");
+					double[] expected = {1.5, 1.05, 1.0};
+					for (int i = 0; i < 3; i++) {
+						long total = c.previewTotal(player, market, key, false, 1);
+						long before = c.balance(player);
+						c.forget(player);
+						var r = c.tradeRaw(player, market.id(), key, false, 1, total, false, false);
+						that(r == TradeResult.SUCCESS, "selling trial key %d gave %s", i + 1, r);
+						long extra = com.akf.tradeexpansion.core.ProvenanceMath.extra(total, expected[i], 1);
+						equal(total + extra, c.balance(player) - before, "money for trial key " + (i + 1));
+						that(extra == 0 || c.gotMessage(player, "message.ak_trade_expansion.provenance.extra"), "no message of the extra: %s", c.messages(player));
+						that(extra > 0 || !c.gotMessage(player, "message.ak_trade_expansion.provenance.extra"), "a message of an extra for a plain key");
+					}
+					var nether = new com.akf.tradeexpansion.adventure.Provenance(Identifier.withDefaultNamespace("fortress"), day, net.minecraft.world.level.Level.NETHER,
+							market.center().getX(), market.center().getZ());
+					that(Math.abs(com.akf.tradeexpansion.adventure.ProvenanceService.multiplier(nether, market) - 1.5) < 1e-9, "a find from the Nether");
+					c.config(cfg -> cfg.adventure.provenance = false);
+					that(com.akf.tradeexpansion.adventure.ProvenanceService.multiplier(nether, market) == 1.0, "a multiplier with adventure.provenance off");
+					List<ItemStack> off = roll(c, "chests/desert_pyramid", LootContextParamSets.CHEST, inside, player);
+					that(off.stream().allMatch(st -> st.get(PROV) == null), "a provenance with adventure.provenance off: %s", off);
 				})));
 		cases.add(partial("antiques", List.of("63-34"),
 				"砂漠のピラミッドのチェストに砂の王の杯が入り、怪しげな砂（砂漠の井戸）はときどき元の品の代わりに杯1つになり、古い金貨が出た時は杯は出ないこと（設定の倍率を上げて確かめる）。倍率0なら出ないこと。"
@@ -647,6 +942,13 @@ final class ServerAdventureCases {
 		List<BoardS2C> boards = c.payloads(player, BoardS2C.class);
 		that(!boards.isEmpty(), "no board was sent");
 		return boards.getLast();
+	}
+
+	/** AB-20 (v1.62): the last appraisal of surveyed maps the player got. */
+	private static MapAppraisalS2C appraisal(ServerCtx c, ServerPlayer player) {
+		var list = c.payloads(player, MapAppraisalS2C.class);
+		if (list.isEmpty()) throw new AutotestCheck.Failed("no map appraisal");
+		return list.getLast();
 	}
 
 	private static ItemStack findMap(ServerPlayer player) {

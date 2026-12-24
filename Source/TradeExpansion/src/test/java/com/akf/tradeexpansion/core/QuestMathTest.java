@@ -5,6 +5,30 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class QuestMathTest {
+	@org.junit.jupiter.api.Test
+	void ambushMultiplierGrowsWithAmbushes() {
+		org.junit.jupiter.api.Assertions.assertEquals(1.0, QuestMath.ambushMultiplier(0, 0.25), 1e-9);
+		org.junit.jupiter.api.Assertions.assertEquals(1.25, QuestMath.ambushMultiplier(1, 0.25), 1e-9);
+		org.junit.jupiter.api.Assertions.assertEquals(1.5, QuestMath.ambushMultiplier(2, 0.25), 1e-9);
+		org.junit.jupiter.api.Assertions.assertEquals(1.0, QuestMath.ambushMultiplier(-1, 0.25), 1e-9);
+		org.junit.jupiter.api.Assertions.assertEquals(1.0, QuestMath.ambushMultiplier(2, -1), 1e-9);
+	}
+
+	@org.junit.jupiter.api.Test
+	void ambushesComeSpreadOverTheWay() {
+		// two ambushes on 300 blocks: at 1/3 (200 left) and 2/3 (100 left)
+		org.junit.jupiter.api.Assertions.assertFalse(QuestMath.ambushDue(0, 2, 210, 300));
+		org.junit.jupiter.api.Assertions.assertTrue(QuestMath.ambushDue(0, 2, 200, 300));
+		org.junit.jupiter.api.Assertions.assertFalse(QuestMath.ambushDue(1, 2, 150, 300));
+		org.junit.jupiter.api.Assertions.assertTrue(QuestMath.ambushDue(1, 2, 100, 300));
+		org.junit.jupiter.api.Assertions.assertFalse(QuestMath.ambushDue(2, 2, 0, 300));
+		org.junit.jupiter.api.Assertions.assertFalse(QuestMath.ambushDue(0, 0, 0, 300));
+		org.junit.jupiter.api.Assertions.assertFalse(QuestMath.ambushDue(0, 1, 0, 0));
+		// one ambush: half way
+		org.junit.jupiter.api.Assertions.assertTrue(QuestMath.ambushDue(0, 1, 150, 300));
+		org.junit.jupiter.api.Assertions.assertFalse(QuestMath.ambushDue(0, 1, 151, 300));
+	}
+
 	private static final int[] THRESHOLDS = {200, 1000};
 	private static final double[] MULTIPLIERS = {1.2, 1.5, 2.0};
 

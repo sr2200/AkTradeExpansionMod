@@ -7,7 +7,9 @@ import com.akf.tradeexpansion.data.MarketEvents;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.network.CargoDeliverC2S;
+import com.akf.tradeexpansion.network.MapAppraisalS2C;
 import com.akf.tradeexpansion.network.MapBuyC2S;
+import com.akf.tradeexpansion.network.MapSellC2S;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.MapOfferView;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.RequestView;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.TransportView;
@@ -53,6 +55,12 @@ final class QuestTab {
 	private Identifier selectedMap;
 	/** AB-14: buys the selected map (in the deliver button's place). */
 	private Button buyMapButton;
+	/** AB-20 (v1.62): the surveyed maps row is selected. */
+	private boolean selectedSurvey;
+	/** AB-20: the last appraisal of the player's maps (null: none asked yet / waiting). */
+	private MapAppraisalS2C appraisal;
+	/** AB-20: sells the surveyed maps (in the deliver button's place). */
+	private Button sellMapsButton;
 
 	QuestTab(MarketScreen screen) {
 		this.screen = screen;
@@ -71,12 +79,16 @@ final class QuestTab {
 				.bounds(x + panelX, y + 102, PANEL_W, 14).build());
 		buyMapButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.map.buy"), b -> buyMap())
 				.bounds(x + panelX, y + 122, PANEL_W, 16).build());
+		sellMapsButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.survey.sell"), b -> sellMaps())
+				.bounds(x + panelX, y + 122, PANEL_W, 16)
+				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.quest.survey.hint"))).build());
 	}
 
 	/** Another tab was chosen: no request selected. */
 	void reset() {
 		selectedRequest = -1;
 		selectedMap = null;
+		selectedSurvey = false;
 	}
 
 	/** Shows and enables the buttons; {@code visible}: the tab is open. */
@@ -85,7 +97,8 @@ final class QuestTab {
 	Player player = screen.player();
 	boolean transport = r != null && r.transport().isPresent();
 	boolean adventure = r != null && r.request().isAdventure(); // AB-2 (v1.35): report instead of deliver
-	deliverButton.setVisible(visible && !transport);
+	boolean escort = r != null && r.request().isEscort(); // AB-17 (v1.58): it ends by itself when the trader arrives
+	deliverButton.setVisible(visible && !transport && !escort);
 	deliverButton.setMessage(Component.translatable(adventure ? "screen.ak_trade_expansion.quest.adventure.report" : "screen.ak_trade_expansion.quest.deliver"));
 	boolean relief = r != null && r.request().isRelief(); // AB-7 (v1.36): any number up to what is still wanted
 	deliverButton.active = !screen.pending && r != null && player != null && !r.locked()
@@ -94,7 +107,8 @@ final class QuestTab {
 	Request.Adventure.Bonus bonus = r == null ? null : r.request().adventure().flatMap(Request.Adventure::bonus).orElse(null);
 	boolean bonusReport = bonus != null && player != null && doneByMe(r, player); // v1.42
 	acceptButton.setVisible(visible && r != null && !r.locked() && !relief && !bonusReport
-			&& (transport ? !r.request().taken() || r.accepted() : adventure || screen.snapshot() != null && screen.snapshot().reputation().enabled()));
+			&& (transport ? !r.request().taken() || r.accepted() : escort ? !r.request().escortTaken() || r.accepted()
+					: adventure || screen.snapshot() != null && screen.snapshot().reputation().enabled()));
 	bonusButton.setVisible(visible && bonusReport);
 	if (bonusReport) {
 		bonusButton.active = !screen.pending && bonusHeld(bonus, player) >= bonus.quantity();
@@ -114,6 +128,40 @@ final class QuestTab {
 	buyMapButton.setVisible(visible && map != null);
 	buyMapButton.active = !screen.pending && map != null;
 	if (map != null) deliverButton.setVisible(false);
+	boolean survey = surveySelected(); // AB-20 (v1.62)
+	sellMapsButton.setVisible(visible && survey);
+	sellMapsButton.active = !screen.pending && survey && appraisal != null && appraisal.maps() > 0;
+	if (survey) deliverButton.setVisible(false);
+	}
+
+	/** AB-20 (v1.62): rows of the list: the requests, the map shop and the surveyed maps row when the market buys maps. */
+	int rowCount() {
+		if (screen.snapshot() == null) return 0;
+		return screen.snapshot().requests().size() + screen.snapshot().maps().size() + (screen.snapshot().survey().isPresent() ? 1 : 0);
+	}
+
+	/** AB-20: the surveyed maps row is selected and the market still buys maps. */
+	private boolean surveySelected() {
+		return selectedSurvey && screen.snapshot() != null && screen.snapshot().survey().isPresent();
+	}
+
+	/** AB-20: what the player's maps are worth here. */
+	void onAppraisal(MapAppraisalS2C payload) {
+		if (payload.marketId() == screen.marketId()) appraisal = payload;
+	}
+
+	/** AB-20: asks what the player's maps are worth (the row was selected). */
+	private void appraise() {
+		appraisal = null;
+		ClientPlayNetworking.send(new MapSellC2S(screen.marketId(), false, 0, screen.payingByCard()));
+	}
+
+	/** AB-20: sells the maps for the appraised total. */
+	private void sellMaps() {
+		if (appraisal == null || appraisal.maps() <= 0 || screen.pending) return;
+		screen.pending = true;
+		ClientPlayNetworking.send(new MapSellC2S(screen.marketId(), true, appraisal.price(), screen.payingByCard()));
+		screen.refreshButtons();
 	}
 
 	/** A click on row {@code index} of the list selects that request. */
@@ -123,9 +171,16 @@ final class QuestTab {
 		if (index < requests) {
 			selectedRequest = screen.snapshot().requests().get(index).request().id();
 			selectedMap = null;
+			selectedSurvey = false;
 		} else if (index - requests < screen.snapshot().maps().size()) { // AB-14 (v1.44): a map of the map shop
 			selectedMap = screen.snapshot().maps().get(index - requests).structure();
 			selectedRequest = -1;
+			selectedSurvey = false;
+		} else if (index - requests == screen.snapshot().maps().size() && screen.snapshot().survey().isPresent()) { // AB-20 (v1.62)
+			selectedSurvey = true;
+			selectedMap = null;
+			selectedRequest = -1;
+			appraise();
 		}
 	}
 
@@ -146,6 +201,8 @@ final class QuestTab {
 				case TAKE_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.taken", amount);
 				case DELIVER_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.delivered", result.count(), amount);
 				case BUY_MAP -> Component.translatable("screen.ak_trade_expansion.quest.map.bought", amount);
+				case BID -> Component.translatable("screen.ak_trade_expansion.board.auction.bid_done", amount); // AE (v1.59)
+				case SELL_MAP -> Component.translatable("screen.ak_trade_expansion.quest.survey.sold", result.count(), amount); // AB-20 (v1.62)
 			}, true);
 			if (result.kind() == QuestResultS2C.Kind.DELIVER || result.kind() == QuestResultS2C.Kind.REPORT) selectedRequest = -1;
 			if (result.kind() == QuestResultS2C.Kind.BUY_MAP) selectedMap = null;
@@ -221,12 +278,13 @@ final class QuestTab {
 
 	/** J: request list. */
 	private void extractList(GuiGraphicsExtractor g, int rx, int ry, int mouseX, int mouseY) {
-		if (screen.snapshot() == null || screen.snapshot().requests().isEmpty() && screen.snapshot().maps().isEmpty()) {
+		if (screen.snapshot() == null || rowCount() == 0) {
 			g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.none"), rx + 4, ry + 4, COLOR_WHITE);
 			return;
 		}
 		List<RequestView> requests = screen.snapshot().requests();
 		extractMapRows(g, rx, ry, requests.size());
+		extractSurveyRow(g, rx, ry, requests.size() + screen.snapshot().maps().size());
 		for (int row = 0; row < screen.rows && screen.scroll + row < requests.size(); row++) {
 			RequestView r = requests.get(screen.scroll + row);
 			int y = ry + row * ROW_H;
@@ -241,7 +299,8 @@ final class QuestTab {
 						ResidentMath.nameKey(r.request().resident().get().name())), label).getString();
 			}
 			if (r.transport().isPresent()) label += " → " + r.transport().get().destinationName().getString(); // J-2
-			boolean othersCargo = r.request().taken() && !r.accepted(); // J-2: another player carries it
+			if (r.escort().isPresent()) label += " → " + r.escort().get().destinationName().getString(); // AB-17
+			boolean othersCargo = (r.request().taken() || r.request().escortTaken()) && !r.accepted(); // J-2 / AB-17: another player has it
 			String reward = othersCargo ? Component.translatable("screen.ak_trade_expansion.quest.cargo.carrying").getString()
 					: CoinItem.formatCopper(r.request().reward());
 			int rewardX = rx + screen.listW - 8 - screen.screenFont().width(reward);
@@ -283,6 +342,44 @@ final class QuestTab {
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.map", AdventureNames.structure(m.structure())).getString(),
 					rx + 20, y + 5, priceX - 8 - (rx + 20), COLOR_MAP, true);
 		}
+	}
+
+	/** AB-20 (v1.62): the surveyed maps row, at row {@code index} (after the map shop). */
+	private void extractSurveyRow(GuiGraphicsExtractor g, int rx, int ry, int index) {
+		if (screen.snapshot().survey().isEmpty()) return;
+		int row = index - screen.scroll;
+		if (row < 0 || row >= screen.rows) return;
+		int y = ry + row * ROW_H;
+		if (surveySelected()) g.fill(rx, y, rx + screen.listW, y + ROW_H, 0xFF6F6F9F);
+		g.item(new ItemStack(net.minecraft.world.item.Items.FILLED_MAP), rx + 2, y + 1);
+		int right = rx + screen.listW - 8;
+		if (surveySelected() && appraisal != null && appraisal.price() > 0) {
+			String price = CoinItem.formatCopper(appraisal.price());
+			right -= screen.screenFont().width(price);
+			g.text(screen.screenFont(), price, right, y + 5, COLOR_GOLD);
+			right -= 8;
+		}
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey").getString(), rx + 20, y + 5, right - (rx + 20), COLOR_MAP, true);
+	}
+
+	/** AB-20: the prices, the appraisal of the player's maps and what is bought. */
+	private void extractSurveyPanel(GuiGraphicsExtractor g, int px, int y) {
+		com.akf.tradeexpansion.network.MarketSnapshotS2C.SurveyView view = screen.snapshot().survey().get();
+		g.item(new ItemStack(net.minecraft.world.item.Items.FILLED_MAP), px, y + 36);
+		twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.survey").getString(), px + 18, y + 36, PANEL_W - 18, COLOR_TEXT);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.rate", CoinItem.formatCopper(Math.round(view.perChunk() * 100))).getString(),
+				px, y + 56, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.max", CoinItem.formatCopper(Math.round(view.maxPerMap()))).getString(),
+				px, y + 65, PANEL_W, COLOR_GRAY, false);
+		if (appraisal == null || appraisal.maps() == 0) {
+			Component line = Component.translatable(appraisal == null ? "screen.ak_trade_expansion.quest.survey.appraising" : "screen.ak_trade_expansion.quest.survey.none");
+			g.textWithWordWrap(screen.screenFont(), line, px, y + 78, PANEL_W, COLOR_GRAY, false);
+			return;
+		}
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.maps", appraisal.maps()).getString(), px, y + 78, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.chunks", appraisal.chunks()).getString(), px, y + 87, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.price", CoinItem.formatCopper(appraisal.price())).getString(),
+				px, y + 99, PANEL_W, COLOR_GOLD, false);
 	}
 
 	/** AB-14 (v1.44): a map of the map shop. */
@@ -333,6 +430,10 @@ final class QuestTab {
 		MapOfferView map = selectedMapView();
 		if (map != null) {
 			extractMapPanel(g, px, y, map);
+			return;
+		}
+		if (surveySelected()) { // AB-20 (v1.62)
+			extractSurveyPanel(g, px, y);
 			return;
 		}
 		RequestView r = selectedRequestView();
@@ -420,7 +521,9 @@ final class QuestTab {
 	 * viewing player got (raiders defeated, done).
 	 */
 	private void extractAdventurePanel(GuiGraphicsExtractor g, int px, int y, RequestView r, Request.Adventure a) {
-		twoLineText(g, AdventureNames.title(r.request()).getString(), px + 18, y + 36, PANEL_W - 18, COLOR_TEXT);
+		String title = AdventureNames.title(r.request()).getString();
+		if (r.escort().isPresent()) title += " → " + r.escort().get().destinationName().getString(); // AB-17
+		twoLineText(g, title, px + 18, y + 36, PANEL_W - 18, COLOR_TEXT);
 		if (screen.snapshot() != null) {
 			int dx = a.target().getX() - screen.snapshot().center().getX();
 			int dz = a.target().getZ() - screen.snapshot().center().getZ();
@@ -445,6 +548,10 @@ final class QuestTab {
 			screen.fit(g, status, px, y + 84, PANEL_W, done ? 0xFF207020 : !r.accepted() ? COLOR_GRAY : 0xFFA02020, false);
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.bonus", bonusName(bonus), bonus.quantity(),
 					CoinItem.formatCopper(bonus.reward()), player == null ? 0 : bonusHeld(bonus, player)).getString(), px, y + 93, PANEL_W, 0xFF8A5A00, false);
+		} else if (a.kind() == Request.Adventure.Kind.ESCORT) { // AB-17 (v1.58)
+			String key = r.accepted() ? "screen.ak_trade_expansion.quest.adventure.escort.go"
+					: r.request().escortTaken() ? "screen.ak_trade_expansion.quest.adventure.escort.taken" : "screen.ak_trade_expansion.quest.adventure.hint.escort";
+			twoLineText(g, Component.translatable(key).getString(), px, y + 84, PANEL_W, r.accepted() ? 0xFFA02020 : COLOR_GRAY);
 		} else if (doneByMe(r, player)) {
 			twoLineText(g, Component.translatable(a.kind() == Request.Adventure.Kind.RELIC ? "screen.ak_trade_expansion.quest.adventure.relic_done"
 					: "screen.ak_trade_expansion.quest.adventure.done").getString(), px, y + 84, PANEL_W, 0xFF207020);

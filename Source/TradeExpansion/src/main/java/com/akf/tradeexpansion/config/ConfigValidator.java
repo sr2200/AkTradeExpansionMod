@@ -129,6 +129,26 @@ public final class ConfigValidator {
 		ad.haulNetherMultiplier = clamp("adventure.haulNetherMultiplier", ad.haulNetherMultiplier, 1, 10);
 		ad.haulRelicMultiplier = clamp("adventure.haulRelicMultiplier", ad.haulRelicMultiplier, 1, 10);
 		ad.haulMobMultiplier = clamp("adventure.haulMobMultiplier", ad.haulMobMultiplier, 1, 10);
+		ad.escortShare = clamp("adventure.escortShare", ad.escortShare, 0, 1);
+		ad.escortMinDistance = clamp("adventure.escortMinDistance", ad.escortMinDistance, 0, 10_000);
+		ad.escortMaxDistance = clamp("adventure.escortMaxDistance", ad.escortMaxDistance, ad.escortMinDistance, 10_000);
+		ad.escortReward = clamp("adventure.escortReward", ad.escortReward, 0, 100_000);
+		ad.escortAmbushes = clamp("adventure.escortAmbushes", ad.escortAmbushes, 0, 10);
+		ad.escortRaiders = clamp("adventure.escortRaiders", ad.escortRaiders, 1, 10);
+		ad.escortDiscount = clamp("adventure.escortDiscount", ad.escortDiscount, 0, 0.9);
+		ad.escortStayDays = clamp("adventure.escortStayDays", ad.escortStayDays, 0, 30);
+		ad.provenancePerThousand = clamp("adventure.provenancePerThousand", ad.provenancePerThousand, 0, 10);
+		ad.provenanceMax = clamp("adventure.provenanceMax", ad.provenanceMax, 1, 10);
+		ad.surveyPricePerChunk = clamp("adventure.surveyPricePerChunk", ad.surveyPricePerChunk, 0, 1000);
+		ad.surveyMaxPerMap = clamp("adventure.surveyMaxPerMap", ad.surveyMaxPerMap, 0, 1_000_000);
+		TradeExpansionConfig.Auction au = c.auction; // AE (v1.59)
+		au.minLevel = clamp("auction.minLevel", au.minLevel, 1, 5);
+		au.chancePerDay = clamp("auction.chancePerDay", au.chancePerDay, 0, 1);
+		au.durationDays = clamp("auction.durationDays", au.durationDays, 1, 30);
+		au.startRatio = clamp("auction.startRatio", au.startRatio, 0.01, 10);
+		au.raise = clamp("auction.raise", au.raise, 0.01, 1);
+		au.rivalMin = clamp("auction.rivalMin", au.rivalMin, 0, 10);
+		au.rivalMax = clamp("auction.rivalMax", au.rivalMax, au.rivalMin, 10);
 		TradeExpansionConfig.Stocks sk = c.stocks; // Y
 		sk.initialPrice = clamp("stocks.initialPrice", sk.initialPrice, 1, 1_000_000);
 		sk.tradeFee = clamp("stocks.tradeFee", sk.tradeFee, 0, 0.5);
@@ -221,6 +241,9 @@ public final class ConfigValidator {
 			q.transportMaxDistance = q.transportMinDistance;
 		}
 		q.transportBaseMultiplier = clamp("quest.transportBaseMultiplier", q.transportBaseMultiplier, 0, 10);
+		q.transportAmbushes = clamp("quest.transportAmbushes", q.transportAmbushes, 0, 10);
+		q.transportAmbushRaiders = clamp("quest.transportAmbushRaiders", q.transportAmbushRaiders, 1, 10);
+		q.transportAmbushReward = clamp("quest.transportAmbushReward", q.transportAmbushReward, 0, 5);
 		q.transportPerThousandBlocks = clamp("quest.transportPerThousandBlocks", q.transportPerThousandBlocks, 0, 10);
 		q.transportMaxMultiplier = clamp("quest.transportMaxMultiplier", q.transportMaxMultiplier, 0, 10);
 
@@ -276,6 +299,17 @@ public final class ConfigValidator {
 		st.marketDailyUnits = clamp("staff.marketDailyUnits", st.marketDailyUnits, 0, 1_000_000);
 		st.noMarginNoticeDays = clamp("staff.noMarginNoticeDays", st.noMarginNoticeDays, 0, 30);
 		st.clerkOrders = clamp("staff.clerkOrders", st.clerkOrders, 0, 10);
+		st.explorerHireFee = clamp("staff.explorerHireFee", st.explorerHireFee, 0, 100_000_000L); // Q-7 (v1.61)
+		st.explorerFeePerDay = clamp("staff.explorerFeePerDay", st.explorerFeePerDay, 0, 100_000_000L);
+		st.explorerProvisionsPerDay = clamp("staff.explorerProvisionsPerDay", st.explorerProvisionsPerDay, 0, 640);
+		st.explorerRestDays = clamp("staff.explorerRestDays", st.explorerRestDays, 0, 30);
+		st.explorerMaxFinds = clamp("staff.explorerMaxFinds", st.explorerMaxFinds, 1, 270);
+		java.util.List<String> sites = new java.util.ArrayList<>();
+		for (String entry : st.explorerSites == null ? java.util.List.<String>of() : st.explorerSites) {
+			if (com.akf.tradeexpansion.core.ExplorerMath.parse(entry) != null) sites.add(entry);
+			else TradeExpansionConfig.warn("staff.explorerSites: \"{}\" is not site|loot_table|rolls|days|success|icon, ignored", entry);
+		}
+		st.explorerSites = sites;
 		TradeExpansionConfig.Trend tr = c.trend;
 		tr.durationDays = clamp("trend.durationDays", tr.durationDays, 0.5, 60);
 		tr.popularCount = clamp("trend.popularCount", tr.popularCount, 0, 5);

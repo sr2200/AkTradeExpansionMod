@@ -42,6 +42,10 @@ final class BoardTab {
 	/** I (v0.40): adds the market of this screen itself to the map (the board's market list). */
 	private Button mapHereButton;
 	private Button boardBackButton;
+	/** AE (v1.59): the market of the lot chosen on the list ({@code -1} = none), and its bid buttons. */
+	private long selectedLot = -1;
+	private Button bidButton;
+	private Button bidMoreButton;
 
 	BoardTab(MarketScreen screen) {
 		this.screen = screen;
@@ -58,11 +62,39 @@ final class BoardTab {
 			screen.scroll = 0;
 			screen.refreshButtons();
 		}).bounds(x + panelX, y + 122, PANEL_W, 16).build());
+		bidButton = add.apply(FittedButton.create(Component.empty(), b -> bid(false), x + panelX, y + BID_BUTTON_Y, PANEL_W, 16));
+		bidMoreButton = add.apply(FittedButton.create(Component.empty(), b -> bid(true), x + panelX, y + BID_BUTTON_Y + 17, PANEL_W, 16));
+	}
+
+	/** Top of the bid buttons (relative to the panel): under the lot's lines, above the map button of the list. */
+	private static final int BID_BUTTON_Y = 104;
+	/** A bolder bid: the least next bid times this. */
+	private static final double BID_MORE = 1.25;
+
+	/** AE (v1.59): the chosen lot, while the board still lists it. */
+	private BoardS2C.LotView selectedLotView() {
+		if (board == null || selectedLot < 0 || boardMarket >= 0) return null;
+		return board.lots().stream().filter(l -> l.marketId() == selectedLot).findFirst().orElse(null);
+	}
+
+	private static long bolderBid(BoardS2C.LotView lot) {
+		return (long) Math.ceil(lot.nextBid() * BID_MORE);
+	}
+
+	/** AE (v1.59): bids the least next bid (or a bolder one) on the chosen lot. */
+	private void bid(boolean more) {
+		BoardS2C.LotView lot = selectedLotView();
+		if (lot == null || screen.pending) return;
+		screen.pending = true;
+		ClientPlayNetworking.send(new com.akf.tradeexpansion.network.AuctionBidC2S(screen.marketId(), lot.marketId(), lot.bid(),
+				more ? bolderBid(lot) : lot.nextBid(), screen.payingByCard()));
+		screen.refreshButtons();
 	}
 
 	/** The tab was chosen: back to the market list, and asks the server for the board. */
 	void open() {
 		boardMarket = -1;
+		selectedLot = -1;
 		ClientPlayNetworking.send(new BoardRequestC2S(screen.marketId()));
 	}
 
@@ -77,11 +109,24 @@ final class BoardTab {
 	mapButton.setMessage(Component.translatable(MapWaypoints.journeyMapReady() ? "screen.ak_trade_expansion.board.map.journeymap" : "screen.ak_trade_expansion.board.map"));
 	mapHereButton.setVisible(visible && boardMarket < 0 && screen.snapshot() != null);
 	mapHereButton.setMessage(Component.translatable(MapWaypoints.journeyMapReady() ? "screen.ak_trade_expansion.board.map.here.journeymap" : "screen.ak_trade_expansion.board.map.here"));
+	BoardS2C.LotView lot = selectedLotView();
+	boolean biddable = visible && lot != null && !lot.ended();
+	bidButton.setVisible(biddable);
+	bidMoreButton.setVisible(biddable);
+	if (lot != null) {
+		boolean canBid = !screen.pending && lot.leader() != BoardS2C.LotView.YOU;
+		bidButton.active = canBid;
+		bidMoreButton.active = canBid;
+		bidButton.setMessage(Component.translatable("screen.ak_trade_expansion.board.auction.bid", CoinItem.formatCopper(lot.nextBid())));
+		bidMoreButton.setMessage(Component.translatable("screen.ak_trade_expansion.board.auction.bid_more", CoinItem.formatCopper(bolderBid(lot))));
+	}
 	}
 
 	/** Hides the buttons (the "sell all" box is open). */
 	void hide() {
 		mapHereButton.setVisible(false);
+		bidButton.setVisible(false);
+		bidMoreButton.setVisible(false);
 	}
 
 	/** Number of rows of the list (for scrolling): a market's goods list has a header line, so it counts one more row. */
@@ -98,6 +143,11 @@ final class BoardTab {
 		if (Minecraft.getInstance().hasShiftDown()) {
 			Identifier guild = board.newsGuild(index);
 			if (guild != null && screen.openStocks(guild)) return;
+		}
+		BoardS2C.LotView lot = board.newsLot(index); // AE (v1.59): a lot is chosen, its market is not opened
+		if (lot != null) {
+			selectedLot = lot.marketId();
+			return;
 		}
 		long id = -1;
 		if (index < board.newsCount()) id = board.newsMarket(index);
@@ -149,6 +199,7 @@ final class BoardTab {
 			}
 			BoardS2C.Entry hovered = null;
 			int newsCount = board.newsCount();
+			int lotCount = board.lots().size(); // AE (v1.59)
 			int eventCount = board.events().size();
 			int moveCount = board.moves().size();
 			int featCount = board.feats().size(); // AB-5 (v1.35)
@@ -157,6 +208,11 @@ final class BoardTab {
 				boolean over = mouseX >= bx && mouseX < bx + screen.listW && mouseY >= rowY && mouseY < rowY + ROW_H;
 				if (screen.scroll + row < newsCount) {
 					int index = screen.scroll + row;
+					if (index < lotCount) {
+						extractLot(g, board.lots().get(index), bx, rowY, over, mouseX, mouseY);
+						continue;
+					}
+					index -= lotCount;
 					if (index < eventCount) extractEventNews(g, board.events().get(index), bx, rowY, over, mouseX, mouseY);
 					else if (index < eventCount + moveCount) extractMoveNews(g, board.moves().get(index - eventCount), bx, rowY, over, mouseX, mouseY);
 					else if (index < eventCount + moveCount + featCount) {
@@ -206,7 +262,8 @@ final class BoardTab {
 				}
 				g.text(screen.screenFont(), screen.screenFont().plainSubstrByWidth(e.title().getString(), x - titleX), titleX, y, COLOR_WHITE);
 			}
-			extractDeals(g, hovered);
+			if (hovered == null && selectedLotView() != null) extractLotPanel(g, selectedLotView());
+			else extractDeals(g, hovered);
 			return;
 		}
 		// The market's title in at most 2 lines: a third one would run into the legend below (long English titles such as
@@ -372,8 +429,8 @@ final class BoardTab {
 	private static final net.minecraft.world.item.Item[] FEAT_ICONS = {net.minecraft.world.item.Items.COMPASS, net.minecraft.world.item.Items.SHIELD,
 			net.minecraft.world.item.Items.CROSSBOW, net.minecraft.world.item.Items.FILLED_MAP, net.minecraft.world.item.Items.HAY_BLOCK,
 			net.minecraft.world.item.Items.BELL, net.minecraft.world.item.Items.PAPER, com.akf.tradeexpansion.registry.ModItems.ANCIENT_COIN,
-			net.minecraft.world.item.Items.IRON_HOE};
-	private static final String[] FEAT_KEYS = {"discovery", "raid", "bounty", "explore", "relief", "appeal", "rumor", "collector", "work_goal"};
+			net.minecraft.world.item.Items.IRON_HOE, net.minecraft.world.item.Items.LEAD};
+	private static final String[] FEAT_KEYS = {"discovery", "raid", "bounty", "explore", "relief", "appeal", "rumor", "collector", "work_goal", "escort"};
 	/** Index of FEAT_KEYS of a call for relief and a rumour. */
 	private static final int FEAT_APPEAL = 5;
 	private static final int FEAT_RUMOR = 6;
@@ -382,6 +439,9 @@ final class BoardTab {
 	/** AC-5 (v1.56): a work goal was finished ({@code Feat.Kind.WORK_GOAL}, after the kinds above in FEAT_KEYS). */
 	private static final int FEAT_WORK_GOAL = 8;
 	private static final int KIND_WORK_GOAL = 5;
+	/** AB-17 (v1.58): a trader was escorted ({@code Feat.Kind.ESCORT}). */
+	private static final int FEAT_ESCORT = 9;
+	private static final int KIND_ESCORT = 6;
 	private static final int COLOR_COLLECTOR = 0xFFE8C860;
 	private static final int COLOR_APPEAL = 0xFFFFA060;
 	private static final int COLOR_RUMOR = 0xFFC0C0C0;
@@ -389,7 +449,8 @@ final class BoardTab {
 	/** AB-5 (v1.35): one news row of the board (what a player did for a market). */
 	private void extractFeatNews(GuiGraphicsExtractor g, BoardS2C.FeatNews n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
 		int kind = n.kind() == BoardS2C.FeatNews.APPEAL ? FEAT_APPEAL : n.kind() == BoardS2C.FeatNews.RUMOR ? FEAT_RUMOR
-				: n.kind() == BoardS2C.FeatNews.COLLECTOR ? FEAT_COLLECTOR : n.kind() == KIND_WORK_GOAL ? FEAT_WORK_GOAL : Math.clamp(n.kind(), 0, FEAT_APPEAL - 1);
+				: n.kind() == BoardS2C.FeatNews.COLLECTOR ? FEAT_COLLECTOR : n.kind() == KIND_WORK_GOAL ? FEAT_WORK_GOAL
+				: n.kind() == KIND_ESCORT ? FEAT_ESCORT : Math.clamp(n.kind(), 0, FEAT_APPEAL - 1);
 		g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
 		g.item(new ItemStack(FEAT_ICONS[kind]), bx + 2, rowY + 1);
 		int y = rowY + 5;
@@ -416,6 +477,69 @@ final class BoardTab {
 			}
 			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
 		}
+	}
+
+	private static final int COLOR_LOT = 0xFFFFE08A;
+	private static final int COLOR_LOT_YOURS = 0xFF80FF80;
+
+	/** Who leads a lot: "あなた", the player, the guild or nobody yet. */
+	private static Component leaderText(BoardS2C.LotView lot) {
+		return switch (lot.leader()) {
+			case BoardS2C.LotView.YOU -> Component.translatable("screen.ak_trade_expansion.board.auction.you");
+			case BoardS2C.LotView.PLAYER -> Component.literal(lot.leaderName());
+			case BoardS2C.LotView.GUILD -> RivalGuilds.name(lot.guild());
+			default -> Component.translatable("screen.ak_trade_expansion.board.auction.nobody");
+		};
+	}
+
+	/** AE (v1.59): one row of the board: a lot up for auction (or its result). */
+	private void extractLot(GuiGraphicsExtractor g, BoardS2C.LotView lot, int bx, int rowY, boolean over, int mouseX, int mouseY) {
+		boolean chosen = lot.marketId() == selectedLot;
+		g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, over ? 0xFF6A6A7A : chosen ? 0xFF5A5A3A : COLOR_NEWS_BG);
+		g.item(lot.item(), bx + 2, rowY + 1);
+		int y = rowY + 5;
+		String where = lot.dx() == 0 && lot.dz() == 0 ? Component.translatable("screen.ak_trade_expansion.board.news.here").getString()
+				: Component.translatable("screen.ak_trade_expansion.board.where", direction(lot.dx(), lot.dz()),
+						(int) Math.round(Math.sqrt((double) lot.dx() * lot.dx() + (double) lot.dz() * lot.dz()))).getString();
+		Component when = lot.ended() ? Component.translatable("screen.ak_trade_expansion.board.auction.ended")
+				: Component.translatable("screen.ak_trade_expansion.board.auction.days_left", lot.daysLeft() + 1);
+		String right = where + " " + when.getString();
+		int rx = bx + screen.listW - 8 - screen.screenFont().width(right);
+		g.text(screen.screenFont(), right, rx, y, COLOR_GOLD);
+		Component text = Component.translatable(lot.ended() ? "screen.ak_trade_expansion.board.auction.row_ended" : "screen.ak_trade_expansion.board.auction.row",
+				lot.name(), CoinItem.formatCopper(lot.bid()));
+		screen.fit(g, text.getString(), bx + 20, y, rx - bx - 24, lot.leader() == BoardS2C.LotView.YOU ? COLOR_LOT_YOURS : COLOR_LOT, true);
+		if (over && mouseX < bx + screen.listW - SCROLLBAR_W) {
+			List<Component> lines = new ArrayList<>();
+			lines.add(lot.name().copy().withColor(COLOR_LOT));
+			lines.add(Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.market", lot.market()));
+			lines.add(Component.translatable(lot.ended() ? "screen.ak_trade_expansion.board.auction.tooltip.won" : "screen.ak_trade_expansion.board.auction.tooltip.leader",
+					leaderText(lot), CoinItem.formatCopper(lot.bid())));
+			if (!lot.ended()) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.rules", RivalGuilds.name(lot.guild())).withColor(COLOR_GRAY));
+				lines.add(Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.choose").withColor(COLOR_GRAY));
+			}
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
+	}
+
+	/** AE (v1.59): the chosen lot in the right panel (the bid buttons are below it). */
+	private void extractLotPanel(GuiGraphicsExtractor g, BoardS2C.LotView lot) {
+		int px = screen.left() + screen.panelX;
+		int y = screen.top() + 38;
+		int line = screen.screenFont().lineHeight + 1;
+		screen.fit(g, lot.name().getString(), px, y, PANEL_W, 0xFF7F5F00, false);
+		screen.fit(g, lot.market().getString(), px, y + line, PANEL_W, COLOR_DARK, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.board.auction.panel.bid", CoinItem.formatCopper(lot.bid())).getString(),
+				px, y + line * 2 + 2, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable(lot.ended() ? "screen.ak_trade_expansion.board.auction.panel.won" : "screen.ak_trade_expansion.board.auction.panel.leader",
+				leaderText(lot)).getString(), px, y + line * 3 + 2, PANEL_W, lot.leader() == BoardS2C.LotView.YOU ? 0xFF1F7F1F : COLOR_TEXT, false);
+		if (lot.ended()) return;
+		screen.fit(g, (lot.daysLeft() == 0 ? Component.translatable("screen.ak_trade_expansion.board.auction.panel.last")
+				: Component.translatable("screen.ak_trade_expansion.board.auction.panel.days_left", lot.daysLeft() + 1)).getString(),
+				px, y + line * 4 + 2, PANEL_W, COLOR_DARK, false);
+		screen.fit(g, Component.translatable(screen.payingByCard() ? "screen.ak_trade_expansion.board.auction.panel.card"
+				: "screen.ak_trade_expansion.board.auction.panel.cash").getString(), px, y + line * 5 + 2, PANEL_W, COLOR_DARK, false);
 	}
 
 	/** O-5: one news row of the board (a rival campaign). */
