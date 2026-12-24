@@ -82,6 +82,7 @@ public final class TradeExpansionConfig {
 	public Shop shop = new Shop();
 	/** AB (v1.35): adventures (bounty and exploration requests, raids, finding villages). */
 	public Adventure adventure = new Adventure();
+	public Auction auction = new Auction();
 
 	public TradeExpansionConfig(Currency currency, Price price, Recovery recovery, Distance distance, Market market, Wallet wallet,
 			Bank bank, Trade trade, Worldgen worldgen, Log log, Command command, Vanilla vanilla, Client client, Freight freight,
@@ -182,7 +183,8 @@ public final class TradeExpansionConfig {
 			of("residents", Residents.CODEC, Residents::new, c -> c.residents, (c, v) -> c.residents = v),
 			of("settlement", Settlement.CODEC, Settlement::new, c -> c.settlement, (c, v) -> c.settlement = v),
 			of("shop", Shop.CODEC, Shop::new, c -> c.shop, (c, v) -> c.shop = v),
-			of("adventure", Adventure.CODEC, Adventure::new, c -> c.adventure, (c, v) -> c.adventure = v));
+			of("adventure", Adventure.CODEC, Adventure::new, c -> c.adventure, (c, v) -> c.adventure = v),
+			of("auction", Auction.CODEC, Auction::new, c -> c.auction, (c, v) -> c.auction = v));
 
 	public static final Codec<TradeExpansionConfig> CODEC = new MapCodec<TradeExpansionConfig>() {
 		@Override
@@ -1121,6 +1123,60 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("feeRate").orElse(d.feeRate).forGetter(c -> c.feeRate),
 					Codec.DOUBLE.fieldOf("maxPriceRatio").orElse(d.maxPriceRatio).forGetter(c -> c.maxPriceRatio)
 			).apply(i, Shop::new);
+		});
+	}
+
+	/** AE (v1.59): auctions on the bulletin board. */
+	public static final class Auction {
+		/** Markets put rare items up for auction. */
+		public boolean enabled = true;
+		/** Only markets of this level or higher put lots up. */
+		public int minLevel = 2;
+		/** Chance a day that a market without a lot puts one up. */
+		public double chancePerDay = 0.15;
+		/** Mornings until a lot ends (the result comes in the morning report of the last one). */
+		public int durationDays = 3;
+		/** The opening bid: the item's value times this. */
+		public double startRatio = 0.5;
+		/** Each bid raises the highest one by at least this share. */
+		public double raise = 0.1;
+		/** The rival guild pays up to the value times a multiplier between these. */
+		public double rivalMin = 0.9;
+		public double rivalMax = 1.5;
+		/** The items and their values (copper): {@code namespace:item=value}, an enchanted book {@code minecraft:enchanted_book#namespace:enchantment=value}. */
+		public List<String> items = new ArrayList<>(List.of("minecraft:elytra=6000", "minecraft:totem_of_undying=1800",
+				"minecraft:enchanted_golden_apple=2400", "minecraft:heart_of_the_sea=1500", "minecraft:trident=2400",
+				"minecraft:nether_star=3000", "minecraft:enchanted_book#minecraft:mending=1500"));
+
+		public Auction() {
+		}
+
+		Auction(boolean enabled, int minLevel, double chancePerDay, int durationDays, double startRatio, double raise, double rivalMin,
+				double rivalMax, List<String> items) {
+			this.enabled = enabled;
+			this.minLevel = minLevel;
+			this.chancePerDay = chancePerDay;
+			this.durationDays = durationDays;
+			this.startRatio = startRatio;
+			this.raise = raise;
+			this.rivalMin = rivalMin;
+			this.rivalMax = rivalMax;
+			this.items = new ArrayList<>(items);
+		}
+
+		static final Codec<Auction> CODEC = RecordCodecBuilder.create(i -> {
+			Auction d = new Auction();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.INT.fieldOf("minLevel").orElse(d.minLevel).forGetter(c -> c.minLevel),
+					Codec.DOUBLE.fieldOf("chancePerDay").orElse(d.chancePerDay).forGetter(c -> c.chancePerDay),
+					Codec.INT.fieldOf("durationDays").orElse(d.durationDays).forGetter(c -> c.durationDays),
+					Codec.DOUBLE.fieldOf("startRatio").orElse(d.startRatio).forGetter(c -> c.startRatio),
+					Codec.DOUBLE.fieldOf("raise").orElse(d.raise).forGetter(c -> c.raise),
+					Codec.DOUBLE.fieldOf("rivalMin").orElse(d.rivalMin).forGetter(c -> c.rivalMin),
+					Codec.DOUBLE.fieldOf("rivalMax").orElse(d.rivalMax).forGetter(c -> c.rivalMax),
+					Codec.STRING.listOf().fieldOf("items").orElse(d.items).forGetter(c -> c.items)
+			).apply(i, Auction::new);
 		});
 	}
 

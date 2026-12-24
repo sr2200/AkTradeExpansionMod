@@ -178,7 +178,7 @@ public final class Market {
 	}
 
 	private record Village(Map<String, Integer> work, Map<String, Integer> skilled, int people, long cartDay, Optional<Cart> cart,
-			Map<String, Integer> sites, Optional<Goal> goal, Optional<Settlement> settlement) {
+			Map<String, Integer> sites, Optional<Goal> goal, Optional<Settlement> settlement, Optional<AuctionLot> auction) {
 		static final MapCodec<Village> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_work", Map.of()).forGetter(Village::work),
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_skilled", Map.of()).forGetter(Village::skilled),
@@ -187,7 +187,8 @@ public final class Market {
 				Cart.CODEC.optionalFieldOf("cart").forGetter(Village::cart),
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("work_sites", Map.of()).forGetter(Village::sites),
 				Goal.CODEC.optionalFieldOf("work_goal").forGetter(Village::goal),
-				Settlement.CODEC.optionalFieldOf("settlement").forGetter(Village::settlement)
+				Settlement.CODEC.optionalFieldOf("settlement").forGetter(Village::settlement),
+				AuctionLot.CODEC.optionalFieldOf("auction").forGetter(Village::auction)
 		).apply(i, Village::new));
 	}
 
@@ -321,6 +322,7 @@ public final class Market {
 		});
 		m.goal = pair.getSecond().getSecond().getSecond().goal().orElse(null);
 		m.settlement = pair.getSecond().getSecond().getSecond().settlement().orElse(null);
+		m.auction = pair.getSecond().getSecond().getSecond().auction().orElse(null);
 		m.vigor = Math.clamp(growth.vigor(), 0, DemandMath.VIGOR_MAX);
 		m.shortagesFulfilled = Math.max(0, growth.fulfilled());
 		m.lastVisit = growth.lastVisit();
@@ -361,7 +363,7 @@ public final class Market {
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
 			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), Pair.of(new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum)),
 			new Village(Map.copyOf(m.villageWork), Map.copyOf(m.villageSkilled), m.villagePeople, m.cartDay, Optional.ofNullable(m.cart),
-			m.siteEntries(), Optional.ofNullable(m.goal), Optional.ofNullable(m.settlement)))))).codec();
+			m.siteEntries(), Optional.ofNullable(m.goal), Optional.ofNullable(m.settlement), Optional.ofNullable(m.auction)))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -415,6 +417,8 @@ public final class Market {
 	private int villagePeople;
 	/** AD (v1.54): founded with a permit, or {@code null}. */
 	private Settlement settlement;
+	/** AE (v1.59): the lot up for auction (or its result, for a few days), or {@code null}. */
+	private AuctionLot auction;
 	/** AC-4: the last day the carts ran (or were made up for). */
 	private long cartDay = Long.MIN_VALUE;
 	/** AC-4: the last cart trip, or null. */
@@ -536,6 +540,15 @@ public final class Market {
 
 	public void setSettlement(Settlement settlement) {
 		this.settlement = settlement;
+	}
+
+	/** AE (v1.59): the lot up for auction (or its result, for a few days), or {@code null}. */
+	public AuctionLot auction() {
+		return auction;
+	}
+
+	public void setAuction(AuctionLot auction) {
+		this.auction = auction;
 	}
 
 	/** AD: still a settlement (few goods, level 1) and not an ordinary market yet. */

@@ -148,6 +148,7 @@ final class QuestTab {
 				case TAKE_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.taken", amount);
 				case DELIVER_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.delivered", result.count(), amount);
 				case BUY_MAP -> Component.translatable("screen.ak_trade_expansion.quest.map.bought", amount);
+				case BID -> Component.translatable("screen.ak_trade_expansion.board.auction.bid_done", amount); // AE (v1.59)
 			}, true);
 			if (result.kind() == QuestResultS2C.Kind.DELIVER || result.kind() == QuestResultS2C.Kind.REPORT) selectedRequest = -1;
 			if (result.kind() == QuestResultS2C.Kind.BUY_MAP) selectedMap = null;

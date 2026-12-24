@@ -137,6 +137,14 @@ public final class ConfigValidator {
 		ad.escortRaiders = clamp("adventure.escortRaiders", ad.escortRaiders, 1, 10);
 		ad.escortDiscount = clamp("adventure.escortDiscount", ad.escortDiscount, 0, 0.9);
 		ad.escortStayDays = clamp("adventure.escortStayDays", ad.escortStayDays, 0, 30);
+		TradeExpansionConfig.Auction au = c.auction; // AE (v1.59)
+		au.minLevel = clamp("auction.minLevel", au.minLevel, 1, 5);
+		au.chancePerDay = clamp("auction.chancePerDay", au.chancePerDay, 0, 1);
+		au.durationDays = clamp("auction.durationDays", au.durationDays, 1, 30);
+		au.startRatio = clamp("auction.startRatio", au.startRatio, 0.01, 10);
+		au.raise = clamp("auction.raise", au.raise, 0.01, 1);
+		au.rivalMin = clamp("auction.rivalMin", au.rivalMin, 0, 10);
+		au.rivalMax = clamp("auction.rivalMax", au.rivalMax, au.rivalMin, 10);
 		TradeExpansionConfig.Stocks sk = c.stocks; // Y
 		sk.initialPrice = clamp("stocks.initialPrice", sk.initialPrice, 1, 1_000_000);
 		sk.tradeFee = clamp("stocks.tradeFee", sk.tradeFee, 0, 0.5);

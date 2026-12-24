@@ -341,7 +341,16 @@ public final class ConfigScreen {
 				.option(intField("adventure.escortAmbushes", add.escortAmbushes, () -> ad.escortAmbushes, v -> ad.escortAmbushes = v, 0, 10))
 				.option(intField("adventure.escortRaiders", add.escortRaiders, () -> ad.escortRaiders, v -> ad.escortRaiders = v, 1, 10))
 				.option(doubleField("adventure.escortDiscount", add.escortDiscount, () -> ad.escortDiscount, v -> ad.escortDiscount = v, 0, 0.9))
-				.option(doubleField("adventure.escortStayDays", add.escortStayDays, () -> ad.escortStayDays, v -> ad.escortStayDays = v, 0, 30));
+				.option(doubleField("adventure.escortStayDays", add.escortStayDays, () -> ad.escortStayDays, v -> ad.escortStayDays = v, 0, 30))
+				// AE (v1.59): the auctions on the board
+				.option(bool("auction.enabled", d.auction.enabled, () -> edit.auction.enabled, v -> edit.auction.enabled = v))
+				.option(intField("auction.minLevel", d.auction.minLevel, () -> edit.auction.minLevel, v -> edit.auction.minLevel = v, 1, 5))
+				.option(doubleField("auction.chancePerDay", d.auction.chancePerDay, () -> edit.auction.chancePerDay, v -> edit.auction.chancePerDay = v, 0, 1))
+				.option(intField("auction.durationDays", d.auction.durationDays, () -> edit.auction.durationDays, v -> edit.auction.durationDays = v, 1, 30))
+				.option(doubleField("auction.startRatio", d.auction.startRatio, () -> edit.auction.startRatio, v -> edit.auction.startRatio = v, 0.01, 10))
+				.option(doubleField("auction.raise", d.auction.raise, () -> edit.auction.raise, v -> edit.auction.raise = v, 0.01, 1))
+				.option(doubleField("auction.rivalMin", d.auction.rivalMin, () -> edit.auction.rivalMin, v -> edit.auction.rivalMin = v, 0, 10))
+				.option(doubleField("auction.rivalMax", d.auction.rivalMax, () -> edit.auction.rivalMax, v -> edit.auction.rivalMax = v, 0, 10));
 		village.option(intField("demand.maxShortages", d.demand.maxShortages, () -> demand.maxShortages, v -> demand.maxShortages = v, 0, 10))
 				.option(doubleField("demand.durationDays", d.demand.durationDays, () -> demand.durationDays, v -> demand.durationDays = v, 0.5, 30))
 				.option(doubleField("demand.minMultiplier", d.demand.minMultiplier, () -> demand.minMultiplier, v -> demand.minMultiplier = v, 1, 5))

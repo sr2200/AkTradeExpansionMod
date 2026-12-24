@@ -57,9 +57,7 @@ public final class BoardService {
 			return;
 		}
 		TradeExpansionConfig.Board config = TradeExpansionConfig.get().board;
-		// v0.51: a tavern hears from farther away (radius and number of markets)
-		double reach = here.hasFacility(FacilityKind.TAVERN)
-				? FacilityEffects.raise(here, FacilityKind.TAVERN, 0, TradeExpansionConfig.get().development.tavernBoardMultiplier) : 1.0; // N-11
+		double reach = reach(here);
 		double radius = config.radius * reach;
 		List<Market> nearby = new ArrayList<>(registry.within(here.dimension(), here.center(), radius).stream()
 				.filter(m -> m != here && m.horizontalDistanceTo(here.center()) <= radius)
@@ -175,7 +173,47 @@ public final class BoardService {
 					Component.empty(), -1, 0, 0, com.akf.tradeexpansion.adventure.CollectorRequests.daysLeft(now)));
 		}
 		feats.addAll(RumorService.rumors(player, registry, here, radius, now)); // AB-8 (v1.36)
-		ServerPlayNetworking.send(player, new BoardS2C(here.id(), (int) Math.round(radius), entries, news, events, moves, feats));
+		ServerPlayNetworking.send(player, new BoardS2C(here.id(), (int) Math.round(radius), entries, news, events, moves, feats,
+				lots(player, registry, here)));
+	}
+
+	/** v0.51: a tavern hears from farther away (radius and number of markets); 1 without one. */
+	private static double reach(Market here) {
+		return here.hasFacility(FacilityKind.TAVERN)
+				? FacilityEffects.raise(here, FacilityKind.TAVERN, 0, TradeExpansionConfig.get().development.tavernBoardMultiplier) : 1.0; // N-11
+	}
+
+	/** The radius of the board of {@code here} (blocks). */
+	public static double radius(Market here) {
+		return TradeExpansionConfig.get().board.radius * reach(here);
+	}
+
+	/** AE (v1.59): the board of {@code here} lists the auction of {@code other} (itself, or a market of its dimension within its radius). */
+	public static boolean reaches(Market here, Market other) {
+		if (here == null || other == null) return false;
+		return here == other || other.dimension().equals(here.dimension()) && other.horizontalDistanceTo(here.center()) <= radius(here);
+	}
+
+	/** AE (v1.59): the lots up for auction (and the results of the last days) the board of {@code here} lists, nearest first. */
+	private static List<BoardS2C.LotView> lots(ServerPlayer player, MarketRegistry registry, Market here) {
+		long today = AuctionService.today(player.level().getServer());
+		double raise = TradeExpansionConfig.get().auction.raise;
+		List<Market> markets = new ArrayList<>(registry.all().stream().filter(m -> m.auction() != null && reaches(here, m)).toList());
+		markets.sort(Comparator.comparingDouble(m -> m.horizontalDistanceTo(here.center())));
+		List<BoardS2C.LotView> lots = new ArrayList<>();
+		for (Market m : markets) {
+			com.akf.tradeexpansion.market.AuctionLot lot = m.auction();
+			net.minecraft.world.item.ItemStack stack = AuctionService.stack(player.level().registryAccess(), lot.item());
+			if (stack.isEmpty()) continue;
+			int leader = lot.bidder().isPresent() ? (lot.bidder().get().equals(player.getUUID()) ? BoardS2C.LotView.YOU : BoardS2C.LotView.PLAYER)
+					: lot.guildBid() || lot.ended() ? BoardS2C.LotView.GUILD : BoardS2C.LotView.NOBODY;
+			int days = lot.ended() ? (int) Math.max(0, today - lot.endDay()) : com.akf.tradeexpansion.core.AuctionMath.daysLeft(lot.endDay(), today);
+			lots.add(new BoardS2C.LotView(m.id(), stack, AuctionService.name(player.level().getServer(), lot.item()), MarketNames.name(m),
+					m == here ? 0 : m.center().getX() - here.center().getX(), m == here ? 0 : m.center().getZ() - here.center().getZ(),
+					lot.bid(), com.akf.tradeexpansion.core.AuctionMath.nextBid(lot.bid(), lot.anyBid(), raise), leader,
+					lot.bidder().isPresent() ? lot.bidderName() : "", lot.guild(), days, lot.ended()));
+		}
+		return lots;
 	}
 
 	private static BoardS2C.Good good(Market here, java.util.UUID uuid, long now, net.minecraft.resources.Identifier goodsId, GoodsDefinition def, GoodParams p, GoodState state,

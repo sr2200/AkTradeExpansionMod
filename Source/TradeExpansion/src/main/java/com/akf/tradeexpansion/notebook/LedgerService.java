@@ -314,6 +314,7 @@ public final class LedgerService {
 			Component stocks = StockService.reportLine(player, (int) (range[1] - range[0] + 1));
 			if (stocks != null) notes.add(stocks);
 			notes.addAll(LotteryService.reportLines(player, last, today));
+			notes.addAll(com.akf.tradeexpansion.board.AuctionService.reportLines(player, last, today)); // AE (v1.59)
 			if (!sum.active() && notes.isEmpty()) continue;
 			report(player, sum, range[0], range[1], notes).forEach(player::sendSystemMessage);
 		}

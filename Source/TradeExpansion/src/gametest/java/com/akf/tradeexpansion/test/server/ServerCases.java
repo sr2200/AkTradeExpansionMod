@@ -412,6 +412,7 @@ public final class ServerCases {
 		cases.addAll(ServerShopCases.all()); // AA (v1.28): player shops
 		cases.addAll(ServerSettlementCases.all()); // AD (v1.54): settlements
 		cases.addAll(ServerAdventureCases.all()); // AB (v1.35): adventures
+		cases.addAll(ServerAuctionCases.all()); // AE (v1.59): auctions on the board
 		cases.addAll(ServerNotebookCases.all());
 		cases.addAll(ServerWeatherCases.all()); // v0.82: rival centers near the players, the weather
 		cases.addAll(ServerEventCases.all()); // V: market events

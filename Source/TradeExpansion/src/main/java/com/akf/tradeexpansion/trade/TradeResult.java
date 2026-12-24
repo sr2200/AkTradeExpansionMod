@@ -78,7 +78,9 @@ public enum TradeResult {
 	/** AB-2 (v1.35): an adventure request reported before it was done. */
 	NOT_DONE_YET,
 	/** AB-17 (v1.58): another player already escorts the trader of this request. */
-	ESCORT_TAKEN;
+	ESCORT_TAKEN,
+	/** AE (v1.59): the player's own bid leads the auction already. */
+	AUCTION_LEADING;
 
 	public static final StreamCodec<ByteBuf, TradeResult> STREAM_CODEC =
 			ByteBufCodecs.VAR_INT.map(i -> values()[i], TradeResult::ordinal);

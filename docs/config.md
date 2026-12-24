@@ -394,6 +394,22 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
 | `adventure.antiques` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から骨董品（砂の王の杯など4種）が出る確率の倍率（0 で出ない） | `"antiques": 0.5` |
 
+## 競り（auction）
+
+タブ：掲示板・依頼・需要（冒険の設定の後）。品のリスト（`items`）は設定ファイルで直す。設計書 AE章
+
+| キー | 既定値 | 範囲 | 説明 | 設定例 |
+|---|---|---|---|---|
+| `auction.enabled` | `true` | true / false | 市場が珍しい品を掲示板の競りに出す（OFF でも、始まっている競りは終わりまで続く） | `"enabled": false` |
+| `auction.minLevel` | `2` | 1〜5 | このレベル以上の市場だけが競りを出す | `"minLevel": 3` |
+| `auction.chancePerDay` | `0.15` | 0〜1 | 競りの無い市場が1日に競りを出す確率 | `"chancePerDay": 0.3` |
+| `auction.durationDays` | `3` | 1〜30 | 競りを出してから締め切りの朝までの日数 | `"durationDays": 5` |
+| `auction.startRatio` | `0.5` | 0.01〜10 | 始めの値 ＝ 品の値打ち × この値 | `"startRatio": 0.3` |
+| `auction.raise` | `0.1` | 0.01〜1 | 入札は、いちばん高い値をこの割合以上上回る（0.1＝10%） | `"raise": 0.05` |
+| `auction.rivalMin` | `0.9` | 0〜10 | 競る商会が値を上げる上限 ＝ 品の値打ち × `rivalMin`〜`rivalMax` のどこか | `"rivalMin": 0.7` |
+| `auction.rivalMax` | `1.5` | `rivalMin`〜10 | 同じく上限の倍率の最大 | `"rivalMax": 1.2` |
+| `auction.items` | エリトラ 6000 ほか7品 | 文字列のリスト | 競りに出す品と値打ち（c）。`名前空間:アイテム=値打ち`、エンチャントの本は `minecraft:enchanted_book#名前空間:エンチャント=値打ち`（最大のレベル） | `"items": ["minecraft:elytra=8000", "minecraft:enchanted_book#minecraft:mending=2000"]` |
+
 ## 品不足（demand）
 
 タブ：掲示板・依頼・需要

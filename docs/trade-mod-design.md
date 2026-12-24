@@ -1,6 +1,6 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4 / Fabric）
 
-- 版：v1.58（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-24
+- 版：v1.59（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-24
 - 対象：Minecraft Java Edition 26.4、Java 25（v1.00 までは 26.3）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4 に移した）：Fabric Loader 0.20.1、Fabric API 0.169.3+26.4、Loom 1.19-SNAPSHOT（実際に解決されたのは 1.19.3、`net.fabricmc.fabric-loom`）、Gradle 9.8.2、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
 - 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、村人と村の生産 AC、開拓地 AD（v1.54））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
@@ -974,7 +974,7 @@ MarketRegistry
 - 【v0.74】`signposts`：交易路の道標（次元 `dimension`・座標 `pos` の一覧、C-5。省略時は無し）。
 - 【v1.04】`railways`：鉄道（次元 `dimension`・市場 `market_a`・`market_b`・最後に走った市場の時刻 `last_run` の一覧、C-6。省略時は無し）。トロッコには `ak_trade_expansion:rail_departure`（最後に通った駅の市場 `market`・ゲームの時刻 `game_time`）を Fabric のデータアタッチメントで保存する。
 - 【v1.25】市場の `residents`：名前の付いた住人の一覧（Z-1。省略時は無し）。1人ごとに `entity`（村人のエンティティの UUID）・`name`（名前の番号）・`from`（引っ越してきた元の市場。省略時 -1 ＝遠くから）・`arrived`（来た市場の時計の時刻）・`cause`（`inn`・`shortage`・`moved`）・`settled`（取引をして定住した、Z-2。省略時 false）・`id`（住人そのもの。引っ越してもそのまま。省略時は `entity`、Z-3）・`favorite`（好きな品の商品 ID）・`bonds`（プレイヤーごとの仲：`player`・`points`・`since`（市場の時計の時刻）・`gift_day`（最後に贈り物をした日）・`rewarded`（お礼を渡した段階））・`request_day`（最後に頼みごとをした日）。ほかに `departed`（読み込まれていない間に出ていった村人の UUID の一覧）・`arrivals`（この市場へ向かっている住人。項目は `residents` と同じ）・`moves`（最近この市場へ引っ越してきた記録：名前 `name`・元の市場 `from`・日 `day`。7日分）・`free_beds`（最後に規模を測った時のベッドの数 − 村人の数。省略時 -1 ＝まだ測っていない）。どれも省略可能。
-- 【v1.35】市場の `discovery`（村を見つけた人：`player`・`name`・`day`、AB-4）と `feats`（冒険のニュース：`kind`・`player`・`day`・`structure`、AB-5）。依頼の `adventure`（`kind`・`target`・`done`・`kills`、AB-2。【v1.38】`kind` に `relic`、持ち帰る品 `relic`、AB-10。【v1.58】`kind` に `escort`、`escort`：`destination`・`trader`・`ambushes`、AB-17。【v1.43】おまけの品 `bonus`：`item`・`quantity`・`reward`、AB-10）。【v1.36】依頼の `relief`（`given`：`player`・`name`・`count` のリスト、AB-7）、`feats` の種類 `relief`（【v1.56】作業目標の完成 `work_goal`、AC-5。【v1.58】行商人の護衛 `escort`、AB-17）。【v1.40】市場の `frontier`（近くの危険な構造物の ID。調べて無かった時は空の文字列、AB-11）と `museum`（博物館に飾った品の ID のリスト、AB-12）。【v1.48】市場の `village_work`（職業の ID のパス → 村人のレベルの合計、AC-1）。【v1.49】市場の `village_skilled`（職業の ID のパス → レベル4以上の村人の数、AC-2）。【v1.50】市場の `village_people`（無職を含む村人の数、AC-3）。【v1.51】市場の `cart_day`（最後に荷車を出した日）と `cart`（最後の行き来：`day`・`partner`・`sent`・`received`、AC-4）。【v1.52】市場の `work_sites`（作業目標の ID → 作業場のレベル）と `work_goal`（今の作業目標：`id`・`level`・`posted`・`given`・`coins`・`helpers`、AC-5）。どれも省略可能。村人の側は名前（カスタム名）とエンティティのタグ `ak_trade_expansion.resident` を持つ。
+- 【v1.35】市場の `discovery`（村を見つけた人：`player`・`name`・`day`、AB-4）と `feats`（冒険のニュース：`kind`・`player`・`day`・`structure`、AB-5）。依頼の `adventure`（`kind`・`target`・`done`・`kills`、AB-2。【v1.38】`kind` に `relic`、持ち帰る品 `relic`、AB-10。【v1.58】`kind` に `escort`、`escort`：`destination`・`trader`・`ambushes`、AB-17。【v1.43】おまけの品 `bonus`：`item`・`quantity`・`reward`、AB-10）。【v1.36】依頼の `relief`（`given`：`player`・`name`・`count` のリスト、AB-7）。【v1.59】市場の `auction`（競り：`item`・`value`・`start_day`・`end_day`・`bid`・`bidder`・`bidder_name`・`bidders`・`guild`・`limit`・`guild_bid`・`answered_day`・`ended`・`delivered`、AE章）、`feats` の種類 `relief`（【v1.56】作業目標の完成 `work_goal`、AC-5。【v1.58】行商人の護衛 `escort`、AB-17）。【v1.40】市場の `frontier`（近くの危険な構造物の ID。調べて無かった時は空の文字列、AB-11）と `museum`（博物館に飾った品の ID のリスト、AB-12）。【v1.48】市場の `village_work`（職業の ID のパス → 村人のレベルの合計、AC-1）。【v1.49】市場の `village_skilled`（職業の ID のパス → レベル4以上の村人の数、AC-2）。【v1.50】市場の `village_people`（無職を含む村人の数、AC-3）。【v1.51】市場の `cart_day`（最後に荷車を出した日）と `cart`（最後の行き来：`day`・`partner`・`sent`・`received`、AC-4）。【v1.52】市場の `work_sites`（作業目標の ID → 作業場のレベル）と `work_goal`（今の作業目標：`id`・`level`・`posted`・`given`・`coins`・`helpers`、AC-5）。どれも省略可能。村人の側は名前（カスタム名）とエンティティのタグ `ak_trade_expansion.resident` を持つ。
 - 【v1.54】市場の `settlement`（開拓の許可状で作った市場：`founder`・`name`・`founded`：作った日・`rolled`：最後に旅の人を判定した日・`grown`：本当の市場になった日。まだ開拓地なら `grown` は無い、AD章）
 - 【v1.08】市場の `station_blocks`：その市場の駅のブロックの座標の一覧（C-8。省略時は無し）。送り状の中身はアイテムのデータコンポーネント `ak_trade_expansion:waybill`（C-7）。
 - 【v0.66 で整理】上の図より後に足した市場の項目（どれも省略可能で、`schema_version` は 2 のまま）：`measured_level`（N-3）、`shelved`（D-4）、`specials`・`special_day`（D-5）、`reputation`・`bonus_specials`（M章）、`development`・`development_since`・`contributors`・`facilities`・`facility_donations`・`markers`（N-7）、`trends`・`trend_period`（P章）、`rival_day`（O-6）、`rerolls`（D-1、v0.77。`market reroll` の回数）。ワールド全体の項目：`rival_day`・`next_campaign_id`・`campaigns`（O-6）、`next_employee_id`・`employees`（Q-4）、`clock_offset`。保存の往復は `MarketCodecTest` で確かめる。
@@ -1021,6 +1021,7 @@ MarketRegistry
 | `QuestDeliverC2S` / `QuestResultS2C` | C→S / S→C | 市場ID, 依頼の番号, カード払いか,【v1.43】おまけの品も納めるか（AB-10） ／ 結果コード, 種類（納品・荷箱の受け取り・荷箱の届け、v0.35。【v1.35】冒険の依頼の報告。【v1.36】救援の依頼に届けた）, 金額（報酬・払った保証金・受け取った報酬＋保証金）, 届けた荷箱の数（【v1.36】救援では届けた数） | 依頼タブの「納品する」（【v1.35】冒険の依頼では「報告する」、AB-2。`VersionCheck.PROTOCOL` を 4 にした。【v1.36】救援の依頼では持っている分だけ届ける、AB-7。依頼に `relief` を足し、`PROTOCOL` を 5 にした。【v1.38】遺跡の品の依頼では持っている品を取って報告する、AB-10。冒険の依頼に `relic` を足し、`PROTOCOL` を 6 にした。【v1.43】探検の依頼のおまけの品、`PROTOCOL` を 9 にした。【v1.44】種類に地図屋で地図を買った `BUY_MAP`、AB-14） | 実装済（段階13） |
 | `QuestAcceptC2S` | C→S | 市場ID, 依頼の番号, カード払いか（v0.35） | 「依頼を受ける」（v0.29、J章・M章）。輸送依頼では「荷箱を受け取る」（保証金を払う、v0.35、J-2）。結果は輸送依頼の時だけ `QuestResultS2C` で返す | 実装済 |
 | `MapBuyC2S`（v1.44） | C→S | 市場ID, 構造物の ID, 画面に出ていた値段, カード払いか | 依頼タブの地図屋の「地図を買う」（AB-14）。値段が変わっていれば `PRICE_CHANGED`、売れてしまった・日が変わった品は `NOT_AVAILABLE`。結果は `QuestResultS2C`（種類 `BUY_MAP`、金額は払った値段）。スナップショットに `maps` を足したのと合わせて `VersionCheck.PROTOCOL` を 10 にした | 実装済 |
+| `AuctionBidC2S`（v1.59） | C→S | 市場ID, 競りの市場, 画面に出ていた最高値, 入札額, カード払いか | 掲示板の競りの「入札」「上乗せ」（AE章）。入札額は次の最低額〜その2倍。値が変わっていれば `PRICE_CHANGED`、自分がいちばん高ければ `AUCTION_LEADING`、半径の外・終わった競りは `NOT_AVAILABLE`。結果は `QuestResultS2C`（種類 `BID`）と新しい `BoardS2C`（`lots` を足した）。`VersionCheck.PROTOCOL` を 20 にした | 実装済 |
 | `CargoDeliverC2S` | C→S | 市場ID, カード払いか | 依頼タブの「荷箱を届ける」（v0.35、J-2）。インベントリにあるこの市場あての荷箱をすべて届ける。結果は `QuestResultS2C` | 実装済 |
 | `DevelopmentRequestC2S` / `DevelopmentResultS2C` | C→S / S→C | 市場ID, 操作（コインの寄付・資材の寄付・建てる・杭をもらう・【v0.86】段階を上げる（金額が方向）、N-11・【v1.52】作業目標に資材を入れる `GOAL_ITEMS`・コインを入れる `GOAL_COINS`、AC-5）, 金額, 建物のID, カード払いか ／ 結果コード, 操作, 金額または個数, 増えた・使った発展度 | 「発展」タブ（v0.37、N-6）。スナップショットには発展度・寄付した人・建物の一覧など（`DevelopmentView`、N-7）を足した | 実装済 |
 
@@ -1334,6 +1335,14 @@ MarketRegistry
 | 冒険 | `adventure.escortRaiders` | 3 | 1〜10 | 【v1.58】1回に出る略奪者の数（AB-17） |
 | 冒険 | `adventure.escortDiscount` | 0.5 | 0〜0.9 | 【v1.58】送り届けた行商人の値引きの割合（AB-17） |
 | 冒険 | `adventure.escortStayDays` | 1.0 | 0〜30 | 【v1.58】送り届けた行商人が行き先に残る日数（AB-17） |
+| 競り | `auction.enabled` | true | bool | 【v1.59】市場が珍しい品を掲示板の競りに出す（AE章）。OFF でも始まっている競りは終わりまで続く |
+| 競り | `auction.minLevel` | 2 | 1〜5 | 【v1.59】このレベル以上の市場だけが競りを出す |
+| 競り | `auction.chancePerDay` | 0.15 | 0〜1 | 【v1.59】競りの無い市場が1日に競りを出す確率 |
+| 競り | `auction.durationDays` | 3 | 1〜30 | 【v1.59】競りを出してから締め切りの朝までの日数 |
+| 競り | `auction.startRatio` | 0.5 | 0.01〜10 | 【v1.59】始めの値 ＝ 品の値打ち × この値 |
+| 競り | `auction.raise` | 0.1 | 0.01〜1 | 【v1.59】入札はいちばん高い値をこの割合以上上回る |
+| 競り | `auction.rivalMin` / `auction.rivalMax` | 0.9 / 1.5 | 0〜10（max は min 以上） | 【v1.59】商会が値を上げる上限 ＝ 品の値打ち × この間の倍率 |
+| 競り | `auction.items` | エリトラ 6000 ほか7品 | 文字列のリスト | 【v1.59】競りに出す品と値打ち（`名前空間:アイテム=値打ち`、エンチャントの本は `minecraft:enchanted_book#名前空間:エンチャント=値打ち`）。設定画面には出ない |
 | 冒険 | `adventure.ancientCoins` | 1.0 | 0〜10 | 【v1.37】遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） |
 | 冒険 | `adventure.antiques` | 1.0 | 0〜10 | 【v1.45】遺跡のチェストと怪しげな砂・砂利から骨董品が出る確率の倍率（0 で出ない、AB-15） |
 | 市場イベント | `events.enabled` | true | bool | 【v0.96】市場イベント（V章）。OFF で新しく起きず、進んでいるものも効かない |
@@ -1497,6 +1506,7 @@ MarketRegistry
 | 通信 | タブを開いた時に `BoardRequestC2S`（市場ID）→ `BoardS2C`（市場ごとの商品と価格）。開いている間は更新しない（再度開くと最新） |
 | お買い得（v0.24） | 各商品について、**今いる市場**の値段（今いる市場が扱っていない品は標準の値段＝定義の基準価格での買値・売値）と比べ、`board.dealThreshold`（既定 10%）以上安く買える品・高く売れる品を「お買い得」とする。市場の一覧には市場ごとに「安n（安く買える品の数・水色）」「高n（高く売れる品の数・桃色）」を出し、市場にマウスを乗せると右側に一番お得な品を2つずつ（アイコンと差の割合）出す。市場を選んだ後の商品一覧では、お買い得の値段を色と矢印（↓安く買える・↑高く売れる）で示し、マウスを乗せると「ここより20%安く買える」のように出す。割合はサーバーが計算して送る |
 | 交易路（v1.07） | 交易路でつながった市場の行は、左に道標（道標の道）かレール（鉄道）の絵を出し、名前をその右に寄せる。マウスを乗せると「交易路（道標の道）：相場の変化の 50% が伝わる」「鉄道：相場の変化の 85% が伝わる（走らないとあと 14 日で消える）」（7日より後は黄色の「鉄道（弱まっている）」）。割合は `TradeRoutes.routeWeight`（駅舎・鉄道の弱まりを入れた、相場の連動の下限）。`BoardS2C.Entry` の `route`（省略可能：鉄道か・割合・あと何日・弱まっているか。`TradeRoutes.view`） |
+| 競り（v1.59） | 一覧のいちばん上に、半径の中の市場の競り（AE章）の行が出る。クリックで選ぶと右の欄から入札する |
 | 費用 | 無料 |
 | 地図への登録（v0.34） | 市場を選んだ時の右パネルに「地図に登録」ボタン。**JourneyMap が入っている時**は、その市場を JourneyMap の地点（金色、市場の中心の1つ上、保存する地点）として追加する。【v1.00】地点のアイコンは JourneyMap 付属の家の形（`journeymap:textures/waypoint/icon/01_structures/jwi31house_full.png`、16×16、地点の色で染まる。API の一部ではないので、その画像が無い版の JourneyMap では既定のアイコンのまま）。同じ市場をもう一度登録すると古い地点を置き換える（地点の `market_id` で見分ける）。**入っていない時**はボタン名が「座標を表示」になり、自分のチャットにだけ「市場名：X … / Y … / Z …」（クリックで座標をコピー）と、【v1.02】Xaero's Minimap（`xaerominimap`、または同じミニマップを持つ `xaerobetterpvp`）が入っている時だけ、続けて地点共有の書式 `xaero-waypoint:名前:頭文字:x:y:z:6:false:0:Internal-<次元>-waypoints` を出す（`core/XaeroShareText`。公式の API ではなく、Xaero's Minimap 26.6.3 の読み方に合わせた）。Xaero's はこの行を消し、「[Add]」付きの自分のメッセージに変える。押すと Xaero's の地点の追加画面が開く。〈次元〉は次元の ID のパスから英数字と `_` 以外を除いたもの（`overworld`・`the_nether`・`the_end`。Xaero's はこれと各次元のパスを照らし合わせる。`-` を入れると次元が見つからず、今いる次元に登録される）。名前は Xaero's の戻し方に合わせて `-`→`^min^`、`_`→`-`、`*`→`^ast^`、`:`→`^col^` と書き、32文字まで（それより長いと Xaero's が受け付けない）、頭文字は名前の1文字目。色 6 は Xaero's の金色。Xaero's World Map は地点を Minimap から表示するので、World Map にも出る（World Map だけの時は地点の機能が無い）。【v0.40】市場の一覧（市場を選んでいない時）の右パネルの下に「この市場を登録」（JourneyMap が無い時は「この市場の座標」）ボタン。画面を開いている市場そのもの（名前は画面のタイトル、座標はスナップショットの中心）を同じ方法で登録する。近くに市場が無い時も使える |
 | レシピ表示 Mod との連携（v0.47） | **JEI か REI が入っている時**、市場で扱う品（どれかの商品定義が買う・売る品）に「市場の相場」のページ（分類のアイコンと目印は交易所）を足す。品は出力（R：レシピ＝買える）と入力（U：使い道＝売れる）の両方に入るので、どちらのキーでも出る。中身は掲示板と同じ考え方で、**プレイヤーの今の位置から水平 `board.radius` 以内**（同じ次元）でその品を扱う市場を、近い順に最大5つ（`PriceLookupService.MAX_MARKETS`）。市場ごとに表示名・方角と距離・買値・売値（単位が2個以上なら「/n」）・在庫、品不足（K）は名前をオレンジに。値段はその場で遅延回復を計算した最新の値段で、プレイヤーの評判（M）を入れる。評判の特別品（M）は見える人にだけ出す。行にマウスを乗せると表示名と注意（売り切れ・買い取りの上限・単位）。範囲内に無い時は「近くにこの品を扱う市場はありません」。遠い市場は掲示板と同じく実際に行かないと分からない（新しい設定は足さない）。EMI は対象外（JEI・REI だけに対応する）。【v0.76】交易所はワークステーションとして登録してあり、JEI では交易所で U を押すと「市場の相場」の分類が出る。REI では出ない（REI は品ごとに作るページを使い道に出さない）。品の R・U からは見られるので、そのままにする |
@@ -3702,6 +3712,29 @@ TODO.todo の「村人と村の生産」。村人の働きや暮らしを市場�
 | 通信 | `MarketSnapshotS2C` に `settlement`（ベッド・要るベッド・村人・要る村人・確率）を足し、住人の来たわけに 4（開拓地）を足した。`VersionCheck.PROTOCOL` を 17 にした |
 | 実装 | `core/SettlerMath`（確率・空き・なくなる日）、`market/SettlementService`（作る・旅の人・本当の市場になる・なくなる）、`Market.Settlement`、`MarketRegistry.foundSettlement`、`MarketStallBlock.assignOrFound`、`MarketFactory`（`goodsTarget`・`levelBonus`）、`client/MarketScreen` |
 
+### AE. 競り【v1.59 追加】
+
+掲示板（I章）に珍しい品が数日だけ出て、プレイヤーが商会（O章）と値を競る。締め切りの朝に結果が出る。大金の使い道。TODO.todo の「新しい依頼と売り場」の2つ目（闇市は 2026-12-24 に保留とした）。
+
+| 項目 | 内容 |
+|---|---|
+| 出方 | `auction.enabled` が入っていれば、1秒ごとに市場を見て、競りの無い市場はその日（市場の時計）に1回だけ、確率 `auction.chancePerDay`（0.15）で競りを出す。レベル `minLevel`（2）以上で、開拓地（AD章）でない市場だけ。抽選は市場の ID と日から決まる（同じ日に何度見ても同じ） |
+| 品 | `auction.items` から1つ（`名前空間:アイテム=値打ち`、エンチャントの本は `minecraft:enchanted_book#名前空間:エンチャント=値打ち`。最大のレベル）。既定はエリトラ 6,000c・不死のトーテム 1,800c・エンチャントされた金のリンゴ 2,400c・海洋の心 1,500c・トライデント 2,400c・ネザースター 3,000c・修繕の本 1,500c。無いアイテムの行は使わない |
+| 値段 | 始めの値は値打ち × `startRatio`（0.5）。入札はいちばん高い値を `raise`（0.1）以上上回る（最低 1c。だれも入札していない時は始めの値から）。競る商会は読み込んだ商会（O章）から抽選し、値打ち × `rivalMin`（0.9）〜`rivalMax`（1.5）のどこかまで値を上げる（上限は見せない） |
+| 入札 | 掲示板の一覧のいちばん上に、半径（I章。酒場で広がる）の中の同じ次元の市場の競り（その市場自身のも）が近い順に出る。行を選ぶと右の欄に品・市場・最高値・入札した人・締め切り・支払い方法、その下に「入札 ○c」（いちばん少ない入札）と「上乗せ ○c」（その 1.25 倍）。払い方は交易画面の現金／カードの切り替えのまま（カードは手数料つき）。お金はすぐに払い、ほかの人や商会に上回られたら、その分は口座（E-8）に戻り、入っていればチャット（黄色）。自分がいちばん高い時は `AUCTION_LEADING`「いちばん高い値は、もうあなたの入札です」、画面の値が古い時は `PRICE_CHANGED`、半径の外・終わった競りは `NOT_AVAILABLE`。クリエイティブでは入札できない |
+| 商会 | 毎朝（市場の時計の日が変わった時）1回、プレイヤーがいちばん高い値を付けていれば、上限の中でいちばん少ない入札をする（上回られた人のお金は口座に戻る）。だれも入札していない間は何もしない |
+| 締め切り | 出した日から `durationDays`（3）日目の朝。その朝も先に商会が答えてから終わる（だから最後の入札は、商会がもう上げない額にしないと取られる）。いちばん高い値を付けていた人が落とす。だれも入札しなかった時は商会が始めの値で落とす。落とした人には、入っている時（いなければ次に入った時）に品が届き、チャット（金色）。払ったお金は戻らない（市場から消える） |
+| 日報 | 朝の日報（T章）に、入札した競りの結果を1行ずつ（「競り：○○村のエリトラを 3,993c で落としました」「…は △△商会が 4,400c で落としました」）。入札した競りが終わった日は、取引が無くても日報が出る |
+| 終わった後 | 掲示板に「落札：エリトラ ○c」（右に「終了」）として `NEWS_DAYS`（3）日残り、その後消える。消えるまで、その市場は次の競りを出さない |
+| 画面 | 競りの行は品の絵と「競り：品 最高値」（自分がいちばん高い時は緑）。右に方角と距離・「残りn日」。マウスを乗せると市場・いちばん高い値と入札した人・決まり（商会も毎朝上げる・締め切りの朝・日報・口座に戻る）。行をクリックすると選ぶ（その市場の品の一覧は開かない） |
+| 保存 | 市場の `auction`（`item`・`value`・`start_day`・`end_day`・`bid`・`bidder`・`bidder_name`・`bidders`・`guild`・`limit`・`guild_bid`・`answered_day`・`ended`・`delivered`）。省略可（F-1） |
+| 通信 | `AuctionBidC2S`（市場ID・競りの市場・画面の最高値・入札額・カード払いか）、`BoardS2C` に `lots`（市場・品・名前・市場名・相対座標・最高値・次の最低額・入札した人の種類と名前・商会・残りの日・終わったか）、`QuestResultS2C` の種類 `BID`、`TradeResult.AUCTION_LEADING` を足したので `VersionCheck.PROTOCOL` を 20 にした（F-2） |
+| 設定 | `auction.enabled`（true）・`minLevel`（2）・`chancePerDay`（0.15）・`durationDays`（3）・`startRatio`（0.5）・`raise`（0.1）・`rivalMin`（0.9）・`rivalMax`（1.5）・`items`（上の7品） |
+| 実装 | `core/AuctionMath`（品の書き方・始めの値・次の最低額・商会の上限と答え・残りの日）、`market/AuctionLot`、`board/AuctionService`（出す・商会・締め切り・届ける・入札・日報）、`BoardService`（`lots`・`reaches`）、`network/AuctionBidC2S`、`client/BoardTab`（行・右の欄・ボタン）、`notebook/LedgerService`（日報） |
+
+- 商会の答えを入札のすぐ後ではなく朝にしたのは、締め切りの朝まで結果が分からない形にするため（すぐ答えると、上限が見えるまで少しずつ上げればよいだけになる）。
+- 入札したお金は前払いにした（落とした後に払えないことが無いように）。上回られた分は、入っていない人にも届くように口座へ戻す。
+
 ---
 
 ## 3. 数値例
@@ -4480,6 +4513,7 @@ src/main/resources/
 | v1.56 | 2026-12-24 | 使い方の「？」を、タイトルの行の右から売却スロットの右へ移した（右上の他の Mod のボタンと重なったため、A-4）。村の作業目標の完成を、いちばん多く手伝った人の名前で掲示板のニュースに出す（AC-5、AB-5 のニュースの種類 `work_goal`）。`VersionCheck.PROTOCOL` を 18 にした |
 | v1.57 | 2026-12-24 | 村の作業目標の飾り（AC-5・G章）：作業場のレベルが上がるたびに、市場の近くの空き地（中心から 10 ブロック以上、建物と同じ探し方）に小さな飾りを置く。形はデータパック `work_goal` の `decor`（同梱の6つすべてに足した）。設定 `villager.goalDecor` |
 | v1.58 | 2026-12-24 | 行商人の護衛（AB-17 新設。AB-2・AB-5・F-1・F-2・G章）：冒険の依頼に、行商人を別の市場まで送り届ける護衛を足す。受けると行商人が出てついてきて、道中で略奪者が襲い、着けばその場で報酬、行商人は行き先でしばらく安く売る。倒れると失敗。保存に依頼の `escort`・ニュースの種類 `escort`。`TradeResult.ESCORT_TAKEN`。設定 `adventure.escort` ほか8つ。キャラバンの襲撃（AB-18 新設。J-2）：荷箱を運ぶ途中で略奪者が1回襲い、そのかわり輸送依頼の報酬を 1.25 倍。荷箱のデータに `ambushes`。設定 `quest.transportAmbushes`・`transportAmbushRaiders`・`transportAmbushReward`。`VersionCheck.PROTOCOL` を 19 に |
+| v1.59 | 2026-12-24 | 競り（AE章 新設。F-1・F-2・G章・I章・T章）：掲示板に珍しい品（エリトラ・不死のトーテム・修繕の本など）が3日だけ出て、プレイヤーが商会と値を競る。入札はすぐ払い、上回られたら口座に戻る。商会は毎朝、見えない上限まで値を上げ、締め切りの朝にいちばん高い値を付けていた人が落とす。結果は朝の日報。保存に市場の `auction`。`AuctionBidC2S`、`BoardS2C` の `lots`、`QuestResultS2C` の種類 `BID`、`TradeResult.AUCTION_LEADING`。設定 `auction.*` 9つ。`VersionCheck.PROTOCOL` を 20 に |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |
 | v1.52 | 2026-12-24 | 村人と村の生産の段階5 村の作業目標（AC-5 新設。F-1・F-2・G章）：村人が3人以上いる市場が作業目標（データパック `work_goal`、同梱6つ：畑・牧場・伐採場・漁場・鍛冶場・石切り場）を1つ出し、発展タブで資材とコインを集めて完成させると作業場のレベル（最大3、減らない）が上がる。作業場の品の目標在庫と入荷が +25%／レベル、村人の仕事に 5 レベル分／レベル（村の特徴にも）、市場の品が1つ増える（上限3）。発展度 300・評判 60（× レベル）を手伝った量で分ける。14日だれも手伝わなければ替わる。建物にはしない・飾りは置かない。保存に `work_sites`・`work_goal`（省略可）。設定 `villager.goals` ほか9つ。`DevelopmentRequestC2S` に `GOAL_ITEMS`・`GOAL_COINS`、`DevelopmentView` に目標と作業場を足したので `VersionCheck.PROTOCOL` を 16 に |
 | v1.35 | 2026-12-21 | 冒険と市場（AB章 新設、ideas.md L章の段階1。F-1・F-2・G章・J章・R章・S-1）：市場の依頼に討伐の懸賞（前哨基地の近くで略奪者を倒す）と探検の依頼（構造物に入る）を足した。受けると目的地の地図がもらえ、果たして依頼を出した市場で「報告する」と報酬。襲撃に勝った村の英雄に近くの市場からお礼（コイン・評判・発展度）。村の屋台を初めて使って市場を作った人を発見者にして報酬と名付けの権利。どれも掲示板のニュースに出る。設定 `adventure`（24項目）、保存に省略可能な `discovery`・`feats`・依頼の `adventure`、結果コード `NOT_DONE_YET`、`QuestResultS2C` の種類 `REPORT`、`BoardS2C` に冒険のニュース（`VersionCheck.PROTOCOL` を 4 に）、API の `RequestKind.ADVENTURE`、進捗5つ（`village_found`・`raid_defended`・`explored`・`bounty_done`）、`AdventureMathTest` |

@@ -94,6 +94,9 @@ class MarketCodecTest {
 		escort = escort.withEscort(new Request.Adventure.Escort(12, Optional.of(OTHER), 1));
 		m.requests().add(Request.adventure(9, Identifier.parse("minecraft:wandering_trader"), 1, 350, 96_000, 1, escort).accept(PLAYER));
 		m.feats().add(new Feat(Feat.Kind.ESCORT, "Alex", 5, Optional.empty()));
+		// AE (v1.59): a lot up for auction with a player's bid
+		m.setAuction(AuctionLot.open("minecraft:elytra", 6000, 10, 13, 3000, Identifier.parse("ak_trade_expansion:north_wind"), 4000)
+				.withPlayerBid(PLAYER, "Steve", 3300));
 
 		Market back = roundTrip(m);
 		assertEquals(5, back.id());
@@ -115,6 +118,8 @@ class MarketCodecTest {
 		assertEquals(List.of(1.0, 2.0), bread.history());
 		assertEquals(7, bread.lastSampleDay());
 		assertEquals(7, back.requests().size());
+		assertEquals(m.auction(), back.auction());
+		assertEquals(List.of(PLAYER), back.auction().bidders());
 		Request escortBack = back.requests().stream().filter(r -> r.id() == 9).findFirst().orElseThrow();
 		assertTrue(escortBack.isEscort() && escortBack.escortTaken());
 		assertEquals(new Request.Adventure.Escort(12, Optional.of(OTHER), 1), escortBack.adventure().orElseThrow().escort().orElseThrow());
