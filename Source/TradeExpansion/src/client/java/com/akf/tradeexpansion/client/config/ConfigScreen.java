@@ -346,6 +346,10 @@ public final class ConfigScreen {
 				.option(bool("adventure.provenance", add.provenance, () -> ad.provenance, v -> ad.provenance = v))
 				.option(doubleField("adventure.provenancePerThousand", add.provenancePerThousand, () -> ad.provenancePerThousand, v -> ad.provenancePerThousand = v, 0, 10))
 				.option(doubleField("adventure.provenanceMax", add.provenanceMax, () -> ad.provenanceMax, v -> ad.provenanceMax = v, 1, 10))
+				// AB-20 (v1.62): surveyed maps
+				.option(bool("adventure.surveyMaps", add.surveyMaps, () -> ad.surveyMaps, v -> ad.surveyMaps = v))
+				.option(doubleField("adventure.surveyPricePerChunk", add.surveyPricePerChunk, () -> ad.surveyPricePerChunk, v -> ad.surveyPricePerChunk = v, 0, 1000))
+				.option(doubleField("adventure.surveyMaxPerMap", add.surveyMaxPerMap, () -> ad.surveyMaxPerMap, v -> ad.surveyMaxPerMap = v, 0, 1_000_000))
 				// AE (v1.59): the auctions on the board
 				.option(bool("auction.enabled", d.auction.enabled, () -> edit.auction.enabled, v -> edit.auction.enabled = v))
 				.option(intField("auction.minLevel", d.auction.minLevel, () -> edit.auction.minLevel, v -> edit.auction.minLevel = v, 1, 5))

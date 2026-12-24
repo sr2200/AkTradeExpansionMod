@@ -5,6 +5,15 @@ import com.akf.tradeexpansion.adventure.AdventureRelics;
 import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.adventure.CollectorRequests;
 import com.akf.tradeexpansion.adventure.MapShop;
+import com.akf.tradeexpansion.adventure.SurveyData;
+import com.akf.tradeexpansion.adventure.SurveyShop;
+import com.akf.tradeexpansion.network.MapAppraisalS2C;
+import com.akf.tradeexpansion.network.MapSellC2S;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import com.akf.tradeexpansion.network.MapBuyC2S;
 import com.akf.tradeexpansion.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -210,6 +219,73 @@ final class ServerAdventureCases {
 					that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_AVAILABLE, "buying a sold map gave %s", ServerChapterCases.questResult(c, player));
 					equal(1, c.count(player, Items.FILLED_MAP), "maps after buying a sold map");
 				})));
+		cases.add(partial("survey_maps", List.of("63-49", "63-50", "63-51"),
+				"製図家のいない市場はスナップショットに地図の買い取りが無く、売ると NOT_AVAILABLE。製図家がいると買い取りが出て、全部埋めた縮尺0の地図（64チャンク）と半分埋めた隣の地図（32チャンク）は"
+						+ "見積もりが2枚・96チャンク・48c、目印の付いた地図（探検家の地図）は数えないこと。違う値段で売ると PRICE_CHANGED で何も取られず、正しい値段で売ると2枚が1枚ずつ減って48c入り、"
+						+ "同じ地図の写しはもう値が付かず（見積もり0枚、売ると NOT_AVAILABLE）、売った土地は保存し直しても残ること（本当に歩いて地図を埋める所・画面は見ていない）",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.adventure.surveyMaps = true;
+						cfg.adventure.surveyPricePerChunk = 0.5;
+						cfg.adventure.surveyMaxPerMap = 1000;
+					});
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						var server = player.level().getServer();
+						SurveyData.get(server).clear();
+						market.setVillageWork(java.util.Map.of(), java.util.Map.of());
+						c.openStall(player, stall);
+						long now = c.now();
+						that(MarketSnapshotS2C.of(market, player, now).survey().isEmpty(), "a market without a cartographer buys maps");
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), true, 0, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_AVAILABLE, "selling without a cartographer gave %s",
+								ServerChapterCases.questResult(c, player));
+						market.setVillageWork(java.util.Map.of("cartographer", 1), java.util.Map.of());
+						var survey = MarketSnapshotS2C.of(market, player, now).survey();
+						that(survey.isPresent() && survey.get().perChunk() == 0.5 && survey.get().maxPerMap() == 1000, "the snapshot's survey is %s", survey);
+						c.emptyInventory(player);
+						ServerLevel level = player.level();
+						// A walked map (all 128 x 128 blocks), two copies of it, the half-walked map next to it and an explorer map.
+						ItemStack full = MapItem.create(level, stall.getX(), stall.getZ(), (byte) 0, false, false);
+						java.util.Arrays.fill(MapItem.getSavedData(full, level).colors, (byte) 5);
+						full.setCount(2);
+						ItemStack half = MapItem.create(level, stall.getX() + 128, stall.getZ(), (byte) 0, false, false);
+						byte[] colors = MapItem.getSavedData(half, level).colors;
+						for (int z = 0; z < 128; z++) for (int x = 0; x < 64; x++) colors[x + z * 128] = 5;
+						ItemStack explorer = MapItem.create(level, stall.getX(), stall.getZ(), (byte) 0, false, false);
+						java.util.Arrays.fill(MapItem.getSavedData(explorer, level).colors, (byte) 5);
+						MapItemSavedData.addTargetDecoration(explorer, stall.east(30), "+", MapDecorationTypes.TARGET_X);
+						player.getInventory().setItem(9, full);
+						player.getInventory().setItem(10, half);
+						player.getInventory().setItem(11, explorer);
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), false, 0, false));
+						MapAppraisalS2C a = appraisal(c, player);
+						that(a.maps() == 2 && a.chunks() == 96 && a.price() == 48, "the appraisal is %s", a);
+						long before = c.balance(player);
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), true, 40, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.PRICE_CHANGED, "selling for a wrong price gave %s",
+								ServerChapterCases.questResult(c, player));
+						equal(4, c.count(player, Items.FILLED_MAP), "maps after a refused sale");
+						equal(before, c.balance(player), "money after a refused sale");
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), true, 48, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "selling the maps gave %s", ServerChapterCases.questResult(c, player));
+						equal(before + 48, c.balance(player), "money after selling the maps");
+						equal(2, c.count(player, Items.FILLED_MAP), "maps after selling (the copy and the explorer map stay)");
+						that(appraisal(c, player).maps() == 0, "the appraisal after the sale is %s", appraisal(c, player));
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), true, 0, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_AVAILABLE, "selling the copy gave %s", ServerChapterCases.questResult(c, player));
+						// The sold land is saved.
+						String dimension = level.dimension().identifier().toString();
+						var saved = SurveyData.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, SurveyData.get(server)).getOrThrow();
+						SurveyData loaded = SurveyData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
+						equal(96, loaded.sold(dimension).size(), "chunks after saving and loading");
+						SurveyData.get(server).clear();
+					});
+				}));
 		cases.add(partial("adventure_relic", List.of("63-17"),
 				"遺跡の品の依頼（市場に直接入れた「試練の間から試練の鍵 ×3」）は、題が「～から～を持ち帰る」で絵が品、受ける前の報告は NOT_DONE_YET、受けると地図がもらえ、"
 						+ "2個では INSUFFICIENT_ITEMS で何も取られず、3個そろえて報告すると品が3個減って報酬が入り、依頼が消えて掲示板に探検のニュースが出ること。"
@@ -866,6 +942,13 @@ final class ServerAdventureCases {
 		List<BoardS2C> boards = c.payloads(player, BoardS2C.class);
 		that(!boards.isEmpty(), "no board was sent");
 		return boards.getLast();
+	}
+
+	/** AB-20 (v1.62): the last appraisal of surveyed maps the player got. */
+	private static MapAppraisalS2C appraisal(ServerCtx c, ServerPlayer player) {
+		var list = c.payloads(player, MapAppraisalS2C.class);
+		if (list.isEmpty()) throw new AutotestCheck.Failed("no map appraisal");
+		return list.getLast();
 	}
 
 	private static ItemStack findMap(ServerPlayer player) {

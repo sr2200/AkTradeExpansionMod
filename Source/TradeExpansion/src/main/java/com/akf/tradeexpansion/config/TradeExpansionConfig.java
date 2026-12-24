@@ -1334,6 +1334,12 @@ public final class TradeExpansionConfig {
 		public double provenancePerThousand = 0.25;
 		/** AB-19: at most this multiple of the price (also for a find from another dimension). */
 		public double provenanceMax = 1.5;
+		/** AB-20 (v1.62): a market with a cartographer buys walked maps for the land no sold map showed yet. */
+		public boolean surveyMaps = true;
+		/** AB-20: copper for each chunk of new land on a sold map. */
+		public double surveyPricePerChunk = 0.5;
+		/** AB-20: at most this much copper for one map. */
+		public double surveyMaxPerMap = 1000;
 
 		public Adventure() {
 		}
@@ -1350,10 +1356,10 @@ public final class TradeExpansionConfig {
 			return a;
 		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Pair.of(Part5.of(a), Part6.of(a))))))).codec();
 
-		/** The fields after Part5: the escorts (AB-17, v1.58), the provenance of finds (AB-19, v1.60). */
+		/** The fields after Part5: the escorts (AB-17, v1.58), the provenance of finds (AB-19, v1.60), the surveyed maps (AB-20, v1.62). */
 		private record Part6(boolean escort, double escortShare, double escortMinDistance, double escortMaxDistance, double escortReward,
 				int escortAmbushes, int escortRaiders, double escortDiscount, double escortStayDays, boolean provenance, double provenancePerThousand,
-				double provenanceMax) {
+				double provenanceMax, boolean surveyMaps, double surveyPricePerChunk, double surveyMaxPerMap) {
 			static final MapCodec<Part6> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1368,13 +1374,17 @@ public final class TradeExpansionConfig {
 						Codec.DOUBLE.fieldOf("escortStayDays").orElse(d.escortStayDays).forGetter(Part6::escortStayDays),
 						Codec.BOOL.fieldOf("provenance").orElse(d.provenance).forGetter(Part6::provenance),
 						Codec.DOUBLE.fieldOf("provenancePerThousand").orElse(d.provenancePerThousand).forGetter(Part6::provenancePerThousand),
-						Codec.DOUBLE.fieldOf("provenanceMax").orElse(d.provenanceMax).forGetter(Part6::provenanceMax)
+						Codec.DOUBLE.fieldOf("provenanceMax").orElse(d.provenanceMax).forGetter(Part6::provenanceMax),
+						Codec.BOOL.fieldOf("surveyMaps").orElse(d.surveyMaps).forGetter(Part6::surveyMaps),
+						Codec.DOUBLE.fieldOf("surveyPricePerChunk").orElse(d.surveyPricePerChunk).forGetter(Part6::surveyPricePerChunk),
+						Codec.DOUBLE.fieldOf("surveyMaxPerMap").orElse(d.surveyMaxPerMap).forGetter(Part6::surveyMaxPerMap)
 				).apply(i, Part6::new);
 			});
 
 			static Part6 of(Adventure a) {
 				return new Part6(a.escort, a.escortShare, a.escortMinDistance, a.escortMaxDistance, a.escortReward, a.escortAmbushes, a.escortRaiders,
-						a.escortDiscount, a.escortStayDays, a.provenance, a.provenancePerThousand, a.provenanceMax);
+						a.escortDiscount, a.escortStayDays, a.provenance, a.provenancePerThousand, a.provenanceMax, a.surveyMaps,
+						a.surveyPricePerChunk, a.surveyMaxPerMap);
 			}
 
 			void apply(Adventure a) {
@@ -1390,6 +1400,9 @@ public final class TradeExpansionConfig {
 				a.provenance = provenance;
 				a.provenancePerThousand = provenancePerThousand;
 				a.provenanceMax = provenanceMax;
+				a.surveyMaps = surveyMaps;
+				a.surveyPricePerChunk = surveyPricePerChunk;
+				a.surveyMaxPerMap = surveyMaxPerMap;
 			}
 		}
 

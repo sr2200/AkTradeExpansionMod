@@ -394,6 +394,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.provenance` | `true` | true / false | 遺跡で見つけた遺物に出土の記録（見つけた場所と日）を付け、遠くの市場で売るとおまけを足す | `"provenance": false` |
 | `adventure.provenancePerThousand` | `0.25` | 0〜10 | 出土した場所から 1,000 ブロック離れるごとに増える売値の割合（0.25 で 1,000 ブロック先は 1.25 倍） | `"provenancePerThousand": 0.5` |
 | `adventure.provenanceMax` | `1.5` | 1〜10 | 出土の記録による売値の倍率の上限（1 でおまけなし） | `"provenanceMax": 2.0` |
+| `adventure.surveyMaps` | `true` | true / false | 製図家のいる市場が、歩いて埋めた地図を、まだ誰も売っていない土地の広さで買い取る（依頼タブ） | `"surveyMaps": false` |
+| `adventure.surveyPricePerChunk` | `0.5` | 0〜1000 | 地図に載った新しい土地1チャンクあたりの買い取り値（c）。縮尺0の地図を全部埋めると 64 チャンク | `"surveyPricePerChunk": 1.0` |
+| `adventure.surveyMaxPerMap` | `1000` | 0〜1000000 | 地図1枚の買い取り値の上限（c）。縮尺の大きい地図で稼ぎすぎないように | `"surveyMaxPerMap": 500` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
 | `adventure.antiques` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から骨董品（砂の王の杯など4種）が出る確率の倍率（0 で出ない） | `"antiques": 0.5` |
 

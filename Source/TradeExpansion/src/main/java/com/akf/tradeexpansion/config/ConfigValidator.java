@@ -139,6 +139,8 @@ public final class ConfigValidator {
 		ad.escortStayDays = clamp("adventure.escortStayDays", ad.escortStayDays, 0, 30);
 		ad.provenancePerThousand = clamp("adventure.provenancePerThousand", ad.provenancePerThousand, 0, 10);
 		ad.provenanceMax = clamp("adventure.provenanceMax", ad.provenanceMax, 1, 10);
+		ad.surveyPricePerChunk = clamp("adventure.surveyPricePerChunk", ad.surveyPricePerChunk, 0, 1000);
+		ad.surveyMaxPerMap = clamp("adventure.surveyMaxPerMap", ad.surveyMaxPerMap, 0, 1_000_000);
 		TradeExpansionConfig.Auction au = c.auction; // AE (v1.59)
 		au.minLevel = clamp("auction.minLevel", au.minLevel, 1, 5);
 		au.chancePerDay = clamp("auction.chancePerDay", au.chancePerDay, 0, 1);

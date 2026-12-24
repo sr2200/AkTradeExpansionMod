@@ -74,11 +74,12 @@ import java.util.List;
  * @param maps         AB-14 (v1.44): the maps the market's map shop sells today
  * @param villageTrait AC-2 (v1.48): the village's trait ({@code VillageWorkMath.TRAITS} key), "" for none
  * @param cart         AC-4 (v1.51): the last cart trip of the market within the last week
+ * @param survey       AB-20 (v1.62): the market buys surveyed maps (it has a cartographer), at these prices
  */
 public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, int level, List<GoodView> goods,
 		List<RequestView> requests, BulkDiscount bulkDiscount, ReputationView reputation, DevelopmentView development,
 		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier, List<MapOfferView> maps,
-		String villageTrait, Optional<CartView> cart, Optional<SettlementView> settlement) implements CustomPacketPayload {
+		String villageTrait, Optional<CartView> cart, Optional<SettlementView> settlement, Optional<SurveyView> survey) implements CustomPacketPayload {
 	public static final Type<MarketSnapshotS2C> TYPE = new Type<>(TradeExpansion.id("market_snapshot"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MarketSnapshotS2C> CODEC = StreamCodec.ofMember(MarketSnapshotS2C::write, MarketSnapshotS2C::read);
 
@@ -129,6 +130,20 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			return Optional.of(new SettlementView((int) MarketFactory.countBeds(level, market.center()), com.akf.tradeexpansion.market.SettlementService.minBeds(level),
 					(int) MarketFactory.countVillagers(level, market.center()), com.akf.tradeexpansion.market.SettlementService.minVillagers(level),
 					com.akf.tradeexpansion.market.SettlementService.chance(market)));
+		}
+	}
+
+	/** AB-20 (v1.62): what the market pays for surveyed maps: copper per chunk of new land, at most {@code maxPerMap} a map. */
+	public record SurveyView(double perChunk, double maxPerMap) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, SurveyView> CODEC = StreamCodec.composite(
+				ByteBufCodecs.DOUBLE, SurveyView::perChunk,
+				ByteBufCodecs.DOUBLE, SurveyView::maxPerMap,
+				SurveyView::new);
+
+		static Optional<SurveyView> of(Market market) {
+			if (!com.akf.tradeexpansion.adventure.SurveyShop.buys(market)) return Optional.empty();
+			TradeExpansionConfig.Adventure a = TradeExpansionConfig.get().adventure;
+			return Optional.of(new SurveyView(a.surveyPricePerChunk, a.surveyMaxPerMap));
 		}
 	}
 
@@ -744,7 +759,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid)), MintView.of(market),
 				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime),
 				com.akf.tradeexpansion.market.VillageWork.trait(market), CartView.of(registry, market, gameTime),
-				SettlementView.of(market, player));
+				SettlementView.of(market, player), SurveyView.of(market));
 	}
 
 	/**
@@ -962,6 +977,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		buf.writeUtf(villageTrait);
 		ByteBufCodecs.optional(CartView.CODEC).encode(buf, cart);
 		ByteBufCodecs.optional(SettlementView.CODEC).encode(buf, settlement);
+		ByteBufCodecs.optional(SurveyView.CODEC).encode(buf, survey);
 	}
 
 	private static MarketSnapshotS2C read(RegistryFriendlyByteBuf buf) {
@@ -982,7 +998,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		boolean staffTab = buf.readBoolean();
 		return new MarketSnapshotS2C(marketId, center, gameTime, level, goods, requests, new BulkDiscount(tiers), reputation, development, trends,
 				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf(), MapOfferView.CODEC.apply(ByteBufCodecs.list()).decode(buf),
-				buf.readUtf(), ByteBufCodecs.optional(CartView.CODEC).decode(buf), ByteBufCodecs.optional(SettlementView.CODEC).decode(buf));
+				buf.readUtf(), ByteBufCodecs.optional(CartView.CODEC).decode(buf), ByteBufCodecs.optional(SettlementView.CODEC).decode(buf),
+				ByteBufCodecs.optional(SurveyView.CODEC).decode(buf));
 	}
 
 	@Override
