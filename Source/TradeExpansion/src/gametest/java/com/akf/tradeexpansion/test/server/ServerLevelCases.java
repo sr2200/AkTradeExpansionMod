@@ -50,6 +50,15 @@ final class ServerLevelCases {
 	private ServerLevelCases() {
 	}
 
+	/** AC-1: a villager of {@code profession} at {@code level} that stays where it is put. */
+	private static Villager worker(ServerCtx c, BlockPos pos, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> profession, int level) {
+		Villager v = net.minecraft.world.entity.EntityTypes.VILLAGER.spawn(c.level(), pos, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		that(v != null, "no villager was spawned");
+		v.setNoAi(true);
+		v.setVillagerData(v.getVillagerData().withProfession(c.level().registryAccess(), profession).withLevel(level));
+		return v;
+	}
+
 	static List<ServerCase> all() {
 		List<ServerCase> cases = new ArrayList<>();
 		cases.add(partial("facility_upgrade_level2", List.of("44-2", "44-3", "44-5"),
@@ -394,6 +403,223 @@ final class ServerLevelCases {
 						market.setFrontier(frontier);
 					}
 				})));
+		cases.add(partial("village_work", List.of("64-1"),
+				"市場の規模を測る時に村人の職業とレベルの合計が数えられ（農民 Lv3 と漁師 Lv2 を足すと農民 +3・漁師 +2、無職は数えない）、職業に合う品（小麦・タラ）の入荷の倍率が "
+						+ "1 + 0.1 × レベルの合計になり、合わない品（ダイヤモンド）は変わらないこと。上限（villager.productionMax）で止まり、スナップショットに倍率が入り、"
+						+ "設定 villager.production を切ると倍率が無くなること（ツールチップの見た目と、品不足の起きにくさは見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					Identifier wheat = TradeExpansion.id("wheat");
+					Identifier cod = TradeExpansion.id("cod");
+					Identifier diamond = TradeExpansion.id("diamond");
+					var before = new java.util.HashMap<>(market.villageWork());
+					var beforeSkilled = new java.util.HashMap<>(market.villageSkilled());
+					var counted0 = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center()).work();
+					List<Villager> spawned = new ArrayList<>();
+					try {
+						spawned.add(worker(c, stall.offset(3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.FARMER, 3));
+						spawned.add(worker(c, stall.offset(-3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.FISHERMAN, 2));
+						spawned.add(worker(c, stall.offset(3, 0, -3), net.minecraft.world.entity.npc.villager.VillagerProfession.NONE, 1));
+						var counted = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center()).work();
+						equal(counted0.getOrDefault("farmer", 0) + 3, counted.getOrDefault("farmer", 0), "farmer levels");
+						equal(counted0.getOrDefault("fisherman", 0) + 2, counted.getOrDefault("fisherman", 0), "fisherman levels");
+						that(!counted.containsKey("none"), "jobless villagers counted: %s", counted);
+						// only the spawned ones, so the expected multipliers are exact
+						market.setVillageWork(java.util.Map.of("farmer", 3, "fisherman", 2), java.util.Map.of());
+						double w = com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, wheat);
+						that(Math.abs(w - 1.3) < 1e-9, "wheat × %s", w);
+						double f = com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, cod);
+						that(Math.abs(f - 1.2) < 1e-9, "cod × %s", f);
+						that(com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, diamond) == 1.0, "diamond changes");
+						market.setVillageWork(java.util.Map.of("farmer", 40), java.util.Map.of());
+						that(Math.abs(com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, wheat) - 2.0) < 1e-9, "wheat not capped at ×2");
+						market.setVillageWork(java.util.Map.of("farmer", 3, "fisherman", 2), java.util.Map.of());
+						Identifier listed = market.goods().keySet().stream().filter(id -> com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, id) > 1.0)
+								.findFirst().orElse(null);
+						if (listed != null) {
+							double on = market.params(listed).restockPerDay();
+							c.openStall(player, stall);
+							var view = c.lastSnapshot(player).goods().stream().filter(g -> g.goods().equals(listed)).findFirst().orElseThrow();
+							that(view.workMultiplier() > 1.0, "the snapshot's work multiplier of %s: %s", listed, view.workMultiplier());
+							player.closeContainer();
+							c.config(cfg -> cfg.villager.production = false);
+							double off = market.params(listed).restockPerDay();
+							c.config(cfg -> cfg.villager.production = true);
+							double expect = com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, listed);
+							that(off == 0 || Math.abs(on / off - expect) < 1e-6, "r of %s: %s with, %s without (× %s)", listed, on, off, expect);
+						}
+						c.config(cfg -> cfg.villager.production = false);
+						that(com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, wheat) == 1.0, "wheat with villager.production off");
+					} finally {
+						c.config(cfg -> cfg.villager.production = true);
+						spawned.forEach(Villager::discard);
+						market.setVillageWork(before, beforeSkilled);
+					}
+				})));
+		cases.add(partial("village_trait", List.of("64-4"),
+				"職業に合う品の基準価格が 1 − 0.01 × レベルの合計（最大 15% 引き）になり（農民 Lv10 で小麦 ×0.9、基準価格の比でも）、一番多い職業の系統が村の特徴（農の村・鍛冶の村）になってスナップショットに入ること。"
+						+ "熟練者（Lv4 以上）の防具鍛冶2人を置いて市場の規模を測り直すと熟練の数が数えられ、品の数の目標が2つ増えて防具鍛冶の品が並ぶこと。設定 villager.production を切ると値段・特徴・増える品が無くなること"
+						+ "（タイトルのツールチップの見た目は見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					Identifier wheat = TradeExpansion.id("wheat");
+					var before = new java.util.HashMap<>(market.villageWork());
+					var beforeSkilled = new java.util.HashMap<>(market.villageSkilled());
+					List<Villager> spawned = new ArrayList<>();
+					try {
+						market.setVillageWork(java.util.Map.of("farmer", 10), java.util.Map.of());
+						double p = com.akf.tradeexpansion.market.VillageWork.priceMultiplier(market, wheat);
+						that(Math.abs(p - 0.9) < 1e-9, "wheat price × %s", p);
+						equal(1, com.akf.tradeexpansion.market.VillageWork.trait(market).equals("farm") ? 1 : 0, "the trait is farm");
+						market.setVillageWork(java.util.Map.of("farmer", 60), java.util.Map.of());
+						that(Math.abs(com.akf.tradeexpansion.market.VillageWork.priceMultiplier(market, wheat) - 0.85) < 1e-9, "wheat not capped at ×0.85");
+						market.setVillageWork(java.util.Map.of("farmer", 10), java.util.Map.of());
+						c.openStall(player, stall);
+						that("farm".equals(c.lastSnapshot(player).villageTrait()), "the snapshot's trait: %s", c.lastSnapshot(player).villageTrait());
+						player.closeContainer();
+						double withWork = market.basePriceFor(wheat); // after the stall touched the market (shortages, trends)
+						c.config(cfg -> cfg.villager.production = false);
+						double without = market.basePriceFor(wheat);
+						that(Math.abs(withWork / without - 0.9) < 1e-6, "B of wheat %s with, %s without", withWork, without);
+						that(com.akf.tradeexpansion.market.VillageWork.trait(market).isEmpty(), "a trait with villager.production off");
+						c.config(cfg -> cfg.villager.production = true);
+
+						// skilled armorers add their goods
+						var armor = com.akf.tradeexpansion.core.VillageWorkMath.GOODS.get("armorer").stream().map(TradeExpansion::id).toList();
+						long listedBefore = armor.stream().filter(market.regularGoods()::contains).count();
+						int skilled0 = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center()).skilled().values().stream().mapToInt(Integer::intValue).sum();
+						spawned.add(worker(c, stall.offset(3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.ARMORER, 4));
+						spawned.add(worker(c, stall.offset(-3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.ARMORER, 5));
+						com.akf.tradeexpansion.market.MarketFactory.resize(c.level(), market, List.of());
+						that(market.villageSkilled().getOrDefault("armorer", 0) >= 2, "skilled armorers: %s", market.villageSkilled());
+						equal(Math.min(skilled0 + 2, 3), com.akf.tradeexpansion.market.VillageWork.extraGoods(market), "extra goods");
+						long listedAfter = armor.stream().filter(market.regularGoods()::contains).count();
+						that(listedAfter >= Math.min(armor.size(), listedBefore + 2), "armorer goods listed %s -> %s: %s", listedBefore, listedAfter, market.regularGoods());
+						int target = com.akf.tradeexpansion.market.MarketFactory.goodsTarget(market, market.level());
+						c.config(cfg -> cfg.villager.production = false);
+						equal(target - Math.min(skilled0 + 2, 3), com.akf.tradeexpansion.market.MarketFactory.goodsTarget(market, market.level()), "goods target with production off");
+					} finally {
+						c.config(cfg -> cfg.villager.production = true);
+						spawned.forEach(Villager::discard);
+						market.setVillageWork(before, beforeSkilled);
+					}
+				})));
+		cases.add(partial("village_shopping", List.of("64-6"),
+				"市場の規模を測る時に無職を含めた村人の数が数えられ、村人の数 × 1人の量（パン 0.2個）を毎日買う品（パン）は、基準価格が買い続けた時の相場の分（上限 ×1.2）上がり、"
+						+ "入荷が1日に買う分だけ遅く（元の 1/4 まで）、余った在庫の減りが速くなること。要らない品（ダイヤモンド）は変わらず、スナップショットに1日の量と倍率が入り、"
+						+ "設定 villager.shopping を切ると元に戻ること（ツールチップの見た目と、長く遊んだ時の在庫の減り方は見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					Identifier bread = TradeExpansion.id("bread");
+					Identifier diamond = TradeExpansion.id("diamond");
+					int people0 = market.villagePeople();
+					List<Villager> spawned = new ArrayList<>();
+					try {
+						int counted0 = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center()).people();
+						spawned.add(worker(c, stall.offset(3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.NONE, 1));
+						spawned.add(worker(c, stall.offset(-3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.FARMER, 1));
+						equal(counted0 + 2, com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center()).people(), "villagers counted");
+						market.setVillagePeople(20);
+						that(Math.abs(com.akf.tradeexpansion.market.VillageWork.shoppingPerDay(market, bread) - 4.0) < 1e-9, "bread a day: %s",
+								com.akf.tradeexpansion.market.VillageWork.shoppingPerDay(market, bread));
+						that(com.akf.tradeexpansion.market.VillageWork.shoppingPerDay(market, diamond) == 0, "diamond is bought");
+						if (market.good(bread) == null) market.addGood(bread, new com.akf.tradeexpansion.core.GoodState(1.0, 0, 16, 0L));
+						c.openStall(player, stall); // touches the market first (shortages, trends), so B stays put below
+						var view = c.lastSnapshot(player).goods().stream().filter(g -> g.goods().equals(bread)).findFirst().orElseThrow();
+						that(Math.abs(view.shoppingPerDay() - 4.0) < 1e-9 && view.shoppingPriceMultiplier() > 1.0, "the snapshot's shopping: %s / %s",
+								view.shoppingPerDay(), view.shoppingPriceMultiplier());
+						player.closeContainer();
+						var on = market.params(bread);
+						c.config(cfg -> cfg.villager.shopping = false);
+						var off = market.params(bread);
+						c.config(cfg -> cfg.villager.shopping = true);
+						double rise = on.basePrice() / off.basePrice();
+						that(rise > 1.0 && rise <= 1.2 + 1e-6, "B of bread %s with, %s without", on.basePrice(), off.basePrice());
+						that(Math.abs(rise - view.shoppingPriceMultiplier()) < 1e-3, "rise %s, shown %s", rise, view.shoppingPriceMultiplier());
+						double r = com.akf.tradeexpansion.core.VillageWorkMath.shoppingRestock(off.restockPerDay(), 4.0);
+						that(Math.abs(on.restockPerDay() - r) < 1e-9, "r of bread %s with, %s without", on.restockPerDay(), off.restockPerDay());
+						that(Math.abs(on.consumePerDay() - (off.consumePerDay() + 4.0)) < 1e-9, "c of bread %s with, %s without", on.consumePerDay(), off.consumePerDay());
+					} finally {
+						c.config(cfg -> cfg.villager.shopping = true);
+						spawned.forEach(Villager::discard);
+						market.setVillagePeople(people0);
+					}
+				})));
+		cases.add(partial("village_carts", List.of("64-8"),
+				"村人のいる市場は1日に1回、近くの市場へ荷車を出し、こちらの目標在庫より多い品を相手の足りない分だけ運び（相手の目標まで）、運んだ分だけ"
+						+ "こちらの安値と相手の高値が 0.5 ずつ戻る（0 を越えない）こと。帰りに相手の余りを持ち帰り、両方の市場に行き先と数が残り、スナップショットに入ること。"
+						+ "同じ日の2回目は運ばず、設定 villager.transport を切ると運ばないこと（ツールチップの見た目と、長く遊んだ時の在庫の動きは見ていない）",
+				ctx -> {
+					BlockPos stall = ctx.center();
+					BlockPos otherStall = stall.east(320); // beyond distance.minNewMarketDistance (256), within villager.transportRange (384)
+					ctx.village(stall, 3, 0);
+					ctx.floor(otherStall);
+					ctx.village(otherStall, 3, 0);
+					ctx.later(ServerCases.SETTLE, c -> {
+						c.config(cfg -> cfg.market.newMarketRequires = com.akf.tradeexpansion.config.TradeExpansionConfig.NewMarketRequires.BEDS);
+						ServerPlayer player = c.player(stall.south(2));
+						c.placeStall(player, stall);
+						Market a = c.marketAt(stall);
+						ServerPlayer other = c.player(otherStall.south(2));
+						c.placeStall(other, otherStall);
+						Market b = c.marketAt(otherStall);
+						that(a != null && b != null && a != b, "the markets were not founded: %s / %s %s", a, b, c.messages(other));
+						long now = c.now();
+						long today = Math.floorDiv(now, com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY);
+						var registry = com.akf.tradeexpansion.market.MarketRegistry.get(c.server());
+						a.refresh(now);
+						b.refresh(now);
+						// every shared good at its target, so only the goods set below move
+						Identifier there = null;
+						Identifier back = null;
+						for (Identifier id : a.goods().keySet()) {
+							var def = com.akf.tradeexpansion.data.GoodsCatalog.get(id);
+							var pa = a.params(id);
+							var pb = b.params(id);
+							if (def == null || pa == null || pb == null) continue;
+							a.good(id).setStock(pa.targetStock());
+							b.good(id).setStock(pb.targetStock());
+							a.good(id).setPressure(0);
+							b.good(id).setPressure(0);
+							boolean fits = def.unit() == 1 && def.autoAdd().isEmpty() && !a.isSpecial(id) && !b.isSpecial(id) && pa.maxStock() < 1e9
+									&& pb.maxStock() < 1e9 && pa.maxStock() >= pa.targetStock() + 10 && pb.maxStock() >= pb.targetStock() + 10
+									&& pa.targetStock() >= 8 && pb.targetStock() >= 8;
+							if (fits && there == null) there = id;
+							else if (fits && back == null) back = id;
+						}
+						that(there != null && back != null, "no two goods both markets deal in: %s / %s", a.goods().keySet(), b.goods().keySet());
+						var gThere = there;
+						var gBack = back;
+						double ta = a.params(gThere).targetStock();
+						double tb = b.params(gThere).targetStock();
+						a.good(gThere).setStock(ta + 10);
+						a.good(gThere).setPressure(6);
+						b.good(gThere).setStock(tb - 8);
+						b.good(gThere).setPressure(-3);
+						b.good(gBack).setStock(b.params(gBack).targetStock() + 5);
+						a.good(gBack).setStock(a.params(gBack).targetStock() - 5);
+						a.setVillagePeople(200);
+						a.setCartDay(today - 1);
+						that(com.akf.tradeexpansion.market.VillageCarts.apply(registry, a, now), "the carts did not run");
+						that(Math.abs(a.good(gThere).stock() - (ta + 2)) < 1e-6 && Math.abs(b.good(gThere).stock() - tb) < 1e-6,
+								"%s stock: %s / %s", gThere, a.good(gThere).stock(), b.good(gThere).stock());
+						that(Math.abs(a.good(gThere).pressure() - 2) < 1e-6 && b.good(gThere).pressure() == 0,
+								"%s pressure: %s / %s", gThere, a.good(gThere).pressure(), b.good(gThere).pressure());
+						that(Math.abs(b.good(gBack).stock() - b.params(gBack).targetStock()) < 1e-6, "%s brought back: %s", gBack, b.good(gBack).stock());
+						var cart = a.cart();
+						that(cart != null && cart.partner() == b.id() && cart.sent() == 8 && cart.received() == 5 && cart.day() == today, "cart of a: %s", cart);
+						that(b.cart() != null && b.cart().partner() == a.id() && b.cart().sent() == 5 && b.cart().received() == 8, "cart of b: %s", b.cart());
+						that(!com.akf.tradeexpansion.market.VillageCarts.apply(registry, a, now), "the carts ran twice in a day");
+						c.openStall(player, stall);
+						var view = c.lastSnapshot(player).cart();
+						that(view.isPresent() && view.get().sent() == 8 && view.get().received() == 5 && view.get().daysAgo() == 0, "the snapshot's cart: %s", view);
+						player.closeContainer();
+						// off: nothing moves
+						a.good(gThere).setStock(ta + 10);
+						b.good(gThere).setStock(tb - 8);
+						a.setCartDay(today - 1);
+						c.config(cfg -> cfg.villager.transport = false);
+						com.akf.tradeexpansion.market.VillageCarts.apply(registry, a, now);
+						that(Math.abs(b.good(gThere).stock() - (tb - 8)) < 1e-6, "carts ran with villager.transport off: %s", b.good(gThere).stock());
+					});
+				}));
 		cases.add(partial("merchant_crest", List.of("62-1", "62-2", "62-3"),
 				"自分が建てた倉庫の看板を模様のある旗で右クリックすると、建てた人と紋が覚えられて進捗「わが紋」が取れ、Lv2 に上げると建物の旗がすべてその旗（色と模様）になり、"
 						+ "旗が物として落ちないこと。同じ旗でもう一度右クリックすると紋が外れて建物の元の旗に戻り、もう一度で掲げ直せること。"

@@ -384,7 +384,24 @@ public final class ConfigScreen {
 				.option(intField("villager.emeraldPrice", d.villager.emeraldPrice, () -> edit.villager.emeraldPrice, v -> edit.villager.emeraldPrice = v, 1, 10000))
 				.option(doubleField("villager.minGoodsPriceMultiplier", d.villager.minGoodsPriceMultiplier, () -> edit.villager.minGoodsPriceMultiplier, v -> edit.villager.minGoodsPriceMultiplier = v, 0, 10))
 				.option(bool("villager.acceptEmeralds", d.villager.acceptEmeralds, () -> edit.villager.acceptEmeralds, v -> edit.villager.acceptEmeralds = v))
-				.option(intField("villager.emeraldMultiplier", d.villager.emeraldMultiplier, () -> edit.villager.emeraldMultiplier, v -> edit.villager.emeraldMultiplier = v, 1, 64));
+				.option(intField("villager.emeraldMultiplier", d.villager.emeraldMultiplier, () -> edit.villager.emeraldMultiplier, v -> edit.villager.emeraldMultiplier = v, 1, 64))
+				// AC-1 (v1.48): the villagers' work
+				.option(bool("villager.production", d.villager.production, () -> edit.villager.production, v -> edit.villager.production = v))
+				.option(doubleField("villager.productionPerLevel", d.villager.productionPerLevel, () -> edit.villager.productionPerLevel, v -> edit.villager.productionPerLevel = v, 0, 1))
+				.option(doubleField("villager.productionMax", d.villager.productionMax, () -> edit.villager.productionMax, v -> edit.villager.productionMax = v, 0, 5))
+				.option(doubleField("villager.productionPricePerLevel", d.villager.productionPricePerLevel, () -> edit.villager.productionPricePerLevel, v -> edit.villager.productionPricePerLevel = v, 0, 0.5))
+				.option(doubleField("villager.productionPriceMax", d.villager.productionPriceMax, () -> edit.villager.productionPriceMax, v -> edit.villager.productionPriceMax = v, 0, 0.9))
+				.option(intField("villager.productionExtraGoods", d.villager.productionExtraGoods, () -> edit.villager.productionExtraGoods, v -> edit.villager.productionExtraGoods = v, 0, 10))
+				// AC-3 (v1.50): the villagers' shopping
+				.option(bool("villager.shopping", d.villager.shopping, () -> edit.villager.shopping, v -> edit.villager.shopping = v))
+				.option(doubleField("villager.shoppingPerVillager", d.villager.shoppingPerVillager, () -> edit.villager.shoppingPerVillager, v -> edit.villager.shoppingPerVillager = v, 0, 10))
+				.option(doubleField("villager.shoppingPriceMax", d.villager.shoppingPriceMax, () -> edit.villager.shoppingPriceMax, v -> edit.villager.shoppingPriceMax = v, 0, 2))
+				// AC-4 (v1.51): the villagers' carts
+				.option(bool("villager.transport", d.villager.transport, () -> edit.villager.transport, v -> edit.villager.transport = v))
+				.option(intField("villager.transportRange", d.villager.transportRange, () -> edit.villager.transportRange, v -> edit.villager.transportRange = v, 16, 4096))
+				.option(doubleField("villager.transportPerVillager", d.villager.transportPerVillager, () -> edit.villager.transportPerVillager, v -> edit.villager.transportPerVillager = v, 0, 10))
+				.option(intField("villager.transportMax", d.villager.transportMax, () -> edit.villager.transportMax, v -> edit.villager.transportMax = v, 0, 1024))
+				.option(doubleField("villager.transportPressure", d.villager.transportPressure, () -> edit.villager.transportPressure, v -> edit.villager.transportPressure = v, 0, 2));
 
 		// M (v0.29): reputation of each player with each market.
 		TradeExpansionConfig.Reputation rep = edit.reputation;

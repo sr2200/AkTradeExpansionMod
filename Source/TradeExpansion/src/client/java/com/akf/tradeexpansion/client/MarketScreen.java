@@ -1239,6 +1239,15 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			lines.add(Component.translatable("screen.ak_trade_expansion.haul.tooltip", multiplier(view.haulMultiplier()),
 					com.akf.tradeexpansion.market.HaulDemand.Reason.values()[view.haulReason()].label()).withColor(COLOR_ORANGE));
 		}
+		if (view.workMultiplier() > 1.0 || view.workPriceMultiplier() < 1.0) { // AC-1 / AC-2 (v1.48): the village's villagers make this
+			lines.add((view.workPriceMultiplier() < 1.0
+					? Component.translatable("screen.ak_trade_expansion.village_work.tooltip_price", multiplier(view.workMultiplier()), multiplier(view.workPriceMultiplier()))
+					: Component.translatable("screen.ak_trade_expansion.village_work.tooltip", multiplier(view.workMultiplier()))).withColor(COLOR_GREEN));
+		}
+		if (view.shoppingPerDay() > 0) { // AC-3 (v1.50): the villagers buy this every day
+			lines.add(Component.translatable("screen.ak_trade_expansion.village_shopping.tooltip",
+					String.format(java.util.Locale.ROOT, "%.1f", view.shoppingPerDay()), multiplier(view.shoppingPriceMultiplier())).withColor(COLOR_ORANGE));
+		}
 		if (view.rainMultiplier() != 1.0) { // U (v0.82): a rainy spell
 			lines.add(Component.translatable("screen.ak_trade_expansion.weather.rain.tooltip", multiplier(view.rainMultiplier())).withColor(COLOR_RAIN));
 		}
@@ -1246,11 +1255,23 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		return lines;
 	}
 
-	/** AB-11 (v1.40): the title's tooltip at a frontier market. */
-	private List<Component> frontierTooltip() {
+	/** The title's tooltip: AB-11 (v1.40) a frontier market, AC-2 (v1.48) the village's trait. */
+	private List<Component> titleTooltip() {
 		List<Component> lines = new ArrayList<>();
-		lines.add(Component.translatable("screen.ak_trade_expansion.frontier.title", Frontier.structureName(snapshot.frontier())).withColor(COLOR_ORANGE));
-		lines.add(Component.translatable("screen.ak_trade_expansion.frontier.desc"));
+		if (!snapshot.frontier().isEmpty()) {
+			lines.add(Component.translatable("screen.ak_trade_expansion.frontier.title", Frontier.structureName(snapshot.frontier())).withColor(COLOR_ORANGE));
+			lines.add(Component.translatable("screen.ak_trade_expansion.frontier.desc"));
+		}
+		String trait = snapshot.villageTrait();
+		if (!trait.isEmpty() && com.akf.tradeexpansion.core.VillageWorkMath.TRAITS.containsKey(trait)) {
+			lines.add(Component.translatable("screen.ak_trade_expansion.village_trait.title",
+					Component.translatable("screen.ak_trade_expansion.village_trait." + trait)).withColor(COLOR_GREEN));
+			lines.add(Component.translatable("screen.ak_trade_expansion.village_trait." + trait + ".desc"));
+		}
+		snapshot.cart().ifPresent(cart -> lines.add(Component.translatable("screen.ak_trade_expansion.village_cart.tooltip", // AC-4 (v1.51)
+				Component.translatable(cart.daysAgo() == 0 ? "screen.ak_trade_expansion.village_cart.today"
+						: cart.daysAgo() == 1 ? "screen.ak_trade_expansion.village_cart.yesterday" : "screen.ak_trade_expansion.village_cart.days_ago", cart.daysAgo()),
+				cart.partner(), cart.sent(), cart.received()).withColor(COLOR_GRAY)));
 		return lines;
 	}
 
@@ -1569,8 +1590,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int x = 8 + titleWidth;
 		int mx = mouseX - leftPos;
 		int my = mouseY - topPos;
-		if (snapshot != null && !snapshot.frontier().isEmpty() && mx >= 8 && mx < x && my >= 4 && my < 16) { // AB-11 (v1.40)
-			g.setTooltipForNextFrame(font, wrap(frontierTooltip()), Optional.empty(), mouseX, tooltipY(mouseY));
+		if (snapshot != null && (!snapshot.frontier().isEmpty() || !snapshot.villageTrait().isEmpty() || snapshot.cart().isPresent()) && mx >= 8 && mx < x && my >= 4 && my < 16) { // AB-11 (v1.40), AC-2
+			g.setTooltipForNextFrame(font, wrap(titleTooltip()), Optional.empty(), mouseX, tooltipY(mouseY));
 		}
 		if (repLabel != null) {
 			g.text(font, separator, x, 6, COLOR_GRAY, false);

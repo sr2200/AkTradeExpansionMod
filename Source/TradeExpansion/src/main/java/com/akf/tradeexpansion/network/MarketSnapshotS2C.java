@@ -72,10 +72,13 @@ import java.util.List;
  * @param outlook      v0.79: with a school, how long the shortages and trends of the market still last
  * @param frontier     AB-11 (v1.40): the dangerous structure near a frontier market, "" for other markets
  * @param maps         AB-14 (v1.44): the maps the market's map shop sells today
+ * @param villageTrait AC-2 (v1.48): the village's trait ({@code VillageWorkMath.TRAITS} key), "" for none
+ * @param cart         AC-4 (v1.51): the last cart trip of the market within the last week
  */
 public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, int level, List<GoodView> goods,
 		List<RequestView> requests, BulkDiscount bulkDiscount, ReputationView reputation, DevelopmentView development,
-		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier, List<MapOfferView> maps) implements CustomPacketPayload {
+		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier, List<MapOfferView> maps,
+		String villageTrait, Optional<CartView> cart) implements CustomPacketPayload {
 	public static final Type<MarketSnapshotS2C> TYPE = new Type<>(TradeExpansion.id("market_snapshot"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MarketSnapshotS2C> CODEC = StreamCodec.ofMember(MarketSnapshotS2C::write, MarketSnapshotS2C::read);
 
@@ -85,6 +88,28 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param dx / dz  offset of the structure from the market's center
 	 * @param distance blocks from the market's center
 	 */
+	/**
+	 * AC-4 (v1.51): the last cart trip: the other market, items sent there and brought back, days since (0 = today).
+	 */
+	public record CartView(Component partner, int sent, int received, int daysAgo) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, CartView> CODEC = StreamCodec.composite(
+				ComponentSerialization.STREAM_CODEC, CartView::partner,
+				ByteBufCodecs.VAR_INT, CartView::sent,
+				ByteBufCodecs.VAR_INT, CartView::received,
+				ByteBufCodecs.VAR_INT, CartView::daysAgo,
+				CartView::new);
+
+		/** Within the last week, or empty. */
+		static Optional<CartView> of(MarketRegistry registry, Market market, long gameTime) {
+			Market.Cart cart = market.cart();
+			if (cart == null) return Optional.empty();
+			long days = Math.floorDiv(gameTime, com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY) - cart.day();
+			Market partner = registry.get(cart.partner());
+			if (days < 0 || days > 7 || partner == null) return Optional.empty();
+			return Optional.of(new CartView(com.akf.tradeexpansion.market.MarketNames.name(partner), cart.sent(), cart.received(), (int) days));
+		}
+	}
+
 	public record MapOfferView(Identifier structure, int dx, int dz, int distance, long price) {
 		static final StreamCodec<RegistryFriendlyByteBuf, MapOfferView> CODEC = StreamCodec.composite(
 				Identifier.STREAM_CODEC, MapOfferView::structure,
@@ -123,11 +148,16 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param frontierMultiplier AB-11 (v1.40): multiplier of B of a supply at a frontier market (1 = none)
 	 * @param haulMultiplier AB-16 (v1.47): multiplier of B of what adventurers bring back here (1 = none)
 	 * @param haulReason AB-16: why ({@link com.akf.tradeexpansion.market.HaulDemand.Reason} ordinal, 0 = none)
+	 * @param workMultiplier AC-1 (v1.48): multiplier of the restock r from the village's villagers (1 = none)
+	 * @param workPriceMultiplier AC-2 (v1.48): multiplier of B from the village's villagers (1 = none)
+	 * @param shoppingPerDay AC-3 (v1.50): items the village's villagers buy per day (0 = none)
+	 * @param shoppingPriceMultiplier AC-3: multiplier of B from that shopping (1 = none)
 	 */
 	public record GoodView(Identifier goods, Identifier item, int unit, GoodParams params, double pressure, double stock, boolean buy, boolean sell,
 			boolean shortage, boolean special, DataComponentPatch patch, boolean acceptDamaged, List<Double> history,
 			double shortageMultiplier, List<TrendView> trends, Optional<RivalView> rival, int shortageLeft, double rainMultiplier,
-			Optional<EventView> event, double frontierMultiplier, double haulMultiplier, int haulReason) {
+			Optional<EventView> event, double frontierMultiplier, double haulMultiplier, int haulReason, double workMultiplier,
+			double workPriceMultiplier, double shoppingPerDay, double shoppingPriceMultiplier) {
 		/** Which stacks count as this good (client-side counting and preview), without its valuation (S-7). */
 		public InventoryUtil.Match match() {
 			return new InventoryUtil.Match(BuiltInRegistries.ITEM.getValue(item), patch, acceptDamaged);
@@ -187,6 +217,10 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			buf.writeDouble(frontierMultiplier);
 			buf.writeDouble(haulMultiplier);
 			buf.writeVarInt(haulReason);
+			buf.writeDouble(workMultiplier);
+			buf.writeDouble(workPriceMultiplier);
+			buf.writeDouble(shoppingPerDay);
+			buf.writeDouble(shoppingPriceMultiplier);
 		}
 
 		private static GoodView read(RegistryFriendlyByteBuf buf) {
@@ -213,8 +247,12 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			double frontierMultiplier = buf.readDouble();
 			double haulMultiplier = buf.readDouble();
 			int haulReason = buf.readVarInt();
+			double workMultiplier = buf.readDouble();
+			double workPriceMultiplier = buf.readDouble();
+			double shoppingPerDay = buf.readDouble();
+			double shoppingPriceMultiplier = buf.readDouble();
 			return new GoodView(goods, item, unit, params, pressure, stock, buy, sell, shortage, special, patch, acceptDamaged, history,
-					shortageMultiplier, trends, rival, shortageLeft, rainMultiplier, event, frontierMultiplier, haulMultiplier, haulReason);
+					shortageMultiplier, trends, rival, shortageLeft, rainMultiplier, event, frontierMultiplier, haulMultiplier, haulReason, workMultiplier, workPriceMultiplier, shoppingPerDay, shoppingPriceMultiplier);
 		}
 	}
 
@@ -595,7 +633,11 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 					market.shortages().containsKey(goodsId), market.isSpecial(goodsId), GoodsCatalog.patch(goodsId), def.acceptsDamaged() && def.unit() == 1,
 					List.copyOf(state.history()), market.shortages().getOrDefault(goodsId, 1.0), TrendView.of(market, goodsId), rival,
 					DemandService.left(market, goodsId), market.rainMultiplierFor(goodsId), event, Frontier.multiplier(market, def),
-					com.akf.tradeexpansion.market.HaulDemand.multiplier(market, goodsId), com.akf.tradeexpansion.market.HaulDemand.reason(market, goodsId).ordinal()));
+					com.akf.tradeexpansion.market.HaulDemand.multiplier(market, goodsId), com.akf.tradeexpansion.market.HaulDemand.reason(market, goodsId).ordinal(),
+					com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, goodsId),
+					com.akf.tradeexpansion.market.VillageWork.priceMultiplier(market, goodsId),
+					com.akf.tradeexpansion.market.VillageWork.shoppingPerDay(market, goodsId),
+					com.akf.tradeexpansion.market.VillageWork.shoppingPriceMultiplier(market, goodsId)));
 		});
 		List<RequestView> requests = new ArrayList<>();
 		for (Request r : market.requests()) {
@@ -614,7 +656,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		return new MarketSnapshotS2C(market.id(), market.center(), gameTime, market.level(), views, requests,
 				TradeExpansionConfig.get().trade.bulkDiscount(), reputation, developmentView(market, player, gameTime), TrendView.of(market),
 				TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid)), MintView.of(market),
-				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime));
+				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime),
+				com.akf.tradeexpansion.market.VillageWork.trait(market), CartView.of(registry, market, gameTime));
 	}
 
 	/**
@@ -799,6 +842,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		OutlookView.CODEC.encode(buf, outlook);
 		buf.writeUtf(frontier);
 		MapOfferView.CODEC.apply(ByteBufCodecs.list()).encode(buf, maps);
+		buf.writeUtf(villageTrait);
+		ByteBufCodecs.optional(CartView.CODEC).encode(buf, cart);
 	}
 
 	private static MarketSnapshotS2C read(RegistryFriendlyByteBuf buf) {
@@ -818,7 +863,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		List<TrendView> trends = TrendView.CODEC.apply(ByteBufCodecs.list()).decode(buf);
 		boolean staffTab = buf.readBoolean();
 		return new MarketSnapshotS2C(marketId, center, gameTime, level, goods, requests, new BulkDiscount(tiers), reputation, development, trends,
-				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf(), MapOfferView.CODEC.apply(ByteBufCodecs.list()).decode(buf));
+				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf(), MapOfferView.CODEC.apply(ByteBufCodecs.list()).decode(buf),
+				buf.readUtf(), ByteBufCodecs.optional(CartView.CODEC).decode(buf));
 	}
 
 	@Override

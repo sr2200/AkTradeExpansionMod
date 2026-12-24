@@ -39,7 +39,7 @@ import java.util.Set;
  */
 public final class MarketFactory {
 	/** Villagers are counted within this height above / below the market center (D-4). */
-	private static final int VILLAGER_HEIGHT = 32;
+	static final int VILLAGER_HEIGHT = 32;
 
 	private MarketFactory() {
 	}
@@ -183,6 +183,7 @@ public final class MarketFactory {
 		market.setLastLevelCheckGameTime(now);
 		int measuredLevel = measureLevel(level, market.center());
 		market.setMeasuredLevel(measuredLevel);
+		VillageWork.recount(level, market); // AC (v1.48): what the villagers make
 		// Z-2: where moving residents can find a bed (not in the Nether / End, which have no beds)
 		if (!usesVillagers(level)) market.setFreeBeds((int) Math.max(0, countBeds(level, market.center()) - countVillagers(level, market.center())));
 		int measured = DevelopmentMath.effectiveLevel(measuredLevel, levelBonus(market)); // N-3: with the facility bonus
@@ -213,6 +214,7 @@ public final class MarketFactory {
 		if (market.hasFacility(FacilityKind.MARKET_HALL)) target += FacilityEffects.count(market, FacilityKind.MARKET_HALL, 0, config.development.marketHallExtraGoods); // N-11
 		target += FacilityBonuses.extraGoods(market); // N-12 (v0.98): goods the buildings bring
 		target += Frontier.extraGoods(market); // AB-11 (v1.40): the supplies of a frontier market
+		target += VillageWork.extraGoods(market); // AC-2 (v1.48): goods of the skilled villagers
 		return target;
 	}
 
@@ -230,7 +232,11 @@ public final class MarketFactory {
 		java.util.Collections.shuffle(bonus, bonusRandom);
 		// AB-11 (v1.40): a frontier market's supplies before the buildings' goods
 		List<Identifier> supplies = Frontier.supplies(market);
-		bonus.addAll(0, supplies.subList(0, Math.min(supplies.size(), Frontier.extraGoods(market))));
+		int frontierCount = Math.min(supplies.size(), Frontier.extraGoods(market));
+		bonus.addAll(0, supplies.subList(0, frontierCount));
+		// AC-2 (v1.48): then the goods of the skilled villagers (those not listed yet, as many as they add)
+		List<Identifier> crafts = VillageWork.goods(market).stream().filter(id -> !market.regularGoods().contains(id)).toList();
+		bonus.addAll(frontierCount, crafts.subList(0, Math.min(crafts.size(), VillageWork.extraGoods(market))));
 		for (Identifier id : bonus) {
 			if (market.regularGoods().size() >= target) break;
 			if (GoodsCatalog.get(id) == null || market.regularGoods().contains(id)) continue;

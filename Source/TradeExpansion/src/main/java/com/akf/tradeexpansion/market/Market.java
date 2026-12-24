@@ -105,6 +105,29 @@ public final class Market {
 		).apply(i, Growth::new));
 	}
 
+	/** AC-1 (v1.48): the sum of the villagers' levels per profession, counted at the last level check. */
+	/**
+	 * AC-4 (v1.51): the last cart trip of (or to) this market: the day, the other market, items sent there and brought back.
+	 */
+	public record Cart(long day, long partner, int sent, int received) {
+		static final Codec<Cart> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.LONG.fieldOf("day").forGetter(Cart::day),
+				Codec.LONG.fieldOf("partner").forGetter(Cart::partner),
+				Codec.INT.optionalFieldOf("sent", 0).forGetter(Cart::sent),
+				Codec.INT.optionalFieldOf("received", 0).forGetter(Cart::received)
+		).apply(i, Cart::new));
+	}
+
+	private record Village(Map<String, Integer> work, Map<String, Integer> skilled, int people, long cartDay, Optional<Cart> cart) {
+		static final MapCodec<Village> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_work", Map.of()).forGetter(Village::work),
+				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_skilled", Map.of()).forGetter(Village::skilled),
+				Codec.INT.optionalFieldOf("village_people", 0).forGetter(Village::people),
+				Codec.LONG.optionalFieldOf("cart_day", Long.MIN_VALUE).forGetter(Village::cartDay),
+				Cart.CODEC.optionalFieldOf("cart").forGetter(Village::cart)
+		).apply(i, Village::new));
+	}
+
 	/**
 	 * AB-4 (v1.35): the player who found the village (opened its stall first, founding the market).
 	 *
@@ -221,10 +244,14 @@ public final class Market {
 					.forGetter(m -> new Naming(Optional.ofNullable(m.name), Optional.ofNullable(m.namer)))
 	).apply(i, Market::new));
 
-	public static final Codec<Market> CODEC = Codec.mapPair(MAIN_CODEC, Codec.mapPair(Assortment.CODEC, Growth.CODEC)).xmap(pair -> {
+	public static final Codec<Market> CODEC = Codec.mapPair(MAIN_CODEC, Codec.mapPair(Assortment.CODEC, Codec.mapPair(Growth.CODEC, Village.CODEC))).xmap(pair -> {
 		Market m = pair.getFirst();
 		Assortment a = pair.getSecond().getFirst();
-		Growth growth = pair.getSecond().getSecond();
+		Growth growth = pair.getSecond().getSecond().getFirst();
+		m.setVillageWork(pair.getSecond().getSecond().getSecond().work(), pair.getSecond().getSecond().getSecond().skilled());
+		m.villagePeople = Math.max(0, pair.getSecond().getSecond().getSecond().people());
+		m.cartDay = pair.getSecond().getSecond().getSecond().cartDay();
+		m.cart = pair.getSecond().getSecond().getSecond().cart().orElse(null);
 		m.vigor = Math.clamp(growth.vigor(), 0, DemandMath.VIGOR_MAX);
 		m.shortagesFulfilled = Math.max(0, growth.fulfilled());
 		m.lastVisit = growth.lastVisit();
@@ -263,7 +290,8 @@ public final class Market {
 	}, m -> Pair.of(m, Pair.of(new Assortment(List.copyOf(m.shelved.values()), List.copyOf(m.specials), m.specialDay,
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
-			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum))))).codec();
+			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), Pair.of(new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum)),
+			new Village(Map.copyOf(m.villageWork), Map.copyOf(m.villageSkilled), m.villagePeople, m.cartDay, Optional.ofNullable(m.cart)))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -309,6 +337,16 @@ public final class Market {
 	private Discovery discovery;
 	/** AB-11 (v1.40): the dangerous structure near the market ("" when none, null when not looked for yet). */
 	private String frontier;
+	/** AC-1: profession → sum of levels of its villagers (last level check). */
+	private final Map<String, Integer> villageWork = new java.util.TreeMap<>();
+	/** AC-2: profession → its villagers of level 4 or 5 (last level check). */
+	private final Map<String, Integer> villageSkilled = new java.util.TreeMap<>();
+	/** AC-3: all villagers around the market, jobless ones too (last level check). */
+	private int villagePeople;
+	/** AC-4: the last day the carts ran (or were made up for). */
+	private long cartDay = Long.MIN_VALUE;
+	/** AC-4: the last cart trip, or null. */
+	private Cart cart;
 	/** AB-12 (v1.40): the item ids shown in the market's museum, in the order they were donated. */
 	private final List<String> museum = new ArrayList<>();
 	/** AB-5: recent feats of players for this market, oldest first. */
@@ -404,6 +442,54 @@ public final class Market {
 	}
 
 	/** AB-11 (v1.40): the id of the dangerous structure near the market, "" when none, {@code null} when not looked for yet. */
+	/** AC-1 (v1.48): profession → the sum of its villagers' levels, as of the last level check. */
+	public Map<String, Integer> villageWork() {
+		return villageWork;
+	}
+
+	/** AC-2 (v1.48): profession → its expert and master villagers, as of the last level check. */
+	public Map<String, Integer> villageSkilled() {
+		return villageSkilled;
+	}
+
+	/** AC-3 (v1.50): all villagers around the market (jobless and nitwits too), as of the last level check. */
+	public int villagePeople() {
+		return villagePeople;
+	}
+
+	public void setVillagePeople(int people) {
+		villagePeople = Math.max(0, people);
+	}
+
+	/** AC-4 (v1.51): the last day the carts ran. */
+	public long cartDay() {
+		return cartDay;
+	}
+
+	public void setCartDay(long day) {
+		cartDay = day;
+	}
+
+	/** AC-4: the last cart trip of (or to) this market, or null. */
+	public Cart cart() {
+		return cart;
+	}
+
+	public void setCart(Cart cart) {
+		this.cart = cart;
+	}
+
+	public void setVillageWork(Map<String, Integer> work, Map<String, Integer> skilled) {
+		villageWork.clear();
+		work.forEach((k, v) -> {
+			if (v > 0) villageWork.put(k, v);
+		});
+		villageSkilled.clear();
+		skilled.forEach((k, v) -> {
+			if (v > 0) villageSkilled.put(k, v);
+		});
+	}
+
 	public String frontier() {
 		return frontier;
 	}
@@ -861,10 +947,24 @@ public final class Market {
 		double multiplier = profileMultiplier(goodsId, def) * EventMath.clampCombined(events)
 				* SpecialtyPrices.multiplier(this, goodsId) // W-3: a specialty far from its origin
 				* Frontier.multiplier(this, def) // AB-11 (v1.40): supplies at a frontier market
-				* HaulDemand.multiplier(this, goodsId); // AB-16 (v1.47): what adventurers bring back
+				* HaulDemand.multiplier(this, goodsId) // AB-16 (v1.47): what adventurers bring back
+				* VillageWork.priceMultiplier(this, goodsId); // AC-2 (v1.48): what the villagers make is cheaper
 		GoodParams params = SpecialtyPrices.apply(this, goodsId, def.params(state.priceFactor(), multiplier, TradeExpansionConfig.get()));
+		double shopping = VillageWork.shoppingPerDay(this, goodsId); // AC-3 (v1.50): what the villagers buy every day
+		if (shopping > 0) {
+			double rise = VillageWork.shoppingPriceMultiplier(shopping, params.halfLifeDays(), params.elasticity());
+			if (rise != 1.0) params = SpecialtyPrices.apply(this, goodsId, def.params(state.priceFactor(), multiplier * rise, TradeExpansionConfig.get()));
+		}
 		if (hasFacility(FacilityKind.WAREHOUSE)) params = warehouse(params);
 		if (hasFacility(FacilityKind.CLOCK_TOWER)) params = clockTower(params);
+		double work = VillageWork.restockMultiplier(this, goodsId); // AC-1 (v1.48): what the villagers make
+		if (work != 1.0) params = new GoodParams(params.basePrice(), params.elasticity(), params.spread(), params.targetStock(), params.maxStock(),
+				params.restockPerDay() * work, params.minMultiplier(), params.maxMultiplier(), params.consumePerDay(), params.halfLifeDays());
+		if (shopping > 0) { // AC-3: the stock refills slower and excess stock goes faster
+			params = new GoodParams(params.basePrice(), params.elasticity(), params.spread(), params.targetStock(), params.maxStock(),
+					com.akf.tradeexpansion.core.VillageWorkMath.shoppingRestock(params.restockPerDay(), shopping), params.minMultiplier(),
+					params.maxMultiplier(), params.consumePerDay() + shopping, params.halfLifeDays());
+		}
 		return params;
 	}
 
@@ -915,7 +1015,7 @@ public final class Market {
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		if (def == null) return 0;
 		return def.basePrice() * profileMultiplier(goodsId, def) * SpecialtyPrices.multiplier(this, goodsId) * Frontier.multiplier(this, def)
-				* HaulDemand.multiplier(this, goodsId) * TradeExpansionConfig.get().price.globalMultiplier;
+				* HaulDemand.multiplier(this, goodsId) * VillageWork.priceMultiplier(this, goodsId) * TradeExpansionConfig.get().price.globalMultiplier;
 	}
 
 	/** Lazy recovery of every good up to {@code gameTime} (B-3). */

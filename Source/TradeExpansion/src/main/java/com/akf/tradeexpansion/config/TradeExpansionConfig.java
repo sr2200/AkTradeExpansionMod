@@ -1994,12 +1994,56 @@ public final class TradeExpansionConfig {
 		public boolean acceptEmeralds = true;
 		/** H-3 (v1.16): emeralds asked for an emerald payment = vanilla's count × this. */
 		public int emeraldMultiplier = 10;
+		/** AC-1 (v1.48): the village's villagers bring in the goods of their professions (restock r grows). */
+		public boolean production = true;
+		/** AC-1: restock r grows by this per level (novice 1 .. master 5) of the matching villagers. */
+		public double productionPerLevel = 0.1;
+		/** AC-1: at most this much (r × (1 + this)). */
+		public double productionMax = 1.0;
+		/** AC-2: B of the matching goods falls by this per level of the matching villagers. */
+		public double productionPricePerLevel = 0.01;
+		/** AC-2: at most this much (B × (1 − this)). */
+		public double productionPriceMax = 0.15;
+		/** AC-2: goods added by the skilled villagers (expert and master, one each), at most this many (0 = off). */
+		public int productionExtraGoods = 3;
+		/** AC-3 (v1.50): the village's villagers buy daily needs from the market's stock. */
+		public boolean shopping = true;
+		/** AC-3: scale of what each villager buys per day (1 = the table's amounts). */
+		public double shoppingPerVillager = 1.0;
+		/** AC-3: B of a needed good rises by at most this much (B × (1 + this)). */
+		public double shoppingPriceMax = 0.2;
+		/** AC-4 (v1.51): the villagers' carts carry surplus stock to a nearby market and bring back what is short. */
+		public boolean transport = true;
+		/** AC-4: markets within this many blocks (same dimension) are reached by the carts. */
+		public int transportRange = 384;
+		/** AC-4: items the carts carry per villager per day. */
+		public double transportPerVillager = 1.0;
+		/** AC-4: at most this many items a day. */
+		public int transportMax = 64;
+		/** AC-4: share of each carried item that also moves the pressure X (prices even out a little). */
+		public double transportPressure = 0.5;
 
 		public Villager() {
 		}
 
 		Villager(boolean coinTrades, int emeraldPrice, boolean wanderingTraderCoins, double minGoodsPriceMultiplier, boolean acceptEmeralds,
-				int emeraldMultiplier) {
+				int emeraldMultiplier, boolean production, double productionPerLevel, double productionMax, double productionPricePerLevel,
+				double productionPriceMax, int productionExtraGoods, boolean shopping, double shoppingPerVillager, double shoppingPriceMax,
+				Transport transport) {
+			this.transport = transport.transport();
+			this.transportRange = transport.range();
+			this.transportPerVillager = transport.perVillager();
+			this.transportMax = transport.max();
+			this.transportPressure = transport.pressure();
+			this.shopping = shopping;
+			this.shoppingPerVillager = shoppingPerVillager;
+			this.shoppingPriceMax = shoppingPriceMax;
+			this.productionPricePerLevel = productionPricePerLevel;
+			this.productionPriceMax = productionPriceMax;
+			this.productionExtraGoods = productionExtraGoods;
+			this.production = production;
+			this.productionPerLevel = productionPerLevel;
+			this.productionMax = productionMax;
 			this.coinTrades = coinTrades;
 			this.emeraldPrice = emeraldPrice;
 			this.wanderingTraderCoins = wanderingTraderCoins;
@@ -2014,8 +2058,29 @@ public final class TradeExpansionConfig {
 				Codec.BOOL.fieldOf("wanderingTraderCoins").orElse(true).forGetter(c -> c.wanderingTraderCoins),
 				Codec.DOUBLE.fieldOf("minGoodsPriceMultiplier").orElse(1.4).forGetter(c -> c.minGoodsPriceMultiplier),
 				Codec.BOOL.fieldOf("acceptEmeralds").orElse(true).forGetter(c -> c.acceptEmeralds),
-				Codec.INT.fieldOf("emeraldMultiplier").orElse(10).forGetter(c -> c.emeraldMultiplier)
+				Codec.INT.fieldOf("emeraldMultiplier").orElse(10).forGetter(c -> c.emeraldMultiplier),
+				Codec.BOOL.fieldOf("production").orElse(true).forGetter(c -> c.production),
+				Codec.DOUBLE.fieldOf("productionPerLevel").orElse(0.1).forGetter(c -> c.productionPerLevel),
+				Codec.DOUBLE.fieldOf("productionMax").orElse(1.0).forGetter(c -> c.productionMax),
+				Codec.DOUBLE.fieldOf("productionPricePerLevel").orElse(0.01).forGetter(c -> c.productionPricePerLevel),
+				Codec.DOUBLE.fieldOf("productionPriceMax").orElse(0.15).forGetter(c -> c.productionPriceMax),
+				Codec.INT.fieldOf("productionExtraGoods").orElse(3).forGetter(c -> c.productionExtraGoods),
+				Codec.BOOL.fieldOf("shopping").orElse(true).forGetter(c -> c.shopping),
+				Codec.DOUBLE.fieldOf("shoppingPerVillager").orElse(1.0).forGetter(c -> c.shoppingPerVillager),
+				Codec.DOUBLE.fieldOf("shoppingPriceMax").orElse(0.2).forGetter(c -> c.shoppingPriceMax),
+				Transport.CODEC.forGetter(c -> new Transport(c.transport, c.transportRange, c.transportPerVillager, c.transportMax, c.transportPressure))
 		).apply(i, Villager::new));
+
+		/** AC-4: the carts' fields, in the same JSON object (the codec holds 16 fields at most). */
+		record Transport(boolean transport, int range, double perVillager, int max, double pressure) {
+			static final com.mojang.serialization.MapCodec<Transport> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+					Codec.BOOL.fieldOf("transport").orElse(true).forGetter(Transport::transport),
+					Codec.INT.fieldOf("transportRange").orElse(384).forGetter(Transport::range),
+					Codec.DOUBLE.fieldOf("transportPerVillager").orElse(1.0).forGetter(Transport::perVillager),
+					Codec.INT.fieldOf("transportMax").orElse(64).forGetter(Transport::max),
+					Codec.DOUBLE.fieldOf("transportPressure").orElse(0.5).forGetter(Transport::pressure)
+			).apply(i, Transport::new));
+		}
 	}
 
 	/**
