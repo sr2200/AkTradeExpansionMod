@@ -440,6 +440,9 @@ class BundledDataTest {
 		for (Map.Entry<String, GoodsDefinition> e : goods.entrySet()) {
 			if (e.getValue().basePrice() >= 500) assertTrue(e.getValue().grade() >= 3, "grade of " + e.getKey());
 		}
+		// AC-1 (v1.48): every good the professions bring in exists
+		com.akf.tradeexpansion.core.VillageWorkMath.GOODS.forEach((profession, list) -> list.forEach(id ->
+				assertTrue(goods.containsKey(id), profession + " brings in an unknown good " + id)));
 	}
 
 	/** E-5 (v0.30): with the default settings the emerald coin always sells at 4c per 10 and the market never stops buying. */

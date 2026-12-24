@@ -105,6 +105,13 @@ public final class Market {
 		).apply(i, Growth::new));
 	}
 
+	/** AC-1 (v1.48): the sum of the villagers' levels per profession, counted at the last level check. */
+	private record Village(Map<String, Integer> work) {
+		static final MapCodec<Village> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_work", Map.of()).forGetter(Village::work)
+		).apply(i, Village::new));
+	}
+
 	/**
 	 * AB-4 (v1.35): the player who found the village (opened its stall first, founding the market).
 	 *
@@ -221,10 +228,13 @@ public final class Market {
 					.forGetter(m -> new Naming(Optional.ofNullable(m.name), Optional.ofNullable(m.namer)))
 	).apply(i, Market::new));
 
-	public static final Codec<Market> CODEC = Codec.mapPair(MAIN_CODEC, Codec.mapPair(Assortment.CODEC, Growth.CODEC)).xmap(pair -> {
+	public static final Codec<Market> CODEC = Codec.mapPair(MAIN_CODEC, Codec.mapPair(Assortment.CODEC, Codec.mapPair(Growth.CODEC, Village.CODEC))).xmap(pair -> {
 		Market m = pair.getFirst();
 		Assortment a = pair.getSecond().getFirst();
-		Growth growth = pair.getSecond().getSecond();
+		Growth growth = pair.getSecond().getSecond().getFirst();
+		pair.getSecond().getSecond().getSecond().work().forEach((k, v) -> {
+			if (v > 0) m.villageWork.put(k, v);
+		});
 		m.vigor = Math.clamp(growth.vigor(), 0, DemandMath.VIGOR_MAX);
 		m.shortagesFulfilled = Math.max(0, growth.fulfilled());
 		m.lastVisit = growth.lastVisit();
@@ -263,7 +273,8 @@ public final class Market {
 	}, m -> Pair.of(m, Pair.of(new Assortment(List.copyOf(m.shelved.values()), List.copyOf(m.specials), m.specialDay,
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
-			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum))))).codec();
+			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), Pair.of(new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum)),
+			new Village(Map.copyOf(m.villageWork)))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -309,6 +320,8 @@ public final class Market {
 	private Discovery discovery;
 	/** AB-11 (v1.40): the dangerous structure near the market ("" when none, null when not looked for yet). */
 	private String frontier;
+	/** AC-1: profession → sum of levels of its villagers (last level check). */
+	private final Map<String, Integer> villageWork = new java.util.TreeMap<>();
 	/** AB-12 (v1.40): the item ids shown in the market's museum, in the order they were donated. */
 	private final List<String> museum = new ArrayList<>();
 	/** AB-5: recent feats of players for this market, oldest first. */
@@ -404,6 +417,18 @@ public final class Market {
 	}
 
 	/** AB-11 (v1.40): the id of the dangerous structure near the market, "" when none, {@code null} when not looked for yet. */
+	/** AC-1 (v1.48): profession → the sum of its villagers' levels, as of the last level check. */
+	public Map<String, Integer> villageWork() {
+		return villageWork;
+	}
+
+	public void setVillageWork(Map<String, Integer> work) {
+		villageWork.clear();
+		work.forEach((k, v) -> {
+			if (v > 0) villageWork.put(k, v);
+		});
+	}
+
 	public String frontier() {
 		return frontier;
 	}
@@ -865,6 +890,9 @@ public final class Market {
 		GoodParams params = SpecialtyPrices.apply(this, goodsId, def.params(state.priceFactor(), multiplier, TradeExpansionConfig.get()));
 		if (hasFacility(FacilityKind.WAREHOUSE)) params = warehouse(params);
 		if (hasFacility(FacilityKind.CLOCK_TOWER)) params = clockTower(params);
+		double work = VillageWork.restockMultiplier(this, goodsId); // AC-1 (v1.48): what the villagers make
+		if (work != 1.0) params = new GoodParams(params.basePrice(), params.elasticity(), params.spread(), params.targetStock(), params.maxStock(),
+				params.restockPerDay() * work, params.minMultiplier(), params.maxMultiplier(), params.consumePerDay(), params.halfLifeDays());
 		return params;
 	}
 

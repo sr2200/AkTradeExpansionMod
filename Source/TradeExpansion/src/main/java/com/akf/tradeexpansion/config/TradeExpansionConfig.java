@@ -1994,12 +1994,21 @@ public final class TradeExpansionConfig {
 		public boolean acceptEmeralds = true;
 		/** H-3 (v1.16): emeralds asked for an emerald payment = vanilla's count × this. */
 		public int emeraldMultiplier = 10;
+		/** AC-1 (v1.48): the village's villagers bring in the goods of their professions (restock r grows). */
+		public boolean production = true;
+		/** AC-1: restock r grows by this per level (novice 1 .. master 5) of the matching villagers. */
+		public double productionPerLevel = 0.1;
+		/** AC-1: at most this much (r × (1 + this)). */
+		public double productionMax = 1.0;
 
 		public Villager() {
 		}
 
 		Villager(boolean coinTrades, int emeraldPrice, boolean wanderingTraderCoins, double minGoodsPriceMultiplier, boolean acceptEmeralds,
-				int emeraldMultiplier) {
+				int emeraldMultiplier, boolean production, double productionPerLevel, double productionMax) {
+			this.production = production;
+			this.productionPerLevel = productionPerLevel;
+			this.productionMax = productionMax;
 			this.coinTrades = coinTrades;
 			this.emeraldPrice = emeraldPrice;
 			this.wanderingTraderCoins = wanderingTraderCoins;
@@ -2014,7 +2023,10 @@ public final class TradeExpansionConfig {
 				Codec.BOOL.fieldOf("wanderingTraderCoins").orElse(true).forGetter(c -> c.wanderingTraderCoins),
 				Codec.DOUBLE.fieldOf("minGoodsPriceMultiplier").orElse(1.4).forGetter(c -> c.minGoodsPriceMultiplier),
 				Codec.BOOL.fieldOf("acceptEmeralds").orElse(true).forGetter(c -> c.acceptEmeralds),
-				Codec.INT.fieldOf("emeraldMultiplier").orElse(10).forGetter(c -> c.emeraldMultiplier)
+				Codec.INT.fieldOf("emeraldMultiplier").orElse(10).forGetter(c -> c.emeraldMultiplier),
+				Codec.BOOL.fieldOf("production").orElse(true).forGetter(c -> c.production),
+				Codec.DOUBLE.fieldOf("productionPerLevel").orElse(0.1).forGetter(c -> c.productionPerLevel),
+				Codec.DOUBLE.fieldOf("productionMax").orElse(1.0).forGetter(c -> c.productionMax)
 		).apply(i, Villager::new));
 	}
 

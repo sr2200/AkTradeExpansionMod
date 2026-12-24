@@ -458,6 +458,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `villager.emeraldMultiplier` | `10` | 1〜64 | 村人・行商人にエメラルドで払う時、バニラのエメラルドの数の何倍を払うか（コインの代金は変わらない） | `"emeraldMultiplier": 3` |
 | `villager.acceptEmeralds` | `true` | true / false | コインで取引する村人・行商人にも、支払い欄に置いたエメラルドで払えるようにする（市場の商品と同じ品はコインだけ）。OFF でコインだけ | `"acceptEmeralds": false` |
 | `villager.emeraldPrice` | `30` | 1〜10000 | 村人の代金をコインにする時、エメラルド1個を何cとするか。近くの市場がその品を売っていれば、市場の買値より安くはならない | `"emeraldPrice": 50` |
+| `villager.production` | `true` | true / false | 村の村人の職業に合う品（農民は作物、漁師は魚、鍛冶屋は鉄の道具など）の入荷が速くなり、品不足になりにくくなる。村人は市場の規模を測る時（1日に1回）に数える | `"production": false` |
+| `villager.productionPerLevel` | `0.1` | 0〜1 | 職業に合う村人のレベル（見習い1〜達人5）の合計1つにつき、入荷の速さがこれだけ増える | `"productionPerLevel": 0.05` |
+| `villager.productionMax` | `1.0` | 0〜5 | 村人の仕事による入荷の増え方の上限（入荷の速さは最大で 1 + この値 倍） | `"productionMax": 0.5` |
 
 ## 評判（reputation）
 

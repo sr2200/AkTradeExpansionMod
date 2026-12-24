@@ -111,6 +111,12 @@ public final class DemandService {
 		}
 		for (int i = 0; i < slots && !candidates.isEmpty(); i++) {
 			Identifier pick = candidates.remove(random.nextInt(candidates.size()));
+			// AC-1 (v1.48): goods the villagers make run short less often
+			double skip = com.akf.tradeexpansion.core.VillageWorkMath.shortageSkipChance(com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, pick));
+			if (skip > 0 && random.nextDouble() < skip) {
+				i--;
+				continue;
+			}
 			market.shortages().put(pick, QuestMath.shortageMultiplier(random.nextDouble(), config.minMultiplier, config.maxMultiplier));
 		}
 	}

@@ -39,7 +39,7 @@ import java.util.Set;
  */
 public final class MarketFactory {
 	/** Villagers are counted within this height above / below the market center (D-4). */
-	private static final int VILLAGER_HEIGHT = 32;
+	static final int VILLAGER_HEIGHT = 32;
 
 	private MarketFactory() {
 	}
@@ -183,6 +183,7 @@ public final class MarketFactory {
 		market.setLastLevelCheckGameTime(now);
 		int measuredLevel = measureLevel(level, market.center());
 		market.setMeasuredLevel(measuredLevel);
+		market.setVillageWork(VillageWork.count(level, market.center())); // AC-1 (v1.48): what the villagers make
 		// Z-2: where moving residents can find a bed (not in the Nether / End, which have no beds)
 		if (!usesVillagers(level)) market.setFreeBeds((int) Math.max(0, countBeds(level, market.center()) - countVillagers(level, market.center())));
 		int measured = DevelopmentMath.effectiveLevel(measuredLevel, levelBonus(market)); // N-3: with the facility bonus

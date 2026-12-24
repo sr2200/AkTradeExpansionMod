@@ -123,11 +123,12 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param frontierMultiplier AB-11 (v1.40): multiplier of B of a supply at a frontier market (1 = none)
 	 * @param haulMultiplier AB-16 (v1.47): multiplier of B of what adventurers bring back here (1 = none)
 	 * @param haulReason AB-16: why ({@link com.akf.tradeexpansion.market.HaulDemand.Reason} ordinal, 0 = none)
+	 * @param workMultiplier AC-1 (v1.48): multiplier of the restock r from the village's villagers (1 = none)
 	 */
 	public record GoodView(Identifier goods, Identifier item, int unit, GoodParams params, double pressure, double stock, boolean buy, boolean sell,
 			boolean shortage, boolean special, DataComponentPatch patch, boolean acceptDamaged, List<Double> history,
 			double shortageMultiplier, List<TrendView> trends, Optional<RivalView> rival, int shortageLeft, double rainMultiplier,
-			Optional<EventView> event, double frontierMultiplier, double haulMultiplier, int haulReason) {
+			Optional<EventView> event, double frontierMultiplier, double haulMultiplier, int haulReason, double workMultiplier) {
 		/** Which stacks count as this good (client-side counting and preview), without its valuation (S-7). */
 		public InventoryUtil.Match match() {
 			return new InventoryUtil.Match(BuiltInRegistries.ITEM.getValue(item), patch, acceptDamaged);
@@ -187,6 +188,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			buf.writeDouble(frontierMultiplier);
 			buf.writeDouble(haulMultiplier);
 			buf.writeVarInt(haulReason);
+			buf.writeDouble(workMultiplier);
 		}
 
 		private static GoodView read(RegistryFriendlyByteBuf buf) {
@@ -213,8 +215,9 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			double frontierMultiplier = buf.readDouble();
 			double haulMultiplier = buf.readDouble();
 			int haulReason = buf.readVarInt();
+			double workMultiplier = buf.readDouble();
 			return new GoodView(goods, item, unit, params, pressure, stock, buy, sell, shortage, special, patch, acceptDamaged, history,
-					shortageMultiplier, trends, rival, shortageLeft, rainMultiplier, event, frontierMultiplier, haulMultiplier, haulReason);
+					shortageMultiplier, trends, rival, shortageLeft, rainMultiplier, event, frontierMultiplier, haulMultiplier, haulReason, workMultiplier);
 		}
 	}
 
@@ -595,7 +598,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 					market.shortages().containsKey(goodsId), market.isSpecial(goodsId), GoodsCatalog.patch(goodsId), def.acceptsDamaged() && def.unit() == 1,
 					List.copyOf(state.history()), market.shortages().getOrDefault(goodsId, 1.0), TrendView.of(market, goodsId), rival,
 					DemandService.left(market, goodsId), market.rainMultiplierFor(goodsId), event, Frontier.multiplier(market, def),
-					com.akf.tradeexpansion.market.HaulDemand.multiplier(market, goodsId), com.akf.tradeexpansion.market.HaulDemand.reason(market, goodsId).ordinal()));
+					com.akf.tradeexpansion.market.HaulDemand.multiplier(market, goodsId), com.akf.tradeexpansion.market.HaulDemand.reason(market, goodsId).ordinal(),
+					com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, goodsId)));
 		});
 		List<RequestView> requests = new ArrayList<>();
 		for (Request r : market.requests()) {

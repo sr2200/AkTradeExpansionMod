@@ -1,0 +1,33 @@
+package com.akf.tradeexpansion.core;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+class VillageWorkMathTest {
+	@Test
+	void workSumsTheLevelsOfMatchingProfessions() {
+		Map<String, Integer> levels = Map.of("farmer", 7, "fisherman", 2, "nitwit", 3);
+		assertEquals(7, VillageWorkMath.work(levels, "wheat"));
+		assertEquals(2, VillageWorkMath.work(levels, "cod"));
+		assertEquals(0, VillageWorkMath.work(levels, "diamond"));
+		// iron_axe comes from two professions
+		assertEquals(5, VillageWorkMath.work(Map.of("weaponsmith", 2, "toolsmith", 3), "iron_axe"));
+	}
+
+	@Test
+	void restockGrowsUpToTheCap() {
+		assertEquals(1.0, VillageWorkMath.restockMultiplier(0, 0.1, 1.0), 1e-9);
+		assertEquals(1.3, VillageWorkMath.restockMultiplier(3, 0.1, 1.0), 1e-9);
+		assertEquals(2.0, VillageWorkMath.restockMultiplier(30, 0.1, 1.0), 1e-9);
+		assertEquals(1.0, VillageWorkMath.restockMultiplier(5, 0, 1.0), 1e-9);
+	}
+
+	@Test
+	void shortageSkip() {
+		assertEquals(0.0, VillageWorkMath.shortageSkipChance(1.0), 1e-9);
+		assertEquals(0.5, VillageWorkMath.shortageSkipChance(2.0), 1e-9);
+	}
+}

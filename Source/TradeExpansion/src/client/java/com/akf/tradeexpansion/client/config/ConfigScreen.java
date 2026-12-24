@@ -384,7 +384,11 @@ public final class ConfigScreen {
 				.option(intField("villager.emeraldPrice", d.villager.emeraldPrice, () -> edit.villager.emeraldPrice, v -> edit.villager.emeraldPrice = v, 1, 10000))
 				.option(doubleField("villager.minGoodsPriceMultiplier", d.villager.minGoodsPriceMultiplier, () -> edit.villager.minGoodsPriceMultiplier, v -> edit.villager.minGoodsPriceMultiplier = v, 0, 10))
 				.option(bool("villager.acceptEmeralds", d.villager.acceptEmeralds, () -> edit.villager.acceptEmeralds, v -> edit.villager.acceptEmeralds = v))
-				.option(intField("villager.emeraldMultiplier", d.villager.emeraldMultiplier, () -> edit.villager.emeraldMultiplier, v -> edit.villager.emeraldMultiplier = v, 1, 64));
+				.option(intField("villager.emeraldMultiplier", d.villager.emeraldMultiplier, () -> edit.villager.emeraldMultiplier, v -> edit.villager.emeraldMultiplier = v, 1, 64))
+				// AC-1 (v1.48): the villagers' work
+				.option(bool("villager.production", d.villager.production, () -> edit.villager.production, v -> edit.villager.production = v))
+				.option(doubleField("villager.productionPerLevel", d.villager.productionPerLevel, () -> edit.villager.productionPerLevel, v -> edit.villager.productionPerLevel = v, 0, 1))
+				.option(doubleField("villager.productionMax", d.villager.productionMax, () -> edit.villager.productionMax, v -> edit.villager.productionMax = v, 0, 5));
 
 		// M (v0.29): reputation of each player with each market.
 		TradeExpansionConfig.Reputation rep = edit.reputation;

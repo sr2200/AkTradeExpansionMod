@@ -50,6 +50,15 @@ final class ServerLevelCases {
 	private ServerLevelCases() {
 	}
 
+	/** AC-1: a villager of {@code profession} at {@code level} that stays where it is put. */
+	private static Villager worker(ServerCtx c, BlockPos pos, net.minecraft.resources.ResourceKey<net.minecraft.world.entity.npc.villager.VillagerProfession> profession, int level) {
+		Villager v = net.minecraft.world.entity.EntityTypes.VILLAGER.spawn(c.level(), pos, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		that(v != null, "no villager was spawned");
+		v.setNoAi(true);
+		v.setVillagerData(v.getVillagerData().withProfession(c.level().registryAccess(), profession).withLevel(level));
+		return v;
+	}
+
 	static List<ServerCase> all() {
 		List<ServerCase> cases = new ArrayList<>();
 		cases.add(partial("facility_upgrade_level2", List.of("44-2", "44-3", "44-5"),
@@ -392,6 +401,57 @@ final class ServerLevelCases {
 						that(com.akf.tradeexpansion.market.HaulDemand.multiplier(market, bone) == 1.0, "a bone with adventure.haul off");
 					} finally {
 						market.setFrontier(frontier);
+					}
+				})));
+		cases.add(partial("village_work", List.of("64-1"),
+				"市場の規模を測る時に村人の職業とレベルの合計が数えられ（農民 Lv3 と漁師 Lv2 を足すと農民 +3・漁師 +2、無職は数えない）、職業に合う品（小麦・タラ）の入荷の倍率が "
+						+ "1 + 0.1 × レベルの合計になり、合わない品（ダイヤモンド）は変わらないこと。上限（villager.productionMax）で止まり、スナップショットに倍率が入り、"
+						+ "設定 villager.production を切ると倍率が無くなること（ツールチップの見た目と、品不足の起きにくさは見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					Identifier wheat = TradeExpansion.id("wheat");
+					Identifier cod = TradeExpansion.id("cod");
+					Identifier diamond = TradeExpansion.id("diamond");
+					var before = new java.util.HashMap<>(market.villageWork());
+					var counted0 = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center());
+					List<Villager> spawned = new ArrayList<>();
+					try {
+						spawned.add(worker(c, stall.offset(3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.FARMER, 3));
+						spawned.add(worker(c, stall.offset(-3, 0, 3), net.minecraft.world.entity.npc.villager.VillagerProfession.FISHERMAN, 2));
+						spawned.add(worker(c, stall.offset(3, 0, -3), net.minecraft.world.entity.npc.villager.VillagerProfession.NONE, 1));
+						var counted = com.akf.tradeexpansion.market.VillageWork.count(c.level(), market.center());
+						equal(counted0.getOrDefault("farmer", 0) + 3, counted.getOrDefault("farmer", 0), "farmer levels");
+						equal(counted0.getOrDefault("fisherman", 0) + 2, counted.getOrDefault("fisherman", 0), "fisherman levels");
+						that(!counted.containsKey("none"), "jobless villagers counted: %s", counted);
+						// only the spawned ones, so the expected multipliers are exact
+						market.setVillageWork(java.util.Map.of("farmer", 3, "fisherman", 2));
+						double w = com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, wheat);
+						that(Math.abs(w - 1.3) < 1e-9, "wheat × %s", w);
+						double f = com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, cod);
+						that(Math.abs(f - 1.2) < 1e-9, "cod × %s", f);
+						that(com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, diamond) == 1.0, "diamond changes");
+						market.setVillageWork(java.util.Map.of("farmer", 40));
+						that(Math.abs(com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, wheat) - 2.0) < 1e-9, "wheat not capped at ×2");
+						market.setVillageWork(java.util.Map.of("farmer", 3, "fisherman", 2));
+						Identifier listed = market.goods().keySet().stream().filter(id -> com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, id) > 1.0)
+								.findFirst().orElse(null);
+						if (listed != null) {
+							double on = market.params(listed).restockPerDay();
+							c.openStall(player, stall);
+							var view = c.lastSnapshot(player).goods().stream().filter(g -> g.goods().equals(listed)).findFirst().orElseThrow();
+							that(view.workMultiplier() > 1.0, "the snapshot's work multiplier of %s: %s", listed, view.workMultiplier());
+							player.closeContainer();
+							c.config(cfg -> cfg.villager.production = false);
+							double off = market.params(listed).restockPerDay();
+							c.config(cfg -> cfg.villager.production = true);
+							double expect = com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, listed);
+							that(off == 0 || Math.abs(on / off - expect) < 1e-6, "r of %s: %s with, %s without (× %s)", listed, on, off, expect);
+						}
+						c.config(cfg -> cfg.villager.production = false);
+						that(com.akf.tradeexpansion.market.VillageWork.restockMultiplier(market, wheat) == 1.0, "wheat with villager.production off");
+					} finally {
+						c.config(cfg -> cfg.villager.production = true);
+						spawned.forEach(Villager::discard);
+						market.setVillageWork(before);
 					}
 				})));
 		cases.add(partial("merchant_crest", List.of("62-1", "62-2", "62-3"),
