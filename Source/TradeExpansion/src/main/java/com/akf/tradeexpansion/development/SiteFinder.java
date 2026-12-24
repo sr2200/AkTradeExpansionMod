@@ -67,7 +67,7 @@ public final class SiteFinder {
 				continue;
 			}
 			Direction facing = state.getValue(ConstructionMarkerBlock.FACING);
-			Check check = check(level, market, template, marker.getX(), marker.getZ(), rotation(facing), marker, landRows);
+			Check check = check(level, market, template.getSize(), marker.getX(), marker.getZ(), rotation(facing), marker, landRows);
 			if (check.site() != null) return new Result(check.site(), null, true);
 			return new Result(null, Component.translatable("message.ak_trade_expansion.facility.marker_blocked", check.reason()), true);
 		}
@@ -78,11 +78,32 @@ public final class SiteFinder {
 			int x = center.getX() + offset[0];
 			int z = center.getZ() + offset[1];
 			for (Direction facing : facingsToward(offset[0], offset[1])) {
-				Check check = check(level, market, template, x, z, rotation(facing), null, landRows);
+				Check check = check(level, market, template.getSize(), x, z, rotation(facing), null, landRows);
 				if (check.site() != null) return new Result(check.site(), null, false);
 			}
 		}
 		return new Result(null, null, false);
+	}
+
+	/**
+	 * v1.57 (AC-5): a free, flat place for a plot of {@code size} (a work site's decor), searched like the buildings' but
+	 * at least {@code minDistance} from the center (the places next to the stalls are left to the buildings) and never at
+	 * a building site stake. {@code null} when there is none.
+	 */
+	public static Site findPlot(ServerLevel level, Market market, net.minecraft.core.Vec3i size, int minDistance) {
+		TradeExpansionConfig.Development c = TradeExpansionConfig.get().development;
+		BlockPos center = market.center();
+		long min = (long) minDistance * minDistance;
+		for (int[] offset : DevelopmentMath.siteOffsets(Development.siteRadius(market), STEP, c.siteSearchLimit)) {
+			if ((long) offset[0] * offset[0] + (long) offset[1] * offset[1] < min) continue;
+			int x = center.getX() + offset[0];
+			int z = center.getZ() + offset[1];
+			for (Direction facing : facingsToward(offset[0], offset[1])) {
+				Check check = check(level, market, size, x, z, rotation(facing), null, -1);
+				if (check.site() != null) return check.site();
+			}
+		}
+		return null;
 	}
 
 	/** Where a building would stand at a stake, and why it cannot ({@code null} = it can). */
@@ -95,7 +116,7 @@ public final class SiteFinder {
 	 */
 	public static Preview preview(ServerLevel level, Market market, StructureTemplate template, BlockPos marker, Direction facing, int landRows) {
 		Rotation rotation = rotation(facing);
-		Check check = check(level, market, template, marker.getX(), marker.getZ(), rotation, marker, landRows);
+		Check check = check(level, market, template.getSize(), marker.getX(), marker.getZ(), rotation, marker, landRows);
 		if (check.site() != null) return new Preview(check.site().box(), null);
 		BlockPos frontLocal = StructureTemplate.transform(new BlockPos(template.getSize().getX() / 2, 0, 0), Mirror.NONE, rotation, BlockPos.ZERO);
 		BlockPos origin = new BlockPos(marker.getX() - frontLocal.getX(), marker.getY(), marker.getZ() - frontLocal.getZ());
@@ -130,12 +151,12 @@ public final class SiteFinder {
 		}
 	}
 
-	/** Can the template stand with its front center at ({@code fx}, {@code fz}), turned by {@code rotation}? */
-	private static Check check(ServerLevel level, Market market, StructureTemplate template, int fx, int fz, Rotation rotation, BlockPos marker,
+	/** Can a template of {@code size} stand with its front center at ({@code fx}, {@code fz}), turned by {@code rotation}? */
+	private static Check check(ServerLevel level, Market market, net.minecraft.core.Vec3i size, int fx, int fz, Rotation rotation, BlockPos marker,
 			int landRows) {
-		int w = template.getSize().getX();
-		int h = template.getSize().getY();
-		int d = template.getSize().getZ();
+		int w = size.getX();
+		int h = size.getY();
+		int d = size.getZ();
 		BlockPos frontLocal = StructureTemplate.transform(new BlockPos(w / 2, 0, 0), Mirror.NONE, rotation, BlockPos.ZERO);
 		int ox = fx - frontLocal.getX();
 		int oz = fz - frontLocal.getZ();
@@ -189,8 +210,7 @@ public final class SiteFinder {
 		}
 
 		BlockPos origin = new BlockPos(ox, floorY, oz);
-		BoundingBox box = template.getBoundingBox(new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
-				.setRotation(rotation), origin);
+		BoundingBox box = box(size, rotation, origin);
 		BoundingBox around = box.inflatedBy(1);
 		for (Facility other : market.facilities().values()) {
 			if (other.state() != Facility.State.DESTROYED && other.box().intersects(around)) return Check.fail("overlap");
@@ -199,6 +219,13 @@ public final class SiteFinder {
 			if (around.isInside(stall)) return Check.fail("overlap");
 		}
 		return new Check(new Site(origin, rotation, new BlockPos(fx, floorY, fz), box, floorY, marker), null);
+	}
+
+	/** The box a template of {@code size} turned by {@code rotation} (pivot 0) fills from {@code origin}. */
+	public static BoundingBox box(net.minecraft.core.Vec3i size, Rotation rotation, BlockPos origin) {
+		BlockPos a = StructureTemplate.transform(BlockPos.ZERO, Mirror.NONE, rotation, BlockPos.ZERO);
+		BlockPos b = StructureTemplate.transform(new BlockPos(size.getX() - 1, size.getY() - 1, size.getZ() - 1), Mirror.NONE, rotation, BlockPos.ZERO);
+		return BoundingBox.fromCorners(origin.offset(a), origin.offset(b));
 	}
 
 	/** First free height of a column: above the top solid block, with snow layers, grass and flowers counted as free. */

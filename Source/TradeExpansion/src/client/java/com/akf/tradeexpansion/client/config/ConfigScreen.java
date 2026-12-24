@@ -412,7 +412,8 @@ public final class ConfigScreen {
 				.option(intField("villager.goalExtraGoods", d.villager.goalExtraGoods, () -> edit.villager.goalExtraGoods, v -> edit.villager.goalExtraGoods = v, 0, 10))
 				.option(intField("villager.goalExpireDays", d.villager.goalExpireDays, () -> edit.villager.goalExpireDays, v -> edit.villager.goalExpireDays = v, 0, 365))
 				.option(doubleField("villager.goalPoints", d.villager.goalPoints, () -> edit.villager.goalPoints, v -> edit.villager.goalPoints = v, 0, 100_000))
-				.option(doubleField("villager.goalReputation", d.villager.goalReputation, () -> edit.villager.goalReputation, v -> edit.villager.goalReputation = v, 0, 10_000));
+				.option(doubleField("villager.goalReputation", d.villager.goalReputation, () -> edit.villager.goalReputation, v -> edit.villager.goalReputation = v, 0, 10_000))
+				.option(bool("villager.goalDecor", d.villager.goalDecor, () -> edit.villager.goalDecor, v -> edit.villager.goalDecor = v));
 
 		// M (v0.29): reputation of each player with each market.
 		TradeExpansionConfig.Reputation rep = edit.reputation;

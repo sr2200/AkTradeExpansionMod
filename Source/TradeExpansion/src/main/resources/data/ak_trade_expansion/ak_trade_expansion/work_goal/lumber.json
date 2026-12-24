@@ -27,5 +27,21 @@
       "count": 32
     }
   ],
-  "coins": 400
+  "coins": 400,
+  "decor": {
+    "layers": [
+      [
+        "LLL S",
+        "LLL"
+      ],
+      [
+        " LL",
+        "LL"
+      ]
+    ],
+    "key": {
+      "L": "minecraft:spruce_log[axis=x]",
+      "S": "minecraft:stripped_oak_log[axis=y]"
+    }
+  }
 }

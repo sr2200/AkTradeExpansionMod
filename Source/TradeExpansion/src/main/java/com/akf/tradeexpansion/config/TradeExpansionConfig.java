@@ -2088,6 +2088,8 @@ public final class TradeExpansionConfig {
 		public double goalPoints = 300;
 		/** AC-5: reputation a finished goal gives, × the level, shared by what each helper gave. */
 		public double goalReputation = 60;
+		/** AC-5 (v1.57): each level of a finished site puts up a small plot near the market (a field, a pen...). */
+		public boolean goalDecor = true;
 
 		public Villager() {
 		}
@@ -2111,6 +2113,7 @@ public final class TradeExpansionConfig {
 			this.goalExpireDays = extra.goalExpireDays();
 			this.goalPoints = extra.goalPoints();
 			this.goalReputation = extra.goalReputation();
+			this.goalDecor = extra.goalDecor();
 			this.shopping = shopping;
 			this.shoppingPerVillager = shoppingPerVillager;
 			this.shoppingPriceMax = shoppingPriceMax;
@@ -2146,13 +2149,13 @@ public final class TradeExpansionConfig {
 				Codec.DOUBLE.fieldOf("shoppingPriceMax").orElse(0.2).forGetter(c -> c.shoppingPriceMax),
 				Extra.CODEC.forGetter(c -> new Extra(c.transport, c.transportRange, c.transportPerVillager, c.transportMax, c.transportPressure,
 						c.goals, c.goalMinVillagers, c.goalMaxLevel, c.goalStockPerLevel, c.goalRestockPerLevel, c.goalWorkPerLevel, c.goalExtraGoods,
-						c.goalExpireDays, c.goalPoints, c.goalReputation))
+						c.goalExpireDays, c.goalPoints, c.goalReputation, c.goalDecor))
 		).apply(i, Villager::new));
 
 		/** AC-4 / AC-5: the carts' and work goals' fields, in the same JSON object (the codec holds 16 fields at most). */
 		record Extra(boolean transport, int range, double perVillager, int max, double pressure, boolean goals, int goalMinVillagers,
 				int goalMaxLevel, double goalStockPerLevel, double goalRestockPerLevel, int goalWorkPerLevel, int goalExtraGoods, int goalExpireDays,
-				double goalPoints, double goalReputation) {
+				double goalPoints, double goalReputation, boolean goalDecor) {
 			static final com.mojang.serialization.MapCodec<Extra> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 					Codec.BOOL.fieldOf("transport").orElse(true).forGetter(Extra::transport),
 					Codec.INT.fieldOf("transportRange").orElse(384).forGetter(Extra::range),
@@ -2168,7 +2171,8 @@ public final class TradeExpansionConfig {
 					Codec.INT.fieldOf("goalExtraGoods").orElse(3).forGetter(Extra::goalExtraGoods),
 					Codec.INT.fieldOf("goalExpireDays").orElse(14).forGetter(Extra::goalExpireDays),
 					Codec.DOUBLE.fieldOf("goalPoints").orElse(300.0).forGetter(Extra::goalPoints),
-					Codec.DOUBLE.fieldOf("goalReputation").orElse(60.0).forGetter(Extra::goalReputation)
+					Codec.DOUBLE.fieldOf("goalReputation").orElse(60.0).forGetter(Extra::goalReputation),
+					Codec.BOOL.fieldOf("goalDecor").orElse(true).forGetter(Extra::goalDecor)
 			).apply(i, Extra::new));
 		}
 	}

@@ -1008,6 +1008,8 @@
   "config.ak_trade_expansion.villager.goalPoints.desc": "Development points a finished goal gives (× the site level, shared by what each helper gave)",
   "config.ak_trade_expansion.villager.goalReputation": "Work goal reputation",
   "config.ak_trade_expansion.villager.goalReputation.desc": "Reputation a finished goal gives (× the site level, shared by what each helper gave)",
+  "config.ak_trade_expansion.villager.goalDecor": "Work site decor",
+  "config.ak_trade_expansion.villager.goalDecor.desc": "Each time a work site's level rises, put up a small plot (a field, a pen, a log pile...) on a free place near the market",
   "screen.ak_trade_expansion.village_shopping.tooltip": "Villagers buy %s a day: price %s",
   "screen.ak_trade_expansion.board.deal_buy_count": "B%s",
   "screen.ak_trade_expansion.board.deal_sell_count": "S%s",

@@ -495,6 +495,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `villager.goalExpireDays` | `14` | 0〜365 | だれも手伝わない作業目標が別の目標に替わる日数（0 で替わらない） | `"goalExpireDays": 7` |
 | `villager.goalPoints` | `300` | 0〜100000 | 作業目標が完成した時の村の発展度（× 作業場のレベル。手伝った量の割合で分ける） | `"goalPoints": 500` |
 | `villager.goalReputation` | `60` | 0〜10000 | 作業目標が完成した時の評判（× 作業場のレベル。手伝った量の割合で分ける） | `"goalReputation": 100` |
+| `villager.goalDecor` | `true` | true / false | 作業場のレベルが上がるたびに、市場の近くの空き地に小さな飾り（畑・柵の囲い・丸太の山など）を置く。`false` で置かない（作業目標の効き目は変わらない） | `"goalDecor": false` |
 
 ## 評判（reputation）
 

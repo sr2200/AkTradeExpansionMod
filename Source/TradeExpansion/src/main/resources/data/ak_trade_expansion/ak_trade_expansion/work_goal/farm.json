@@ -27,5 +27,37 @@
       "value": 20
     }
   ],
-  "coins": 500
+  "coins": 500,
+  "decor": {
+    "ground": [
+      "FFFFF",
+      "FFWFF",
+      "FFFFF"
+    ],
+    "layers": [
+      [
+        "wwwww",
+        "cc pp",
+        "bbbbb",
+        "H f H"
+      ],
+      [
+        "",
+        "",
+        "",
+        "  P"
+      ]
+    ],
+    "key": {
+      "F": "minecraft:farmland[moisture=7]",
+      "W": "minecraft:water",
+      "w": "minecraft:wheat[age=7]",
+      "c": "minecraft:carrots[age=7]",
+      "p": "minecraft:potatoes[age=7]",
+      "b": "minecraft:beetroots[age=3]",
+      "H": "minecraft:hay_block[axis=y]",
+      "f": "minecraft:oak_fence",
+      "P": "minecraft:carved_pumpkin[facing=north]"
+    }
+  }
 }
