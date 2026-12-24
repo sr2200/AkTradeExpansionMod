@@ -105,8 +105,12 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private static final int COLOR_SPECIAL = 0xFF8FE3FF;
 	/** Width kept free at the right end of the title row (other mods may put buttons there, A-4). */
 	private static final int TITLE_RIGHT_RESERVE = 24;
-	/** A-4 (v1.55): room taken in the title row, left of the reserve, by the "?" (help) button. */
-	static final int HELP_SLOT = 14;
+	/**
+	 * A-4 (v1.56): the "?" (help) button right of the sell slot, between it and the player inventory (free whatever
+	 * client.balancePosition is): the top right of the title row is where other mods add their buttons (it was there in
+	 * v1.55).
+	 */
+	static final int HELP_SIZE = 12;
 	/** "Sell all" confirmation: over the list and the right panel (A-4, v0.32). */
 	static final int SCROLLBAR_W = 6;
 	private static final int COLOR_SCROLL_TRACK = 0xFF2B2B2B;
@@ -319,7 +323,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		staffTab.init(b -> addRenderableWidget(b), x, y, panelX);
 		hiddenByHelp.clear();
 		helpButton = addRenderableWidget(Button.builder(Component.literal("?"), b -> openHelp())
-				.bounds(helpButtonX(), y + 4, 12, 12)
+				.bounds(x + layout.sellSlotX() + 16 + 6, y + layout.sellSlotY() + 2, HELP_SIZE, HELP_SIZE)
 				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.help.button"))).build());
 		help.init(b -> addRenderableWidget(b), x + SELL_ALL_X, y + SELL_ALL_Y, sellAllW, sellAllH);
 		updateButtons();
@@ -327,7 +331,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	// ---- help (A-4, v1.55) ----
 
-	/** Width of the title row left for the title, the reputation and the trends (the "?" button and the right end excluded). */
+	/** Width of the title row left for the title, the reputation and the trends (the right end excluded). */
 	private int titleRoom() {
 		int room = imageWidth - 16 - TITLE_RIGHT_RESERVE;
 		Player viewer = player();
@@ -335,11 +339,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			// The balance takes the right end of the title row: the title and the reputation stop before it.
 			room = imageWidth - 16 - font.width(topRightBalance(viewer)) - 8;
 		}
-		return room - HELP_SLOT;
-	}
-
-	private int helpButtonX() {
-		return leftPos + 8 + titleRoom() + 2;
+		return room;
 	}
 
 	private void openHelp() {
@@ -1849,7 +1849,6 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int mouseX = g.mouseX();
 		int mouseY = g.mouseY();
 		rowTooltipLines = -1;
-		if (helpButton != null) helpButton.setX(helpButtonX()); // the top-right balance changes its width
 		super.extractRenderState(g);
 		if (!tradeTab() || snapshot == null || sellAllOpen || help.isOpen()) return;
 		int rx = leftPos + LIST_X;

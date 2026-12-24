@@ -542,17 +542,18 @@ final class ServerLevelCases {
 						market.setVillagePeople(people0);
 					}
 				})));
-		cases.add(partial("village_goals", List.of("64-10"),
+		cases.add(partial("village_goals", List.of("64-10", "64-13"),
 				"村人が3人以上いる市場は、触れた時に作業目標を1つ出すこと。資材は足りない分だけ受け取り（骨粉 40個のうち 32個）、コインは残りの額まで（1,000c のうち 500c）受け取ること。"
 						+ "全部そろうと作業場（畑）が Lv1 になり、手伝った人に発展度 300・評判 60 が入り、完成のチャットが届き、別の目標が出ること。畑の品（小麦）の目標在庫と入荷が ×1.25 になり、"
 						+ "村人の仕事に農民 Lv5 分として数えられ（村の特徴にも）、市場の品の数の目標が1つ増え、スナップショットに目標と作業場が入ること。"
-						+ "設定 villager.goals を切ると目標が出ず効果も無くなること（画面の表示と、長く遊んだ時の目標の替わり方は見ていない）",
+						+ "設定 villager.goals を切ると目標が出ず効果も無くなること。完成すると、いちばん多く手伝った人の名前で掲示板のニュースに出ること（画面の表示と、長く遊んだ時の目標の替わり方は見ていない）",
 				ctx -> town(ctx, (c, player, market, stall) -> {
 					Identifier farm = TradeExpansion.id("farm");
 					Identifier wheat = TradeExpansion.id("wheat");
 					int people0 = market.villagePeople();
 					var sites0 = new java.util.LinkedHashMap<>(market.workSites());
 					Market.Goal goal0 = market.goal();
+					var feats0 = new java.util.ArrayList<>(market.feats());
 					long now = c.now();
 					long today = Math.floorDiv(now, com.akf.tradeexpansion.core.PriceModel.TICKS_PER_DAY);
 					try {
@@ -596,6 +597,14 @@ final class ServerLevelCases {
 						double gained = com.akf.tradeexpansion.market.Reputation.points(market, player.getUUID(), c.now()) - rep;
 						that(gained > 0 && Math.abs(gained - 60) < 1e-6, "reputation +%s", gained);
 						that(c.gotMessage(player, "message.ak_trade_expansion.work_goal.finished"), "no finished message: %s", c.messages(player));
+						// 64-13: the news on the board, named after the one who gave the most
+						that(market.feats().stream().anyMatch(f -> f.kind() == com.akf.tradeexpansion.adventure.Feat.Kind.WORK_GOAL
+								&& f.player().equals(player.getPlainTextName()) && f.structure().equals(java.util.Optional.of(farm))), "no work goal feat: %s", market.feats());
+						c.forget(player);
+						com.akf.tradeexpansion.board.BoardService.handle(player, new com.akf.tradeexpansion.network.BoardRequestC2S(market.id()));
+						var boards = c.payloads(player, com.akf.tradeexpansion.network.BoardS2C.class);
+						that(!boards.isEmpty() && boards.getLast().feats().stream().anyMatch(f -> f.kind() == com.akf.tradeexpansion.adventure.Feat.Kind.WORK_GOAL.ordinal()
+								&& f.marketId() == market.id() && f.daysAgo() == 0), "no work goal news on the board: %s", boards.isEmpty() ? "none" : boards.getLast().feats());
 						market.setVillagePeople(5); // resize counted the test's villagers again
 
 						that(Math.abs(com.akf.tradeexpansion.development.WorkGoalService.stockMultiplier(market, wheat) - 1.25) < 1e-9, "wheat T × %s", com.akf.tradeexpansion.development.WorkGoalService.stockMultiplier(market, wheat));
@@ -627,6 +636,8 @@ final class ServerLevelCases {
 					} finally {
 						market.workSites().clear();
 						market.workSites().putAll(sites0);
+						market.feats().clear();
+						market.feats().addAll(feats0);
 						market.setGoal(goal0);
 						market.setVillagePeople(people0);
 					}

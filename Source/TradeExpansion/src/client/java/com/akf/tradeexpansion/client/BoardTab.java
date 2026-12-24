@@ -371,13 +371,17 @@ final class BoardTab {
 	 */
 	private static final net.minecraft.world.item.Item[] FEAT_ICONS = {net.minecraft.world.item.Items.COMPASS, net.minecraft.world.item.Items.SHIELD,
 			net.minecraft.world.item.Items.CROSSBOW, net.minecraft.world.item.Items.FILLED_MAP, net.minecraft.world.item.Items.HAY_BLOCK,
-			net.minecraft.world.item.Items.BELL, net.minecraft.world.item.Items.PAPER, com.akf.tradeexpansion.registry.ModItems.ANCIENT_COIN};
-	private static final String[] FEAT_KEYS = {"discovery", "raid", "bounty", "explore", "relief", "appeal", "rumor", "collector"};
+			net.minecraft.world.item.Items.BELL, net.minecraft.world.item.Items.PAPER, com.akf.tradeexpansion.registry.ModItems.ANCIENT_COIN,
+			net.minecraft.world.item.Items.IRON_HOE};
+	private static final String[] FEAT_KEYS = {"discovery", "raid", "bounty", "explore", "relief", "appeal", "rumor", "collector", "work_goal"};
 	/** Index of FEAT_KEYS of a call for relief and a rumour. */
 	private static final int FEAT_APPEAL = 5;
 	private static final int FEAT_RUMOR = 6;
 	/** AB-9 (v1.42): the collectors' items of the week. */
 	private static final int FEAT_COLLECTOR = 7;
+	/** AC-5 (v1.56): a work goal was finished ({@code Feat.Kind.WORK_GOAL}, after the kinds above in FEAT_KEYS). */
+	private static final int FEAT_WORK_GOAL = 8;
+	private static final int KIND_WORK_GOAL = 5;
 	private static final int COLOR_COLLECTOR = 0xFFE8C860;
 	private static final int COLOR_APPEAL = 0xFFFFA060;
 	private static final int COLOR_RUMOR = 0xFFC0C0C0;
@@ -385,7 +389,7 @@ final class BoardTab {
 	/** AB-5 (v1.35): one news row of the board (what a player did for a market). */
 	private void extractFeatNews(GuiGraphicsExtractor g, BoardS2C.FeatNews n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
 		int kind = n.kind() == BoardS2C.FeatNews.APPEAL ? FEAT_APPEAL : n.kind() == BoardS2C.FeatNews.RUMOR ? FEAT_RUMOR
-				: n.kind() == BoardS2C.FeatNews.COLLECTOR ? FEAT_COLLECTOR : Math.clamp(n.kind(), 0, FEAT_APPEAL - 1);
+				: n.kind() == BoardS2C.FeatNews.COLLECTOR ? FEAT_COLLECTOR : n.kind() == KIND_WORK_GOAL ? FEAT_WORK_GOAL : Math.clamp(n.kind(), 0, FEAT_APPEAL - 1);
 		g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
 		g.item(new ItemStack(FEAT_ICONS[kind]), bx + 2, rowY + 1);
 		int y = rowY + 5;

@@ -67,8 +67,6 @@ final class ClientDisplayCases {
 	private static final int RGB_GREEN = 0x55FF55;
 	/** Width MarketScreen keeps free at the right end of the title row (TITLE_RIGHT_RESERVE). */
 	private static final int TITLE_RIGHT_RESERVE = 24;
-	/** Width of the "?" (help) button left of the reserve (MarketScreen.HELP_SLOT, v1.55). */
-	private static final int HELP_SLOT = 14;
 	/**
 	 * Right edges of texts right-aligned to the same x differ by a few pixels in the recorded areas (Japanese glyphs and
 	 * digits are measured differently); a column out of line is off by much more.
@@ -277,10 +275,9 @@ final class ClientDisplayCases {
 			int[] box = context.computeOnClient(c -> new int[] {leftPos(screen), topPos(screen), imageWidth(screen), (Integer) get(screen, "rows")});
 			client(context, c -> c.trendPosition = TradeExpansionConfig.TrendPosition.TITLE_RIGHT);
 			mouseAway(context);
-			// The "?" (help) button's label is right of the trends, past the end of the title's room (v1.55).
-			List<TextRecorder.Text> row = band(TextRecorder.capture(context), box[1] + 2, box[1] + 14).stream().filter(t -> !t.text().equals("?")).toList();
+			List<TextRecorder.Text> row = band(TextRecorder.capture(context), box[1] + 2, box[1] + 14);
 			TextRecorder.Text right = find(row, trend, "trends at the right end");
-			int end = box[0] + box[2] - 8 - TITLE_RIGHT_RESERVE - HELP_SLOT;
+			int end = box[0] + box[2] - 8 - TITLE_RIGHT_RESERVE;
 			check(Math.abs(right.x1() - end) <= 1, "TITLE_RIGHT: the trends end at x %d, not at the right end of the title row (%d)", right.x1(), end);
 			check(row.stream().filter(t -> t != right).allMatch(t -> t.x1() <= right.x0()), "TITLE_RIGHT: a text of the title row runs into the trends: %s", strings(row));
 			checkTrendTooltip(hover(context, right), snapshot);
