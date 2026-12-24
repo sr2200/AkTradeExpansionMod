@@ -360,6 +360,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.museumReputation` | `10` | 0〜1,000 | 博物館に新しい品を寄贈した時に上がる、その市場の評判 | `"museumReputation": 20` |
 | `adventure.museumCollectionMultiplier` | `10` | 1〜100 | 博物館の部門（土器の破片・鍛冶型・レコード）の最後の1つを寄贈した時の、発展度と評判の倍率 | `"museumCollectionMultiplier": 5` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
+| `adventure.antiques` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から骨董品（砂の王の杯など4種）が出る確率の倍率（0 で出ない） | `"antiques": 0.5` |
 
 ## 品不足（demand）
 

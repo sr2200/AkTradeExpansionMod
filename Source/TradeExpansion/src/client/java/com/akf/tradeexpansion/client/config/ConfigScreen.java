@@ -306,6 +306,7 @@ public final class ConfigScreen {
 				.option(intField("adventure.collectorWeeklyItems", add.collectorWeeklyItems, () -> ad.collectorWeeklyItems, v -> ad.collectorWeeklyItems = v, 0, 5))
 				.option(doubleField("adventure.collectorWeeklyMultiplier", add.collectorWeeklyMultiplier, () -> ad.collectorWeeklyMultiplier, v -> ad.collectorWeeklyMultiplier = v, 1, 10))
 				.option(doubleField("adventure.ancientCoins", add.ancientCoins, () -> ad.ancientCoins, v -> ad.ancientCoins = v, 0, 10))
+				.option(doubleField("adventure.antiques", add.antiques, () -> ad.antiques, v -> ad.antiques = v, 0, 10))
 				.option(doubleField("adventure.relicShare", add.relicShare, () -> ad.relicShare, v -> ad.relicShare = v, 0, 1))
 				.option(doubleField("adventure.relicReward", add.relicReward, () -> ad.relicReward, v -> ad.relicReward = v, 0, 1_000_000))
 				.option(doubleField("adventure.exploreBonusShare", add.exploreBonusShare, () -> ad.exploreBonusShare, v -> ad.exploreBonusShare = v, 0, 10))

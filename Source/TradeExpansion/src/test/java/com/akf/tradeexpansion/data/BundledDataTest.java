@@ -375,7 +375,7 @@ class BundledDataTest {
 	}
 
 	/**
-	 * AB-13 (v1.41): every relic is a sell-only goods of a vanilla item with auto_add conditions (so the collector, the
+	 * AB-13 (v1.41): every relic is a sell-only goods of a vanilla item (v1.45: or an antique, AB-15) with auto_add conditions (so the collector, the
 	 * museum and the relic requests still want it), in no market profile, and the item tag lists the same items.
 	 */
 	@Test
@@ -384,12 +384,13 @@ class BundledDataTest {
 		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
 		Map<String, MarketProfile> profiles = decodeAll("market_profile", MarketProfile.CODEC);
 		java.util.List<net.minecraft.resources.Identifier> relics = groups.get("relics").goods();
-		assertEquals(72, relics.size());
+		assertEquals(76, relics.size()); // v1.45: the 4 antiques of AB-15 too
 		java.util.Set<String> items = new java.util.HashSet<>();
 		for (net.minecraft.resources.Identifier id : relics) {
 			GoodsDefinition def = goods.get(id.getPath());
 			assertNotNull(def, id.toString());
-			assertEquals("minecraft", def.item().getNamespace(), id.toString());
+			// vanilla items, and the antiques of this mod (AB-15)
+			assertTrue(def.item().getNamespace().equals("minecraft") || def.item().getPath().startsWith("antique_"), id.toString());
 			assertFalse(def.buy(), id.toString());
 			assertTrue(def.sell(), id.toString());
 			assertTrue(def.autoAdd().isPresent() && !def.autoAdd().get().isEmpty(), id.toString());
@@ -423,7 +424,7 @@ class BundledDataTest {
 	@Test
 	void goodsDecode() throws IOException {
 		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
-		assertEquals(233, goods.size()); // W-3 (v1.09): 8 specialties, AB-9 (v1.37): the ancient coin, v1.40: 4 of the Nether / End, AB-13 (v1.41): 72 relics
+		assertEquals(237, goods.size()); // W-3 (v1.09): 8 specialties, AB-9 (v1.37): the ancient coin, v1.40: 4 of the Nether / End, AB-13 (v1.41): 72 relics, AB-15 (v1.45): 4 antiques
 		GoodsDefinition emerald = goods.get("emerald_coin");
 		assertEquals(10, emerald.unit());
 		assertFalse(emerald.buy());

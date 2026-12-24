@@ -31,7 +31,7 @@ const WHERE = {
 	end: [dimension('minecraft:the_end')],
 };
 
-// [item path, base price, where]
+// [item path (minecraft, or a full id), base price, where]
 const RELICS = [
 	// pottery sherds
 	['archer_pottery_sherd', 80, 'desert'],
@@ -109,13 +109,20 @@ const RELICS = [
 	['mace', 900, 'overworld'],
 	['enchanted_golden_apple', 1500, 'overworld'],
 	['echo_shard', 60, 'mountain'],
+	// AB-15 (v1.45): the antiques of this mod, one of each old people
+	['ak_trade_expansion:antique_goblet', 250, 'desert'],
+	['ak_trade_expansion:antique_necklace', 250, 'coast'],
+	['ak_trade_expansion:antique_figurine', 300, 'forest'],
+	['ak_trade_expansion:antique_mask', 400, 'mountain'],
 ];
 
 const json = v => JSON.stringify(v, null, 2) + '\n';
 const ids = [];
 const items = [];
-for (const [item, price, where] of RELICS) {
-	if (!WHERE[where]) throw new Error('unknown place ' + where + ' of ' + item);
+for (const [entry, price, where] of RELICS) {
+	if (!WHERE[where]) throw new Error('unknown place ' + where + ' of ' + entry);
+	const itemId = entry.includes(':') ? entry : 'minecraft:' + entry;
+	const item = itemId.slice(itemId.indexOf(':') + 1);
 	const file = path.join(goodsDir, item + '.json');
 	if (fs.existsSync(file)) {
 		// do not overwrite a goods of the same name that is no relic (one this script did not write)
@@ -124,7 +131,7 @@ for (const [item, price, where] of RELICS) {
 	}
 	// Sell only, few in stock: a few sales in a row soon lower the price (tau 6: about -15% a sale)
 	fs.writeFileSync(file, json({
-		item: 'minecraft:' + item,
+		item: itemId,
 		base_price: price,
 		elasticity: 6,
 		target_stock: 0,
@@ -137,7 +144,7 @@ for (const [item, price, where] of RELICS) {
 		...(price >= 500 ? { grade: price >= 1000 ? 5 : 4 } : {}),
 	}));
 	ids.push('ak_trade_expansion:' + item);
-	items.push('minecraft:' + item);
+	items.push(itemId);
 }
 fs.writeFileSync(groupFile, json({ goods: ids }));
 fs.mkdirSync(path.dirname(tagFile), { recursive: true });
