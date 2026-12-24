@@ -75,6 +75,10 @@ final class ServerShopCases {
 					Identifier goodsId = cheapGood(c, market);
 					Item item = c.item(goodsId);
 					int count = Math.min(64, new ItemStack(item).getMaxStackSize());
+					// The market price at rest (X 0, where it recovers to): it hardly moves during the day below. A price moved
+					// by earlier cases came back during the day, and a cheap good's whole-coin price could end up past
+					// maxPriceRatio of it and sell nothing (it failed now and then).
+					market.good(goodsId).setPressure(0);
 					shelf.container().setItem(0, new ItemStack(item, count));
 					c.forget(player);
 					menu.broadcastChanges();

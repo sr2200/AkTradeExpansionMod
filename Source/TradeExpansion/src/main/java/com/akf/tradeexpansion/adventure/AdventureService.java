@@ -360,7 +360,7 @@ public final class AdventureService {
 	// ---- AB-5: news ----
 
 	/** AB-5: adds a feat to the market's news, dropping the ones older than {@link #NEWS_DAYS}. */
-	static void addFeat(Market market, Feat feat) {
+	public static void addFeat(Market market, Feat feat) {
 		market.feats().removeIf(f -> f.day() <= feat.day() - NEWS_DAYS);
 		market.feats().add(feat);
 	}

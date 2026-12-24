@@ -147,7 +147,8 @@ public final class BoardService {
 			for (Feat f : m.feats()) {
 				int daysAgo = (int) (featDay - f.day());
 				if (daysAgo < 0 || daysAgo >= AdventureService.NEWS_DAYS) continue;
-				Component what = f.structure().map(id -> f.kind() == Feat.Kind.RELIEF ? ReliefService.goodsName(id) : AdventureNames.structure(id))
+				Component what = f.structure().map(id -> f.kind() == Feat.Kind.RELIEF ? ReliefService.goodsName(id)
+						: f.kind() == Feat.Kind.WORK_GOAL ? com.akf.tradeexpansion.development.WorkGoalService.name(id) : AdventureNames.structure(id))
 						.orElse(Component.empty());
 				feats.add(new BoardS2C.FeatNews(f.kind().ordinal(), f.player(), what,
 						MarketNames.name(m), m.id(), m.center().getX() - here.center().getX(), m.center().getZ() - here.center().getZ(), daysAgo));

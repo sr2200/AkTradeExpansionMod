@@ -14,7 +14,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * The "how to play" help of the trade screen (design A-4, v1.55): drawn over the list and the right panel like the
+ * The "how to play" help of the trade screen (design A-4, v1.55; its "?" button right of the sell slot since v1.56): drawn over the list and the right panel like the
  * "sell all" confirmation, with the chapters on the left and the scrolling text of the chosen chapter on the right. The
  * text is in the language files ({@code screen.ak_trade_expansion.help.chapter.<id>} / {@code .text.<id>}); a line
  * starting with "■" is a heading, one starting with "・" a bullet whose wrapped lines are indented.

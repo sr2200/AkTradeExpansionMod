@@ -13,7 +13,7 @@ import java.util.Optional;
  * @param kind      what was done
  * @param player    the player's name (as it was then)
  * @param day       the day of the market clock ({@code AdventureService.day})
- * @param structure BOUNTY / EXPLORE: the structure; RELIEF: the goods' id
+ * @param structure BOUNTY / EXPLORE: the structure; RELIEF: the goods' id; WORK_GOAL: the work goal's id
  */
 public record Feat(Kind kind, String player, long day, Optional<Identifier> structure) {
 	public enum Kind implements StringRepresentable {
@@ -26,7 +26,9 @@ public record Feat(Kind kind, String player, long day, Optional<Identifier> stru
 		/** AB-2: reported an exploration. */
 		EXPLORE("explore"),
 		/** AB-7 (v1.36): a relief request was filled; {@code player} delivered the most, {@code structure} is the goods' id. */
-		RELIEF("relief");
+		RELIEF("relief"),
+		/** AC-5 (v1.56): a work goal was finished; {@code player} gave the most, {@code structure} is the goal's id. */
+		WORK_GOAL("work_goal");
 
 		public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 		private final String name;

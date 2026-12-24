@@ -211,6 +211,11 @@ public final class WorkGoalService {
 		if (TradeExpansionConfig.get().log.trades) {
 			TradeExpansion.LOGGER.info("Market #{} finished the work goal {} (site level {})", market.id(), goal.id(), goal.level());
 		}
+		// The news on the boards around (AB-5): named after the one who gave the most.
+		goal.helpers().stream().max(java.util.Comparator.comparingDouble(Market.Help::value)).ifPresent(most ->
+				com.akf.tradeexpansion.adventure.AdventureService.addFeat(market, new com.akf.tradeexpansion.adventure.Feat(
+						com.akf.tradeexpansion.adventure.Feat.Kind.WORK_GOAL, most.name(), com.akf.tradeexpansion.adventure.AdventureService.day(now),
+						java.util.Optional.of(goal.id()))));
 		market.setGoal(null);
 		market.setGoal(choose(level, market, Math.floorDiv(now, PriceModel.TICKS_PER_DAY), goal.id()));
 		MarketRegistry registry = MarketRegistry.get(level.getServer());

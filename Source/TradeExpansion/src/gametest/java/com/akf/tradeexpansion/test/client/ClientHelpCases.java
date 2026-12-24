@@ -109,7 +109,7 @@ final class ClientHelpCases {
 			MarketScreen screen = ClientChecklistTests.openStall(s);
 			mouseAway(context);
 			int[] box = context.computeOnClient(c -> new int[] {leftPos(screen), topPos(screen),
-					(Integer) get(screen, AbstractContainerScreen.class, "imageWidth")});
+					(Integer) get(screen, AbstractContainerScreen.class, "imageWidth"), (Integer) get(screen, AbstractContainerScreen.class, "imageHeight")});
 
 			// 66-1: the hint and the button
 			List<TextRecorder.Text> texts = TextRecorder.capture(context);
@@ -124,11 +124,19 @@ final class ClientHelpCases {
 				return null;
 			});
 			check(button != null, "66-1: no \"?\" button");
-			check(button[1] >= box[1] && button[3] <= box[1] + 18, "66-1: the \"?\" button is not in the title row: y %d-%d", button[1], button[3]);
-			check(button[2] <= box[0] + box[2] - 8 - 24, "66-1: the \"?\" button reaches into the free right end: right %d", button[2]);
+			// Right of the sell slot, left of the player inventory (v1.56; not in the title row, where other mods add buttons).
+			var layout = context.computeOnClient(c -> screen.getMenu().layout());
+			int slotRight = box[0] + layout.sellSlotX() + 16;
+			int slotY = box[1] + layout.sellSlotY();
+			int inventoryX = box[0] + layout.inventoryX();
+			check(button[0] > slotRight && button[2] <= inventoryX - 2 && button[1] >= slotY - 2 && button[3] <= slotY + 18,
+					"66-1: the \"?\" button is not between the sell slot and the inventory: %d,%d-%d,%d", button[0], button[1], button[2], button[3]);
+			check(button[1] >= box[1] + 18, "66-1: the \"?\" button is in the title row");
 			int[] b = button;
-			List<TextRecorder.Text> titleRow = texts.stream().filter(t -> t.y0() >= box[1] + 2 && t.y0() < box[1] + 14 && t.x1() > b[0] && t.x0() < b[2] && !t.text().equals("?")).toList();
-			check(titleRow.isEmpty(), "66-1: title row texts under the \"?\" button: %s", strings(titleRow));
+			// Only the screen's own layer: the chat behind the screen (the starting money's message) is not under the button.
+			int base = TextRecorder.baseStratum(texts);
+			List<TextRecorder.Text> under = texts.stream().filter(t -> t.stratum() == base && t.y1() > b[1] && t.y0() < b[3] && t.x1() > b[0] && t.x0() < b[2] && !t.text().equals("?")).toList();
+			check(under.isEmpty(), "66-1: texts under the \"?\" button: %s", strings(under));
 			moveTo(context, (button[0] + button[2]) / 2.0, (button[1] + button[3]) / 2.0);
 			context.waitTicks(2);
 			String tooltip = text(KEY + "button");
