@@ -789,17 +789,20 @@ public final class TradeExpansionConfig {
 		public List<String> sellAllExclude = new ArrayList<>();
 		/** A-4 "sell all": tools / armour (excluded by default) that it may sell anyway. */
 		public List<String> sellAllInclude = new ArrayList<>();
+		/** A-4 (v1.55): the trade screen's status row points to the "?" (help) button; turned off when the help is opened. */
+		public boolean helpHint = true;
 
 		public Client() {
 		}
 
 		Client(boolean showDebugTooltip, BalancePosition balancePosition, TrendPosition trendPosition, List<String> sellAllExclude,
-				List<String> sellAllInclude) {
+				List<String> sellAllInclude, boolean helpHint) {
 			this.showDebugTooltip = showDebugTooltip;
 			this.balancePosition = balancePosition;
 			this.trendPosition = trendPosition;
 			this.sellAllExclude = new ArrayList<>(sellAllExclude);
 			this.sellAllInclude = new ArrayList<>(sellAllInclude);
+			this.helpHint = helpHint;
 		}
 
 		static final Codec<Client> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -807,7 +810,8 @@ public final class TradeExpansionConfig {
 				BalancePosition.CODEC.fieldOf("balancePosition").orElse(BalancePosition.INVENTORY_RIGHT).forGetter(c -> c.balancePosition),
 				TrendPosition.CODEC.fieldOf("trendPosition").orElse(TrendPosition.AFTER_REPUTATION).forGetter(c -> c.trendPosition),
 				Codec.STRING.listOf().fieldOf("sellAllExclude").orElse(List.of()).forGetter(c -> c.sellAllExclude),
-				Codec.STRING.listOf().fieldOf("sellAllInclude").orElse(List.of()).forGetter(c -> c.sellAllInclude)
+				Codec.STRING.listOf().fieldOf("sellAllInclude").orElse(List.of()).forGetter(c -> c.sellAllInclude),
+				Codec.BOOL.fieldOf("helpHint").orElse(true).forGetter(c -> c.helpHint)
 		).apply(i, Client::new));
 	}
 
