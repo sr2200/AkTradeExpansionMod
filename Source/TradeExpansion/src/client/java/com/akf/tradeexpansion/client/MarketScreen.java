@@ -106,9 +106,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** Width kept free at the right end of the title row (other mods may put buttons there, A-4). */
 	private static final int TITLE_RIGHT_RESERVE = 24;
 	/**
-	 * A-4 (v1.56): the "?" (help) button right of the sell slot, between it and the player inventory (free whatever
-	 * client.balancePosition is): the top right of the title row is where other mods add their buttons (it was there in
-	 * v1.55).
+	 * A-4 (v1.56): the "?" (help) button; v1.64: in the bottom right corner, right of the hotbar (free whatever
+	 * client.balancePosition is: the balance column ends above the hotbar), so it does not look like the sell slot's;
+	 * right of the sell slot (v1.56) when the screen is too narrow. The top right of the title row is where other mods
+	 * add their buttons (it was there in v1.55).
 	 */
 	static final int HELP_SIZE = 12;
 	/** "Sell all" confirmation: over the list and the right panel (A-4, v0.32). */
@@ -322,8 +323,14 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		boardTab.init(b -> addRenderableWidget(b), x, y, panelX); // I
 		staffTab.init(b -> addRenderableWidget(b), x, y, panelX);
 		hiddenByHelp.clear();
+		int helpX = imageWidth - HELP_SIZE - 6;
+		int helpY = imageHeight - HELP_SIZE - 6;
+		if (helpX < layout.inventoryX() + 9 * 18 + 4) { // no room right of the hotbar: right of the sell slot
+			helpX = layout.sellSlotX() + 16 + 6;
+			helpY = layout.sellSlotY() + 2;
+		}
 		helpButton = addRenderableWidget(Button.builder(Component.literal("?"), b -> openHelp())
-				.bounds(x + layout.sellSlotX() + 16 + 6, y + layout.sellSlotY() + 2, HELP_SIZE, HELP_SIZE)
+				.bounds(x + helpX, y + helpY, HELP_SIZE, HELP_SIZE)
 				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.help.button"))).build());
 		help.init(b -> addRenderableWidget(b), x + SELL_ALL_X, y + SELL_ALL_Y, sellAllW, sellAllH);
 		updateButtons();
