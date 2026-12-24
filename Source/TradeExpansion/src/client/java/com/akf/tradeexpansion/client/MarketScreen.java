@@ -638,7 +638,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private int rowCount() {
 		return switch (tab) {
 			case BUY, SELL -> visibleGoods().size();
-			case QUEST -> snapshot == null ? 0 : snapshot.requests().size();
+			case QUEST -> snapshot == null ? 0 : snapshot.requests().size() + snapshot.maps().size(); // AB-14 (v1.44): the map shop under the requests
 			// A market's goods list has a header line, so one row fewer fits: count it as one more row.
 			case BOARD -> boardTab.rowCount();
 			case STAFF -> staffTab.rowCount();

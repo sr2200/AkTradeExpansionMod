@@ -37,6 +37,7 @@ import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.saveddata.maps.MapDecorationType;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 
@@ -160,7 +161,7 @@ public final class AdventureService {
 	}
 
 	/** The structures of {@code ids} that the level's generator places (an unknown id is skipped). */
-	private static List<Holder<Structure>> structures(ServerLevel level, List<String> ids) {
+	static List<Holder<Structure>> structures(ServerLevel level, List<String> ids) {
 		List<Holder<Structure>> list = new ArrayList<>();
 		var registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
 		for (String s : ids) {
@@ -193,15 +194,28 @@ public final class AdventureService {
 		Request.Adventure adventure = request.adventure().orElseThrow();
 		ServerLevel level = player.level().getServer().getLevel(market.dimension());
 		if (level == null) return;
-		BlockPos target = adventure.target();
+		boolean bounty = adventure.kind() == Request.Adventure.Kind.BOUNTY;
+		give(player, map(level, adventure.target(), bounty ? MapDecorationTypes.RED_X : MapDecorationTypes.TARGET_X,
+				Component.translatable(bounty ? "item.ak_trade_expansion.bounty_map" : "item.ak_trade_expansion.explore_map",
+						AdventureNames.structure(request.goods()))));
+	}
+
+	/**
+	 * AB-2: a map like an explorer map: the area around {@code target} with the target marked by {@code decoration}, named
+	 * {@code name}. AB-14 (v1.44): the map shop sells the same maps.
+	 */
+	static ItemStack map(ServerLevel level, BlockPos target, Holder<MapDecorationType> decoration, Component name) {
 		ItemStack map = MapItem.create(level, target.getX(), target.getZ(), (byte) 2, true, true);
 		MapItem.renderBiomePreviewMap(level, map);
-		MapItemSavedData.addTargetDecoration(map, target, "+", adventure.kind() == Request.Adventure.Kind.BOUNTY
-				? MapDecorationTypes.RED_X : MapDecorationTypes.TARGET_X);
-		map.set(DataComponents.ITEM_NAME, Component.translatable(adventure.kind() == Request.Adventure.Kind.BOUNTY
-				? "item.ak_trade_expansion.bounty_map" : "item.ak_trade_expansion.explore_map", AdventureNames.structure(request.goods())));
+		MapItemSavedData.addTargetDecoration(map, target, "+", decoration);
+		map.set(DataComponents.ITEM_NAME, name);
+		return map;
+	}
+
+	/** Puts {@code stack} into the player's inventory (dropped if the inventory is full). */
+	static void give(ServerPlayer player, ItemStack stack) {
 		Inventory inventory = player.getInventory();
-		inventory.placeItemBackInInventory(map, Prediction.SERVER_ONLY); // dropped if the inventory is full
+		inventory.placeItemBackInInventory(stack, Prediction.SERVER_ONLY);
 	}
 
 	/** AB-2: a raider killed by {@code player}: counts for the bounties the player accepted whose target is near. */

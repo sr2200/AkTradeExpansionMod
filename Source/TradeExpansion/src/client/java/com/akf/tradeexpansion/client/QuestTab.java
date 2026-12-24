@@ -7,6 +7,8 @@ import com.akf.tradeexpansion.data.MarketEvents;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.network.CargoDeliverC2S;
+import com.akf.tradeexpansion.network.MapBuyC2S;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C.MapOfferView;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.RequestView;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C.TransportView;
 import com.akf.tradeexpansion.network.QuestAcceptC2S;
@@ -23,6 +25,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import java.util.List;
@@ -46,6 +49,10 @@ final class QuestTab {
 	private Button bonusButton;
 	/** J-2 (v0.35): delivers the cargo crates for this market. */
 	private Button cargoButton;
+	/** AB-14 (v1.44): the selected map of the map shop (null: none; a request may be selected instead). */
+	private Identifier selectedMap;
+	/** AB-14: buys the selected map (in the deliver button's place). */
+	private Button buyMapButton;
 
 	QuestTab(MarketScreen screen) {
 		this.screen = screen;
@@ -62,11 +69,14 @@ final class QuestTab {
 				.bounds(x + panelX, y + 139, PANEL_W, 14).build());
 		bonusButton = add.apply(Button.builder(Component.empty(), b -> deliver(true))
 				.bounds(x + panelX, y + 102, PANEL_W, 14).build());
+		buyMapButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.map.buy"), b -> buyMap())
+				.bounds(x + panelX, y + 122, PANEL_W, 16).build());
 	}
 
 	/** Another tab was chosen: no request selected. */
 	void reset() {
 		selectedRequest = -1;
+		selectedMap = null;
 	}
 
 	/** Shows and enables the buttons; {@code visible}: the tab is open. */
@@ -100,11 +110,23 @@ final class QuestTab {
 	cargoButton.setVisible(visible && crates > 0);
 	cargoButton.active = !screen.pending;
 	cargoButton.setMessage(Component.translatable("screen.ak_trade_expansion.quest.cargo.deliver", crates));
+	MapOfferView map = selectedMapView(); // AB-14 (v1.44)
+	buyMapButton.setVisible(visible && map != null);
+	buyMapButton.active = !screen.pending && map != null;
+	if (map != null) deliverButton.setVisible(false);
 	}
 
 	/** A click on row {@code index} of the list selects that request. */
 	void clickRow(int index) {
-		if (screen.snapshot() != null && index < screen.snapshot().requests().size()) selectedRequest = screen.snapshot().requests().get(index).request().id();
+		if (screen.snapshot() == null) return;
+		int requests = screen.snapshot().requests().size();
+		if (index < requests) {
+			selectedRequest = screen.snapshot().requests().get(index).request().id();
+			selectedMap = null;
+		} else if (index - requests < screen.snapshot().maps().size()) { // AB-14 (v1.44): a map of the map shop
+			selectedMap = screen.snapshot().maps().get(index - requests).structure();
+			selectedRequest = -1;
+		}
 	}
 
 	/** Draws the list and the right panel. */
@@ -123,11 +145,31 @@ final class QuestTab {
 				case RELIEF -> Component.translatable("screen.ak_trade_expansion.quest.relief.delivered", result.count(), amount);
 				case TAKE_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.taken", amount);
 				case DELIVER_CARGO -> Component.translatable("screen.ak_trade_expansion.quest.cargo.delivered", result.count(), amount);
+				case BUY_MAP -> Component.translatable("screen.ak_trade_expansion.quest.map.bought", amount);
 			}, true);
 			if (result.kind() == QuestResultS2C.Kind.DELIVER || result.kind() == QuestResultS2C.Kind.REPORT) selectedRequest = -1;
+			if (result.kind() == QuestResultS2C.Kind.BUY_MAP) selectedMap = null;
 		} else {
 			screen.status(Component.translatable(result.result().translationKey()), false);
 		}
+	}
+
+	/** AB-14 (v1.44): the selected map, while the market still sells it. */
+	private MapOfferView selectedMapView() {
+		if (screen.snapshot() == null || selectedMap == null) return null;
+		for (MapOfferView m : screen.snapshot().maps()) {
+			if (m.structure().equals(selectedMap)) return m;
+		}
+		return null;
+	}
+
+	/** AB-14: buys the selected map for the price shown. */
+	private void buyMap() {
+		MapOfferView m = selectedMapView();
+		if (m == null || screen.pending) return;
+		screen.pending = true;
+		ClientPlayNetworking.send(new MapBuyC2S(screen.marketId(), m.structure(), m.price(), screen.payingByCard()));
+		screen.refreshButtons();
 	}
 
 	private RequestView selectedRequestView() {
@@ -179,11 +221,12 @@ final class QuestTab {
 
 	/** J: request list. */
 	private void extractList(GuiGraphicsExtractor g, int rx, int ry, int mouseX, int mouseY) {
-		if (screen.snapshot() == null || screen.snapshot().requests().isEmpty()) {
+		if (screen.snapshot() == null || screen.snapshot().requests().isEmpty() && screen.snapshot().maps().isEmpty()) {
 			g.text(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.none"), rx + 4, ry + 4, COLOR_WHITE);
 			return;
 		}
 		List<RequestView> requests = screen.snapshot().requests();
+		extractMapRows(g, rx, ry, requests.size());
 		for (int row = 0; row < screen.rows && screen.scroll + row < requests.size(); row++) {
 			RequestView r = requests.get(screen.scroll + row);
 			int y = ry + row * ROW_H;
@@ -222,6 +265,28 @@ final class QuestTab {
 			}
 		}
 	}
+
+	/** AB-14 (v1.44): the maps of the map shop, in the rows after the {@code requests} requests. */
+	private void extractMapRows(GuiGraphicsExtractor g, int rx, int ry, int requests) {
+		List<MapOfferView> maps = screen.snapshot().maps();
+		ItemStack icon = new ItemStack(net.minecraft.world.item.Items.MAP);
+		for (int i = 0; i < maps.size(); i++) {
+			int row = requests + i - screen.scroll;
+			if (row < 0 || row >= screen.rows) continue;
+			MapOfferView m = maps.get(i);
+			int y = ry + row * ROW_H;
+			if (m.structure().equals(selectedMap)) g.fill(rx, y, rx + screen.listW, y + ROW_H, 0xFF6F6F9F);
+			g.item(icon, rx + 2, y + 1);
+			String price = CoinItem.formatCopper(m.price());
+			int priceX = rx + screen.listW - 8 - screen.screenFont().width(price);
+			g.text(screen.screenFont(), price, priceX, y + 5, COLOR_GOLD);
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.map", AdventureNames.structure(m.structure())).getString(),
+					rx + 20, y + 5, priceX - 8 - (rx + 20), COLOR_MAP, true);
+		}
+	}
+
+	/** AB-14 (v1.44): a map of the map shop. */
+	private static final int COLOR_MAP = 0xFFB8E0FF;
 
 	/** AB-2 (v1.35): a bounty or exploration request. */
 	private static final int COLOR_ADVENTURE = 0xFFFFD27F;
@@ -265,6 +330,11 @@ final class QuestTab {
 	}
 
 	private void extractRequestPanel(GuiGraphicsExtractor g, int px, int y, int mouseX, int mouseY) {
+		MapOfferView map = selectedMapView();
+		if (map != null) {
+			extractMapPanel(g, px, y, map);
+			return;
+		}
 		RequestView r = selectedRequestView();
 		if (r == null) {
 			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.select"), px, y + 38, PANEL_W, COLOR_TEXT, false);
@@ -317,6 +387,18 @@ final class QuestTab {
 			int needed = screen.snapshot().reputation().hardQuestLevel();
 			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.locked", reputationName(needed)).getString(), px, y + 103, PANEL_W, COLOR_WARNING);
 		}
+	}
+
+	/** AB-14 (v1.44): the structure the map shows, where it is (direction and distance from the market), the price and what the map is. */
+	private void extractMapPanel(GuiGraphicsExtractor g, int px, int y, MapOfferView m) {
+		g.item(new ItemStack(net.minecraft.world.item.Items.FILLED_MAP), px, y + 36);
+		twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.map", AdventureNames.structure(m.structure())).getString(),
+				px + 18, y + 36, PANEL_W - 18, COLOR_TEXT);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.cargo.where", direction(m.dx(), m.dz()), m.distance()).getString(),
+				px, y + 56, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.map.price", CoinItem.formatCopper(m.price())).getString(),
+				px, y + 66, PANEL_W, COLOR_TEXT, false);
+		g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.map.hint"), px, y + 78, PANEL_W, COLOR_GRAY, false);
 	}
 
 	/** Wraps text onto up to two lines (the second is shrunk if still too long), instead of shrinking it all onto one. */

@@ -43,6 +43,7 @@ public final class ModPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(BoardRequestC2S.TYPE, BoardRequestC2S.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(QuestDeliverC2S.TYPE, QuestDeliverC2S.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(QuestAcceptC2S.TYPE, QuestAcceptC2S.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(MapBuyC2S.TYPE, MapBuyC2S.CODEC); // AB-14 (v1.44)
 		PayloadTypeRegistry.serverboundPlay().register(CargoDeliverC2S.TYPE, CargoDeliverC2S.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SellAllC2S.TYPE, SellAllC2S.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(TradeRequestC2S.TYPE, TradeRequestC2S.CODEC);
@@ -83,6 +84,8 @@ public final class ModPayloads {
 				(payload, context) -> SellAllService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(QuestAcceptC2S.TYPE,
 				(payload, context) -> QuestService.accept(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(MapBuyC2S.TYPE,
+				(payload, context) -> com.akf.tradeexpansion.adventure.MapShop.buy(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(CargoDeliverC2S.TYPE,
 				(payload, context) -> QuestService.deliverCargo(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(WalletWithdrawC2S.TYPE,

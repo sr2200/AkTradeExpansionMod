@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.network;
 
 import com.akf.tradeexpansion.adventure.AdventureNames;
+import com.akf.tradeexpansion.adventure.MapShop;
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.BulkDiscount;
@@ -70,12 +71,39 @@ import java.util.List;
  * @param mint         N-4: minting at the market's mint (exchange tab)
  * @param outlook      v0.79: with a school, how long the shortages and trends of the market still last
  * @param frontier     AB-11 (v1.40): the dangerous structure near a frontier market, "" for other markets
+ * @param maps         AB-14 (v1.44): the maps the market's map shop sells today
  */
 public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, int level, List<GoodView> goods,
 		List<RequestView> requests, BulkDiscount bulkDiscount, ReputationView reputation, DevelopmentView development,
-		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier) implements CustomPacketPayload {
+		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier, List<MapOfferView> maps) implements CustomPacketPayload {
 	public static final Type<MarketSnapshotS2C> TYPE = new Type<>(TradeExpansion.id("market_snapshot"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MarketSnapshotS2C> CODEC = StreamCodec.ofMember(MarketSnapshotS2C::write, MarketSnapshotS2C::read);
+
+	/**
+	 * AB-14 (v1.44): a map for sale in the map shop of the request tab.
+	 *
+	 * @param dx / dz  offset of the structure from the market's center
+	 * @param distance blocks from the market's center
+	 */
+	public record MapOfferView(Identifier structure, int dx, int dz, int distance, long price) {
+		static final StreamCodec<RegistryFriendlyByteBuf, MapOfferView> CODEC = StreamCodec.composite(
+				Identifier.STREAM_CODEC, MapOfferView::structure,
+				ByteBufCodecs.VAR_INT, MapOfferView::dx,
+				ByteBufCodecs.VAR_INT, MapOfferView::dz,
+				ByteBufCodecs.VAR_INT, MapOfferView::distance,
+				ByteBufCodecs.VAR_LONG, MapOfferView::price,
+				MapOfferView::new);
+
+		static List<MapOfferView> of(Market market, long now) {
+			List<MapOfferView> list = new ArrayList<>();
+			for (MapShop.Offer o : MapShop.offers(market, now)) {
+				int dx = o.target().getX() - market.center().getX();
+				int dz = o.target().getZ() - market.center().getZ();
+				list.add(new MapOfferView(o.structure(), dx, dz, (int) Math.round(Math.sqrt((double) dx * dx + (double) dz * dz)), o.price()));
+			}
+			return list;
+		}
+	}
 
 	/**
 	 * @param goods    goods id (key of the trade request)
@@ -579,7 +607,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		return new MarketSnapshotS2C(market.id(), market.center(), gameTime, market.level(), views, requests,
 				TradeExpansionConfig.get().trade.bulkDiscount(), reputation, developmentView(market, player, gameTime), TrendView.of(market),
 				TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid)), MintView.of(market),
-				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "");
+				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime));
 	}
 
 	/**
@@ -763,6 +791,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		MintView.CODEC.encode(buf, mint);
 		OutlookView.CODEC.encode(buf, outlook);
 		buf.writeUtf(frontier);
+		MapOfferView.CODEC.apply(ByteBufCodecs.list()).encode(buf, maps);
 	}
 
 	private static MarketSnapshotS2C read(RegistryFriendlyByteBuf buf) {
@@ -782,7 +811,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		List<TrendView> trends = TrendView.CODEC.apply(ByteBufCodecs.list()).decode(buf);
 		boolean staffTab = buf.readBoolean();
 		return new MarketSnapshotS2C(marketId, center, gameTime, level, goods, requests, new BulkDiscount(tiers), reputation, development, trends,
-				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf());
+				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf(), MapOfferView.CODEC.apply(ByteBufCodecs.list()).decode(buf));
 	}
 
 	@Override

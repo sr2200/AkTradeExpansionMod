@@ -19,7 +19,9 @@ public record QuestResultS2C(TradeResult result, Kind kind, long amount, int cou
 		/** AB-2 (v1.35): an adventure request reported. */
 		REPORT,
 		/** AB-7 (v1.36): goods delivered to a relief request ({@code count}: units). */
-		RELIEF
+		RELIEF,
+		/** AB-14 (v1.44): a map bought from the map shop ({@code amount}: the price). */
+		BUY_MAP
 	}
 
 	public static final Type<QuestResultS2C> TYPE = new Type<>(TradeExpansion.id("quest_result"));
