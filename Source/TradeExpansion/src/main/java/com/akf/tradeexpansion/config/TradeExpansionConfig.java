@@ -1198,6 +1198,16 @@ public final class TradeExpansionConfig {
 		public double museumFamePerExhibit = 0.01;
 		/** AB-12 (v1.46): the most the museum's fame adds to reputation gains (0.5 = +50%). */
 		public double museumFameMax = 0.5;
+		/** AB-16 (v1.47): some markets pay more for what adventurers bring back (Nether goods near a portal, relics at a museum, mob drops at a frontier). */
+		public boolean haul = true;
+		/** AB-16: blocks from an Overworld market's center to a lit Nether portal for its Nether goods to fetch more. */
+		public int haulPortalRadius = 128;
+		/** AB-16: multiplier of B of the Nether's goods at an Overworld market near a Nether portal. */
+		public double haulNetherMultiplier = 1.3;
+		/** AB-16: multiplier of B of the relics at a market with a museum. */
+		public double haulRelicMultiplier = 1.25;
+		/** AB-16: multiplier of B of the mob drops at a frontier market (less: mobs can be hunted again). */
+		public double haulMobMultiplier = 1.15;
 
 		public Adventure() {
 		}
@@ -1213,9 +1223,10 @@ public final class TradeExpansionConfig {
 			return a;
 		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Part5.of(a)))))).codec();
 
-		/** The fields after Part4's 16: the extras of the explorations (AB-2, v1.42), the map shop (AB-14, v1.44), the antiques (AB-15, v1.45), the museum's fame (AB-12, v1.46). */
+		/** The fields after Part4's 16: the extras of the explorations (AB-2, v1.42), the map shop (AB-14, v1.44), the antiques (AB-15, v1.45), the museum's fame (AB-12, v1.46), the hauls (AB-16, v1.47). */
 		private record Part5(double exploreBonusShare, boolean mapShop, int mapOffers, double mapPrice, int mapSearchesPerDay, double antiques,
-				double museumFamePerExhibit, double museumFameMax) {
+				double museumFamePerExhibit, double museumFameMax, boolean haul, int haulPortalRadius, double haulNetherMultiplier,
+				double haulRelicMultiplier, double haulMobMultiplier) {
 			static final MapCodec<Part5> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1226,12 +1237,18 @@ public final class TradeExpansionConfig {
 						Codec.INT.fieldOf("mapSearchesPerDay").orElse(d.mapSearchesPerDay).forGetter(Part5::mapSearchesPerDay),
 						Codec.DOUBLE.fieldOf("antiques").orElse(d.antiques).forGetter(Part5::antiques),
 						Codec.DOUBLE.fieldOf("museumFamePerExhibit").orElse(d.museumFamePerExhibit).forGetter(Part5::museumFamePerExhibit),
-						Codec.DOUBLE.fieldOf("museumFameMax").orElse(d.museumFameMax).forGetter(Part5::museumFameMax)
+						Codec.DOUBLE.fieldOf("museumFameMax").orElse(d.museumFameMax).forGetter(Part5::museumFameMax),
+						Codec.BOOL.fieldOf("haul").orElse(d.haul).forGetter(Part5::haul),
+						Codec.INT.fieldOf("haulPortalRadius").orElse(d.haulPortalRadius).forGetter(Part5::haulPortalRadius),
+						Codec.DOUBLE.fieldOf("haulNetherMultiplier").orElse(d.haulNetherMultiplier).forGetter(Part5::haulNetherMultiplier),
+						Codec.DOUBLE.fieldOf("haulRelicMultiplier").orElse(d.haulRelicMultiplier).forGetter(Part5::haulRelicMultiplier),
+						Codec.DOUBLE.fieldOf("haulMobMultiplier").orElse(d.haulMobMultiplier).forGetter(Part5::haulMobMultiplier)
 				).apply(i, Part5::new);
 			});
 
 			static Part5 of(Adventure a) {
-				return new Part5(a.exploreBonusShare, a.mapShop, a.mapOffers, a.mapPrice, a.mapSearchesPerDay, a.antiques, a.museumFamePerExhibit, a.museumFameMax);
+				return new Part5(a.exploreBonusShare, a.mapShop, a.mapOffers, a.mapPrice, a.mapSearchesPerDay, a.antiques, a.museumFamePerExhibit, a.museumFameMax,
+					a.haul, a.haulPortalRadius, a.haulNetherMultiplier, a.haulRelicMultiplier, a.haulMobMultiplier);
 			}
 
 			void apply(Adventure a) {
@@ -1243,6 +1260,11 @@ public final class TradeExpansionConfig {
 				a.antiques = antiques;
 				a.museumFamePerExhibit = museumFamePerExhibit;
 				a.museumFameMax = museumFameMax;
+				a.haul = haul;
+				a.haulPortalRadius = haulPortalRadius;
+				a.haulNetherMultiplier = haulNetherMultiplier;
+				a.haulRelicMultiplier = haulRelicMultiplier;
+				a.haulMobMultiplier = haulMobMultiplier;
 			}
 		}
 

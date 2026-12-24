@@ -860,7 +860,8 @@ public final class Market {
 		// V-4: what happens at the market moves B by ×0.4..×2.5 at most, on top of the profile's multiplier
 		double multiplier = profileMultiplier(goodsId, def) * EventMath.clampCombined(events)
 				* SpecialtyPrices.multiplier(this, goodsId) // W-3: a specialty far from its origin
-				* Frontier.multiplier(this, def); // AB-11 (v1.40): supplies at a frontier market
+				* Frontier.multiplier(this, def) // AB-11 (v1.40): supplies at a frontier market
+				* HaulDemand.multiplier(this, goodsId); // AB-16 (v1.47): what adventurers bring back
 		GoodParams params = SpecialtyPrices.apply(this, goodsId, def.params(state.priceFactor(), multiplier, TradeExpansionConfig.get()));
 		if (hasFacility(FacilityKind.WAREHOUSE)) params = warehouse(params);
 		if (hasFacility(FacilityKind.CLOCK_TOWER)) params = clockTower(params);
@@ -914,7 +915,7 @@ public final class Market {
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		if (def == null) return 0;
 		return def.basePrice() * profileMultiplier(goodsId, def) * SpecialtyPrices.multiplier(this, goodsId) * Frontier.multiplier(this, def)
-				* TradeExpansionConfig.get().price.globalMultiplier;
+				* HaulDemand.multiplier(this, goodsId) * TradeExpansionConfig.get().price.globalMultiplier;
 	}
 
 	/** Lazy recovery of every good up to {@code gameTime} (B-3). */

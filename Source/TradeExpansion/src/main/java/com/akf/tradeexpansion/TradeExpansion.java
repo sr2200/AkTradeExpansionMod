@@ -76,6 +76,7 @@ public class TradeExpansion implements ModInitializer {
 		MintingRecipe.init();
 		CoinDrops.init();
 		com.akf.tradeexpansion.loot.AncientCoins.init(); // AB-9 (v1.37): ancient coins in ruins
+		com.akf.tradeexpansion.market.HaulDemand.init(); // AB-16 (v1.47)
 		AdventureService.init(); // AB (v1.35): bounty kills and explorers entering their structure
 		com.akf.tradeexpansion.adventure.MapShop.init(); // AB-14 (v1.44): the day's map offers are forgotten when the server stops
 		com.akf.tradeexpansion.adventure.ReliefService.init(); // AB-7 (v1.36): villagers dying make a village call for relief

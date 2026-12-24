@@ -322,7 +322,12 @@ public final class ConfigScreen {
 				.option(doubleField("adventure.museumReputation", add.museumReputation, () -> ad.museumReputation, v -> ad.museumReputation = v, 0, 1000))
 				.option(doubleField("adventure.museumCollectionMultiplier", add.museumCollectionMultiplier, () -> ad.museumCollectionMultiplier, v -> ad.museumCollectionMultiplier = v, 1, 100))
 				.option(doubleField("adventure.museumFamePerExhibit", add.museumFamePerExhibit, () -> ad.museumFamePerExhibit, v -> ad.museumFamePerExhibit = v, 0, 1))
-				.option(doubleField("adventure.museumFameMax", add.museumFameMax, () -> ad.museumFameMax, v -> ad.museumFameMax = v, 0, 10));
+				.option(doubleField("adventure.museumFameMax", add.museumFameMax, () -> ad.museumFameMax, v -> ad.museumFameMax = v, 0, 10))
+				.option(bool("adventure.haul", add.haul, () -> ad.haul, v -> ad.haul = v))
+				.option(intField("adventure.haulPortalRadius", add.haulPortalRadius, () -> ad.haulPortalRadius, v -> ad.haulPortalRadius = v, 0, 512))
+				.option(doubleField("adventure.haulNetherMultiplier", add.haulNetherMultiplier, () -> ad.haulNetherMultiplier, v -> ad.haulNetherMultiplier = v, 1, 10))
+				.option(doubleField("adventure.haulRelicMultiplier", add.haulRelicMultiplier, () -> ad.haulRelicMultiplier, v -> ad.haulRelicMultiplier = v, 1, 10))
+				.option(doubleField("adventure.haulMobMultiplier", add.haulMobMultiplier, () -> ad.haulMobMultiplier, v -> ad.haulMobMultiplier = v, 1, 10));
 		village.option(intField("demand.maxShortages", d.demand.maxShortages, () -> demand.maxShortages, v -> demand.maxShortages = v, 0, 10))
 				.option(doubleField("demand.durationDays", d.demand.durationDays, () -> demand.durationDays, v -> demand.durationDays = v, 0.5, 30))
 				.option(doubleField("demand.minMultiplier", d.demand.minMultiplier, () -> demand.minMultiplier, v -> demand.minMultiplier = v, 1, 5))
