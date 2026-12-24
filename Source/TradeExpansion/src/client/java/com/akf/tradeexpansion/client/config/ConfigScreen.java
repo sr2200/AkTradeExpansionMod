@@ -262,7 +262,11 @@ public final class ConfigScreen {
 				.option(doubleField("quest.transportMaxDistance", d.quest.transportMaxDistance, () -> quest.transportMaxDistance, v -> quest.transportMaxDistance = v, 0, 100_000))
 				.option(doubleField("quest.transportBaseMultiplier", d.quest.transportBaseMultiplier, () -> quest.transportBaseMultiplier, v -> quest.transportBaseMultiplier = v, 0, 10))
 				.option(doubleField("quest.transportPerThousandBlocks", d.quest.transportPerThousandBlocks, () -> quest.transportPerThousandBlocks, v -> quest.transportPerThousandBlocks = v, 0, 10))
-				.option(doubleField("quest.transportMaxMultiplier", d.quest.transportMaxMultiplier, () -> quest.transportMaxMultiplier, v -> quest.transportMaxMultiplier = v, 0, 10));
+				.option(doubleField("quest.transportMaxMultiplier", d.quest.transportMaxMultiplier, () -> quest.transportMaxMultiplier, v -> quest.transportMaxMultiplier = v, 0, 10))
+				// AB-18 (v1.58): raiders go for the crates
+				.option(intField("quest.transportAmbushes", d.quest.transportAmbushes, () -> quest.transportAmbushes, v -> quest.transportAmbushes = v, 0, 10))
+				.option(intField("quest.transportAmbushRaiders", d.quest.transportAmbushRaiders, () -> quest.transportAmbushRaiders, v -> quest.transportAmbushRaiders = v, 1, 10))
+				.option(doubleField("quest.transportAmbushReward", d.quest.transportAmbushReward, () -> quest.transportAmbushReward, v -> quest.transportAmbushReward = v, 0, 5));
 		// AB (v1.35): adventures (the structure lists are edited in the file)
 		TradeExpansionConfig.Adventure ad = edit.adventure, add = d.adventure;
 		village.option(bool("adventure.requests", add.requests, () -> ad.requests, v -> ad.requests = v))

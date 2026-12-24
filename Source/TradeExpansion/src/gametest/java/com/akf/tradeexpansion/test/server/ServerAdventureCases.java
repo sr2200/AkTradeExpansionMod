@@ -387,6 +387,46 @@ final class ServerAdventureCases {
 						trader.discard();
 					});
 				}));
+		cases.add(partial("caravan_ambush", List.of("63-44"),
+				"輸送依頼の荷箱を持って運ぶと、道のりの半分を過ぎた所で略奪者の襲撃が1回数えられ（荷箱に残る）、同じ荷箱では2回目が無く、行き先の近くや出発してすぐは襲われないこと。"
+						+ "設定 quest.transportAmbushes を 0 にすると襲われないこと。輸送依頼の報酬が襲撃の分（+25%）だけ増えること（本当に運ぶ所・略奪者との戦いは見ていない）",
+				ctx -> {
+					BlockPos mid = ctx.center().east(150);
+					ctx.floor(mid);
+					ServerChapterCases.markets(ctx, new int[] {0, 300}, (c, player, m) -> {
+						Market a = m.get(0);
+						Market b = m.get(1);
+						Market from = a.center().getX() < b.center().getX() ? a : b;
+						Market to = from == a ? b : a;
+						ItemStack crate = new ItemStack(ModItems.CARGO_CRATE);
+						Identifier goods = to.regularGoods().iterator().next();
+						crate.set(com.akf.tradeexpansion.registry.ModDataComponents.CARGO, new com.akf.tradeexpansion.quest.Cargo(from.id(),
+								com.akf.tradeexpansion.market.MarketNames.name(from), to.id(), com.akf.tradeexpansion.market.MarketNames.name(to), to.center(),
+								to.dimension(), goods, com.akf.tradeexpansion.data.GoodsCatalog.get(goods).item(), 1, 100, 50, c.now() + PriceModel.TICKS_PER_DAY, 1, -1));
+						c.emptyInventory(player);
+						player.getInventory().setItem(9, crate);
+						TradeExpansionConfig.Quest q = TradeExpansionConfig.get().quest;
+						BlockPos start = from.center();
+						player.teleportTo(start.getX() + 0.5, start.getY(), start.getZ() + 2.5);
+						that(!com.akf.tradeexpansion.adventure.CaravanService.check(player, q), "an attack right after leaving");
+						player.teleportTo(mid.getX() + 0.5, mid.getY(), mid.getZ() + 0.5);
+						c.config(cfg -> cfg.quest.transportAmbushes = 0);
+						com.akf.tradeexpansion.adventure.CaravanService.tick(c.server());
+						equal(0, com.akf.tradeexpansion.quest.Cargo.of(player.getInventory().getItem(9)).ambushes(), "attacks with quest.transportAmbushes 0");
+						c.config(cfg -> cfg.quest.transportAmbushes = 1);
+						com.akf.tradeexpansion.adventure.CaravanService.tick(c.server());
+						equal(1, com.akf.tradeexpansion.quest.Cargo.of(player.getInventory().getItem(9)).ambushes(), "attacks half way");
+						that(!com.akf.tradeexpansion.adventure.CaravanService.check(player, TradeExpansionConfig.get().quest), "a second attack on the same crate");
+						// the reward pays for the danger
+						double bonus = com.akf.tradeexpansion.core.QuestMath.ambushMultiplier(TradeExpansionConfig.get().quest.transportAmbushes,
+								TradeExpansionConfig.get().quest.transportAmbushReward);
+						that(Math.abs(bonus - 1.25) < 1e-9, "reward multiplier of the attacks: %s", bonus);
+						c.config(cfg -> cfg.quest.transportAmbushes = 3);
+						BlockPos end = to.center();
+						player.teleportTo(end.getX() + 0.5, end.getY(), end.getZ() + 2.5);
+						that(!com.akf.tradeexpansion.adventure.CaravanService.check(player, TradeExpansionConfig.get().quest), "an attack next to the destination");
+					});
+				}));
 		cases.add(partial("adventure_raid", List.of("63-5"),
 				"襲撃に勝った時の処理（RaidMixin が呼ぶもの）を市場の近くで呼ぶと、設定どおりのお礼が財布に入り、評判と発展度が上がって、チャットと進捗「村の守り手」と掲示板のニュースが出ること。"
 						+ "市場から遠い襲撃では何も出ないこと（本物の襲撃は起こしていない）",

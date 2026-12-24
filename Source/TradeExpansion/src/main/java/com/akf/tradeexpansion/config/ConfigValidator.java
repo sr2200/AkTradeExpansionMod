@@ -229,6 +229,9 @@ public final class ConfigValidator {
 			q.transportMaxDistance = q.transportMinDistance;
 		}
 		q.transportBaseMultiplier = clamp("quest.transportBaseMultiplier", q.transportBaseMultiplier, 0, 10);
+		q.transportAmbushes = clamp("quest.transportAmbushes", q.transportAmbushes, 0, 10);
+		q.transportAmbushRaiders = clamp("quest.transportAmbushRaiders", q.transportAmbushRaiders, 1, 10);
+		q.transportAmbushReward = clamp("quest.transportAmbushReward", q.transportAmbushReward, 0, 5);
 		q.transportPerThousandBlocks = clamp("quest.transportPerThousandBlocks", q.transportPerThousandBlocks, 0, 10);
 		q.transportMaxMultiplier = clamp("quest.transportMaxMultiplier", q.transportMaxMultiplier, 0, 10);
 

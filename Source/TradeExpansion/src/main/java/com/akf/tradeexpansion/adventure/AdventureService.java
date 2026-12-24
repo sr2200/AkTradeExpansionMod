@@ -86,6 +86,7 @@ public final class AdventureService {
 			if (server.getTickCount() % CHECK_INTERVAL == 0) {
 				checkExplorers(server);
 				EscortService.tick(server); // AB-17 (v1.58)
+				CaravanService.tick(server); // AB-18 (v1.58)
 			}
 		});
 	}

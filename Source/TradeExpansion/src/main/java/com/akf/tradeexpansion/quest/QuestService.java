@@ -302,7 +302,8 @@ public final class QuestService {
 		double value = market.basePriceFor(goodsId) * quantity;
 		long deposit = Math.max(1, (long) Math.ceil(value - 1e-9));
 		double multiplier = QuestMath.transportMultiplier(MarketRegistry.linkedDistance(market, destination), config.transportBaseMultiplier,
-				config.transportPerThousandBlocks, config.transportMaxMultiplier);
+				config.transportPerThousandBlocks, config.transportMaxMultiplier)
+				* QuestMath.ambushMultiplier(config.transportAmbushes, config.transportAmbushReward); // AB-18 (v1.58): pays for the danger
 		if (harbor(market) || harbor(destination)) { // v0.51; N-11: the stronger of the two harbors
 			double base = TradeExpansionConfig.get().development.harborRewardMultiplier;
 			multiplier *= Math.max(harbor(market) ? FacilityEffects.raise(market, FacilityKind.HARBOR, 0, base) : 1.0,
@@ -391,7 +392,7 @@ public final class QuestService {
 				ItemStack crate = new ItemStack(ModItems.CARGO_CRATE);
 				crate.set(ModDataComponents.CARGO, new Cargo(market.id(), MarketNames.name(market), destination.id(), MarketNames.name(destination),
 						destination.center(), destination.dimension(), r.goods(), def.item(), r.quantity(), reward, deposit, r.deadline(),
-						r.difficulty(), r.id()));
+						r.difficulty(), r.id(), 0));
 				Payments.payWhile(player, market, deposit, card, () -> give(player, crate));
 				market.requests().set(index, r.accept(player.getUUID()));
 				registry.setDirty();

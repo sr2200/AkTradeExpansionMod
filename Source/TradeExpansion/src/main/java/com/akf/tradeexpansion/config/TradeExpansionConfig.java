@@ -1725,13 +1725,23 @@ public final class TradeExpansionConfig {
 		public double transportBaseMultiplier = 0.2;
 		public double transportPerThousandBlocks = 0.8;
 		public double transportMaxMultiplier = 2.0;
+		/** AB-18 (v1.58): raiders attack a player carrying a cargo crate this many times on the way (0 = never). */
+		public int transportAmbushes = 1;
+		/** AB-18: raiders of one attack on a cargo crate. */
+		public int transportAmbushRaiders = 3;
+		/** AB-18: the transport reward grows by this for each ambush (0.25 = +25%). */
+		public double transportAmbushReward = 0.25;
 
 		public Quest() {
 		}
 
 		Quest(int maxPerMarket, double refreshDays, double durationDays, List<Double> rewardMultipliers, List<Integer> difficultyThresholds,
 				int transportPerMarket, double transportMinDistance, double transportMaxDistance, double transportBaseMultiplier,
-				double transportPerThousandBlocks, double transportMaxMultiplier) {
+				double transportPerThousandBlocks, double transportMaxMultiplier, int transportAmbushes, int transportAmbushRaiders,
+				double transportAmbushReward) {
+			this.transportAmbushes = transportAmbushes;
+			this.transportAmbushRaiders = transportAmbushRaiders;
+			this.transportAmbushReward = transportAmbushReward;
 			this.maxPerMarket = maxPerMarket;
 			this.refreshDays = refreshDays;
 			this.durationDays = durationDays;
@@ -1758,7 +1768,10 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("transportMaxDistance").orElse(d.transportMaxDistance).forGetter(c -> c.transportMaxDistance),
 					Codec.DOUBLE.fieldOf("transportBaseMultiplier").orElse(d.transportBaseMultiplier).forGetter(c -> c.transportBaseMultiplier),
 					Codec.DOUBLE.fieldOf("transportPerThousandBlocks").orElse(d.transportPerThousandBlocks).forGetter(c -> c.transportPerThousandBlocks),
-					Codec.DOUBLE.fieldOf("transportMaxMultiplier").orElse(d.transportMaxMultiplier).forGetter(c -> c.transportMaxMultiplier)
+					Codec.DOUBLE.fieldOf("transportMaxMultiplier").orElse(d.transportMaxMultiplier).forGetter(c -> c.transportMaxMultiplier),
+					Codec.INT.fieldOf("transportAmbushes").orElse(d.transportAmbushes).forGetter(c -> c.transportAmbushes),
+					Codec.INT.fieldOf("transportAmbushRaiders").orElse(d.transportAmbushRaiders).forGetter(c -> c.transportAmbushRaiders),
+					Codec.DOUBLE.fieldOf("transportAmbushReward").orElse(d.transportAmbushReward).forGetter(c -> c.transportAmbushReward)
 			).apply(i, Quest::new);
 		});
 	}

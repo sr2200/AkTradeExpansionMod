@@ -29,10 +29,11 @@ import java.util.List;
  * @param reward      fixed when the crate was taken (with the taker's reputation bonus at the source)
  * @param deposit     paid when taking the crate, paid back on delivery
  * @param deadline    market clock time; later the crate cannot be delivered (the deposit is lost)
+ * @param ambushes    AB-18 (v1.58): raiders' attacks on the way so far
  */
 public record Cargo(long source, Component sourceName, long destination, Component destinationName, BlockPos destinationCenter,
 		ResourceKey<Level> destinationDimension, Identifier goods, Identifier item, int quantity, long reward, long deposit, long deadline,
-		int difficulty, int requestId) {
+		int difficulty, int requestId, int ambushes) {
 	public static final Codec<Cargo> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.LONG.fieldOf("source").forGetter(Cargo::source),
 			ComponentSerialization.CODEC.fieldOf("source_name").forGetter(Cargo::sourceName),
@@ -47,7 +48,8 @@ public record Cargo(long source, Component sourceName, long destination, Compone
 			Codec.LONG.fieldOf("deposit").forGetter(Cargo::deposit),
 			Codec.LONG.fieldOf("deadline").forGetter(Cargo::deadline),
 			Codec.INT.fieldOf("difficulty").forGetter(Cargo::difficulty),
-			Codec.INT.fieldOf("request_id").forGetter(Cargo::requestId)
+			Codec.INT.fieldOf("request_id").forGetter(Cargo::requestId),
+			Codec.INT.optionalFieldOf("ambushes", 0).forGetter(Cargo::ambushes)
 	).apply(i, Cargo::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, Cargo> STREAM_CODEC = StreamCodec.ofMember(Cargo::write, Cargo::read);
@@ -67,6 +69,7 @@ public record Cargo(long source, Component sourceName, long destination, Compone
 		buf.writeVarLong(deadline);
 		buf.writeVarInt(difficulty);
 		buf.writeVarInt(requestId);
+		buf.writeVarInt(ambushes);
 	}
 
 	private static Cargo read(RegistryFriendlyByteBuf buf) {
@@ -74,7 +77,20 @@ public record Cargo(long source, Component sourceName, long destination, Compone
 				ComponentSerialization.STREAM_CODEC.decode(buf), BlockPos.STREAM_CODEC.decode(buf),
 				ResourceKey.streamCodec(Registries.DIMENSION).decode(buf), Identifier.STREAM_CODEC.decode(buf),
 				Identifier.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
-				buf.readVarInt(), buf.readVarInt());
+				buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+	}
+
+	public Cargo(long source, Component sourceName, long destination, Component destinationName, BlockPos destinationCenter,
+			ResourceKey<Level> destinationDimension, Identifier goods, Identifier item, int quantity, long reward, long deposit, long deadline,
+			int difficulty, int requestId) {
+		this(source, sourceName, destination, destinationName, destinationCenter, destinationDimension, goods, item, quantity, reward, deposit,
+				deadline, difficulty, requestId, 0);
+	}
+
+	/** AB-18: this crate after another attack. */
+	public Cargo withAmbush() {
+		return new Cargo(source, sourceName, destination, destinationName, destinationCenter, destinationDimension, goods, item, quantity, reward,
+				deposit, deadline, difficulty, requestId, ambushes + 1);
 	}
 
 	public boolean expired(long now) {

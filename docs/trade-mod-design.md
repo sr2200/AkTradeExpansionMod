@@ -1170,6 +1170,9 @@ MarketRegistry
 | 依頼 | `quest.transportBaseMultiplier` | 0.2 | 0〜10 | 【v0.35】輸送依頼の報酬倍率の基本（J-2） |
 | 依頼 | `quest.transportPerThousandBlocks` | 0.8 | 0〜10 | 【v0.35】距離1000ブロックごとに報酬倍率へ足す値（J-2） |
 | 依頼 | `quest.transportMaxMultiplier` | 2.0 | 0〜10 | 【v0.35】輸送依頼の報酬倍率の上限（J-2） |
+| 依頼 | `quest.transportAmbushes` | 1 | 0〜10 | 【v1.58】荷箱を運ぶ途中で略奪者が襲う回数（AB-18） |
+| 依頼 | `quest.transportAmbushRaiders` | 3 | 1〜10 | 【v1.58】荷箱を狙う1回の略奪者の数（AB-18） |
+| 依頼 | `quest.transportAmbushReward` | 0.25 | 0〜5 | 【v1.58】襲撃1回につき輸送依頼の報酬が増える割合（AB-18） |
 | 評判 | `reputation.enabled` | true | bool | 【v0.29】評判を使う。OFF で全員レベル0、評判は上下しない（M章） |
 | 評判 | `reputation.levelThresholds` | `[50,150,400,1000,2500]` | 昇順の整数5つ | 【v0.29】レベル1〜5に必要なポイント（M章） |
 | 評判 | `reputation.halfLifeDays` | 30.0 | 0〜1000 | 【v0.29】ポイントが半分になる日数（ゲーム内。0 で減らない）（M章） |
@@ -3551,7 +3554,22 @@ TODO.todo の「持ち帰りの得意品」。冒険で手に入れた品を、�
 | 実装 | `adventure/EscortService`（作る・受ける・ついてくる・襲撃・着く・失敗）、`AdventureService`（作る所・1秒ごとの見回り・倒れた時）、`QuestService.accept`・`finishAdventure`（報告と共通の支払い）、`MarketSnapshotS2C.RequestView`、`client/QuestTab`・`BoardTab` |
 
 - 行商人は受けた人について歩く形にした（自分で行き先へ歩かせると、川や崖で止まりやすく、人がいないと読み込まれないため）。遠く離れると待つので、置き去りにしても失われない。
-- キャラバンの襲撃（輸送依頼の荷箱を運ぶ途中に略奪者が出る）は、この襲撃の仕組みを使って別に作るか、後で決める。
+- キャラバンの襲撃（輸送依頼の荷箱を運ぶ途中に略奪者が出る）は、この襲撃の仕組みを使って AB-18 で作った。
+
+#### AB-18. キャラバンの襲撃【v1.58 追加】
+
+輸送依頼（J-2）の荷箱を運ぶ途中で、略奪者が荷を狙って襲う。そのかわり輸送依頼の報酬を上げる。TODO.todo の「キャラバンの襲撃と護衛」。行商人の護衛（AB-17）と同じ襲撃の仕組みを使う。
+
+| 項目 | 内容 |
+|---|---|
+| 襲撃 | 1秒ごとに、荷箱を持つプレイヤー（サバイバル・アドベンチャー）を調べる。荷箱の行き先と同じ次元にいて、出した市場も同じ次元にある時、出した市場の中心から行き先の中心までを道のりとして、`quest.transportAmbushes`（1）回の襲撃を道のりに等しく散らす（k 回目は道のりの k／(n＋1) を過ぎた時。AB-17 と同じ式 `QuestMath.ambushDue`）。行き先の中心から 32 ブロック以内では襲わない。略奪者 `quest.transportAmbushRaiders`（3）体がプレイヤーから 14〜20 ブロックの地面に出て、プレイヤーを狙う（襲撃には加わらない）。チャット「略奪者が荷箱を狙っています！」（赤）。1秒に1つの荷箱だけ。荷箱が襲撃の回数を持つ（同じ荷箱は同じ回数しか襲われない） |
+| 報酬 | 輸送依頼の報酬の倍率に、1 ＋ `quest.transportAmbushReward`（0.25）× 襲撃の回数を掛ける（既定で 1.25 倍。0 回なら変わらない）。依頼を作る時に決まる |
+| 保存 | 荷箱のデータ `cargo` に `ambushes`（省略可、既定 0） |
+| 通信 | 荷箱のデータの通信に `ambushes` を足した（`VersionCheck.PROTOCOL` 19 に含める） |
+| 設定 | `quest.transportAmbushes`（1、0 で襲わない）・`transportAmbushRaiders`（3）・`transportAmbushReward`（0.25） |
+| 実装 | `adventure/CaravanService`、`core/QuestMath.ambushMultiplier`・`ambushDue`、`quest/Cargo`、`QuestService`（報酬） |
+
+- 荷を守る雇いの護衛（NPC）は作らない。プレイヤーが自分で守るか、仲間と運ぶ。駅馬車（C-8）は荷箱を持った人を乗せないので、荷箱は歩くか馬で運ぶ。
 
 ### AC. 村人と村の生産【v1.48 追加】
 
@@ -4461,7 +4479,7 @@ src/main/resources/
 | v1.55 | 2026-12-24 | 交易画面の使い方（A-4・G章）：タイトルの行の「？」で、一覧と右パネルの上に章ごとの使い方を出す（今のタブの章から開く。Esc・E・「×」で閉じる）。初めのうちは結果表示の行で「？」を案内する（設定 `client.helpHint`、一度開くと OFF） |
 | v1.56 | 2026-12-24 | 使い方の「？」を、タイトルの行の右から売却スロットの右へ移した（右上の他の Mod のボタンと重なったため、A-4）。村の作業目標の完成を、いちばん多く手伝った人の名前で掲示板のニュースに出す（AC-5、AB-5 のニュースの種類 `work_goal`）。`VersionCheck.PROTOCOL` を 18 にした |
 | v1.57 | 2026-12-24 | 村の作業目標の飾り（AC-5・G章）：作業場のレベルが上がるたびに、市場の近くの空き地（中心から 10 ブロック以上、建物と同じ探し方）に小さな飾りを置く。形はデータパック `work_goal` の `decor`（同梱の6つすべてに足した）。設定 `villager.goalDecor` |
-| v1.58 | 2026-12-24 | 行商人の護衛（AB-17 新設。AB-2・AB-5・F-1・F-2・G章）：冒険の依頼に、行商人を別の市場まで送り届ける護衛を足す。受けると行商人が出てついてきて、道中で略奪者が襲い、着けばその場で報酬、行商人は行き先でしばらく安く売る。倒れると失敗。保存に依頼の `escort`・ニュースの種類 `escort`。`TradeResult.ESCORT_TAKEN`。設定 `adventure.escort` ほか8つ。`VersionCheck.PROTOCOL` を 19 に |
+| v1.58 | 2026-12-24 | 行商人の護衛（AB-17 新設。AB-2・AB-5・F-1・F-2・G章）：冒険の依頼に、行商人を別の市場まで送り届ける護衛を足す。受けると行商人が出てついてきて、道中で略奪者が襲い、着けばその場で報酬、行商人は行き先でしばらく安く売る。倒れると失敗。保存に依頼の `escort`・ニュースの種類 `escort`。`TradeResult.ESCORT_TAKEN`。設定 `adventure.escort` ほか8つ。キャラバンの襲撃（AB-18 新設。J-2）：荷箱を運ぶ途中で略奪者が1回襲い、そのかわり輸送依頼の報酬を 1.25 倍。荷箱のデータに `ambushes`。設定 `quest.transportAmbushes`・`transportAmbushRaiders`・`transportAmbushReward`。`VersionCheck.PROTOCOL` を 19 に |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |
 | v1.52 | 2026-12-24 | 村人と村の生産の段階5 村の作業目標（AC-5 新設。F-1・F-2・G章）：村人が3人以上いる市場が作業目標（データパック `work_goal`、同梱6つ：畑・牧場・伐採場・漁場・鍛冶場・石切り場）を1つ出し、発展タブで資材とコインを集めて完成させると作業場のレベル（最大3、減らない）が上がる。作業場の品の目標在庫と入荷が +25%／レベル、村人の仕事に 5 レベル分／レベル（村の特徴にも）、市場の品が1つ増える（上限3）。発展度 300・評判 60（× レベル）を手伝った量で分ける。14日だれも手伝わなければ替わる。建物にはしない・飾りは置かない。保存に `work_sites`・`work_goal`（省略可）。設定 `villager.goals` ほか9つ。`DevelopmentRequestC2S` に `GOAL_ITEMS`・`GOAL_COINS`、`DevelopmentView` に目標と作業場を足したので `VersionCheck.PROTOCOL` を 16 に |
 | v1.35 | 2026-12-21 | 冒険と市場（AB章 新設、ideas.md L章の段階1。F-1・F-2・G章・J章・R章・S-1）：市場の依頼に討伐の懸賞（前哨基地の近くで略奪者を倒す）と探検の依頼（構造物に入る）を足した。受けると目的地の地図がもらえ、果たして依頼を出した市場で「報告する」と報酬。襲撃に勝った村の英雄に近くの市場からお礼（コイン・評判・発展度）。村の屋台を初めて使って市場を作った人を発見者にして報酬と名付けの権利。どれも掲示板のニュースに出る。設定 `adventure`（24項目）、保存に省略可能な `discovery`・`feats`・依頼の `adventure`、結果コード `NOT_DONE_YET`、`QuestResultS2C` の種類 `REPORT`、`BoardS2C` に冒険のニュース（`VersionCheck.PROTOCOL` を 4 に）、API の `RequestKind.ADVENTURE`、進捗5つ（`village_found`・`raid_defended`・`explored`・`bounty_done`）、`AdventureMathTest` |

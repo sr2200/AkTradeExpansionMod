@@ -46,4 +46,21 @@ public final class QuestMath {
 	public static double transportMultiplier(double distance, double base, double perThousand, double max) {
 		return Math.max(0, Math.min(max, base + perThousand * Math.max(0, distance) / 1000.0));
 	}
+
+	/**
+	 * AB-18 (v1.58): the transport reward grows by {@code perAmbush} for each ambush on the way (never below × 1).
+	 */
+	public static double ambushMultiplier(int ambushes, double perAmbush) {
+		return 1 + Math.max(0, ambushes) * Math.max(0, perAmbush);
+	}
+
+	/**
+	 * AB-17 / AB-18 (v1.58): whether the next ambush is due: the {@code done + 1}-th of {@code planned} comes once
+	 * {@code left} of {@code total} blocks remain at most {@code 1 - (done + 1) / (planned + 1)} of the way.
+	 */
+	public static boolean ambushDue(int done, int planned, double left, double total) {
+		if (done >= planned || total <= 0) return false;
+		double progress = 1 - left / total;
+		return progress >= (done + 1) / (double) (planned + 1);
+	}
 }

@@ -319,6 +319,8 @@ final class ServerShopCases {
 					ShopShelfBlockEntity shelf = placeShelf(c, player, pos);
 					Identifier goodsId = cheapGood(c, market);
 					Item item = c.item(goodsId);
+					// A price moved by the cases before would make the shelf's (market) price too dear to sell within a day.
+					market.good(goodsId).setPressure(0);
 					shelf.container().setItem(0, new ItemStack(item, new ItemStack(item).getMaxStackSize()));
 					ShopService.prepare(level, shelf);
 					Ledger.Book book = Ledger.get(c.server()).book(player.getUUID());

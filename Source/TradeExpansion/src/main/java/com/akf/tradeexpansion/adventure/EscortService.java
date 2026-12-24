@@ -168,9 +168,8 @@ public final class EscortService {
 		// Ambushes, spread over the way: the k-th once the trader is k / (n + 1) of the way there.
 		int planned = config().escortAmbushes;
 		double total = market.horizontalDistanceTo(to);
-		if (escort.ambushes() < planned && total > 0 && distance <= AMBUSH_RANGE) {
-			double progress = 1 - left / total;
-			if (progress >= (escort.ambushes() + 1) / (double) (planned + 1)) {
+		if (distance <= AMBUSH_RANGE) {
+			if (com.akf.tradeexpansion.core.QuestMath.ambushDue(escort.ambushes(), planned, left, total)) {
 				int spawned = ambush(level, trader, config().escortRaiders, level.getRandom().nextLong(), AMBUSH_MIN, AMBUSH_MAX);
 				Request.Adventure a = r.adventure().get().withEscort(new Request.Adventure.Escort(escort.destination(), escort.trader(), escort.ambushes() + 1));
 				market.requests().set(index, r.withAdventure(a));

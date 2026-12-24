@@ -309,6 +309,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `quest.transportBaseMultiplier` | `0.2` | 0〜10 | 輸送依頼の報酬倍率の基本（報酬＝品の値段×倍率。保証金は別に戻る） | `"transportBaseMultiplier": 0.5` |
 | `quest.transportPerThousandBlocks` | `0.8` | 0〜10 | 距離1000ブロックごとに報酬倍率へ足す値 | `"transportPerThousandBlocks": 1.0` |
 | `quest.transportMaxMultiplier` | `2.0` | 0〜10 | 輸送依頼の報酬倍率の上限 | `"transportMaxMultiplier": 3.0` |
+| `quest.transportAmbushes` | `1` | 0〜10 | 荷箱を運ぶ途中で略奪者が襲う回数（道のりに等しく散らす。0 で襲わない） | `"transportAmbushes": 2` |
+| `quest.transportAmbushRaiders` | `3` | 1〜10 | 荷箱を狙う1回の略奪者の数 | `"transportAmbushRaiders": 5` |
+| `quest.transportAmbushReward` | `0.25` | 0〜5 | 襲撃1回につき輸送依頼の報酬が増える割合（0.25 で +25%） | `"transportAmbushReward": 0.5` |
 
 ## 冒険（adventure）
 
