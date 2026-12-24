@@ -106,11 +106,25 @@ public final class Market {
 	}
 
 	/** AC-1 (v1.48): the sum of the villagers' levels per profession, counted at the last level check. */
-	private record Village(Map<String, Integer> work, Map<String, Integer> skilled, int people) {
+	/**
+	 * AC-4 (v1.51): the last cart trip of (or to) this market: the day, the other market, items sent there and brought back.
+	 */
+	public record Cart(long day, long partner, int sent, int received) {
+		static final Codec<Cart> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.LONG.fieldOf("day").forGetter(Cart::day),
+				Codec.LONG.fieldOf("partner").forGetter(Cart::partner),
+				Codec.INT.optionalFieldOf("sent", 0).forGetter(Cart::sent),
+				Codec.INT.optionalFieldOf("received", 0).forGetter(Cart::received)
+		).apply(i, Cart::new));
+	}
+
+	private record Village(Map<String, Integer> work, Map<String, Integer> skilled, int people, long cartDay, Optional<Cart> cart) {
 		static final MapCodec<Village> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_work", Map.of()).forGetter(Village::work),
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_skilled", Map.of()).forGetter(Village::skilled),
-				Codec.INT.optionalFieldOf("village_people", 0).forGetter(Village::people)
+				Codec.INT.optionalFieldOf("village_people", 0).forGetter(Village::people),
+				Codec.LONG.optionalFieldOf("cart_day", Long.MIN_VALUE).forGetter(Village::cartDay),
+				Cart.CODEC.optionalFieldOf("cart").forGetter(Village::cart)
 		).apply(i, Village::new));
 	}
 
@@ -236,6 +250,8 @@ public final class Market {
 		Growth growth = pair.getSecond().getSecond().getFirst();
 		m.setVillageWork(pair.getSecond().getSecond().getSecond().work(), pair.getSecond().getSecond().getSecond().skilled());
 		m.villagePeople = Math.max(0, pair.getSecond().getSecond().getSecond().people());
+		m.cartDay = pair.getSecond().getSecond().getSecond().cartDay();
+		m.cart = pair.getSecond().getSecond().getSecond().cart().orElse(null);
 		m.vigor = Math.clamp(growth.vigor(), 0, DemandMath.VIGOR_MAX);
 		m.shortagesFulfilled = Math.max(0, growth.fulfilled());
 		m.lastVisit = growth.lastVisit();
@@ -275,7 +291,7 @@ public final class Market {
 			List.copyOf(m.reputation.values()), List.copyOf(m.bonusSpecials), m.development, m.developmentSince,
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
 			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), Pair.of(new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum)),
-			new Village(Map.copyOf(m.villageWork), Map.copyOf(m.villageSkilled), m.villagePeople))))).codec();
+			new Village(Map.copyOf(m.villageWork), Map.copyOf(m.villageSkilled), m.villagePeople, m.cartDay, Optional.ofNullable(m.cart)))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -327,6 +343,10 @@ public final class Market {
 	private final Map<String, Integer> villageSkilled = new java.util.TreeMap<>();
 	/** AC-3: all villagers around the market, jobless ones too (last level check). */
 	private int villagePeople;
+	/** AC-4: the last day the carts ran (or were made up for). */
+	private long cartDay = Long.MIN_VALUE;
+	/** AC-4: the last cart trip, or null. */
+	private Cart cart;
 	/** AB-12 (v1.40): the item ids shown in the market's museum, in the order they were donated. */
 	private final List<String> museum = new ArrayList<>();
 	/** AB-5: recent feats of players for this market, oldest first. */
@@ -439,6 +459,24 @@ public final class Market {
 
 	public void setVillagePeople(int people) {
 		villagePeople = Math.max(0, people);
+	}
+
+	/** AC-4 (v1.51): the last day the carts ran. */
+	public long cartDay() {
+		return cartDay;
+	}
+
+	public void setCartDay(long day) {
+		cartDay = day;
+	}
+
+	/** AC-4: the last cart trip of (or to) this market, or null. */
+	public Cart cart() {
+		return cart;
+	}
+
+	public void setCart(Cart cart) {
+		this.cart = cart;
 	}
 
 	public void setVillageWork(Map<String, Integer> work, Map<String, Integer> skilled) {

@@ -1268,6 +1268,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 					Component.translatable("screen.ak_trade_expansion.village_trait." + trait)).withColor(COLOR_GREEN));
 			lines.add(Component.translatable("screen.ak_trade_expansion.village_trait." + trait + ".desc"));
 		}
+		snapshot.cart().ifPresent(cart -> lines.add(Component.translatable("screen.ak_trade_expansion.village_cart.tooltip", // AC-4 (v1.51)
+				Component.translatable(cart.daysAgo() == 0 ? "screen.ak_trade_expansion.village_cart.today"
+						: cart.daysAgo() == 1 ? "screen.ak_trade_expansion.village_cart.yesterday" : "screen.ak_trade_expansion.village_cart.days_ago", cart.daysAgo()),
+				cart.partner(), cart.sent(), cart.received()).withColor(COLOR_GRAY)));
 		return lines;
 	}
 
@@ -1586,7 +1590,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		int x = 8 + titleWidth;
 		int mx = mouseX - leftPos;
 		int my = mouseY - topPos;
-		if (snapshot != null && (!snapshot.frontier().isEmpty() || !snapshot.villageTrait().isEmpty()) && mx >= 8 && mx < x && my >= 4 && my < 16) { // AB-11 (v1.40), AC-2
+		if (snapshot != null && (!snapshot.frontier().isEmpty() || !snapshot.villageTrait().isEmpty() || snapshot.cart().isPresent()) && mx >= 8 && mx < x && my >= 4 && my < 16) { // AB-11 (v1.40), AC-2
 			g.setTooltipForNextFrame(font, wrap(titleTooltip()), Optional.empty(), mouseX, tooltipY(mouseY));
 		}
 		if (repLabel != null) {

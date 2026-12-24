@@ -467,6 +467,11 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `villager.shopping` | `true` | true / false | 村の村人が毎日の暮らしに要る品（パン・野菜・肉・魚・松明など）を市場の在庫から買う。その品は入荷が遅くなり、値段が少し上がる | `"shopping": false` |
 | `villager.shoppingPerVillager` | `1.0` | 0〜10 | 村人1人が1日に買う量（パン 0.2個など）に掛ける倍率 | `"shoppingPerVillager": 0.5` |
 | `villager.shoppingPriceMax` | `0.2` | 0〜2 | 村人の買い物による値上がりの上限（基準価格は最大で 1 + この値 倍） | `"shoppingPriceMax": 0.1` |
+| `villager.transport` | `true` | true / false | 村人のいる市場が1日に1回、余った在庫を近くの市場の足りない品へ運び、相手の余った品を持ち帰る（村の荷車） | `"transport": false` |
+| `villager.transportRange` | `384` | 16〜4096 | 荷車が行く市場までのブロック数（同じディメンションの近い3つから日替わり） | `"transportRange": 512` |
+| `villager.transportPerVillager` | `1.0` | 0〜10 | 荷車が1日に運ぶ品の数＝村人の数 × この値 | `"transportPerVillager": 0.5` |
+| `villager.transportMax` | `64` | 0〜1024 | 荷車が1日に運ぶ品の数の上限（行きと帰りの合計） | `"transportMax": 32` |
+| `villager.transportPressure` | `0.5` | 0〜2 | 運んだ1個ごとに、余っていた市場の安値と足りなかった市場の高値がこれだけ元に戻る（0 で値段は動かさない） | `"transportPressure": 0` |
 
 ## 評判（reputation）
 

@@ -293,6 +293,10 @@ public final class ConfigValidator {
 		c.villager.productionExtraGoods = clamp("villager.productionExtraGoods", c.villager.productionExtraGoods, 0, 10);
 		c.villager.shoppingPerVillager = clamp("villager.shoppingPerVillager", c.villager.shoppingPerVillager, 0, 10);
 		c.villager.shoppingPriceMax = clamp("villager.shoppingPriceMax", c.villager.shoppingPriceMax, 0, 2);
+		c.villager.transportRange = clamp("villager.transportRange", c.villager.transportRange, 16, 4096);
+		c.villager.transportPerVillager = clamp("villager.transportPerVillager", c.villager.transportPerVillager, 0, 10);
+		c.villager.transportMax = clamp("villager.transportMax", c.villager.transportMax, 0, 1024);
+		c.villager.transportPressure = clamp("villager.transportPressure", c.villager.transportPressure, 0, 2);
 
 		TradeExpansionConfig.Reputation rp = c.reputation;
 		rp.levelThresholds = intList("reputation.levelThresholds", rp.levelThresholds, 5, 1, 1_000_000, true, List.of(50, 150, 400, 1000, 2500));

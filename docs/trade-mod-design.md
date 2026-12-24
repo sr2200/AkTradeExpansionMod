@@ -1,6 +1,6 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4 / Fabric）
 
-- 版：v1.50（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-24
+- 版：v1.51（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-24
 - 対象：Minecraft Java Edition 26.4、Java 25（v1.00 までは 26.3）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4 に移した）：Fabric Loader 0.20.1、Fabric API 0.169.3+26.4、Loom 1.19-SNAPSHOT（実際に解決されたのは 1.19.3、`net.fabricmc.fabric-loom`）、Gradle 9.8.2、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
 - 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
@@ -972,7 +972,7 @@ MarketRegistry
 - 【v0.74】`signposts`：交易路の道標（次元 `dimension`・座標 `pos` の一覧、C-5。省略時は無し）。
 - 【v1.04】`railways`：鉄道（次元 `dimension`・市場 `market_a`・`market_b`・最後に走った市場の時刻 `last_run` の一覧、C-6。省略時は無し）。トロッコには `ak_trade_expansion:rail_departure`（最後に通った駅の市場 `market`・ゲームの時刻 `game_time`）を Fabric のデータアタッチメントで保存する。
 - 【v1.25】市場の `residents`：名前の付いた住人の一覧（Z-1。省略時は無し）。1人ごとに `entity`（村人のエンティティの UUID）・`name`（名前の番号）・`from`（引っ越してきた元の市場。省略時 -1 ＝遠くから）・`arrived`（来た市場の時計の時刻）・`cause`（`inn`・`shortage`・`moved`）・`settled`（取引をして定住した、Z-2。省略時 false）・`id`（住人そのもの。引っ越してもそのまま。省略時は `entity`、Z-3）・`favorite`（好きな品の商品 ID）・`bonds`（プレイヤーごとの仲：`player`・`points`・`since`（市場の時計の時刻）・`gift_day`（最後に贈り物をした日）・`rewarded`（お礼を渡した段階））・`request_day`（最後に頼みごとをした日）。ほかに `departed`（読み込まれていない間に出ていった村人の UUID の一覧）・`arrivals`（この市場へ向かっている住人。項目は `residents` と同じ）・`moves`（最近この市場へ引っ越してきた記録：名前 `name`・元の市場 `from`・日 `day`。7日分）・`free_beds`（最後に規模を測った時のベッドの数 − 村人の数。省略時 -1 ＝まだ測っていない）。どれも省略可能。
-- 【v1.35】市場の `discovery`（村を見つけた人：`player`・`name`・`day`、AB-4）と `feats`（冒険のニュース：`kind`・`player`・`day`・`structure`、AB-5）。依頼の `adventure`（`kind`・`target`・`done`・`kills`、AB-2。【v1.38】`kind` に `relic`、持ち帰る品 `relic`、AB-10。【v1.43】おまけの品 `bonus`：`item`・`quantity`・`reward`、AB-10）。【v1.36】依頼の `relief`（`given`：`player`・`name`・`count` のリスト、AB-7）、`feats` の種類 `relief`。【v1.40】市場の `frontier`（近くの危険な構造物の ID。調べて無かった時は空の文字列、AB-11）と `museum`（博物館に飾った品の ID のリスト、AB-12）。【v1.48】市場の `village_work`（職業の ID のパス → 村人のレベルの合計、AC-1）。【v1.49】市場の `village_skilled`（職業の ID のパス → レベル4以上の村人の数、AC-2）。【v1.50】市場の `village_people`（無職を含む村人の数、AC-3）。どれも省略可能。村人の側は名前（カスタム名）とエンティティのタグ `ak_trade_expansion.resident` を持つ。
+- 【v1.35】市場の `discovery`（村を見つけた人：`player`・`name`・`day`、AB-4）と `feats`（冒険のニュース：`kind`・`player`・`day`・`structure`、AB-5）。依頼の `adventure`（`kind`・`target`・`done`・`kills`、AB-2。【v1.38】`kind` に `relic`、持ち帰る品 `relic`、AB-10。【v1.43】おまけの品 `bonus`：`item`・`quantity`・`reward`、AB-10）。【v1.36】依頼の `relief`（`given`：`player`・`name`・`count` のリスト、AB-7）、`feats` の種類 `relief`。【v1.40】市場の `frontier`（近くの危険な構造物の ID。調べて無かった時は空の文字列、AB-11）と `museum`（博物館に飾った品の ID のリスト、AB-12）。【v1.48】市場の `village_work`（職業の ID のパス → 村人のレベルの合計、AC-1）。【v1.49】市場の `village_skilled`（職業の ID のパス → レベル4以上の村人の数、AC-2）。【v1.50】市場の `village_people`（無職を含む村人の数、AC-3）。【v1.51】市場の `cart_day`（最後に荷車を出した日）と `cart`（最後の行き来：`day`・`partner`・`sent`・`received`、AC-4）。どれも省略可能。村人の側は名前（カスタム名）とエンティティのタグ `ak_trade_expansion.resident` を持つ。
 - 【v1.08】市場の `station_blocks`：その市場の駅のブロックの座標の一覧（C-8。省略時は無し）。送り状の中身はアイテムのデータコンポーネント `ak_trade_expansion:waybill`（C-7）。
 - 【v0.66 で整理】上の図より後に足した市場の項目（どれも省略可能で、`schema_version` は 2 のまま）：`measured_level`（N-3）、`shelved`（D-4）、`specials`・`special_day`（D-5）、`reputation`・`bonus_specials`（M章）、`development`・`development_since`・`contributors`・`facilities`・`facility_donations`・`markers`（N-7）、`trends`・`trend_period`（P章）、`rival_day`（O-6）、`rerolls`（D-1、v0.77。`market reroll` の回数）。ワールド全体の項目：`rival_day`・`next_campaign_id`・`campaigns`（O-6）、`next_employee_id`・`employees`（Q-4）、`clock_offset`。保存の往復は `MarketCodecTest` で確かめる。
 - 書き込み：取引時に `setDirty()`。保存はバニラの自動保存に任せる。
@@ -993,7 +993,7 @@ MarketRegistry
 | パケット | 方向 | 内容 | 送るタイミング | 状態 |
 |---|---|---|---|---|
 | `VersionCheck` | S→C → C→S | 通信の版 `PROTOCOL`（パケットの形を変えた時だけ上げる番号）, Mod の版（文字、知らせる文のためだけ） | 入る時の configuration の段階（v1.19、1.0 から）。サーバーが送り、クライアントが自分のを返すまで入るのを待たせる。番号が違えば「このサーバーの AK Trade Expansion は X で、あなたのは Y です」で切断する。この通信を受けられないクライアント（Mod が無い・1.0 より前の版）は「このサーバーには AK Trade Expansion X が必要です」で切断する。文は言語ファイルに無くても出るよう英語の代わりの文を付ける | 実装済み |
-| `MarketSnapshotS2C` | S→C | 【v0.29】**見ている人ごと**に作る（評判の効果を入れた商品パラメータ・評判の掘り出し物の出し分け・依頼の報酬と納品可否・評判の情報）。 市場ID、中心座標、サーバーの時刻（`recovery.clock` の時計、B-3）、全商品の（**確定済みパラメータ** B・τ・s・T・Scap・r・Vmin・Vmax・c・H（c・H は v0.14.1、B-3）, X, S, 商品ID, アイテムID, 取引単位 unit, 買える・売れる, 不足品の印（K章）, `components` を解決した付加情報と減額買取の可否（D-2・A-4）, 直近14日の X の記録（相場グラフ、A-4））、依頼の一覧（J章）と市場レベル（v0.11：銀行タブを出すかの判定に使う。画面タイトルは屋台の表示名「市場名（レベル名）」として送る、C-4）。【v0.79】学舎の見立て `OutlookView`（学舎があるか・品不足と流行の残り日数、N-4）。【v1.25】発展の情報に住人の一覧 `ResidentsView`（見ている人との仲を含む、Z-4）。【v1.40】前線の市場の構造物 `frontier`（前線でなければ空）と、商品ごとの補給品の倍率 `frontierMultiplier`（AB-11。`VersionCheck.PROTOCOL` を 7 にした）。【v1.47】商品ごとの持ち帰りの得意品の倍率 `haulMultiplier` と理由 `haulReason`（AB-16。`PROTOCOL` を 11 にした）。【v1.48】商品ごとの村人の仕事による入荷の倍率 `workMultiplier`（AC-1。`PROTOCOL` を 12 にした）。【v1.49】村の特徴 `villageTrait` と商品ごとの村人の仕事による値段の倍率 `workPriceMultiplier`（AC-2。`PROTOCOL` を 13 にした）。【v1.50】商品ごとの村人の買い物の1日の量 `shoppingPerDay` と値段の倍率 `shoppingPriceMultiplier`（AC-3。`PROTOCOL` を 14 にした） | 画面を開いた時／その市場（と波及先）が変化した時に、その市場の画面を開いている全員へ／取引失敗時に本人へ | 実装済 |
+| `MarketSnapshotS2C` | S→C | 【v0.29】**見ている人ごと**に作る（評判の効果を入れた商品パラメータ・評判の掘り出し物の出し分け・依頼の報酬と納品可否・評判の情報）。 市場ID、中心座標、サーバーの時刻（`recovery.clock` の時計、B-3）、全商品の（**確定済みパラメータ** B・τ・s・T・Scap・r・Vmin・Vmax・c・H（c・H は v0.14.1、B-3）, X, S, 商品ID, アイテムID, 取引単位 unit, 買える・売れる, 不足品の印（K章）, `components` を解決した付加情報と減額買取の可否（D-2・A-4）, 直近14日の X の記録（相場グラフ、A-4））、依頼の一覧（J章）と市場レベル（v0.11：銀行タブを出すかの判定に使う。画面タイトルは屋台の表示名「市場名（レベル名）」として送る、C-4）。【v0.79】学舎の見立て `OutlookView`（学舎があるか・品不足と流行の残り日数、N-4）。【v1.25】発展の情報に住人の一覧 `ResidentsView`（見ている人との仲を含む、Z-4）。【v1.40】前線の市場の構造物 `frontier`（前線でなければ空）と、商品ごとの補給品の倍率 `frontierMultiplier`（AB-11。`VersionCheck.PROTOCOL` を 7 にした）。【v1.47】商品ごとの持ち帰りの得意品の倍率 `haulMultiplier` と理由 `haulReason`（AB-16。`PROTOCOL` を 11 にした）。【v1.48】商品ごとの村人の仕事による入荷の倍率 `workMultiplier`（AC-1。`PROTOCOL` を 12 にした）。【v1.49】村の特徴 `villageTrait` と商品ごとの村人の仕事による値段の倍率 `workPriceMultiplier`（AC-2。`PROTOCOL` を 13 にした）。【v1.50】商品ごとの村人の買い物の1日の量 `shoppingPerDay` と値段の倍率 `shoppingPriceMultiplier`（AC-3。`PROTOCOL` を 14 にした）。【v1.51】最後の荷車の行き来 `cart`（相手の名前・運んだ数・持ち帰った数・何日前、AC-4。`PROTOCOL` を 15 にした） | 画面を開いた時／その市場（と波及先）が変化した時に、その市場の画面を開いている全員へ／取引失敗時に本人へ | 実装済 |
 | ~~`MarketDeltaS2C`~~ | — | — | — | 作らない（Q19。全体スナップショットの再送で十分） |
 | `TradeRequestC2S` | C→S | 市場ID, 商品ID, 方向（buy=true/false）, 数量（取引単位の数）, 期待合計額, カード払いか（v0.11）, Shift で全数か（v0.14。true の時だけ数量の上限が `trade.maxPerTransaction` ではなく 2,304） | 購入/売却ボタン | 実装済 |
 | `SellAllC2S` | C→S | 市場ID, 商品ごとの（商品ID・単位の数）, 確認の枠に出した合計, カード払いか | 「まとめて売る」の確定（v0.32、A-4）。結果は `TradeResultS2C`（数量はアイテムの個数の合計） | 実装済 |
@@ -1368,6 +1368,11 @@ MarketRegistry
 | 村人 | `villager.shopping` | true | bool | 【v1.50】村人が毎日の暮らしに要る品を市場の在庫から買う（AC-3） |
 | 村人 | `villager.shoppingPerVillager` | 1.0 | 0〜10 | 【v1.50】村人1人が1日に買う量（表の量）に掛ける倍率（AC-3） |
 | 村人 | `villager.shoppingPriceMax` | 0.2 | 0〜2 | 【v1.50】村人の買い物による B の値上がりの上限（B × (1 + この値) まで、AC-3） |
+| 村人 | `villager.transport` | true | bool | 【v1.51】村人のいる市場が1日に1回、近くの市場と余りと不足をやり取りする（AC-4） |
+| 村人 | `villager.transportRange` | 384 | 16〜4096 | 【v1.51】荷車が行く市場までのブロック数（近い3つから日替わり、AC-4） |
+| 村人 | `villager.transportPerVillager` | 1.0 | 0〜10 | 【v1.51】1日の荷の数＝村人の数 × この値（AC-4） |
+| 村人 | `villager.transportMax` | 64 | 0〜1024 | 【v1.51】1日の荷の数の上限（行きと帰りの合計、AC-4） |
+| 村人 | `villager.transportPressure` | 0.5 | 0〜2 | 【v1.51】運んだ1個ごとに X を 0 へ戻す量（AC-4） |
 | 村人 | `villager.acceptEmeralds` | true | bool | 【v1.15】コインで取引する村人・行商人にも、支払い欄に置いたエメラルドで払えるようにする（市場の商品と同じ品はコインだけ。H-3、Q61） |
 | 村人 | `villager.emeraldPrice` | 30 | 1〜10000 | エメラルド1個を何cとして換算するか（H-2、今後調整） |
 | 表示 | `client.showDebugTooltip` | false | bool | 【v0.29 で実装】交易画面のツールチップに基準価格・今の倍率・在庫・回復予測を出す（A-4）。クライアント側の設定（各クライアントの同名ファイルから読み、サーバーからは同期しない） |
@@ -3497,7 +3502,7 @@ TODO.todo の「持ち帰りの得意品」。冒険で手に入れた品を、�
 
 ### AC. 村人と村の生産【v1.48 追加】
 
-TODO.todo の「村人と村の生産」。村人の働きや暮らしを市場の在庫につなぎ、プレイヤーだけでなく村も相場を動かす。段階に分けて作る：段階1 職業ごとの入荷（AC-1、v1.48）、段階2 職業の組み合わせが村の特徴になる（AC-2、v1.49）、段階3 村人の買い物（AC-3、v1.50）、段階4 村人の定期輸送（未実装）。
+TODO.todo の「村人と村の生産」。村人の働きや暮らしを市場の在庫につなぎ、プレイヤーだけでなく村も相場を動かす。段階に分けて作る：段階1 職業ごとの入荷（AC-1、v1.48）、段階2 職業の組み合わせが村の特徴になる（AC-2、v1.49）、段階3 村人の買い物（AC-3、v1.50）、段階4 村人の定期輸送（AC-4、v1.51）。
 
 読み込まれていない村人は数えられず、市場に触れた時にまとめて計算する相場の遅延評価と合わない。そのため村人は、市場の規模を測る時（D-4、`MarketFactory.resize`）にまとめて数え、職業ごとの数を市場に記録して、次に測るまでその値を使う。
 
@@ -3550,6 +3555,24 @@ TODO.todo の「村人と村の生産」。村人の働きや暮らしを市場�
 
 - 値上がりの上限を付けたのは、村人を大勢集めて村の品を高く売るずるを防ぐため（段階2 の値下がりと同じ考え）。
 - 村人が飢える・品が無いと村の元気（K-2）が下がる、のような暮らしへの影響は入れていない（遊んでから考える）。
+
+#### AC-4. 村人の定期輸送（村の荷車）【v1.51 追加】
+
+| 項目 | 内容 |
+|---|---|
+| いつ | 村人のいる市場（AC-3 の村人の数が 1 以上）は1日に1回（市場の時計の日）、荷車を出す。村人を本当に歩かせると重いので、運び屋（Q章）や商会（O-4）と同じく目に見えないところで計算する：市場に触れた時（MarketUpkeep.touch、時間による回復の後）に、前に出した日から今日までの分を、`3` 日分まで一度に出す（荷の数 × 日数） |
+| 行き先 | 同じディメンションで中心から `villager.transportRange`（384）ブロック以内の市場のうち、近い3つ（距離、同じなら ID の順）から日替わりで1つ（`(日 + 市場 ID) mod 数`）。相手に村人がいなくてもよい。行く前に相手の相場を今の時刻まで回復させる |
+| 荷 | 1日の荷の数 ＝ `min(村人の数 × villager.transportPerVillager, villager.transportMax)`（1.0 と 64。行きと帰りの合計）。両方の市場が扱う品（取引単位1、`auto_add` でない、今日の掘り出し物でない、在庫の上限がある）のうち、こちらの在庫が目標在庫 T より多く、相手が T より少ない品を、余りと不足の少ない方の数だけ運ぶ（行き）。逆に相手の余りでこちらが足りない品を持ち帰る（帰り）。数の多い品から荷の数を分ける |
+| 値段 | 運んだ1個ごとに、送った市場の X を `villager.transportPressure`（0.5）だけ 0 へ戻し（余って安かった値が戻る）、受け取った市場の X を同じだけ 0 へ戻す（足りなくて高かった値が下がる）。0 を越えて動かさない（荷車は値段をならすだけで、新しく作らない） |
+| 記録 | 最後の行き来を両方の市場に保存する（`cart_day`：最後に荷車を出した日、`cart`：`day`・`partner`・`sent`・`received`。省略可） |
+| ヒント | 交易画面のタイトルにマウスを乗せると、1週間以内の行き来が「村の荷車：昨日、○○ へ 12個運び、8個持ち帰った」（灰）と出る |
+| 商会との違い | 商会（O-4）は自分の儲けのために品を買い集め・売りさばいて値段を大きく動かす「競う相手」。荷車は村どうしの助け合いで、余りと不足をならし、値段を元へ戻すだけ。雇い人（Q章）より遅く（1日1回）、プレイヤーには儲けも費用もない |
+| 通信 | `MarketSnapshotS2C` に `cart`（相手の名前・運んだ数・持ち帰った数・何日前）を足したので `VersionCheck.PROTOCOL` を 15 にした（F-2） |
+| 設定 | `villager.transport`（true）・`transportRange`（384）・`transportPerVillager`（1.0）・`transportMax`（64）・`transportPressure`（0.5） |
+| 実装 | `market/VillageCarts`（行き先・荷・記録）、`core/VillageWorkMath`（荷の数・分け方・行き先の順番）、`MarketUpkeep.touch`、`MarketSnapshotS2C.CartView`、`client/MarketScreen` |
+
+- プレイヤーが市場に売りすぎて買取停止になっても、荷車が近くの村へ運ぶので、何日かすると買い取りが戻りやすくなる。買い占めた品も近くの村から届く。
+- 市場に誰も触れなければ荷車は出ない（遅延評価）。触れた時に3日分までしか追いつかないので、長く放っておいた村どうしで在庫が一気に動きすぎない。
 
 ---
 
@@ -4323,6 +4346,7 @@ src/main/resources/
 | v1.48 | 2026-12-24 | 村人と村の生産（AC章 新設、TODO.todo の「村人と村の生産」）の段階1 職業ごとの入荷（AC-1。D-4・K章・F-1・F-2・G章）：市場の規模を測る時に村人を職業ごとに数え、レベルの合計を市場に保存する（`village_work`、省略可）。職業に合う品の入荷 r が 1 + 0.1 × レベルの合計（上限 ×2）倍になり、品不足に選ばれにくくなる。交易画面のツールチップに倍率。設定 `villager.production`・`productionPerLevel`・`productionMax`。スナップショットに倍率を足したので `VersionCheck.PROTOCOL` を 12 に |
 | v1.49 | 2026-12-24 | 村人と村の生産の段階2 職業の組み合わせが村の特徴になる（AC-2 新設。D-4・F-1・F-2・G章）：職業に合う品の基準価格が 1 − 0.01 × レベルの合計（最大 15% 引き）、熟練者・達人の村人1人につき品の数の目標が1つ増えてその職業の品が並ぶ（3つまで、保存に `village_skilled`、省略可）、一番多い職業の系統が村の特徴（農・漁・鍛冶・牧・学び・職人の村）になり交易画面のタイトルのツールチップに出る。設定 `villager.productionPricePerLevel`・`productionPriceMax`・`productionExtraGoods`。スナップショットに特徴と値段の倍率を足したので `VersionCheck.PROTOCOL` を 13 に |
 | v1.50 | 2026-12-24 | 村人と村の生産の段階3 村人の買い物（AC-3 新設。F-1・F-2・G章）：市場の規模を測る時に無職を含む村人の数を数え（保存に `village_people`、省略可）、パン・野菜・肉・魚・松明・羊毛・革・本を村人の数 × 1人の量だけ毎日買う。買う品は入荷 r が b だけ遅く（r の 1/4 まで）、余った在庫の減り c が b だけ速く、基準価格が買い続けた時の相場の分（上限 ×1.2）上がる。B・r・c に置き換えたので相場の遅延評価とクライアントの計算は変えていない。ツールチップに1日の量と倍率。設定 `villager.shopping`・`shoppingPerVillager`・`shoppingPriceMax`。スナップショットに足したので `VersionCheck.PROTOCOL` を 14 に |
+| v1.51 | 2026-12-24 | 村人と村の生産の段階4 村人の定期輸送（AC-4 新設。F-1・F-2・G章）：村人のいる市場が1日に1回（市場に触れた時に3日分まで追いつく）、384ブロック以内の近い3つの市場から日替わりで1つへ荷車を出し、目標より多い在庫を相手の足りない品へ運び、相手の余りを持ち帰る（荷は村人の数 × 1、上限64）。運んだ分だけ両方の X を 0 へ戻す（0.5／個）。最後の行き来をタイトルのツールチップに。保存に `cart_day`・`cart`（省略可）。設定 `villager.transport`・`transportRange`・`transportPerVillager`・`transportMax`・`transportPressure`。スナップショットに足したので `VersionCheck.PROTOCOL` を 15 に |
 | v1.35 | 2026-12-21 | 冒険と市場（AB章 新設、ideas.md L章の段階1。F-1・F-2・G章・J章・R章・S-1）：市場の依頼に討伐の懸賞（前哨基地の近くで略奪者を倒す）と探検の依頼（構造物に入る）を足した。受けると目的地の地図がもらえ、果たして依頼を出した市場で「報告する」と報酬。襲撃に勝った村の英雄に近くの市場からお礼（コイン・評判・発展度）。村の屋台を初めて使って市場を作った人を発見者にして報酬と名付けの権利。どれも掲示板のニュースに出る。設定 `adventure`（24項目）、保存に省略可能な `discovery`・`feats`・依頼の `adventure`、結果コード `NOT_DONE_YET`、`QuestResultS2C` の種類 `REPORT`、`BoardS2C` に冒険のニュース（`VersionCheck.PROTOCOL` を 4 に）、API の `RequestKind.ADVENTURE`、進捗5つ（`village_found`・`raid_defended`・`explored`・`bounty_done`）、`AdventureMathTest` |
 | v1.34 | 2026-12-20 | 商人の紋（N-14 新設、R章）：自分が建てた建物の看板を旗で右クリックすると、その建物の見た目の旗がその旗（色と模様）になり、これから建てる建物にも掲げる（同じ旗でもう一度で外す。建てた人だけ。効果は無い）。建物に省略可能な `builder`・`builder_name`・`crest`、帳簿に省略可能な `crest` を足した。進捗「わが紋」と出来事 `crest_raised`。通信は変わらない |
 | v1.33 | 2026-12-20 | 宝くじの続き（X-5 新設、X-4、R章、T-2）：進捗「夢を買う」（買う）・「当たり！」（賞金をもらう）・「大当たり」（1等、隠し）と出来事 `lottery_bought`・`lottery_won`・`lottery_first_prize`、朝の日報に持っている券の回の当選番号の行（前の日報の後の抽選だけ、`LotteryMath.drawnSince`。日報の前に今日の抽選を済ませる）。抽選の記録に省略可能な `day` を足した。通信は変わらない |

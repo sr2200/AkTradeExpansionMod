@@ -27,6 +27,7 @@ public final class MarketUpkeep {
 		market.refresh(now);
 		changed |= RivalService.advance(level, registry, now);
 		changed |= RivalService.apply(registry, market, now); // after refresh: pushes are added already recovered to now
+		changed |= VillageCarts.apply(registry, market, now); // AC-4 (v1.51): the villagers' carts, after refresh
 		changed |= MarketFactory.refreshSpecials(level, market, now);
 		changed |= DemandService.refresh(level, market, now);
 		changed |= TrendService.refresh(level, market, now);

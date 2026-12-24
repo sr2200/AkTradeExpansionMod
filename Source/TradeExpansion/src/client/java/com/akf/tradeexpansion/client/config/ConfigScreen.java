@@ -395,7 +395,13 @@ public final class ConfigScreen {
 				// AC-3 (v1.50): the villagers' shopping
 				.option(bool("villager.shopping", d.villager.shopping, () -> edit.villager.shopping, v -> edit.villager.shopping = v))
 				.option(doubleField("villager.shoppingPerVillager", d.villager.shoppingPerVillager, () -> edit.villager.shoppingPerVillager, v -> edit.villager.shoppingPerVillager = v, 0, 10))
-				.option(doubleField("villager.shoppingPriceMax", d.villager.shoppingPriceMax, () -> edit.villager.shoppingPriceMax, v -> edit.villager.shoppingPriceMax = v, 0, 2));
+				.option(doubleField("villager.shoppingPriceMax", d.villager.shoppingPriceMax, () -> edit.villager.shoppingPriceMax, v -> edit.villager.shoppingPriceMax = v, 0, 2))
+				// AC-4 (v1.51): the villagers' carts
+				.option(bool("villager.transport", d.villager.transport, () -> edit.villager.transport, v -> edit.villager.transport = v))
+				.option(intField("villager.transportRange", d.villager.transportRange, () -> edit.villager.transportRange, v -> edit.villager.transportRange = v, 16, 4096))
+				.option(doubleField("villager.transportPerVillager", d.villager.transportPerVillager, () -> edit.villager.transportPerVillager, v -> edit.villager.transportPerVillager = v, 0, 10))
+				.option(intField("villager.transportMax", d.villager.transportMax, () -> edit.villager.transportMax, v -> edit.villager.transportMax = v, 0, 1024))
+				.option(doubleField("villager.transportPressure", d.villager.transportPressure, () -> edit.villager.transportPressure, v -> edit.villager.transportPressure = v, 0, 2));
 
 		// M (v0.29): reputation of each player with each market.
 		TradeExpansionConfig.Reputation rep = edit.reputation;

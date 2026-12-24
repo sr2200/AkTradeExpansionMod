@@ -57,6 +57,20 @@ class VillageWorkMathTest {
 	}
 
 	@Test
+	void transport() {
+		assertEquals(20, VillageWorkMath.transportCapacity(20, 1.0, 64));
+		assertEquals(64, VillageWorkMath.transportCapacity(100, 1.0, 64));
+		assertEquals(0, VillageWorkMath.transportCapacity(0, 1.0, 64));
+		var plan = VillageWorkMath.plan(java.util.List.of(new VillageWorkMath.Load(0, 5), new VillageWorkMath.Load(1, 12), new VillageWorkMath.Load(2, 8)), 18);
+		assertEquals(java.util.List.of(new VillageWorkMath.Load(1, 12), new VillageWorkMath.Load(2, 6)), plan);
+		assertEquals(java.util.List.of(), VillageWorkMath.plan(java.util.List.of(new VillageWorkMath.Load(0, 5)), 0));
+		assertEquals(-1, VillageWorkMath.partnerIndex(5, 1, 0));
+		assertEquals(0, VillageWorkMath.partnerIndex(5, 1, 1));
+		assertEquals(0, VillageWorkMath.partnerIndex(5, 1, 3)); // (5 + 1) % 3
+		assertEquals(1, VillageWorkMath.partnerIndex(6, 1, 5)); // at most 3 partners
+	}
+
+	@Test
 	void shortageSkip() {
 		assertEquals(0.0, VillageWorkMath.shortageSkipChance(1.0), 1e-9);
 		assertEquals(0.5, VillageWorkMath.shortageSkipChance(2.0), 1e-9);

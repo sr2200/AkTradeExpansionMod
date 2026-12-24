@@ -118,6 +118,47 @@ public final class VillageWorkMath {
 		return Math.max(restock * MIN_RESTOCK_SHARE, restock - perDay);
 	}
 
+	/** AC-4 (v1.51): days of carts a market makes up for when it was not touched for a while. */
+	public static final int TRANSPORT_CATCH_UP_DAYS = 3;
+	/** AC-4: how many of the nearest markets the carts take turns with. */
+	public static final int TRANSPORT_PARTNERS = 3;
+
+	/** AC-4: items the village's carts carry per day: {@code min(villagers × perVillager, max)}, rounded down. */
+	public static int transportCapacity(int villagers, double perVillager, int max) {
+		if (villagers <= 0 || perVillager <= 0 || max <= 0) return 0;
+		return (int) Math.min(max, Math.floor(villagers * perVillager + 1e-9));
+	}
+
+	/** AC-4: one load the carts could take: {@code amount} whole items of candidate {@code index}. */
+	public record Load(int index, int amount) {
+	}
+
+	/**
+	 * AC-4: shares {@code capacity} among the loads, largest first (ties by index), each taking what is left.
+	 *
+	 * @return the loads taken, with the amounts carried
+	 */
+	public static List<Load> plan(List<Load> wanted, int capacity) {
+		List<Load> sorted = new java.util.ArrayList<>(wanted);
+		sorted.sort(java.util.Comparator.comparingInt(Load::amount).reversed().thenComparingInt(Load::index));
+		List<Load> taken = new java.util.ArrayList<>();
+		int left = capacity;
+		for (Load l : sorted) {
+			if (left <= 0) break;
+			int q = Math.min(l.amount(), left);
+			if (q <= 0) continue;
+			taken.add(new Load(l.index(), q));
+			left -= q;
+		}
+		return taken;
+	}
+
+	/** AC-4: which of the {@code count} nearest markets the carts go to on {@code day} (they take turns). */
+	public static int partnerIndex(long day, long marketId, int count) {
+		if (count <= 0) return -1;
+		return (int) Math.floorMod(day + marketId, (long) Math.min(count, TRANSPORT_PARTNERS));
+	}
+
 	/** Chance that a good is passed over when shortages are chosen: {@code 1 − 1 / multiplier} (×2 → half as often). */
 	public static double shortageSkipChance(double multiplier) {
 		return multiplier <= 1.0 ? 0.0 : 1.0 - 1.0 / multiplier;
