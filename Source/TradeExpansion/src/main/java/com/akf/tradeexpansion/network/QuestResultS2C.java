@@ -25,7 +25,9 @@ public record QuestResultS2C(TradeResult result, Kind kind, long amount, int cou
 		/** AE (v1.59): a bid on an auction of the board ({@code amount}: the bid). */
 		BID,
 		/** AB-20 (v1.62): surveyed maps sold ({@code amount}: the price, {@code count}: maps). */
-		SELL_MAP
+		SELL_MAP,
+		/** AB-21 (v1.65): antiques sold to the appraiser ({@code amount}: the price, {@code count}: antiques). */
+		SELL_ANTIQUES
 	}
 
 	public static final Type<QuestResultS2C> TYPE = new Type<>(TradeExpansion.id("quest_result"));

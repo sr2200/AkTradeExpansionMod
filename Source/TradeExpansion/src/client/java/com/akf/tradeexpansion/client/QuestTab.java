@@ -6,6 +6,8 @@ import com.akf.tradeexpansion.core.ResidentMath;
 import com.akf.tradeexpansion.data.MarketEvents;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.network.AntiqueAppraisalS2C;
+import com.akf.tradeexpansion.network.AntiqueSellC2S;
 import com.akf.tradeexpansion.network.CargoDeliverC2S;
 import com.akf.tradeexpansion.network.MapAppraisalS2C;
 import com.akf.tradeexpansion.network.MapBuyC2S;
@@ -61,6 +63,12 @@ final class QuestTab {
 	private MapAppraisalS2C appraisal;
 	/** AB-20: sells the surveyed maps (in the deliver button's place). */
 	private Button sellMapsButton;
+	/** AB-21 (v1.65): the appraiser's row is selected. */
+	private boolean selectedAntiques;
+	/** AB-21: the last appraisal of the player's antiques (null: none asked yet / waiting). */
+	private AntiqueAppraisalS2C antiqueAppraisal;
+	/** AB-21: sells the antiques (in the deliver button's place). */
+	private Button sellAntiquesButton;
 
 	QuestTab(MarketScreen screen) {
 		this.screen = screen;
@@ -82,6 +90,9 @@ final class QuestTab {
 		sellMapsButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.survey.sell"), b -> sellMaps())
 				.bounds(x + panelX, y + 122, PANEL_W, 16)
 				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.quest.survey.hint"))).build());
+		sellAntiquesButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.antiques.sell"), b -> sellAntiques())
+				.bounds(x + panelX, y + 122, PANEL_W, 16)
+				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.quest.antiques.hint"))).build());
 	}
 
 	/** Another tab was chosen: no request selected. */
@@ -89,6 +100,7 @@ final class QuestTab {
 		selectedRequest = -1;
 		selectedMap = null;
 		selectedSurvey = false;
+		selectedAntiques = false;
 	}
 
 	/** Shows and enables the buttons; {@code visible}: the tab is open. */
@@ -132,12 +144,39 @@ final class QuestTab {
 	sellMapsButton.setVisible(visible && survey);
 	sellMapsButton.active = !screen.pending && survey && appraisal != null && appraisal.maps() > 0;
 	if (survey) deliverButton.setVisible(false);
+	boolean antiques = antiquesSelected(); // AB-21 (v1.65)
+	sellAntiquesButton.setVisible(visible && antiques);
+	sellAntiquesButton.active = !screen.pending && antiques && antiqueAppraisal != null && antiqueAppraisal.items() > 0;
+	if (antiques) deliverButton.setVisible(false);
 	}
 
-	/** AB-20 (v1.62): rows of the list: the requests, the map shop and the surveyed maps row when the market buys maps. */
+	/** AB-20 (v1.62): rows of the list: the requests, the map shop, the surveyed maps row when the market buys maps and (AB-21, v1.65) the appraiser's row. */
 	int rowCount() {
 		if (screen.snapshot() == null) return 0;
+		return antiqueRow() + (screen.snapshot().antiques().isPresent() ? 1 : 0);
+	}
+
+	/** AB-21 (v1.65): the index of the appraiser's row (the last one, when the village has an appraiser). */
+	private int antiqueRow() {
 		return screen.snapshot().requests().size() + screen.snapshot().maps().size() + (screen.snapshot().survey().isPresent() ? 1 : 0);
+	}
+
+	/** AB-21: the appraiser's row is selected and the village still has one. */
+	private boolean antiquesSelected() {
+		return selectedAntiques && screen.snapshot() != null && screen.snapshot().antiques().isPresent();
+	}
+
+	/** AB-21: what the player's antiques are worth here. */
+	void onAntiqueAppraisal(AntiqueAppraisalS2C payload) {
+		if (payload.marketId() == screen.marketId()) antiqueAppraisal = payload;
+	}
+
+	/** AB-21: sells the antiques for the appraised total. */
+	private void sellAntiques() {
+		if (antiqueAppraisal == null || antiqueAppraisal.items() <= 0 || screen.pending) return;
+		screen.pending = true;
+		ClientPlayNetworking.send(new AntiqueSellC2S(screen.marketId(), true, antiqueAppraisal.price(), screen.payingByCard()));
+		screen.refreshButtons();
 	}
 
 	/** AB-20: the surveyed maps row is selected and the market still buys maps. */
@@ -168,6 +207,7 @@ final class QuestTab {
 	void clickRow(int index) {
 		if (screen.snapshot() == null) return;
 		int requests = screen.snapshot().requests().size();
+		if (index < rowCount()) selectedAntiques = false;
 		if (index < requests) {
 			selectedRequest = screen.snapshot().requests().get(index).request().id();
 			selectedMap = null;
@@ -181,6 +221,13 @@ final class QuestTab {
 			selectedMap = null;
 			selectedRequest = -1;
 			appraise();
+		} else if (index == antiqueRow() && screen.snapshot().antiques().isPresent()) { // AB-21 (v1.65)
+			selectedAntiques = true;
+			selectedSurvey = false;
+			selectedMap = null;
+			selectedRequest = -1;
+			antiqueAppraisal = null;
+			ClientPlayNetworking.send(new AntiqueSellC2S(screen.marketId(), false, 0, screen.payingByCard()));
 		}
 	}
 
@@ -203,6 +250,7 @@ final class QuestTab {
 				case BUY_MAP -> Component.translatable("screen.ak_trade_expansion.quest.map.bought", amount);
 				case BID -> Component.translatable("screen.ak_trade_expansion.board.auction.bid_done", amount); // AE (v1.59)
 				case SELL_MAP -> Component.translatable("screen.ak_trade_expansion.quest.survey.sold", result.count(), amount); // AB-20 (v1.62)
+				case SELL_ANTIQUES -> Component.translatable("screen.ak_trade_expansion.quest.antiques.sold", result.count(), amount); // AB-21 (v1.65)
 			}, true);
 			if (result.kind() == QuestResultS2C.Kind.DELIVER || result.kind() == QuestResultS2C.Kind.REPORT) selectedRequest = -1;
 			if (result.kind() == QuestResultS2C.Kind.BUY_MAP) selectedMap = null;
@@ -286,6 +334,7 @@ final class QuestTab {
 		List<RequestView> requests = screen.snapshot().requests();
 		extractMapRows(g, rx, ry, requests.size());
 		extractSurveyRow(g, rx, ry, requests.size() + screen.snapshot().maps().size());
+		extractAntiqueRow(g, rx, ry, antiqueRow());
 		for (int row = 0; row < screen.rows && screen.scroll + row < requests.size(); row++) {
 			RequestView r = requests.get(screen.scroll + row);
 			int y = ry + row * ROW_H;
@@ -383,6 +432,51 @@ final class QuestTab {
 				px, y + 99, PANEL_W, COLOR_GOLD, false);
 	}
 
+	/** AB-21 (v1.65): the appraiser's row, at row {@code index} (after the surveyed maps). */
+	private void extractAntiqueRow(GuiGraphicsExtractor g, int rx, int ry, int index) {
+		if (screen.snapshot().antiques().isEmpty()) return;
+		int row = index - screen.scroll;
+		if (row < 0 || row >= screen.rows) return;
+		int y = ry + row * ROW_H;
+		if (antiquesSelected()) g.fill(rx, y, rx + screen.listW, y + ROW_H, 0xFF6F6F9F);
+		g.item(new ItemStack(com.akf.tradeexpansion.registry.ModItems.ANTIQUE_GOBLET), rx + 2, y + 1);
+		int right = rx + screen.listW - 8;
+		if (antiquesSelected() && antiqueAppraisal != null && antiqueAppraisal.price() > 0) {
+			String price = CoinItem.formatCopper(antiqueAppraisal.price());
+			right -= screen.screenFont().width(price);
+			g.text(screen.screenFont(), price, right, y + 5, COLOR_GOLD);
+			right -= 8;
+		}
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.antiques").getString(), rx + 20, y + 5, right - (rx + 20), COLOR_MAP, true);
+	}
+
+	/** AB-21: what the appraiser pays, the appraisal of the player's antiques and how many are still bought today. */
+	private void extractAntiquePanel(GuiGraphicsExtractor g, int px, int y) {
+		com.akf.tradeexpansion.network.MarketSnapshotS2C.AntiqueView view = screen.snapshot().antiques().get();
+		g.item(new ItemStack(com.akf.tradeexpansion.registry.ModItems.ANTIQUE_GOBLET), px, y + 36);
+		twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.antiques").getString(), px + 18, y + 36, PANEL_W - 18, COLOR_TEXT);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.antiques.set", multiplier(view.set())).getString(), px, y + 56, PANEL_W, COLOR_TEXT, false);
+		if (antiqueAppraisal == null) {
+			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.antiques.appraising"), px, y + 78, PANEL_W, COLOR_GRAY, false);
+			return;
+		}
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.antiques.left", antiqueAppraisal.left()).getString(), px, y + 65, PANEL_W, COLOR_GRAY, false);
+		if (antiqueAppraisal.items() == 0) {
+			g.textWithWordWrap(screen.screenFont(), Component.translatable(antiqueAppraisal.left() == 0 ? "screen.ak_trade_expansion.quest.antiques.full"
+					: "screen.ak_trade_expansion.quest.antiques.none"), px, y + 78, PANEL_W, COLOR_GRAY, false);
+			return;
+		}
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.antiques.items", antiqueAppraisal.items()).getString(), px, y + 78, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.antiques.sets", antiqueAppraisal.sets()).getString(), px, y + 87, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.price", CoinItem.formatCopper(antiqueAppraisal.price())).getString(),
+				px, y + 99, PANEL_W, COLOR_GOLD, false);
+	}
+
+	/** "1.5", "2": a multiplier without needless zeros. */
+	private static String multiplier(double value) {
+		return java.math.BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+	}
+
 	/** AB-14 (v1.44): a map of the map shop. */
 	private static final int COLOR_MAP = 0xFFB8E0FF;
 
@@ -435,6 +529,10 @@ final class QuestTab {
 		}
 		if (surveySelected()) { // AB-20 (v1.62)
 			extractSurveyPanel(g, px, y);
+			return;
+		}
+		if (antiquesSelected()) { // AB-21 (v1.65)
+			extractAntiquePanel(g, px, y);
 			return;
 		}
 		RequestView r = selectedRequestView();

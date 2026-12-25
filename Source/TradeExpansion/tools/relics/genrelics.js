@@ -114,6 +114,15 @@ const RELICS = [
 	['ak_trade_expansion:antique_necklace', 250, 'coast'],
 	['ak_trade_expansion:antique_figurine', 300, 'forest'],
 	['ak_trade_expansion:antique_mask', 400, 'mountain'],
+	// AB-21 (v1.65): the two rarer ones of each people
+	['ak_trade_expansion:antique_scarab', 300, 'desert'],
+	['ak_trade_expansion:antique_tablet', 300, 'desert'],
+	['ak_trade_expansion:antique_conch', 300, 'coast'],
+	['ak_trade_expansion:antique_compass', 300, 'coast'],
+	['ak_trade_expansion:antique_bell', 350, 'forest'],
+	['ak_trade_expansion:antique_lamp', 350, 'forest'],
+	['ak_trade_expansion:antique_key', 450, 'mountain'],
+	['ak_trade_expansion:antique_orb', 450, 'mountain'],
 ];
 
 const json = v => JSON.stringify(v, null, 2) + '\n';

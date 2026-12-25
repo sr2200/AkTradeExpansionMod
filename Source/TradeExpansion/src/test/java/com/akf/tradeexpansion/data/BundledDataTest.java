@@ -403,7 +403,7 @@ class BundledDataTest {
 		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
 		Map<String, MarketProfile> profiles = decodeAll("market_profile", MarketProfile.CODEC);
 		java.util.List<net.minecraft.resources.Identifier> relics = groups.get("relics").goods();
-		assertEquals(76, relics.size()); // v1.45: the 4 antiques of AB-15 too
+		assertEquals(84, relics.size()); // v1.45: the 4 antiques of AB-15 too, v1.65: 8 more (AB-21)
 		java.util.Set<String> items = new java.util.HashSet<>();
 		for (net.minecraft.resources.Identifier id : relics) {
 			GoodsDefinition def = goods.get(id.getPath());
@@ -443,7 +443,7 @@ class BundledDataTest {
 	@Test
 	void goodsDecode() throws IOException {
 		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
-		assertEquals(238, goods.size()); // AD (v1.54): the settlement permit, W-3 (v1.09): 8 specialties, AB-9 (v1.37): the ancient coin, v1.40: 4 of the Nether / End, AB-13 (v1.41): 72 relics, AB-15 (v1.45): 4 antiques
+		assertEquals(246, goods.size()); // AD (v1.54): the settlement permit, W-3 (v1.09): 8 specialties, AB-9 (v1.37): the ancient coin, v1.40: 4 of the Nether / End, AB-13 (v1.41): 72 relics, AB-15 (v1.45): 4 antiques, AB-21 (v1.65): 8 more
 		GoodsDefinition emerald = goods.get("emerald_coin");
 		assertEquals(10, emerald.unit());
 		assertFalse(emerald.buy());

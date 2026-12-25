@@ -538,6 +538,12 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		updateButtons();
 	}
 
+	/** AB-21 (v1.65): what the player's antiques are worth to the appraiser here. */
+	public void onAntiqueAppraisal(com.akf.tradeexpansion.network.AntiqueAppraisalS2C payload) {
+		questTab.onAntiqueAppraisal(payload);
+		updateButtons();
+	}
+
 	public void onQuestResult(QuestResultS2C result) {
 		pending = false;
 		questTab.onResult(result);
@@ -743,7 +749,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private int rowCount() {
 		return switch (tab) {
 			case BUY, SELL -> visibleGoods().size();
-			case QUEST -> questTab.rowCount(); // AB-14 (v1.44): the map shop under the requests, AB-20 (v1.62): the surveyed maps
+			case QUEST -> questTab.rowCount(); // AB-14 (v1.44): the map shop under the requests, AB-20 (v1.62): the surveyed maps, AB-21 (v1.65): the appraiser
 			// A market's goods list has a header line, so one row fewer fits: count it as one more row.
 			case BOARD -> boardTab.rowCount();
 			case STAFF -> staffTab.rowCount();

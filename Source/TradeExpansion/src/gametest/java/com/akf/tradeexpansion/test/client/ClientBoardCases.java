@@ -328,9 +328,15 @@ final class ClientBoardCases {
 		ClientChecklistTests.ensureStall(s);
 		BlockPos stall = s.stall;
 		int radius0 = s.world.getServer().computeOnServer(server -> TradeExpansionConfig.get().board.radius);
+		boolean rivals0 = s.world.getServer().computeOnServer(server -> TradeExpansionConfig.get().rivals.enabled);
+		boolean rumors0 = s.world.getServer().computeOnServer(server -> TradeExpansionConfig.get().adventure.rumors);
 		List<Runnable> restore = new ArrayList<>();
 		try {
-			config(s, c -> c.board.radius = 150);
+			config(s, c -> {
+				c.board.radius = 150;
+				c.rivals.enabled = false; // no new guild campaign after they are cleared
+				c.adventure.rumors = false; // AB-8: rumours of far markets would take the place of the line
+			});
 			s.world.getServer().runOnServer(server -> {
 				MarketRegistry registry = MarketRegistry.get(server);
 				List<Campaign> campaigns = new ArrayList<>(registry.campaigns());
@@ -385,7 +391,11 @@ final class ClientBoardCases {
 				restore.forEach(Runnable::run);
 				MarketRegistry.get(server).setDirty();
 			});
-			config(s, c -> c.board.radius = radius0);
+			config(s, c -> {
+				c.board.radius = radius0;
+				c.rivals.enabled = rivals0;
+				c.adventure.rumors = rumors0;
+			});
 		}
 	}
 }

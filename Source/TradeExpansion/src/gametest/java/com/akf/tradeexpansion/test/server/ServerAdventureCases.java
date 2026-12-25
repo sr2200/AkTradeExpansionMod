@@ -7,6 +7,9 @@ import com.akf.tradeexpansion.adventure.CollectorRequests;
 import com.akf.tradeexpansion.adventure.MapShop;
 import com.akf.tradeexpansion.adventure.SurveyData;
 import com.akf.tradeexpansion.adventure.SurveyShop;
+import com.akf.tradeexpansion.adventure.AntiqueShop;
+import com.akf.tradeexpansion.network.AntiqueAppraisalS2C;
+import com.akf.tradeexpansion.network.AntiqueSellC2S;
 import com.akf.tradeexpansion.network.MapAppraisalS2C;
 import com.akf.tradeexpansion.network.MapSellC2S;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
@@ -291,6 +294,78 @@ final class ServerAdventureCases {
 						SurveyData loaded = SurveyData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
 						equal(96, loaded.sold(dimension).size(), "chunks after saving and loading");
 						SurveyData.get(server).clear();
+					});
+				}));
+		cases.add(partial("antique_appraisal", List.of("63-57", "63-58", "63-59"),
+				"ふつうの村はスナップショットに骨董品の鑑定が無く、売ると NOT_AVAILABLE。学びの村（司書の仕事 6）では鑑定が出て、砂の王の杯2・護符1・石板1と海の民の首飾り1の見積もりが5個・そろい1組・2,662c（そろいは1.5倍）になり、"
+						+ "ホットバーの仮面は数えないこと。違う値段で売ると PRICE_CHANGED で何も取られず、正しい値段で売ると5個が減ってお金が入り、残り1個までしか買わず、6個で終わって（売ると NOT_AVAILABLE）、次の日にまた買い、"
+						+ "売った数は保存し直しても残ること。別の次元で出土した品は1.5倍になること（本当の遺跡で拾う所・博物館のある村・画面は見ていない）",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.adventure.antiqueAppraisal = true;
+						cfg.adventure.antiquePriceMultiplier = 1.5;
+						cfg.adventure.antiqueSetMultiplier = 1.5;
+						cfg.adventure.antiquesPerDay = 6;
+						cfg.adventure.provenance = true;
+						cfg.adventure.provenanceMax = 1.5;
+						cfg.villager.production = true;
+					});
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						market.setVillageWork(java.util.Map.of(), java.util.Map.of());
+						c.openStall(player, stall);
+						long now = c.now();
+						that(MarketSnapshotS2C.of(market, player, now).antiques().isEmpty(), "a plain village has an appraiser");
+						c.forget(player);
+						AntiqueShop.handle(player, new AntiqueSellC2S(market.id(), true, 0, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_AVAILABLE, "selling without an appraiser gave %s",
+								ServerChapterCases.questResult(c, player));
+						market.setVillageWork(java.util.Map.of("librarian", 6), java.util.Map.of());
+						var view = MarketSnapshotS2C.of(market, player, now).antiques();
+						that(view.isPresent() && view.get().price() == 1.5 && view.get().set() == 1.5, "the snapshot's appraiser is %s", view);
+						c.emptyInventory(player);
+						var inventory = player.getInventory();
+						inventory.setItem(0, new ItemStack(ModItems.ANTIQUE_MASK)); // hotbar: not sold
+						inventory.setItem(9, new ItemStack(ModItems.ANTIQUE_GOBLET, 2));
+						inventory.setItem(10, new ItemStack(ModItems.ANTIQUE_SCARAB));
+						inventory.setItem(11, new ItemStack(ModItems.ANTIQUE_TABLET));
+						inventory.setItem(12, new ItemStack(ModItems.ANTIQUE_NECKLACE));
+						c.forget(player);
+						AntiqueShop.handle(player, new AntiqueSellC2S(market.id(), false, 0, false));
+						AntiqueAppraisalS2C a = antiques(c, player);
+						that(a.items() == 5 && a.sets() == 1 && a.price() == 2662 && a.left() == 6, "the appraisal is %s", a);
+						long before = c.balance(player);
+						c.forget(player);
+						AntiqueShop.handle(player, new AntiqueSellC2S(market.id(), true, 2000, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.PRICE_CHANGED, "selling for a wrong price gave %s",
+								ServerChapterCases.questResult(c, player));
+						equal(2, c.count(player, ModItems.ANTIQUE_GOBLET), "goblets after a refused sale");
+						equal(before, c.balance(player), "money after a refused sale");
+						c.forget(player);
+						AntiqueShop.handle(player, new AntiqueSellC2S(market.id(), true, 2662, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "selling the antiques gave %s", ServerChapterCases.questResult(c, player));
+						equal(before + 2662, c.balance(player), "money after selling the antiques");
+						equal(0, c.count(player, ModItems.ANTIQUE_GOBLET) + c.count(player, ModItems.ANTIQUE_SCARAB) + c.count(player, ModItems.ANTIQUE_TABLET)
+								+ c.count(player, ModItems.ANTIQUE_NECKLACE), "antiques after the sale");
+						equal(1, c.count(player, ModItems.ANTIQUE_MASK), "the mask in the hotbar");
+						a = antiques(c, player);
+						that(a.items() == 0 && a.left() == 1, "the appraisal after the sale is %s", a);
+						// Only one more today; a find from the Nether brings 1.5 times.
+						inventory.setItem(20, stamp(new ItemStack(ModItems.ANTIQUE_FIGURINE, 2), new com.akf.tradeexpansion.adventure.Provenance(
+								Identifier.withDefaultNamespace("fortress"), 1, net.minecraft.world.level.Level.NETHER, 0, 0)));
+						c.forget(player);
+						AntiqueShop.handle(player, new AntiqueSellC2S(market.id(), true, 675, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "selling the last one gave %s", ServerChapterCases.questResult(c, player));
+						equal(1, c.count(player, ModItems.ANTIQUE_FIGURINE), "figurines after the day's last sale");
+						that(antiques(c, player).left() == 0, "the day is not full: %s", antiques(c, player));
+						c.forget(player);
+						AntiqueShop.handle(player, new AntiqueSellC2S(market.id(), true, 0, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_AVAILABLE, "selling on a full day gave %s", ServerChapterCases.questResult(c, player));
+						equal(6, AntiqueShop.left(market, now + 24_000), "antiques bought the next day");
+						equal(675L, AntiqueShop.plan(player, market, now + 24_000).price(), "the figurine the next day");
+						var saved = Market.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, market).getOrThrow();
+						Market loaded = Market.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
+						equal(0, AntiqueShop.left(loaded, now), "antiques still bought today after saving and loading");
+						c.emptyInventory(player);
 					});
 				}));
 		cases.add(partial("adventure_relic", List.of("63-17"),
@@ -797,7 +872,7 @@ final class ServerAdventureCases {
 				})));
 		cases.add(partial("antiques", List.of("63-34"),
 				"砂漠のピラミッドのチェストに砂の王の杯が入り、怪しげな砂（砂漠の井戸）はときどき元の品の代わりに杯1つになり、古い金貨が出た時は杯は出ないこと（設定の倍率を上げて確かめる）。倍率0なら出ないこと。"
-						+ "骨董品4つが売るだけの遺物の商品で、遺跡の品の依頼（砂漠のピラミッド・古代都市）と収集家が求めること（本当の遺跡を探す・砂漠の市場で売るところは見ていない）",
+						+ "骨董品12種が売るだけの遺物の商品で、遺跡の品の依頼（砂漠のピラミッド・古代都市）と収集家が求めること（本当の遺跡を探す・砂漠の市場で売るところは見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 					c.config(cfg -> { cfg.adventure.antiques = 10; cfg.adventure.ancientCoins = 0; });
 					int goblets = 0;
@@ -1020,6 +1095,13 @@ final class ServerAdventureCases {
 	private static MapAppraisalS2C appraisal(ServerCtx c, ServerPlayer player) {
 		var list = c.payloads(player, MapAppraisalS2C.class);
 		if (list.isEmpty()) throw new AutotestCheck.Failed("no map appraisal");
+		return list.getLast();
+	}
+
+	/** AB-21 (v1.65): the last appraisal of antiques the player got. */
+	private static AntiqueAppraisalS2C antiques(ServerCtx c, ServerPlayer player) {
+		var list = c.payloads(player, AntiqueAppraisalS2C.class);
+		if (list.isEmpty()) throw new AutotestCheck.Failed("no appraisal of antiques");
 		return list.getLast();
 	}
 

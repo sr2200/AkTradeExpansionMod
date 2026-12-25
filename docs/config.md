@@ -400,7 +400,11 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.relicProvenance` | `true` | true / false | 遺跡の品の依頼とおまけの品は、出土の記録が依頼の遺跡の物（その遺跡で見つけた物）だけを数える。古い金貨・試練の鍵は記録が付かないので記録が無くても数える。`false` で手に入れ方を問わない | `"relicProvenance": false` |
 | `adventure.relicProvenanceRadius` | `160` | 16〜10000 | 依頼の目的地からこのブロック数以内で見つけた品を、その遺跡の品として数える | `"relicProvenanceRadius": 256` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
-| `adventure.antiques` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から骨董品（砂の王の杯など4種）が出る確率の倍率（0 で出ない） | `"antiques": 0.5` |
+| `adventure.antiques` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から骨董品（砂の王の杯など12種）が出る確率の倍率（0 で出ない） | `"antiques": 0.5` |
+| `adventure.antiqueAppraisal` | `true` | true / false | 骨董の好きな村（博物館のある村・学びの村）の目利きが、依頼タブで骨董品を買い取る | `"antiqueAppraisal": false` |
+| `adventure.antiquePriceMultiplier` | `1.5` | 0〜10 | 目利きの買い取り値（骨董品の基準価格の何倍か） | `"antiquePriceMultiplier": 1.2` |
+| `adventure.antiqueSetMultiplier` | `1.5` | 1〜10 | 同じ時代の3品をそろえて売った時に、さらに掛かる倍率 | `"antiqueSetMultiplier": 2.0` |
+| `adventure.antiquesPerDay` | `6` | 0〜1000 | 1つの市場の目利きが1日に買い取る骨董品の数（全員の合計） | `"antiquesPerDay": 12` |
 
 ## 競り（auction）
 
