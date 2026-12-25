@@ -14,6 +14,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -39,6 +41,9 @@ public final class Explorers {
 	/** Foods an explorer does not take along (they make one ill). */
 	private static final Set<Item> NOT_PROVISIONS = Set.of(Items.ROTTEN_FLESH, Items.SPIDER_EYE, Items.POISONOUS_POTATO, Items.PUFFERFISH,
 			Items.SUSPICIOUS_STEW, Items.CHICKEN);
+
+	/** Foods too good for a journey: an explorer does not take them from its owner (v1.68). */
+	private static final Set<Item> PRECIOUS_FOOD = Set.of(Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, Items.GOLDEN_CARROT, Items.CHORUS_FRUIT);
 
 	/** Every valid entry of {@code staff.explorerSites}, in their order (the first of a site wins). */
 	public static List<ExplorerMath.Site> sites() {
@@ -74,11 +79,60 @@ public final class Explorers {
 		return item.components().has(DataComponents.FOOD) && !NOT_PROVISIONS.contains(item);
 	}
 
+	/** v1.68: food an explorer takes from its owner: provisions that are not precious, named or otherwise special. */
+	public static boolean depositable(ItemStack stack) {
+		return !stack.isEmpty() && provision(stack.getItem()) && !PRECIOUS_FOOD.contains(stack.getItem()) && stack.getComponentsPatch().isEmpty();
+	}
+
+	/** v1.68: food in the player's inventory an explorer would take. */
+	public static int foodHeld(Player player) {
+		int n = 0;
+		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+			ItemStack stack = player.getInventory().getItem(slot);
+			if (depositable(stack)) n += stack.getCount();
+		}
+		return n;
+	}
+
+	/** v1.68: takes up to {@code max} food items from the player into {@code into}, the hotbar last. @return items taken */
+	static int takeFood(Player player, List<ItemStack> into, int max) {
+		Inventory inventory = player.getInventory();
+		int taken = 0;
+		int hotbar = Inventory.getSelectionSize();
+		for (int i = 0; i < Inventory.INVENTORY_SIZE && taken < max; i++) {
+			ItemStack stack = inventory.getItem((i + hotbar) % Inventory.INVENTORY_SIZE);
+			if (!depositable(stack)) continue;
+			ItemStack part = stack.split(Math.min(stack.getCount(), max - taken));
+			taken += merge(into, List.of(part));
+		}
+		if (taken > 0) inventory.setChanged();
+		return taken;
+	}
+
+	/** v1.68: eats {@code items} items of {@code food}, what was left first going first. */
+	static void eat(List<ItemStack> food, int items) {
+		for (var it = food.iterator(); it.hasNext() && items > 0; ) {
+			ItemStack stack = it.next();
+			int n = Math.min(items, stack.getCount());
+			stack.shrink(n);
+			items -= n;
+			if (stack.isEmpty()) it.remove();
+		}
+	}
+
+	/** v1.68: how much less {@code e} fails than a new explorer, from its successful expeditions. */
+	static double skill(Employee e) {
+		TradeExpansionConfig.Staff c = TradeExpansionConfig.get().staff;
+		return e.role() != Employee.Role.EXPLORER ? 0 : ExplorerMath.skill(e.trips - e.lost, c.explorerSkillPerSuccess, c.explorerSkillMax);
+	}
+
 	/**
 	 * Rolls the site's loot table {@code site.rolls()} times. Relics (the item tag {@code relics}) get their provenance
-	 * (AB-19): the site, {@code findDay} and a place {@code distance} blocks from the home market in a random direction.
+	 * (AB-19): the site, {@code findDay} and the {@code place} found near the market (v1.68), or without
+	 * one a place {@code distance} blocks from the home market in a random direction.
 	 */
-	static List<ItemStack> roll(ServerLevel level, Market home, ExplorerMath.Site site, Random random, long findDay, double distance) {
+	static List<ItemStack> roll(ServerLevel level, Market home, ExplorerMath.Site site, Random random, long findDay, double distance,
+			ExplorerSites.Place place) {
 		Identifier tableId = Identifier.tryParse(site.lootTable());
 		Identifier siteId = Identifier.tryParse(site.site());
 		if (tableId == null || siteId == null) return List.of();
@@ -93,7 +147,8 @@ public final class Explorers {
 		double angle = random.nextDouble() * Math.PI * 2;
 		int x = (int) Math.round(home.center().getX() + Math.cos(angle) * distance);
 		int z = (int) Math.round(home.center().getZ() + Math.sin(angle) * distance);
-		Provenance provenance = new Provenance(siteId, findDay, home.dimension(), x, z);
+		Provenance provenance = place == null ? new Provenance(siteId, findDay, home.dimension(), x, z)
+				: new Provenance(siteId, findDay, place.dimension(), place.pos().getX(), place.pos().getZ());
 		boolean marking = TradeExpansionConfig.get().adventure.provenance;
 		for (ItemStack stack : found) {
 			if (stack.is(GoodsGroups.RELIC_ITEMS)) {

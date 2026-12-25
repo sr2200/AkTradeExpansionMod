@@ -44,7 +44,7 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			long carrierWage, long clerkWage, int carrierCapacity, int clerkCapacity, double blocksPerDay, double accidentBase,
 			double accidentPerThousand, double accidentMax, double quitChance, double maxWaitDays, double maxDistance, double commission,
 			boolean backhaul, double clerkCommission, int roamChoices, int clerkOrders, long explorerFee, int explorerProvisionsPerDay,
-			double explorerRestDays, int explorerMaxFinds) {
+			double explorerRestDays, int explorerMaxFinds, int explorerMaxFood, double explorerSkillPerSuccess, double explorerSkillMax) {
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeBoolean(enabled);
 			buf.writeVarInt(maxPerPlayer);
@@ -73,13 +73,17 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			buf.writeVarInt(explorerProvisionsPerDay);
 			buf.writeDouble(explorerRestDays);
 			buf.writeVarInt(explorerMaxFinds);
+			buf.writeVarInt(explorerMaxFood);
+			buf.writeDouble(explorerSkillPerSuccess);
+			buf.writeDouble(explorerSkillMax);
 		}
 
 		static Info read(RegistryFriendlyByteBuf buf) {
 			return new Info(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readVarLong(),
 					buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(),
 					buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readBoolean(),
-					buf.readDouble(), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt(), buf.readDouble(), buf.readVarInt());
+					buf.readDouble(), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt(), buf.readDouble(), buf.readVarInt(),
+					buf.readVarInt(), buf.readDouble(), buf.readDouble());
 		}
 	}
 
@@ -92,9 +96,22 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	 * @param days       days one expedition takes
 	 * @param success    chance that an expedition succeeds
 	 * @param fee        the explorer's pay for one expedition
-	 * @param provisions food items bought for one expedition
+	 * @param provisions food items eaten on one expedition
+	 * @param distance   v1.68: blocks to the nearest one, or {@link #ANYWHERE}, {@link #NOT_NEAR}, {@link #SEARCHING}
 	 */
-	public record Site(Identifier site, Identifier icon, int rolls, double days, double success, long fee, int provisions) {
+	public record Site(Identifier site, Identifier icon, int rolls, double days, double success, long fee, int provisions, int distance) {
+		/** Explorers go there from every market ({@code staff.explorerNearby} off). */
+		public static final int ANYWHERE = -1;
+		/** None within {@code staff.explorerSearchRadius}. */
+		public static final int NOT_NEAR = -2;
+		/** Not looked for yet. */
+		public static final int SEARCHING = -3;
+
+		/** An explorer can be sent there (while searching, not yet). */
+		public boolean reachable() {
+			return distance >= ANYWHERE;
+		}
+
 		public static final StreamCodec<RegistryFriendlyByteBuf, Site> CODEC = StreamCodec.composite(
 				Identifier.STREAM_CODEC, Site::site,
 				Identifier.STREAM_CODEC, Site::icon,
@@ -103,6 +120,7 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 				ByteBufCodecs.DOUBLE, Site::success,
 				ByteBufCodecs.VAR_LONG, Site::fee,
 				ByteBufCodecs.VAR_INT, Site::provisions,
+				ByteBufCodecs.VAR_INT, Site::distance,
 				Site::new);
 	}
 
@@ -126,13 +144,15 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	 * @param boughtItems v1.11: items a clerk bought for its orders, waiting to be taken
 	 * @param hidden     v1.12: its owner hid its villager at the home market (Q-6)
 	 * @param stand      v1.12: where its villager stands (chosen by its owner), or empty for the automatic place
+	 * @param food       v1.68: food items left with an explorer
+	 * @param skill      v1.68: how much less an explorer fails than a new one (0–1)
 	 */
 	public record View(int id, int role, long home, Component homeName, boolean atHome, Identifier goods, Identifier item, int unit,
 			long destination, Component destinationName, int distance, int quantity, long buyLimit, long sellLimit, long purse, int stock,
 			int phase, boolean paused, int status, long phaseStart, long nextTime, long wage, long earned, long spent, long wages, long lost,
 			int trips, int sold, List<Component> log, boolean auto, int kinds, int returnItems, double travelMultiplier,
 			double accidentMultiplier, boolean roam, double commission, List<OrderView> orders, int boughtItems, boolean hidden,
-			Optional<net.minecraft.core.BlockPos> stand) {
+			Optional<net.minecraft.core.BlockPos> stand, int food, double skill) {
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeVarInt(id);
 			buf.writeVarInt(role);
@@ -176,6 +196,8 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			buf.writeVarInt(boughtItems);
 			buf.writeBoolean(hidden);
 			ByteBufCodecs.optional(net.minecraft.core.BlockPos.STREAM_CODEC).encode(buf, stand);
+			buf.writeVarInt(food);
+			buf.writeDouble(skill);
 		}
 
 		static View read(RegistryFriendlyByteBuf buf) {
@@ -213,7 +235,8 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			return new View(id, role, home, homeName, atHome, goods, item, unit, destination, destinationName, distance, quantity, buyLimit,
 					sellLimit, purse, stock, phase, paused, status, phaseStart, nextTime, wage, earned, spent, wages, lost, trips, sold, log, buf.readBoolean(),
 					buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readBoolean(), buf.readDouble(), readOrders(buf),
-					buf.readVarInt(), buf.readBoolean(), ByteBufCodecs.optional(net.minecraft.core.BlockPos.STREAM_CODEC).decode(buf));
+					buf.readVarInt(), buf.readBoolean(), ByteBufCodecs.optional(net.minecraft.core.BlockPos.STREAM_CODEC).decode(buf),
+					buf.readVarInt(), buf.readDouble());
 		}
 
 		private static List<OrderView> readOrders(RegistryFriendlyByteBuf buf) {

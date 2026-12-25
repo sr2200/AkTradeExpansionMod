@@ -1,6 +1,6 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4 / Fabric）
 
-- 版：v1.67（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-25
+- 版：v1.68（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-25
 - 対象：Minecraft Java Edition 26.4、Java 25（v1.00 までは 26.3）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4 に移した）：Fabric Loader 0.20.1、Fabric API 0.169.3+26.4、Loom 1.19-SNAPSHOT（実際に解決されたのは 1.19.3、`net.fabricmc.fabric-loom`）、Gradle 9.8.2、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
 - 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、村人と村の生産 AC、開拓地 AD（v1.54））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
@@ -977,7 +977,7 @@ MarketRegistry
 - 【v1.35】市場の `discovery`（村を見つけた人：`player`・`name`・`day`、AB-4）と `feats`（冒険のニュース：`kind`・`player`・`day`・`structure`、AB-5）。依頼の `adventure`（`kind`・`target`・`done`・`kills`、AB-2。【v1.38】`kind` に `relic`、持ち帰る品 `relic`、AB-10。【v1.58】`kind` に `escort`、`escort`：`destination`・`trader`・`ambushes`、AB-17。【v1.43】おまけの品 `bonus`：`item`・`quantity`・`reward`、AB-10）。【v1.36】依頼の `relief`（`given`：`player`・`name`・`count` のリスト、AB-7）。【v1.59】市場の `auction`（競り：`item`・`value`・`start_day`・`end_day`・`bid`・`bidder`・`bidder_name`・`bidders`・`guild`・`limit`・`guild_bid`・`answered_day`・`ended`・`delivered`、AE章）、`feats` の種類 `relief`（【v1.56】作業目標の完成 `work_goal`、AC-5。【v1.58】行商人の護衛 `escort`、AB-17）。【v1.40】市場の `frontier`（近くの危険な構造物の ID。調べて無かった時は空の文字列、AB-11）と `museum`（博物館に飾った品の ID のリスト、AB-12）。【v1.48】市場の `village_work`（職業の ID のパス → 村人のレベルの合計、AC-1）。【v1.49】市場の `village_skilled`（職業の ID のパス → レベル4以上の村人の数、AC-2）。【v1.50】市場の `village_people`（無職を含む村人の数、AC-3）。【v1.51】市場の `cart_day`（最後に荷車を出した日）と `cart`（最後の行き来：`day`・`partner`・`sent`・`received`、AC-4）。【v1.52】市場の `work_sites`（作業目標の ID → 作業場のレベル）と `work_goal`（今の作業目標：`id`・`level`・`posted`・`given`・`coins`・`helpers`、AC-5）。どれも省略可能。村人の側は名前（カスタム名）とエンティティのタグ `ak_trade_expansion.resident` を持つ。
 - 【v1.54】市場の `settlement`（開拓の許可状で作った市場：`founder`・`name`・`founded`：作った日・`rolled`：最後に旅の人を判定した日・`grown`：本当の市場になった日。まだ開拓地なら `grown` は無い、AD章）
 - 【v1.08】市場の `station_blocks`：その市場の駅のブロックの座標の一覧（C-8。省略時は無し）。送り状の中身はアイテムのデータコンポーネント `ak_trade_expansion:waybill`（C-7）。
-- 【v1.61】雇い人の探検家（Q-7）：`role` に `explorer`、持ち帰った品 `finds`（アイテムの一覧、省略可）。
+- 【v1.61】雇い人の探検家（Q-7）：`role` に `explorer`、持ち帰った品 `finds`（アイテムの一覧、省略可）。【v1.68】預かった食料 `food`（同じ形、省略可）、様子に `no_site`。
 - 【v1.60】遺物の出土の記録はアイテムのデータコンポーネント `ak_trade_expansion:provenance`（`site`・`day`・`dimension`・`x`・`z`、AB-19）。
 - 【v0.66 で整理】上の図より後に足した市場の項目（どれも省略可能で、`schema_version` は 2 のまま）：`measured_level`（N-3）、`shelved`（D-4）、`specials`・`special_day`（D-5）、`reputation`・`bonus_specials`（M章）、`development`・`development_since`・`contributors`・`facilities`・`facility_donations`・`markers`（N-7）、`trends`・`trend_period`（P章）、`rival_day`（O-6）、`rerolls`（D-1、v0.77。`market reroll` の回数）。ワールド全体の項目：`rival_day`・`next_campaign_id`・`campaigns`（O-6）、`next_employee_id`・`employees`（Q-4）、`clock_offset`。保存の往復は `MarketCodecTest` で確かめる。
 - 書き込み：取引時に `setDirty()`。保存はバニラの自動保存に任せる。
@@ -1410,6 +1410,11 @@ MarketRegistry
 | 雇い人 | `staff.explorerRestDays` | 1.0 | 0〜30 | 【v1.61】探検にしくじった探検家が休む日数 |
 | 雇い人 | `staff.explorerMaxFinds` | 27 | 1〜270 | 【v1.61】探検家が持っておける持ち帰った品のスタックの数（いっぱいだと出かけない） |
 | 雇い人 | `staff.explorerSites` | 8件 | 文字列のリスト | 【v1.61】探検家の行き先 `構造物\|戦利品の表\|回数\|日数\|成功の見込み\|アイコン`（形の合わない行は捨てる） |
+| 雇い人 | `staff.explorerMaxFood` | 128 | 0〜2304 | 【v1.68】探検家が持ち主から預かる食料の数の上限。0 で預からない |
+| 雇い人 | `staff.explorerNearby` | true | true / false | 【v1.68】雇った市場の近くに本当にある遺跡だけに行く（false：どの市場からも同じ遺跡へ行ける） |
+| 雇い人 | `staff.explorerSearchRadius` | 3000 | 200〜10000 | 【v1.68】近くの遺跡を探す広さ（ブロック） |
+| 雇い人 | `staff.explorerSkillPerSuccess` | 0.03 | 0〜1 | 【v1.68】うまくいった探検1回ごとに、しくじる見込みが減る割合 |
+| 雇い人 | `staff.explorerSkillMax` | 0.45 | 0〜1 | 【v1.68】その合計の上限（0 で腕は上がらない） |
 | 雇い人 | `staff.showEmployees` | true | bool | 【v0.83】番頭と雇った村にいる運び屋を、市場の近くに村人として立たせる（Q-6） |
 | 村人 | `villager.coinTrades` | true | bool | 村人から買う時の代金をコインにする（H章、14a） |
 | 村人 | `villager.wanderingTraderCoins` | true | bool | 【v0.21】行商人から買う時の代金もコインにする（`coinTrades` が ON の時だけ、14b） |
@@ -2386,7 +2391,7 @@ AK Evolving Blueprints で育てた家の設計図など、ほかの Mod の品�
 - 【v0.83】毎回選ぶ運び屋は、要求の行き先を `Employee.ROAM`（-2）にして雇う・変える。`StaffS2C` の行き先の一覧の先頭に同じ番号の行（今選ぶ行き先の数字）、条件に番頭の歩合と比べる行き先の数、雇い人に `roam` と歩合の割合。`NotebookS2C` に雇い人の一覧（T-3）。
 - 【v0.83】市場ごとの1日の上限：全員の雇い人の売り買い（運び屋の仕入れ・売り・帰り荷、番頭の売り）を市場ごと・日（市場の時計の日）ごとに数え、`staff.marketDailyUnits` に届くとその日は「混雑」で待つ。数は保存しない（サーバーを起動し直すと、その日の分は 0 から数え直す）。運び屋は儲かる間しか売り買いしないので、大勢が同じ道を運んでも値段の差が縮まるまでで止まる（行き過ぎない）が、差が縮まるのが速すぎないための安全の上限。1人が3人を雇っても、ふつうは届かない数にした。
 - 雇った市場が消えた時（`market delete`）：雇い人は止まり（「市場が無い」）、どの市場でも所持金と品を受け取れる。行き先の市場が消えた時は、運び屋は帰ってきて「扱いなし」で待つ。
-- 設定（G章）：`staff.*`（31項目。v0.54 で `carrierBackhaul`、v0.83 で `clerkCommission`・`clerkPriceImpact`・`carrierRoamChoices`・`marketDailyUnits`・`noMarginNoticeDays`・`showEmployees`、v1.11 で `clerkOrders`、v1.61 で探検家の6項目（Q-7）を追加）。`staff.enabled` を OFF にすると雇えず、雇い人は止まる（所持金・品の受け取りと解雇はできる）。【v0.48.2】OFF の時は交易画面の「雇い人」タブを出さない。ただし、まだ雇い人がいる人には出す（所持金と品を引き取るため。全員を解雇すると、次に画面を開いた時から消える）。出すかどうかはサーバーが見ている人ごとに決め、`MarketSnapshotS2C` の `staffTab` で送る。
+- 設定（G章）：`staff.*`（36項目。v0.54 で `carrierBackhaul`、v0.83 で `clerkCommission`・`clerkPriceImpact`・`carrierRoamChoices`・`marketDailyUnits`・`noMarginNoticeDays`・`showEmployees`、v1.11 で `clerkOrders`、v1.61 で探検家の6項目、v1.68 でさらに5項目（Q-7）を追加）。`staff.enabled` を OFF にすると雇えず、雇い人は止まる（所持金・品の受け取りと解雇はできる）。【v0.48.2】OFF の時は交易画面の「雇い人」タブを出さない。ただし、まだ雇い人がいる人には出す（所持金と品を引き取るため。全員を解雇すると、次に画面を開いた時から消える）。出すかどうかはサーバーが見ている人ごとに決め、`MarketSnapshotS2C` の `staffTab` で送る。
 - コマンド：`/aktradeex staff`（全員の一覧）、`/aktradeex staff hurry`（全員の次の動きを今にする。テスト用）。権限は管理コマンドと同じ。
 - 計算（`core/StaffMath`）：片道の時間・事故の確率・失う数・問屋値・自動の仕入れ（`planBuy`）・下限での売り（`planSell`）・見込みの利益・歩合（v0.83 から番頭の売上の歩合も）・1日あたりの見込み（`perDay`、v0.83）・荷の仕入れ値の割り振り・値段のボタンの刻み。テスト `StaffMathTest` と `EmployeeCodecTest`。ゲーム内の自動テストはチェックリスト 26章と 43章（v0.83）。
 
@@ -2484,13 +2489,17 @@ TODO.todo の「雇い人「探検家」」。3つ目の雇い人。お金を渡
 | 設定・解雇 | 「設定」は無い。出金・休止・解雇・姿は運び屋と同じ。出かけている間は解雇できない（「出かけています」） |
 | 姿 | 家にいる間だけ、製図家の服の村人で立つ（Q-6）。頭の上に「○○の探検家（砂漠のピラミッド）」 |
 | 保存 | 雇い人の `role` に `explorer`、`goods` に遺跡の構造物 ID、持ち帰った品 `finds`（アイテムの一覧。省略可）。探検の回数は `trips`、しくじった回数は `lost`、持ち帰った品の数は `sold` に数える。様子に `finds_full` |
-| 通信 | `StaffRequestC2S` の操作に `HIRE_EXPLORER`（`goods` に遺跡）。`StaffS2C` に遺跡の一覧 `sites`（構造物・アイコン・回数・日数・成功の見込み・給金・食料の数）、条件に探検家の契約金・1日の食料・休む日数・持てる数。雇い人の `stock` は持ち帰った品の数、`kinds` はスタックの数、`destinationName` は遺跡の名前。`VersionCheck.PROTOCOL` を 21 にした（F-2） |
+| 通信 | `StaffRequestC2S` の操作に `HIRE_EXPLORER`（`goods` に遺跡）。`StaffS2C` に遺跡の一覧 `sites`（構造物・アイコン・回数・日数・成功の見込み・給金・食料の数）、条件に探検家の契約金・1日の食料・休む日数・持てる数。雇い人の `stock` は持ち帰った品の数、`kinds` はスタックの数、`destinationName` は遺跡の名前。`VersionCheck.PROTOCOL` を 21 にした（F-2）。【v1.68】遺跡に距離（-1 どこでも・-2 近くに無い・-3 調べている）、条件に預かる食料の上限と腕の上がり方、雇い人に預かった食料の数と腕前を足し、25 にした |
 | API | `TradeExpansionEvents.StaffRole.EXPLORER`（S章）。食料の買い入れで `STAFF_TRADE` が出る |
-| 設定 | `staff.explorerHireFee`（500）・`explorerFeePerDay`（100）・`explorerProvisionsPerDay`（8）・`explorerRestDays`（1.0）・`explorerMaxFinds`（27）・`explorerSites`（8件） |
-| 実装 | `staff/Explorers`（遺跡・戦利品を引く・重ねる）、`StaffService.explorerStep`・`explorerReturn`・`provisions`、`core/ExplorerMath`、画面は `client/StaffTab` |
+| 【v1.68】食料を預ける | 雇った市場で「食料」（番頭の「預ける」と同じ場所のボタン。`DEPOSIT_ITEMS` の `quantity` に数）を押すと、手持ちの食料を探検1回分（日数 × 8個）、Shift で預けられるだけ預ける。合わせて `staff.explorerMaxFood`（128）個まで。預かるのは市場で買う食料と同じ種類で、金のリンゴ・エンチャントされた金のリンゴ・金のニンジン・コーラスフルーツと、名前などの付いた品は預からない。ホットバーの物は最後に使う。出かける時は預かった食料から先に（預けた順に）使い、足りない分だけ市場で買う（全部足りれば市場で買わず、相場も動かない）。ログ「○○ へ出発（預かった食料 6個・買った食料 10個 …）」。「引取」は持ち帰った品を渡し、品が無い時は食料を返す。解雇・精算では両方返す |
+| 【v1.68】近くの遺跡 | `staff.explorerNearby`（既定 true）の時、雇った市場から `staff.explorerSearchRadius`（3000）ブロック以内に本当にある遺跡だけに行ける。市場の次元で生成されない構造物は、オーバーワールド・ネザーの同じ場所（ネザーの座標は8倍）で探す（エンドの市場はエンドだけ）。一覧では、ある遺跡のツールチップに「この市場から約 1,300 ブロック」、無い遺跡は灰色で「近くに無い」（選べない）、まだ探していない遺跡は「調べている…」。雇う・変更・出かける時にもサーバーが確かめ、無ければ雇えず、行き先が無くなった探検家は「行ける遺跡なし」（`no_site`。遺跡が設定から外れた時も）で待つ。探検の日数は距離で変えない。遺物の出土の記録は、見つけた本当の場所になる |
+| 【v1.68】遺跡の探し方 | 構造物を探すのは重い（計測で1つ 0.04〜0.9秒）ので、市場と遺跡の組ごとに一度だけ探し、サーバーが止まるまで覚える（保存しない。市場の中心か広さが変わったら探し直す）。遺跡の一覧を開いている人がいる時だけ（`LIST` の `quantity` 1）、10 tick に1つずつ探す。`findNearestMapStructure` を、地図が指した構造物も含めて、広さに届く輪の数だけで使う（前線の市場 AB-11 と同じ） |
+| 【v1.68】腕前 | うまくいった探検（`trips` − `lost`）1回ごとに、しくじる見込みが `staff.explorerSkillPerSuccess`（3%）ずつ減る（`explorerSkillMax` 45% まで、15回で上限）。成功の見込み ＝ 1 −（1 − 遺跡の見込み）×（1 − 腕前）。古代都市 50% は上限で 72.5%、砂漠のピラミッド 85% は約 92% になる。遺跡の種類には関係なく上がり、しくじっても下がらない。一覧のツールチップに「腕前」、「変更」の遺跡の一覧の見込みにも入れて出す。解雇すると消える |
+| 設定 | `staff.explorerHireFee`（500）・`explorerFeePerDay`（100）・`explorerProvisionsPerDay`（8）・`explorerRestDays`（1.0）・`explorerMaxFinds`（27）・`explorerSites`（8件）、【v1.68】`explorerMaxFood`（128）・`explorerNearby`（true）・`explorerSearchRadius`（3000）・`explorerSkillPerSuccess`（0.03）・`explorerSkillMax`（0.45） |
+| 実装 | `staff/Explorers`（遺跡・戦利品を引く・重ねる・食料を預かる）、【v1.68】`staff/ExplorerSites`（近くの遺跡を探して覚える）、`StaffService.explorerStep`・`explorerReturn`・`provisions`、`core/ExplorerMath`、画面は `client/StaffTab` |
 
 - 遊ぶ人が自分で行くより得にならないように、宝箱の回数は1つの遺跡の宝箱の数くらいにし、遠く危ない遺跡ほど日数を長く・成功の見込みを低くした。持ち帰る品の値打ちは戦利品の表しだい（金のインゴットや骨など売れない品も多い）。給金と食料で1回 200〜400c ほどかかる。
-- 遺跡が本当に近くにあるかは見ない（どの市場からも同じ遺跡へ行ける）。行き先の構造物を探すのは重いため。
+- 【v1.68】最初の版（v1.61）では、構造物を探すのが重いため、遺跡が本当に近くにあるかを見ていなかった。一度だけ少しずつ探して覚える形にして、近くにある遺跡だけに行くのを既定にした。市場によって行ける遺跡が変わるので、どの市場で雇うかを選ぶ理由になる。前の形は `staff.explorerNearby` を false にすると残る。
 - まだ作らないもの（TODO.todo）：資源ワールド（AK Spare Earth）の今の世代へ送る形。
 
 ### R. 進捗【v0.49 追加】
@@ -4642,6 +4651,7 @@ src/main/resources/
 | v1.65 | 2026-12-25 | 骨董品の鑑定（AB-21 新設、TODO.todo の「出土の記録の続き」。AB-1・AB-15・AB-19・F-1・F-2・G章）：骨董品を8品足して1つの時代を3品にし、骨董の好きな村（博物館のある村・学びの村）の目利きが依頼タブで骨董品を基準価格の 1.5 倍（出土の記録の倍率も掛かる）で買い取り、同じ時代の3品がそろうとさらに 1.5 倍。1つの市場で1日6個まで。設定 `adventure.antiqueAppraisal`・`antiquePriceMultiplier`・`antiqueSetMultiplier`・`antiquesPerDay`、保存に `antique_day`・`antiques_sold`、`VersionCheck.PROTOCOL` 24 |
 | v1.66 | 2026-12-25 | 村の建物の職業ブロックの見直し（N章）：飾りの樽を横にした原木・チェスト・干し草に替え、樽は港の1個だけ、1つの建物に同じ職業のブロックは1個までにした（鋳造所の溶鉱炉の片方はかまどに、中の大釜はチェストに）。倉庫と屋根つき市場にコンポスターを足した。建物の看板の当たり判定を無くし、村人が素通りできるようにした |
 | v1.67 | 2026-12-25 | 図鑑（W-2）に分類「古銭・骨董品」を足した（TODO.todo の「図鑑に『古銭』の欄を足す」）：古い金貨（「そのほか」から移した）と骨董品12種。図鑑の品の数が12増える。まだの品には見つかる遺跡が出る。目利きの鑑定と銀行の引き取りで売った品も記録する。保存とパケットの形は変えていない |
+| v1.68 | 2026-12-25 | 探検家の続き（Q-7、TODO.todo の「探検家の続き」。F-1・F-2・G章）：手持ちの食料を預けられる（先に使い、足りない分だけ市場で買う）。雇った市場の近く（3,000 ブロック）に本当にある遺跡だけに行く形を既定にし、出土の記録を本当の場所にした。うまくいった探検ごとに腕が上がり、しくじりにくくなる。設定 `staff.explorerMaxFood`・`explorerNearby`・`explorerSearchRadius`・`explorerSkillPerSuccess`・`explorerSkillMax`。様子 `no_site`、保存に `food`（省略可）。`VersionCheck.PROTOCOL` 25 |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |
 | v1.52 | 2026-12-24 | 村人と村の生産の段階5 村の作業目標（AC-5 新設。F-1・F-2・G章）：村人が3人以上いる市場が作業目標（データパック `work_goal`、同梱6つ：畑・牧場・伐採場・漁場・鍛冶場・石切り場）を1つ出し、発展タブで資材とコインを集めて完成させると作業場のレベル（最大3、減らない）が上がる。作業場の品の目標在庫と入荷が +25%／レベル、村人の仕事に 5 レベル分／レベル（村の特徴にも）、市場の品が1つ増える（上限3）。発展度 300・評判 60（× レベル）を手伝った量で分ける。14日だれも手伝わなければ替わる。建物にはしない・飾りは置かない。保存に `work_sites`・`work_goal`（省略可）。設定 `villager.goals` ほか9つ。`DevelopmentRequestC2S` に `GOAL_ITEMS`・`GOAL_COINS`、`DevelopmentView` に目標と作業場を足したので `VersionCheck.PROTOCOL` を 16 に |
 | v1.35 | 2026-12-21 | 冒険と市場（AB章 新設、ideas.md L章の段階1。F-1・F-2・G章・J章・R章・S-1）：市場の依頼に討伐の懸賞（前哨基地の近くで略奪者を倒す）と探検の依頼（構造物に入る）を足した。受けると目的地の地図がもらえ、果たして依頼を出した市場で「報告する」と報酬。襲撃に勝った村の英雄に近くの市場からお礼（コイン・評判・発展度）。村の屋台を初めて使って市場を作った人を発見者にして報酬と名付けの権利。どれも掲示板のニュースに出る。設定 `adventure`（24項目）、保存に省略可能な `discovery`・`feats`・依頼の `adventure`、結果コード `NOT_DONE_YET`、`QuestResultS2C` の種類 `REPORT`、`BoardS2C` に冒険のニュース（`VersionCheck.PROTOCOL` を 4 に）、API の `RequestKind.ADVENTURE`、進捗5つ（`village_found`・`raid_defended`・`explored`・`bounty_done`）、`AdventureMathTest` |

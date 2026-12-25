@@ -2,19 +2,35 @@ package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.ExplorerMath;
 import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketOrigin;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.staff.Employee;
+import com.akf.tradeexpansion.staff.ExplorerSites;
+import com.akf.tradeexpansion.staff.Explorers;
 import com.akf.tradeexpansion.test.AutotestReport;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static com.akf.tradeexpansion.test.client.ClientStaffCases.K;
 import static com.akf.tradeexpansion.test.client.ClientStaffCases.all;
@@ -42,7 +58,10 @@ final class ClientExplorerCases {
 	 */
 	static void hire(Session s, CaseResult.Builder result) {
 		ClientGameTestContext context = s.context;
-		ClientStaffMoreCases.fresh(s, st -> st.explorerSites = new ArrayList<>(new TradeExpansionConfig.Staff().explorerSites));
+		ClientStaffMoreCases.fresh(s, st -> {
+			st.explorerSites = new ArrayList<>(new TradeExpansionConfig.Staff().explorerSites);
+			st.explorerNearby = false; // the test world has no structures (see extras)
+		});
 		List<String> problems = new ArrayList<>();
 		try {
 			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
@@ -109,6 +128,151 @@ final class ClientExplorerCases {
 		}
 		problems.forEach(p -> AutotestReport.LOGGER.info("LAYOUT {}", p));
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	/**
+	 * v1.68: the sites near the market (a distance), not near (grey, cannot be chosen) and not searched for yet; food left
+	 * with the explorer by the "食料" button; its skill in the tooltip and in the chances of the sites it may change to.
+	 */
+	static void extras(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientStaffMoreCases.fresh(s, st -> {
+			st.explorerSites = new ArrayList<>(new TradeExpansionConfig.Staff().explorerSites);
+			st.explorerNearby = true;
+			st.explorerSkillPerSuccess = 0.2;
+			st.explorerSkillMax = 0.4;
+		});
+		Identifier pyramid = Identifier.withDefaultNamespace("desert_pyramid");
+		s.world.getServer().runOnServer(server -> {
+			Market market = market(server, s.stall);
+			ExplorerSites.clear();
+			ExplorerSites.set(market, pyramid, Optional.of(new ExplorerSites.Place(market.dimension(), market.center().offset(1200, 0, -500), 1300)));
+			player(server).getInventory().add(new ItemStack(Items.BREAD, 64));
+		});
+		List<String> problems = new ArrayList<>();
+		try {
+			resize(context, SIZES[0]);
+			Object staff = openTab(s);
+			MarketScreen screen = screen(context);
+			select(context, staff, -1);
+			clickWidget(context, text(context, "hire.explorer"));
+			mouseAway(context);
+			// searched for one at a time (this world has none), without pressing anything
+			check(waitClient(context, c -> ((StaffS2C) get(staff, "data")).sites().stream().noneMatch(x -> x.distance() == StaffS2C.Site.SEARCHING), 400),
+					"the sites were not searched for: %s", data(context, staff).sites());
+			check(squeeze(String.join("", rowStrings(context, screen, staff, 1))).contains(squeeze(text(context, "site.not_near"))),
+					"the row of a site not near is %s", rowStrings(context, screen, staff, 1));
+			ClientStaffCases.clickRow(context, screen, staff, 1);
+			check(mode(context, staff).equals("PICK_GOODS"), "a site that is not near could be chosen");
+			ClientStaffCases.clickRow(context, screen, staff, 0);
+			check(mode(context, staff).equals("SETUP"), "the site near could not be chosen");
+			clickWidget(context, text(context, "confirm", CoinItem.formatCopper(500)));
+			mouseAway(context);
+			check(waitClient(context, c -> !((StaffS2C) get(staff, "data")).staff().isEmpty(), 60), "no explorer was hired");
+			context.waitTicks(3);
+			StaffS2C.View hired = data(context, staff).staff().getFirst();
+			select(context, staff, hired.id());
+			clickWidget(context, text(context, "deposit_food"));
+			mouseAway(context);
+			check(waitClient(context, c -> ((StaffS2C) get(staff, "data")).staff().getFirst().food() == 16, 60), "\"%s\" left %d food items",
+					text(context, "deposit_food"), data(context, staff).staff().getFirst().food());
+			s.world.getServer().runOnServer(server -> { // one successful expedition: a skill of 0.2
+				for (Employee e : MarketRegistry.get(server).employees()) if (e.id() == hired.id()) set(e, "trips", 1);
+			});
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				for (int[] size : SIZES) {
+					resize(context, size);
+					String where = String.format("%s %dx%d GUI %d explorer extras", language, size[0], size[1], size[2]);
+					Object tab = openTab(s);
+					MarketScreen shown = screen(context);
+					select(context, tab, hired.id());
+					String panel = ClientStaffCases.panel(context, shown);
+					check(panel.contains(squeeze(text(context, "deposit_food"))), "%s: no food button in %s", where, panel);
+					ClientChecklistTests.checkLayout(context, result, where + " panel", size == SIZES[0], problems, null);
+					String tip = rowTooltip(context, shown, tab, 0);
+					check(tip.contains(squeeze(text(context, "tooltip.explorer.skill", "20"))) && tip.contains(squeeze(text(context, "tooltip.explorer.food", 16))),
+							"%s: the explorer's tooltip is %s", where, tip);
+					context.runOnClient(c -> call(tab, "startChange"));
+					context.waitTicks(5); // the list asked for has come; then no more of them for a while
+					context.runOnClient(c -> {
+						set(tab, "refresh", -10_000);
+						set(tab, "data", searching((StaffS2C) get(tab, "data")));
+					});
+					context.waitTicks(1);
+					String near = String.join("", rowStrings(context, shown, tab, 0));
+					check(squeeze(near).contains(squeeze(text(context, "site.row", "2", "88"))), "%s: 85%% with a skill of 20%% is shown as %s", where, near);
+					ClientChecklistTests.checkLayout(context, result, where + " sites", size == SIZES[0], problems, null);
+					tip = rowTooltip(context, shown, tab, 0);
+					check(tip.contains(squeeze(text(context, "site.distance", "1,300"))), "%s: the tooltip of the site near is %s", where, tip);
+					rowTooltip(context, shown, tab, 1);
+					context.setScreen(() -> null);
+				}
+			}
+		} finally {
+			resize(context, new int[] {854, 480, 0});
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			mouseAway(context);
+			context.setScreen(() -> null);
+			s.world.getServer().runOnServer(server -> {
+				ExplorerSites.clear();
+				var inventory = player(server).getInventory();
+				for (int i = 0; i < inventory.getContainerSize(); i++) if (inventory.getItem(i).is(Items.BREAD)) inventory.setItem(i, ItemStack.EMPTY);
+			});
+			cleanUp(s);
+		}
+		problems.forEach(p -> AutotestReport.LOGGER.info("LAYOUT {}", p));
+		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	private static String text(ClientGameTestContext context, String key, Object... args) {
+		return context.computeOnClient(c -> Component.translatable(K + key, args).getString());
+	}
+
+	/** {@code data} with the third site not searched for yet. */
+	private static StaffS2C searching(StaffS2C d) {
+		List<StaffS2C.Site> sites = new ArrayList<>(d.sites());
+		StaffS2C.Site x = sites.get(2);
+		sites.set(2, new StaffS2C.Site(x.site(), x.icon(), x.rolls(), x.days(), x.success(), x.fee(), x.provisions(), StaffS2C.Site.SEARCHING));
+		return with(d, d.staff(), sites);
+	}
+
+	private static StaffS2C with(StaffS2C d, List<StaffS2C.View> staff, List<StaffS2C.Site> sites) {
+		return new StaffS2C(d.marketId(), d.action(), d.result(), d.amount(), d.subject(), d.info(), staff, d.carrierGoods(), d.clerkGoods(),
+				d.destinationGoods(), d.destinations(), d.hints(), d.carrierHints(), d.clerkHints(), d.orders(), d.orderGoods(), sites);
+	}
+
+	/** v1.68: in a normal world the default sites are searched for: what is found is really there, within the radius. */
+	static void realSites(Session s, CaseResult.Builder result) {
+		TestSingleplayerContext world = s.context.worldBuilder().adjustSettings(PostScreenshots::normalWorld).create();
+		try {
+			// Only its place matters: a market that is not registered
+			Market market = world.getServer().computeOnServer(server -> new Market(999_999, server.overworld().dimension(), player(server).blockPosition(),
+					MarketOrigin.NATURAL, 0));
+			List<String> bad = new ArrayList<>();
+			int found = 0;
+			for (ExplorerMath.Site site : Explorers.sites()) { // one task each, like the server's own searches
+				Identifier id = Identifier.parse(site.site());
+				Boolean there = world.getServer().computeOnServer(server -> {
+					Optional<ExplorerSites.Place> place = ExplorerSites.find(server, market, id);
+					if (place.isEmpty()) return null;
+					BlockPos pos = place.get().pos();
+					ServerLevel level = server.getLevel(place.get().dimension());
+					Structure structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(id);
+					StructureStart start = level.getChunk(pos.getX() >> 4, pos.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS).getStartForStructure(structure);
+					return start != null && !start.getPieces().isEmpty() && place.get().distance() <= TradeExpansionConfig.get().staff.explorerSearchRadius;
+				});
+				if (there == null) continue;
+				found++;
+				if (!there) bad.add(site.site());
+			}
+			check(bad.isEmpty(), "no such structure where it was found: %s", bad);
+			check(found > 0, "none of the default sites was found near %s", market.center());
+			AutotestReport.LOGGER.info("{} of the default explorer sites found near {}", found, market.center());
+		} finally {
+			world.getServer().runOnServer(server -> ExplorerSites.clear());
+			world.close();
+		}
 	}
 
 	private static void resize(ClientGameTestContext context, int[] size) {

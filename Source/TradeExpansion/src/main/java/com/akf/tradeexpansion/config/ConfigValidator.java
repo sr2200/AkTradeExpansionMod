@@ -308,6 +308,10 @@ public final class ConfigValidator {
 		st.explorerProvisionsPerDay = clamp("staff.explorerProvisionsPerDay", st.explorerProvisionsPerDay, 0, 640);
 		st.explorerRestDays = clamp("staff.explorerRestDays", st.explorerRestDays, 0, 30);
 		st.explorerMaxFinds = clamp("staff.explorerMaxFinds", st.explorerMaxFinds, 1, 270);
+		st.explorerMaxFood = clamp("staff.explorerMaxFood", st.explorerMaxFood, 0, 2304); // v1.68
+		st.explorerSearchRadius = clamp("staff.explorerSearchRadius", st.explorerSearchRadius, 200, 10_000);
+		st.explorerSkillPerSuccess = clamp("staff.explorerSkillPerSuccess", st.explorerSkillPerSuccess, 0, 1);
+		st.explorerSkillMax = clamp("staff.explorerSkillMax", st.explorerSkillMax, 0, 1);
 		java.util.List<String> sites = new java.util.ArrayList<>();
 		for (String entry : st.explorerSites == null ? java.util.List.<String>of() : st.explorerSites) {
 			if (com.akf.tradeexpansion.core.ExplorerMath.parse(entry) != null) sites.add(entry);

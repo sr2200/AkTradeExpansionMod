@@ -609,7 +609,13 @@ public final class ConfigScreen {
 				.option(longField("staff.explorerFeePerDay", sd.explorerFeePerDay, () -> st.explorerFeePerDay, v -> st.explorerFeePerDay = v, 0, 100_000_000L))
 				.option(intField("staff.explorerProvisionsPerDay", sd.explorerProvisionsPerDay, () -> st.explorerProvisionsPerDay, v -> st.explorerProvisionsPerDay = v, 0, 640))
 				.option(doubleField("staff.explorerRestDays", sd.explorerRestDays, () -> st.explorerRestDays, v -> st.explorerRestDays = v, 0, 30))
-				.option(intField("staff.explorerMaxFinds", sd.explorerMaxFinds, () -> st.explorerMaxFinds, v -> st.explorerMaxFinds = v, 1, 270));
+				.option(intField("staff.explorerMaxFinds", sd.explorerMaxFinds, () -> st.explorerMaxFinds, v -> st.explorerMaxFinds = v, 1, 270))
+				// v1.68
+				.option(intField("staff.explorerMaxFood", sd.explorerMaxFood, () -> st.explorerMaxFood, v -> st.explorerMaxFood = v, 0, 2304))
+				.option(bool("staff.explorerNearby", sd.explorerNearby, () -> st.explorerNearby, v -> st.explorerNearby = v))
+				.option(intField("staff.explorerSearchRadius", sd.explorerSearchRadius, () -> st.explorerSearchRadius, v -> st.explorerSearchRadius = v, 200, 10_000))
+				.option(doubleField("staff.explorerSkillPerSuccess", sd.explorerSkillPerSuccess, () -> st.explorerSkillPerSuccess, v -> st.explorerSkillPerSuccess = v, 0, 1))
+				.option(doubleField("staff.explorerSkillMax", sd.explorerSkillMax, () -> st.explorerSkillMax, v -> st.explorerSkillMax = v, 0, 1));
 
 		// Client settings are always editable.
 		ConfigCategory.Builder client = category("client")
