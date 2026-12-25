@@ -294,6 +294,39 @@ class BundledDataTest {
 	}
 
 	/**
+	 * N-5 (v1.66): the villagers around take the jobs of the blocks in the buildings. In every template (all looks, levels and
+	 * directions) each job has at most one block, and the only barrel (fisherman) is the harbor's: barrels used as
+	 * decoration once turned nearly every villager into a fisherman.
+	 */
+	@Test
+	void facilityJobSites() throws IOException {
+		Map<String, String> jobs = Map.ofEntries(Map.entry("barrel", "fisherman"), Map.entry("composter", "farmer"), Map.entry("blast_furnace", "armorer"),
+				Map.entry("smoker", "butcher"), Map.entry("cartography_table", "cartographer"), Map.entry("brewing_stand", "cleric"),
+				Map.entry("cauldron", "leatherworker"), Map.entry("water_cauldron", "leatherworker"), Map.entry("lava_cauldron", "leatherworker"),
+				Map.entry("powder_snow_cauldron", "leatherworker"), Map.entry("fletching_table", "fletcher"), Map.entry("lectern", "librarian"),
+				Map.entry("stonecutter", "mason"), Map.entry("loom", "shepherd"), Map.entry("smithing_table", "toolsmith"), Map.entry("grindstone", "weaponsmith"));
+		List<Path> files;
+		try (var walk = Files.walk(Path.of("src/main/resources/data/ak_trade_expansion/structure/facility"))) {
+			files = walk.filter(p -> p.toString().endsWith(".nbt")).toList();
+		}
+		assertEquals(7 * 168, files.size());
+		List<String> wrong = new java.util.ArrayList<>();
+		for (Path file : files) {
+			net.minecraft.nbt.CompoundTag tag = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+			net.minecraft.nbt.ListTag palette = tag.getListOrEmpty("palette"), blocks = tag.getListOrEmpty("blocks");
+			Map<String, Integer> count = new java.util.TreeMap<>();
+			for (int i = 0; i < blocks.size(); i++) {
+				String id = palette.getCompoundOrEmpty(blocks.getCompoundOrEmpty(i).getIntOr("state", -1)).getStringOr("id", "");
+				String job = jobs.get(id.replace("minecraft:", ""));
+				if (job != null) count.merge(job, 1, Integer::sum);
+			}
+			boolean harbor = file.getFileName().toString().startsWith("harbor");
+			if (count.values().stream().anyMatch(n -> n > 1) || count.getOrDefault("fisherman", 0) != (harbor ? 1 : 0)) wrong.add(file + " " + count);
+		}
+		assertTrue(wrong.isEmpty(), "job site blocks: " + wrong);
+	}
+
+	/**
 	 * B-6 / D-2: every bundled good gives valid params with the default settings at both ends of the price jitter; the
 	 * round trip "sell, then buy straight back" never profits; a full market drains back to where it buys again.
 	 */
