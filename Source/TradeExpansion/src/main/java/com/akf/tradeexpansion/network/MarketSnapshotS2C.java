@@ -135,17 +135,22 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		}
 	}
 
-	/** AB-20 (v1.62): what the market pays for surveyed maps: copper per chunk of new land, at most {@code maxPerMap} a map. */
-	public record SurveyView(double perChunk, double maxPerMap) {
+	/** AB-20 (v1.62): what the market pays for surveyed maps: copper per chunk of new land, at most {@code maxPerMap} a map; v1.69: the multipliers for the distance and the dimension. */
+	public record SurveyView(double perChunk, double maxPerMap, double distancePerThousand, double distanceMax, double nether, double end) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, SurveyView> CODEC = StreamCodec.composite(
 				ByteBufCodecs.DOUBLE, SurveyView::perChunk,
 				ByteBufCodecs.DOUBLE, SurveyView::maxPerMap,
+				ByteBufCodecs.DOUBLE, SurveyView::distancePerThousand,
+				ByteBufCodecs.DOUBLE, SurveyView::distanceMax,
+				ByteBufCodecs.DOUBLE, SurveyView::nether,
+				ByteBufCodecs.DOUBLE, SurveyView::end,
 				SurveyView::new);
 
 		static Optional<SurveyView> of(Market market) {
 			if (!com.akf.tradeexpansion.adventure.SurveyShop.buys(market)) return Optional.empty();
 			TradeExpansionConfig.Adventure a = TradeExpansionConfig.get().adventure;
-			return Optional.of(new SurveyView(a.surveyPricePerChunk, a.surveyMaxPerMap));
+			return Optional.of(new SurveyView(a.surveyPricePerChunk, a.surveyMaxPerMap, a.surveyDistancePerThousand, a.surveyDistanceMax,
+					a.surveyNetherMultiplier, a.surveyEndMultiplier));
 		}
 	}
 

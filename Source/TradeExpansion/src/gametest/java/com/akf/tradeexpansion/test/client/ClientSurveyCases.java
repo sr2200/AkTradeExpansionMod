@@ -42,7 +42,7 @@ final class ClientSurveyCases {
 
 	/**
 	 * With a cartographer in the village, "測量した地図の買い取り" is the last row of the request tab; selected, the panel
-	 * shows the prices and the appraisal of the walked map the player holds (1 map, 64 chunks, 32c) and "地図を売る"
+	 * shows the prices and the appraisal of the walked map the player holds (1 map, 64 chunks, about 1.75 times 32c: it is of land 1,500 blocks away, v1.69) and "地図を売る"
 	 * sells it. The row and the panel fit at every size in both languages.
 	 */
 	static void survey(Session s, CaseResult.Builder result) {
@@ -60,7 +60,7 @@ final class ClientSurveyCases {
 				SurveyData.get(server).clear();
 				ServerPlayer player = player(server);
 				removeMaps(player);
-				ItemStack map = MapItem.create(player.level(), s.stall.getX(), s.stall.getZ(), (byte) 0, false, false);
+				ItemStack map = MapItem.create(player.level(), market.center().getX() + 1500, s.stall.getZ(), (byte) 0, false, false);
 				java.util.Arrays.fill(MapItem.getSavedData(map, player.level()).colors, (byte) 5);
 				player.getInventory().setItem(20, map);
 				MarketRegistry.get(server).setDirty();
@@ -79,11 +79,15 @@ final class ClientSurveyCases {
 			mouseAway(context);
 			check(waitClient(context, c -> get(screen, "appraisal") != null, 100), "no appraisal arrived");
 			MapAppraisalS2C appraisal = context.computeOnClient(c -> (MapAppraisalS2C) get(screen, "appraisal"));
-			check(appraisal.maps() == 1 && appraisal.chunks() == 64 && appraisal.price() == 32, "the appraisal is %s", appraisal);
+			check(appraisal.maps() == 1 && appraisal.chunks() == 64 && appraisal.price() >= 53 && appraisal.price() <= 58
+					&& appraisal.multiplier() > 1.68 && appraisal.multiplier() < 1.82, "the appraisal is %s", appraisal);
 			context.waitTicks(2);
 			String panel = ClientBankQuestCases.panel(context, screen);
-			String price = squeeze(text(S + "quest.survey.price", CoinItem.formatCopper(32)));
+			String price = squeeze(text(S + "quest.survey.price", CoinItem.formatCopper(appraisal.price())));
 			check(panel.contains(price), "the panel does not say \"%s\": %s", price, panel);
+			String far = squeeze(text(S + "quest.survey.far", java.math.BigDecimal.valueOf(appraisal.multiplier())
+					.setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()));
+			check(panel.contains(far), "the panel does not say \"%s\": %s", far, panel);
 			String rate = squeeze(text(S + "quest.survey.rate", CoinItem.formatCopper(50)));
 			check(panel.contains(rate), "the panel does not say \"%s\": %s", rate, panel);
 			String chunks = squeeze(text(S + "quest.survey.chunks", 64));
@@ -115,7 +119,7 @@ final class ClientSurveyCases {
 					showRow(context, sized, snap.requests().size() + snap.maps().size());
 					context.runOnClient(c -> {
 						set(sized, "selectedSurvey", true);
-						set(sized, "appraisal", new MapAppraisalS2C(marketId, 12, 12_345, 6_172));
+						set(sized, "appraisal", new MapAppraisalS2C(marketId, 12, 12_345, 21_604, 3.55));
 						call(sized, "updateButtons");
 					});
 					context.waitTicks(2);

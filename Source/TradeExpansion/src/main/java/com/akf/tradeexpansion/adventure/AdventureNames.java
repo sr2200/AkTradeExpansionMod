@@ -14,6 +14,17 @@ public final class AdventureNames {
 		return Component.translatableWithFallback("adventure.ak_trade_expansion.structure." + structure.getNamespace() + "." + structure.getPath(), structure.getPath());
 	}
 
+	/** v1.69: the name of a dimension ("ネザー"), or its id when the language has none. */
+	public static Component dimension(Identifier dimension) {
+		return Component.translatableWithFallback("dimension.ak_trade_expansion." + dimension.getNamespace() + "." + dimension.getPath(), dimension.toString());
+	}
+
+	/** v1.69: the land of sold maps: "120チャンク", with the dimension when it is not the market's. */
+	public static Component land(int chunks, Identifier dimension, Identifier marketDimension) {
+		return dimension.equals(marketDimension) ? Component.translatable("screen.ak_trade_expansion.board.feat.survey.land", chunks)
+				: Component.translatable("screen.ak_trade_expansion.board.feat.survey.land_in", dimension(dimension), chunks);
+	}
+
 	/** The item shown for an adventure request: a map (exploration) or a crossbow (bounty). */
 	public static Identifier icon(Request.Adventure.Kind kind) {
 		return Identifier.withDefaultNamespace(kind == Request.Adventure.Kind.BOUNTY ? "crossbow" : kind == Request.Adventure.Kind.ESCORT ? "lead" : "filled_map");

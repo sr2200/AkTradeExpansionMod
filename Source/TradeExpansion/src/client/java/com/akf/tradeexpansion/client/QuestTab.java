@@ -88,8 +88,7 @@ final class QuestTab {
 		buyMapButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.map.buy"), b -> buyMap())
 				.bounds(x + panelX, y + 122, PANEL_W, 16).build());
 		sellMapsButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.survey.sell"), b -> sellMaps())
-				.bounds(x + panelX, y + 122, PANEL_W, 16)
-				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.quest.survey.hint"))).build());
+				.bounds(x + panelX, y + 122, PANEL_W, 16).build());
 		sellAntiquesButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.antiques.sell"), b -> sellAntiques())
 				.bounds(x + panelX, y + 122, PANEL_W, 16)
 				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.quest.antiques.hint"))).build());
@@ -142,6 +141,7 @@ final class QuestTab {
 	if (map != null) deliverButton.setVisible(false);
 	boolean survey = surveySelected(); // AB-20 (v1.62)
 	sellMapsButton.setVisible(visible && survey);
+	if (survey) sellMapsButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(surveyHint(screen.snapshot().survey().get())));
 	sellMapsButton.active = !screen.pending && survey && appraisal != null && appraisal.maps() > 0;
 	if (survey) deliverButton.setVisible(false);
 	boolean antiques = antiquesSelected(); // AB-21 (v1.65)
@@ -412,6 +412,19 @@ final class QuestTab {
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey").getString(), rx + 20, y + 5, right - (rx + 20), COLOR_MAP, true);
 	}
 
+	/** AB-20: what is bought, and (v1.69) how much more far land and the other dimensions pay. */
+	private static Component surveyHint(com.akf.tradeexpansion.network.MarketSnapshotS2C.SurveyView view) {
+		net.minecraft.network.chat.MutableComponent hint = Component.translatable("screen.ak_trade_expansion.quest.survey.hint");
+		if (view.distancePerThousand() > 0 && view.distanceMax() > 1) {
+			hint.append("\n").append(Component.translatable("screen.ak_trade_expansion.quest.survey.hint.distance",
+					Math.round(view.distancePerThousand() * 100), multiplier(view.distanceMax())));
+		}
+		if (view.nether() != 1 || view.end() != 1) {
+			hint.append("\n").append(Component.translatable("screen.ak_trade_expansion.quest.survey.hint.dimension", multiplier(view.nether()), multiplier(view.end())));
+		}
+		return hint;
+	}
+
 	/** AB-20: the prices, the appraisal of the player's maps and what is bought. */
 	private void extractSurveyPanel(GuiGraphicsExtractor g, int px, int y) {
 		com.akf.tradeexpansion.network.MarketSnapshotS2C.SurveyView view = screen.snapshot().survey().get();
@@ -428,8 +441,11 @@ final class QuestTab {
 		}
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.maps", appraisal.maps()).getString(), px, y + 78, PANEL_W, COLOR_TEXT, false);
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.chunks", appraisal.chunks()).getString(), px, y + 87, PANEL_W, COLOR_TEXT, false);
+		String times = multiplier(appraisal.multiplier());
+		boolean far = !times.equals("1"); // v1.69: the distance and the dimension
+		if (far) screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.far", times).getString(), px, y + 96, PANEL_W, COLOR_TEXT, false);
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.price", CoinItem.formatCopper(appraisal.price())).getString(),
-				px, y + 99, PANEL_W, COLOR_GOLD, false);
+				px, y + (far ? 108 : 99), PANEL_W, COLOR_GOLD, false);
 	}
 
 	/** AB-21 (v1.65): the appraiser's row, at row {@code index} (after the surveyed maps). */

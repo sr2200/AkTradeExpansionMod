@@ -353,6 +353,10 @@ public final class ConfigScreen {
 				.option(bool("adventure.surveyMaps", add.surveyMaps, () -> ad.surveyMaps, v -> ad.surveyMaps = v))
 				.option(doubleField("adventure.surveyPricePerChunk", add.surveyPricePerChunk, () -> ad.surveyPricePerChunk, v -> ad.surveyPricePerChunk = v, 0, 1000))
 				.option(doubleField("adventure.surveyMaxPerMap", add.surveyMaxPerMap, () -> ad.surveyMaxPerMap, v -> ad.surveyMaxPerMap = v, 0, 1_000_000))
+				.option(doubleField("adventure.surveyDistancePerThousand", add.surveyDistancePerThousand, () -> ad.surveyDistancePerThousand, v -> ad.surveyDistancePerThousand = v, 0, 10))
+				.option(doubleField("adventure.surveyDistanceMax", add.surveyDistanceMax, () -> ad.surveyDistanceMax, v -> ad.surveyDistanceMax = v, 1, 10))
+				.option(doubleField("adventure.surveyNetherMultiplier", add.surveyNetherMultiplier, () -> ad.surveyNetherMultiplier, v -> ad.surveyNetherMultiplier = v, 0, 100))
+				.option(doubleField("adventure.surveyEndMultiplier", add.surveyEndMultiplier, () -> ad.surveyEndMultiplier, v -> ad.surveyEndMultiplier = v, 0, 100))
 				// AB-21 (v1.65): the appraiser
 				.option(bool("adventure.antiqueAppraisal", add.antiqueAppraisal, () -> ad.antiqueAppraisal, v -> ad.antiqueAppraisal = v))
 				.option(doubleField("adventure.antiquePriceMultiplier", add.antiquePriceMultiplier, () -> ad.antiquePriceMultiplier, v -> ad.antiquePriceMultiplier = v, 0, 10))

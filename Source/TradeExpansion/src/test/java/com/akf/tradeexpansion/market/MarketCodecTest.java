@@ -94,6 +94,7 @@ class MarketCodecTest {
 		escort = escort.withEscort(new Request.Adventure.Escort(12, Optional.of(OTHER), 1));
 		m.requests().add(Request.adventure(9, Identifier.parse("minecraft:wandering_trader"), 1, 350, 96_000, 1, escort).accept(PLAYER));
 		m.feats().add(new Feat(Feat.Kind.ESCORT, "Alex", 5, Optional.empty()));
+		m.feats().add(new Feat(Feat.Kind.SURVEY, "Alex", 6, Optional.of(Identifier.parse("minecraft:the_nether")), 120)); // AB-20 (v1.69)
 		// AE (v1.59): a lot up for auction with a player's bid
 		m.setAuction(AuctionLot.open("minecraft:elytra", 6000, 10, 13, 3000, Identifier.parse("ak_trade_expansion:north_wind"), 4000)
 				.withPlayerBid(PLAYER, "Steve", 3300));
@@ -148,7 +149,8 @@ class MarketCodecTest {
 		assertEquals(List.of(PLAYER), a.done());
 		assertTrue(back.requests().getFirst().adventure().isEmpty());
 		assertEquals(new Market.Discovery(PLAYER, "Alex", 3), back.discovery());
-		assertEquals(List.of(new Feat(Feat.Kind.BOUNTY, "Alex", 4, Optional.of(outpost)), new Feat(Feat.Kind.ESCORT, "Alex", 5, Optional.empty())), back.feats());
+		assertEquals(List.of(new Feat(Feat.Kind.BOUNTY, "Alex", 4, Optional.of(outpost)), new Feat(Feat.Kind.ESCORT, "Alex", 5, Optional.empty()),
+				new Feat(Feat.Kind.SURVEY, "Alex", 6, Optional.of(Identifier.parse("minecraft:the_nether")), 120)), back.feats());
 		assertEquals(List.of(PLAYER), back.requests().getFirst().accepted());
 		assertEquals(new Request.Transport(9, 120), back.requests().get(1).transport().orElseThrow());
 		assertTrue(back.requests().getFirst().event().isEmpty());

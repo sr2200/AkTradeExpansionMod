@@ -114,6 +114,7 @@ final class ClientAdventureCases {
 				market.feats().add(new Feat(Feat.Kind.RAID, HERO, today, Optional.empty()));
 				market.feats().add(new Feat(Feat.Kind.BOUNTY, HERO, today - 1, Optional.of(OUTPOST)));
 				market.feats().add(new Feat(Feat.Kind.EXPLORE, HERO, today - 2, Optional.of(PYRAMID)));
+				market.feats().add(new Feat(Feat.Kind.SURVEY, HERO, today, Optional.of(Identifier.withDefaultNamespace("the_nether")), 1_234));
 				MarketRegistry.get(server).setDirty();
 				return new int[] {explore.id(), bounty.id(), relief.id(), collector.id(), relic.id()};
 			});
@@ -191,7 +192,7 @@ final class ClientAdventureCases {
 				MarketScreen board = openTab(s, "tab.board");
 				BoardS2C b = ClientDisplayCases.board(context, board);
 				long mine = b.feats().stream().filter(f -> f.player().equals(HERO)).count();
-				check(mine == 4, "the board has %d feats of the case, not 4: %s", mine, b.feats());
+				check(mine == 5, "the board has %d feats of the case, not 5: %s", mine, b.feats());
 				check(b.feats().stream().anyMatch(f -> f.kind() == BoardS2C.FeatNews.APPEAL), "no call for relief on the board: %s", b.feats());
 				int first = b.events().size() + b.moves().size();
 				for (int[] size : SIZES) {
@@ -204,7 +205,7 @@ final class ClientAdventureCases {
 					int y = context.computeOnClient(c -> topPos(board)) + constant(MarketScreen.class, "LIST_Y");
 					int x = listX(context, board);
 					int rowH = constant(MarketScreen.class, "ROW_H");
-					for (int row = 0; row < Math.min(b.feats().size(), 6); row++) {
+					for (int row = 0; row < Math.min(b.feats().size(), 7); row++) {
 						moveTo(context, x + 60, y + row * rowH + 8);
 						context.waitTicks(2);
 						try {

@@ -55,11 +55,27 @@ class SurveyMathTest {
 
 	@Test
 	void prices() {
-		assertEquals(32, SurveyMath.price(64, 0.5, 1000));
-		assertEquals(1000, SurveyMath.price(16384, 0.5, 1000));
-		assertEquals(0, SurveyMath.price(1, 0.5, 1000)); // rounded down
-		assertEquals(0, SurveyMath.price(0, 0.5, 1000));
-		assertEquals(0, SurveyMath.price(10, 0, 1000));
+		assertEquals(32, SurveyMath.price(64, 0.5, 1000, 1));
+		assertEquals(1000, SurveyMath.price(16384, 0.5, 1000, 1));
+		assertEquals(0, SurveyMath.price(1, 0.5, 1000, 1)); // rounded down
+		assertEquals(0, SurveyMath.price(0, 0.5, 1000, 1));
+		assertEquals(0, SurveyMath.price(10, 0, 1000, 1));
+		assertEquals(48, SurveyMath.price(64, 0.5, 1000, 1.5));
+		assertEquals(3000, SurveyMath.price(16384, 0.5, 1000, 3)); // the limit grows too
+		assertEquals(0, SurveyMath.price(64, 0.5, 1000, 0));
+	}
+
+	@Test
+	void farLandIsWorthMore() {
+		long[] here = {SurveyMath.key(0, 0)};
+		assertEquals(1, SurveyMath.distanceMultiplier(here, 8, 8, 0.5, 2), 1e-9);
+		assertEquals(1.5, SurveyMath.distanceMultiplier(here, 1008, 8, 0.5, 2), 1e-9);
+		assertEquals(1.25, SurveyMath.distanceMultiplier(here, 8, -492, 0.5, 2), 1e-9);
+		assertEquals(2, SurveyMath.distanceMultiplier(here, 50_000, 8, 0.5, 2), 1e-9); // at most the maximum
+		// Two chunks, 0 and 2,000 blocks away: the mean of 1 and 2.
+		assertEquals(1.5, SurveyMath.distanceMultiplier(new long[] {SurveyMath.key(0, 0), SurveyMath.key(125, 0)}, 8, 8, 0.5, 5), 1e-9);
+		assertEquals(1, SurveyMath.distanceMultiplier(here, 50_000, 8, 0, 2), 1e-9); // off
+		assertEquals(1, SurveyMath.distanceMultiplier(new long[0], 0, 0, 0.5, 2), 1e-9);
 	}
 
 	@Test

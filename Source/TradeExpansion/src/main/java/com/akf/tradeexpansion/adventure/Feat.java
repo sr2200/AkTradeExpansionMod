@@ -13,9 +13,15 @@ import java.util.Optional;
  * @param kind      what was done
  * @param player    the player's name (as it was then)
  * @param day       the day of the market clock ({@code AdventureService.day})
- * @param structure BOUNTY / EXPLORE: the structure; RELIEF: the goods' id; WORK_GOAL: the work goal's id
+ * @param structure BOUNTY / EXPLORE: the structure; RELIEF: the goods' id; WORK_GOAL: the work goal's id;
+ *                  SURVEY: the dimension of the land
+ * @param amount    SURVEY (v1.69): the chunks of new land; else 0
  */
-public record Feat(Kind kind, String player, long day, Optional<Identifier> structure) {
+public record Feat(Kind kind, String player, long day, Optional<Identifier> structure, int amount) {
+	public Feat(Kind kind, String player, long day, Optional<Identifier> structure) {
+		this(kind, player, day, structure, 0);
+	}
+
 	public enum Kind implements StringRepresentable {
 		/** AB-4: found the village (founded its market). */
 		DISCOVERY("discovery"),
@@ -30,7 +36,9 @@ public record Feat(Kind kind, String player, long day, Optional<Identifier> stru
 		/** AC-5 (v1.56): a work goal was finished; {@code player} gave the most, {@code structure} is the goal's id. */
 		WORK_GOAL("work_goal"),
 		/** AB-17 (v1.58): a wandering trader was escorted here (the feat is the destination's); {@code player} escorted it. */
-		ESCORT("escort");
+		ESCORT("escort"),
+		/** AB-20 (v1.69): {@code player} sold maps of {@code amount} chunks of new land here. */
+		SURVEY("survey");
 
 		public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 		private final String name;
@@ -49,6 +57,7 @@ public record Feat(Kind kind, String player, long day, Optional<Identifier> stru
 			Kind.CODEC.fieldOf("kind").forGetter(Feat::kind),
 			Codec.STRING.fieldOf("player").forGetter(Feat::player),
 			Codec.LONG.fieldOf("day").forGetter(Feat::day),
-			Identifier.CODEC.optionalFieldOf("structure").forGetter(Feat::structure)
+			Identifier.CODEC.optionalFieldOf("structure").forGetter(Feat::structure),
+			Codec.INT.optionalFieldOf("amount", 0).forGetter(Feat::amount)
 	).apply(i, Feat::new));
 }

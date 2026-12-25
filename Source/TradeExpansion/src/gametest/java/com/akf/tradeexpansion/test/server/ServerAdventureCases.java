@@ -238,6 +238,7 @@ final class ServerAdventureCases {
 						cfg.adventure.surveyMaps = true;
 						cfg.adventure.surveyPricePerChunk = 0.5;
 						cfg.adventure.surveyMaxPerMap = 1000;
+						cfg.adventure.surveyDistancePerThousand = 0; // the distance: case survey_far
 					});
 					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 						var server = player.level().getServer();
@@ -294,6 +295,79 @@ final class ServerAdventureCases {
 						SurveyData loaded = SurveyData.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
 						equal(96, loaded.sold(dimension).size(), "chunks after saving and loading");
 						SurveyData.get(server).clear();
+					});
+				}));
+		cases.add(partial("survey_far", List.of("63-62", "63-63", "63-64"),
+				"既定の設定で、市場から5,000ブロックの全部埋めた地図（64チャンク）は2倍の64c、ネザーの地図（市場の座標の8分の1から3,000ブロック）は6倍の192c、エンドの地図（0, 0 から3,000ブロック）は3倍の96cになり、"
+						+ "売ると掲示板に次元ごとの測量のニュース（64チャンク）が出て、同じ日に同じ人が売った32チャンクは96チャンクに足され、64チャンクに届かない売却だけではニュースにならないこと。"
+						+ "商人の手帳の地図に、今いる次元の売られた土地の数と近くの区画が届き、遠くの区画は届かず、買い取りを切ると届かないこと（画面は見ていない）",
+				ctx -> {
+					ctx.config(cfg -> {
+						var d = new com.akf.tradeexpansion.config.TradeExpansionConfig.Adventure();
+						cfg.adventure.surveyMaps = true;
+						cfg.adventure.surveyPricePerChunk = 0.5;
+						cfg.adventure.surveyMaxPerMap = 1000;
+						cfg.adventure.surveyDistancePerThousand = d.surveyDistancePerThousand;
+						cfg.adventure.surveyDistanceMax = d.surveyDistanceMax;
+						cfg.adventure.surveyNetherMultiplier = d.surveyNetherMultiplier;
+						cfg.adventure.surveyEndMultiplier = d.surveyEndMultiplier;
+					});
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						var server = player.level().getServer();
+						SurveyData.get(server).clear();
+						market.feats().clear();
+						market.setVillageWork(java.util.Map.of("cartographer", 1), java.util.Map.of());
+						c.openStall(player, stall);
+						c.emptyInventory(player);
+						ServerLevel level = player.level();
+						ServerLevel nether = server.getLevel(net.minecraft.world.level.Level.NETHER), end = server.getLevel(net.minecraft.world.level.Level.END);
+						that(nether != null && end != null, "the test server has no Nether or End");
+						var inventory = player.getInventory();
+						inventory.setItem(9, walked(level, market.center().getX() + 5000, market.center().getZ(), 128));
+						that(SurveyShop.appraise(SurveyShop.plan(player, market)).price() == 64, "the far map is worth %s", SurveyShop.appraise(SurveyShop.plan(player, market)));
+						inventory.setItem(10, walked(nether, market.center().getX() / 8 + 3000, market.center().getZ() / 8, 128));
+						inventory.setItem(11, walked(end, 0, 3000, 128));
+						List<SurveyShop.Sale> sales = SurveyShop.plan(player, market);
+						that(sales.size() == 3 && sales.get(1).price() == 192 && sales.get(2).price() == 96, "the maps of the Nether and the End are worth %s", sales);
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), false, 0, false));
+						MapAppraisalS2C a = appraisal(c, player);
+						that(a.price() == 352 && a.chunks() == 192 && Math.abs(a.multiplier() - 11 / 3.0) < 1e-6, "the appraisal is %s", a);
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), true, 352, false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "selling the maps gave %s", ServerChapterCases.questResult(c, player));
+						var news = market.feats().stream().filter(f -> f.kind() == Feat.Kind.SURVEY).toList();
+						that(news.size() == 3 && news.stream().allMatch(f -> f.amount() == 64), "the news of the sale are %s", news);
+						// 32 more chunks around the stall on the same day: added to the news of the Overworld.
+						inventory.setItem(9, walked(level, stall.getX(), stall.getZ(), 64));
+						SurveyShop.handle(player, new MapSellC2S(market.id(), true, SurveyShop.appraise(SurveyShop.plan(player, market)).price(), false));
+						String overworld = level.dimension().identifier().toString();
+						news = market.feats().stream().filter(f -> f.kind() == Feat.Kind.SURVEY && f.structure().get().toString().equals(overworld)).toList();
+						that(news.size() == 1 && news.getFirst().amount() == 96, "the news of the Overworld after the second sale are %s", news);
+						BoardS2C board = board(c, player, market);
+						equal(3L, board.feats().stream().filter(f -> f.kind() == Feat.Kind.SURVEY.ordinal() && f.marketId() == market.id()).count(), "survey news on the board");
+						// The notebook's map: the land of this dimension, the regions near the player only.
+						c.forget(player);
+						com.akf.tradeexpansion.notebook.LedgerService.send(player, false);
+						var map = c.payloads(player, com.akf.tradeexpansion.network.NotebookS2C.class).getLast().survey();
+						that(map.enabled() && map.total() == 96 && map.dimension().toString().equals(overworld), "the notebook's map is %s", map);
+						that(!map.regions().isEmpty() && map.regions().stream().allMatch(r -> Math.abs(r.x() - (player.getBlockX() >> 9)) <= 1), "the regions sent are %s", map.regions());
+						int bits = map.regions().stream().flatMapToLong(r -> java.util.Arrays.stream(r.bits())).mapToInt(Long::bitCount).sum();
+						equal(32, bits, "chunks on the notebook's map near the player");
+						// A small sale alone is no news.
+						market.feats().clear();
+						inventory.setItem(9, walked(level, stall.getX(), stall.getZ() + 256, 64));
+						c.forget(player);
+						SurveyShop.handle(player, new MapSellC2S(market.id(), true, SurveyShop.appraise(SurveyShop.plan(player, market)).price(), false));
+						that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "selling the small map gave %s", ServerChapterCases.questResult(c, player));
+						that(market.feats().isEmpty(), "a small sale is news: %s", market.feats());
+						ctx.config(cfg -> cfg.adventure.surveyMaps = false);
+						c.forget(player);
+						com.akf.tradeexpansion.notebook.LedgerService.send(player, false);
+						map = c.payloads(player, com.akf.tradeexpansion.network.NotebookS2C.class).getLast().survey();
+						that(!map.enabled() && map.regions().isEmpty(), "the notebook's map with the purchase off is %s", map);
+						SurveyData.get(server).clear();
+						c.emptyInventory(player);
 					});
 				}));
 		cases.add(partial("antique_appraisal", List.of("63-57", "63-58", "63-59", "53-5"),
@@ -1079,6 +1153,14 @@ final class ServerAdventureCases {
 		var list = c.payloads(player, com.akf.tradeexpansion.network.AccountS2C.class);
 		that(!list.isEmpty() && list.getLast().result() >= 0, "no bank result was sent");
 		return com.akf.tradeexpansion.bank.BankService.Result.values()[list.getLast().result()];
+	}
+
+	/** A map of scale 0 around x, z with its first {@code columns} columns of pixels explored. */
+	private static ItemStack walked(ServerLevel level, int x, int z, int columns) {
+		ItemStack map = MapItem.create(level, x, z, (byte) 0, false, false);
+		byte[] colors = MapItem.getSavedData(map, level).colors;
+		for (int row = 0; row < 128; row++) for (int column = 0; column < columns; column++) colors[column + row * 128] = 5;
+		return map;
 	}
 
 	private static BoardS2C board(ServerCtx c, ServerPlayer player, Market market) {

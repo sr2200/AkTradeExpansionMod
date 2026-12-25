@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.network;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.core.SurveyMath;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -27,9 +28,10 @@ import java.util.List;
  * @param lectern       v0.85: opened from a notebook on a lectern (the screen offers to take it)
  * @param rank          W-1: the player's merchant's rank and what it takes to rise
  * @param encyclopedia  W-2: the goods encyclopedia by category
+ * @param survey        AB-20 (v1.69): the land sold maps showed, around the player
  */
 public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled, long today, List<DayView> days, List<NoteView> notes,
-		List<StaffS2C.View> staff, boolean lectern, RankView rank, List<CategoryView> encyclopedia)
+		List<StaffS2C.View> staff, boolean lectern, RankView rank, List<CategoryView> encyclopedia, SurveyView survey)
 		implements CustomPacketPayload {
 	public static final Type<NotebookS2C> TYPE = new Type<>(TradeExpansion.id("notebook"));
 
@@ -58,6 +60,55 @@ public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled,
 
 		private static GoodsView read(RegistryFriendlyByteBuf buf) {
 			return new GoodsView(GoodsItem.CODEC.decode(buf), buf.readVarLong(), buf.readVarLong(), buf.readLong());
+		}
+	}
+
+	/**
+	 * AB-20 (v1.69): the land sold surveyed maps showed, in the player's dimension.
+	 *
+	 * @param enabled   markets buy surveyed maps
+	 * @param dimension the dimension shown
+	 * @param x         the block the map is centered on (the player)
+	 * @param total     chunks sold in the whole dimension
+	 * @param regions   the regions of 32 x 32 chunks around the center with sold land
+	 */
+	public record SurveyView(boolean enabled, Identifier dimension, int x, int z, int total, List<RegionView> regions) {
+		/** Regions sent on each side of the center's one: enough for the notebook's page at a pixel per chunk. */
+		public static final int REACH_X = 6;
+		public static final int REACH_Z = 3;
+
+		static final StreamCodec<RegistryFriendlyByteBuf, SurveyView> CODEC = StreamCodec.ofMember(SurveyView::write, SurveyView::read);
+
+		private void write(RegistryFriendlyByteBuf buf) {
+			buf.writeBoolean(enabled);
+			Identifier.STREAM_CODEC.encode(buf, dimension);
+			buf.writeVarInt(x);
+			buf.writeVarInt(z);
+			buf.writeVarInt(total);
+			RegionView.CODEC.apply(ByteBufCodecs.list()).encode(buf, regions);
+		}
+
+		private static SurveyView read(RegistryFriendlyByteBuf buf) {
+			return new SurveyView(buf.readBoolean(), Identifier.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+					RegionView.CODEC.apply(ByteBufCodecs.list()).decode(buf));
+		}
+	}
+
+	/** A region of {@code SurveyMath.ChunkSet}: its coordinates and bits. */
+	public record RegionView(int x, int z, long[] bits) {
+		static final StreamCodec<RegistryFriendlyByteBuf, RegionView> CODEC = StreamCodec.ofMember(RegionView::write, RegionView::read);
+
+		private void write(RegistryFriendlyByteBuf buf) {
+			buf.writeVarInt(x);
+			buf.writeVarInt(z);
+			for (int i = 0; i < SurveyMath.ChunkSet.WORDS; i++) buf.writeLong(bits[i]);
+		}
+
+		private static RegionView read(RegistryFriendlyByteBuf buf) {
+			int x = buf.readVarInt(), z = buf.readVarInt();
+			long[] bits = new long[SurveyMath.ChunkSet.WORDS];
+			for (int i = 0; i < bits.length; i++) bits[i] = buf.readLong();
+			return new RegionView(x, z, bits);
 		}
 	}
 
@@ -222,6 +273,7 @@ public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled,
 		buf.writeBoolean(lectern);
 		RankView.CODEC.encode(buf, rank);
 		CategoryView.CODEC.apply(ByteBufCodecs.list()).encode(buf, encyclopedia);
+		SurveyView.CODEC.encode(buf, survey);
 	}
 
 	private static NotebookS2C read(RegistryFriendlyByteBuf buf) {
@@ -237,7 +289,8 @@ public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled,
 		boolean lectern = buf.readBoolean();
 		RankView rank = RankView.CODEC.decode(buf);
 		List<CategoryView> encyclopedia = CategoryView.CODEC.apply(ByteBufCodecs.list()).decode(buf);
-		return new NotebookS2C(open, reportOn, reportEnabled, today, days, notes, staff, lectern, rank, encyclopedia);
+		return new NotebookS2C(open, reportOn, reportEnabled, today, days, notes, staff, lectern, rank, encyclopedia,
+				SurveyView.CODEC.decode(buf));
 	}
 
 	@Override

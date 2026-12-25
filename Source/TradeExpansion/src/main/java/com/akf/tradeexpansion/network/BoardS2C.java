@@ -232,7 +232,7 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 	 *
 	 * @param kind      {@code Feat.Kind} ordinal, {@link #APPEAL} or {@link #RUMOR}
 	 * @param player    the player's name (empty for an appeal or a rumour)
-	 * @param structure BOUNTY / EXPLORE: the structure's name; RELIEF: the goods' name; APPEAL: the goods wanted; RUMOR:
+	 * @param structure BOUNTY / EXPLORE: the structure's name; RELIEF: the goods' name; SURVEY: the new land; APPEAL: the goods wanted; RUMOR:
 	 *                  the goods said to be dear there; else empty
 	 * @param market    the market's name (empty for a rumour: the village is not named)
 	 * @param marketId  the market's id (-1 for a rumour)

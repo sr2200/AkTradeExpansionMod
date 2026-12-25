@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.client;
 
+import com.akf.tradeexpansion.core.SurveyMath;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.network.NotebookRequestC2S;
 import com.akf.tradeexpansion.network.NotebookS2C.DayView;
@@ -38,10 +39,11 @@ import java.util.Optional;
  * tooltip); nothing can be changed here</li>
  * <li>Rank (W-1): the merchant's rank, what it takes to rise to the next one, and the perk of every rank</li>
  * <li>Encyclopedia (W-2): the goods traded, by category; the others as "?" with where they are stocked</li>
+ * <li>Survey (AB-20, v1.69): a map of the land sold maps showed around the player, with the markets of the price notes</li>
  * </ul>
  */
 public class NotebookScreen extends Screen {
-	private enum Tab { TODAY, YESTERDAY, DAYS, PRICES, STAFF, RANK, ENCYCLOPEDIA }
+	private enum Tab { TODAY, YESTERDAY, DAYS, PRICES, STAFF, RANK, ENCYCLOPEDIA, SURVEY }
 
 	private static final int COLOR_PAGE = 0xFFEDE3C8;
 	private static final int COLOR_EDGE = 0xFF6B4423;
@@ -79,6 +81,12 @@ public class NotebookScreen extends Screen {
 	/** W-2: the category shown on the encyclopedia page, and the scroll of the category list. */
 	private int category;
 	private int categoryScroll;
+	/** AB-20 (v1.69), the map page: pixels per chunk, the land sold and its runs of pixels (x1, y, x2; {@code null}: to be made). */
+	private int surveyZoom = 1;
+	private SurveyMath.ChunkSet surveyed;
+	private List<int[]> surveyRuns;
+	/** Width of the "take" button in the bottom row (0: not shown). */
+	private int takeWidth;
 
 	public NotebookScreen(NotebookS2C data) {
 		super(Component.translatable("item.ak_trade_expansion.merchant_notebook"));
@@ -88,6 +96,7 @@ public class NotebookScreen extends Screen {
 	/** A fresh notebook from the server (the report switch was changed). */
 	public void update(NotebookS2C fresh) {
 		this.data = fresh;
+		this.surveyed = null;
 		rebuildWidgets();
 	}
 
@@ -120,6 +129,8 @@ public class NotebookScreen extends Screen {
 				onClose();
 			}, left + panelW - 70 - takeW, top + panelH - 22, takeW, 18));
 		}
+		takeWidth = takeW;
+		surveyRuns = null;
 		reportButton = null;
 		if (tab == Tab.TODAY) {
 			Component label = Component.translatable(data.reportOn() ? "screen.ak_trade_expansion.notebook.report_on" : "screen.ak_trade_expansion.notebook.report_off");
@@ -236,12 +247,18 @@ public class NotebookScreen extends Screen {
 			}
 			return true;
 		}
+		if (tab == Tab.SURVEY) {
+			int zoom = Math.clamp(step < 0 ? surveyZoom * 2 : step > 0 ? surveyZoom / 2 : surveyZoom, 1, SURVEY_MAX_ZOOM);
+			if (zoom != surveyZoom) surveyRuns = null;
+			surveyZoom = zoom;
+			return true;
+		}
 		int total = switch (tab) {
 			case TODAY, YESTERDAY -> pageGoods().size();
 			case DAYS -> data.days().size();
 			case PRICES -> selectedGoods == null ? 0 : priceRows(selectedGoods).size();
 			case STAFF -> data.staff().size();
-			case RANK, ENCYCLOPEDIA -> 0;
+			case RANK, ENCYCLOPEDIA, SURVEY -> 0;
 		};
 		int max = Math.max(0, total - visibleRows(tab == Tab.DAYS ? 1 : tab == Tab.STAFF ? 0 : 3));
 		scroll = Math.clamp(scroll + step, 0, max);
@@ -292,7 +309,119 @@ public class NotebookScreen extends Screen {
 			case STAFF -> extractStaff(g, mouseX, mouseY);
 			case RANK -> extractRank(g, mouseX, mouseY);
 			case ENCYCLOPEDIA -> extractEncyclopedia(g, mouseX, mouseY);
+			case SURVEY -> extractSurvey(g, mouseX, mouseY);
 		}
+	}
+
+	// ---- AB-20 (v1.69): the land sold maps showed ----
+
+	private static final int SURVEY_MAX_ZOOM = 8;
+	private static final int COLOR_LAND = 0xFF8FAE6B;
+	private static final int COLOR_LAND_EMPTY = 0xFFE3D7B6;
+
+	private int surveyX() {
+		return left + 6;
+	}
+
+	private int surveyY() {
+		return listTop() + 12;
+	}
+
+	private int surveyW() {
+		return panelW - 12;
+	}
+
+	private int surveyH() {
+		return listBottom() - surveyY() - 2;
+	}
+
+	/** The chunk at pixel {@code pixel} from the left (top) of the map {@code size} wide (high) centered on block {@code center}. */
+	private int surveyChunk(int pixel, int size, int center) {
+		return (center >> 4) + Math.floorDiv(pixel - size / 2, surveyZoom);
+	}
+
+	/** The pixel of a block on the map (may be outside). */
+	private int surveyPixel(int block, int size, int center) {
+		return size / 2 + (int) Math.floor((block / 16.0 - (center >> 4)) * surveyZoom);
+	}
+
+	private boolean surveySold(int chunkX, int chunkZ) {
+		if (surveyed == null) {
+			surveyed = new SurveyMath.ChunkSet();
+			for (NotebookS2C.RegionView r : data.survey().regions()) surveyed.putRegion(r.x(), r.z(), r.bits());
+			surveyRuns = null;
+		}
+		return surveyed.contains(SurveyMath.key(chunkX, chunkZ));
+	}
+
+	/** The sold land as horizontal runs of pixels, made once per notebook, size and zoom. */
+	private List<int[]> surveyRuns() {
+		if (surveyRuns != null && surveyed != null) return surveyRuns;
+		List<int[]> runs = new ArrayList<>();
+		int w = surveyW(), h = surveyH();
+		NotebookS2C.SurveyView view = data.survey();
+		for (int py = 0; py < h; ) {
+			int cz = surveyChunk(py, h, view.z());
+			int next = py + 1;
+			while (next < h && surveyChunk(next, h, view.z()) == cz) next++;
+			int start = -1;
+			for (int px = 0; px <= w; px++) {
+				boolean sold = px < w && surveySold(surveyChunk(px, w, view.x()), cz);
+				if (sold && start < 0) start = px;
+				if (!sold && start >= 0) {
+					runs.add(new int[] {start, py, px, next});
+					start = -1;
+				}
+			}
+			py = next;
+		}
+		surveyRuns = runs;
+		return runs;
+	}
+
+	private void extractSurvey(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		NotebookS2C.SurveyView view = data.survey();
+		int y = listTop();
+		if (!view.enabled()) {
+			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.notebook.survey.disabled"), left + 8, y + 4, panelW - 16, COLOR_MUTED, false);
+			return;
+		}
+		fitText(g, Component.translatable("screen.ak_trade_expansion.notebook.survey.title", com.akf.tradeexpansion.adventure.AdventureNames.dimension(view.dimension()),
+				view.total()).getString(), left + 8, y, panelW - 16, COLOR_TITLE);
+		int x0 = surveyX(), y0 = surveyY(), w = surveyW(), h = surveyH();
+		g.fill(x0 - 1, y0 - 1, x0 + w + 1, y0 + h + 1, COLOR_LINE);
+		g.fill(x0, y0, x0 + w, y0 + h, COLOR_LAND_EMPTY);
+		for (int[] r : surveyRuns()) g.fill(x0 + r[0], y0 + r[1], x0 + r[2], y0 + r[3], COLOR_LAND);
+		// A line every 512 blocks.
+		int grid = 32 * surveyZoom;
+		for (int px = Math.floorMod(surveyPixel(0, w, view.x()), grid); px < w; px += grid) g.fill(x0 + px, y0, x0 + px + 1, y0 + h, COLOR_LINE);
+		for (int py = Math.floorMod(surveyPixel(0, h, view.z()), grid); py < h; py += grid) g.fill(x0, y0 + py, x0 + w, y0 + py + 1, COLOR_LINE);
+		boolean over = mouseX >= x0 && mouseX < x0 + w && mouseY >= y0 && mouseY < y0 + h;
+		List<Component> lines = new ArrayList<>();
+		for (NoteView note : data.notes()) {
+			if (!note.dimension().equals(view.dimension())) continue;
+			int px = surveyPixel(note.x(), w, view.x()), py = surveyPixel(note.z(), h, view.z());
+			if (!surveyMark(g, px, py, COLOR_BEST)) continue;
+			if (over && Math.abs(mouseX - x0 - px) <= 3 && Math.abs(mouseY - y0 - py) <= 3) lines.add(note.title());
+		}
+		surveyMark(g, surveyPixel(view.x(), w, view.x()), surveyPixel(view.z(), h, view.z()), COLOR_LOSS);
+		fitText(g, Component.translatable("screen.ak_trade_expansion.notebook.survey.legend").getString(), left + 8, top + panelH - 17,
+				panelW - 82 - (takeWidth > 0 ? takeWidth + 4 : 0), COLOR_MUTED);
+		if (over) {
+			int cx = surveyChunk(mouseX - x0, w, view.x()), cz = surveyChunk(mouseY - y0, h, view.z());
+			lines.add(Component.translatable("screen.ak_trade_expansion.notebook.survey." + (surveySold(cx, cz) ? "sold" : "unsold")));
+			lines.add(Component.translatable("screen.ak_trade_expansion.notebook.survey.at", cx * 16 + 8, cz * 16 + 8).withStyle(net.minecraft.ChatFormatting.GRAY));
+			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, lines), Optional.empty(), mouseX, mouseY);
+		}
+	}
+
+	/** A square mark at a pixel of the map; false when it is outside. */
+	private boolean surveyMark(GuiGraphicsExtractor g, int px, int py, int color) {
+		if (px < 2 || py < 2 || px >= surveyW() - 2 || py >= surveyH() - 2) return false;
+		int x = surveyX() + px, y = surveyY() + py;
+		g.fill(x - 2, y - 2, x + 3, y + 3, COLOR_PAGE);
+		g.fill(x - 1, y - 1, x + 2, y + 2, color);
+		return true;
 	}
 
 	// ---- W-1: the merchant's rank ----
