@@ -180,6 +180,8 @@ final class ClientNotebookCases {
 			java.util.Set<Identifier> seen = ledgerField(book, "seen");
 			seen.addAll(goods.subList(0, 12));
 			seen.addAll(GoodsGroups.get(TradeExpansion.id("building")).goods());
+			for (String known : List.of("ancient_coin", "antique_goblet", "antique_scarab", "antique_conch")) seen.add(TradeExpansion.id(known));
+			seen.remove(TradeExpansion.id("antique_orb"));
 			ledgerSet(book, "volume", 12_345L);
 			ledgerSet(book, "requests", 3L);
 			ledgerSet(book, "rank", 1);
@@ -216,6 +218,18 @@ final class ClientNotebookCases {
 			String total = text(S + "encyclopedia.total", figures[0], figures[1]);
 			check(joined.contains(total), "the encyclopedia page does not show %s: %s", total, joined);
 			screenshot(context, result, "53-3_notebook_encyclopedia");
+			// 53-5: the antiques' category; the last one (the orb, not recorded) names the ruins it is found in
+			context.runOnClient(c -> selectCategory((NotebookScreen) c.gui.screen(), Encyclopedia.ANTIQUES));
+			context.waitTicks(2);
+			List<TextRecorder.Text> page = TextRecorder.capture(context);
+			String heading = text(S + "encyclopedia.antiques");
+			check(String.join("", strings(page)).contains(heading), "no category %s: %s", heading, strings(page));
+			TextRecorder.Text unknown = page.stream().filter(t -> t.text().equals("?")).reduce((a, b) -> b).orElseThrow();
+			String tooltip = String.join("", strings(ClientDisplayCases.hover(context, unknown))).replace(" ", "");
+			String ruins = text(S + "encyclopedia.found", text("adventure.ak_trade_expansion.structure.minecraft.ancient_city")).replace(" ", "");
+			check(tooltip.contains(ruins), "the tooltip of an unknown antique does not say %s: %s", ruins, tooltip);
+			screenshot(context, result, "53-5_notebook_antiques");
+			mouseAway(context);
 			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
 				ClientChecklistTests.setLanguage(context, language);
 				for (int[] size : SIZES) {
@@ -242,6 +256,15 @@ final class ClientNotebookCases {
 			context.waitTicks(2);
 		}
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	/** Selects a category of the encyclopedia and scrolls the list to its end (where the antiques are). */
+	private static void selectCategory(NotebookScreen screen, Identifier id) {
+		var data = (com.akf.tradeexpansion.network.NotebookS2C) get(screen, "data");
+		int index = data.encyclopedia().stream().map(com.akf.tradeexpansion.network.NotebookS2C.CategoryView::id).toList().indexOf(id);
+		check(index >= 0, "no category %s", id);
+		ClientUtil.set(screen, "category", index);
+		ClientUtil.set(screen, "categoryScroll", 100); // clamped when drawn
 	}
 
 	@SuppressWarnings("unchecked")

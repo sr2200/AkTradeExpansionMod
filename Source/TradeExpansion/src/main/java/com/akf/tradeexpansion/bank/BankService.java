@@ -219,6 +219,8 @@ public final class BankService {
 		BankAccounts bank = accounts(player);
 		bank.add(player.getUUID(), price * n);
 		log(player, "ANCIENT_COINS x" + n, price * n, market);
+		com.akf.tradeexpansion.notebook.LedgerService.recordSeen(player,
+				java.util.List.of(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(ModItems.ANCIENT_COIN))); // W-2 (v1.67)
 		if (market.hasFacility(FacilityKind.BANK)) bank.setBankFacility(player.getUUID(), market.id()); // N-4, as a deposit
 		TradeAdvancements.checkWealth(player); // R
 		return Result.ANCIENT_COINS_SOLD;

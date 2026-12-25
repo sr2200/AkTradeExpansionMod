@@ -174,6 +174,21 @@ public final class LedgerService {
 	}
 
 	/**
+	 * W-2 (v1.67): goods sold outside the trades (to the appraiser, AB-21, or ancient coins to the bank, AB-9) go into the
+	 * encyclopedia; the ledger's figures stay as they are.
+	 */
+	public static void recordSeen(ServerPlayer player, java.util.Collection<Identifier> goods) {
+		MinecraftServer server = player.level().getServer();
+		Ledger ledger = Ledger.get(server);
+		Ledger.Book book = ledger.book(player.getUUID());
+		boolean added = false;
+		for (Identifier id : goods) added |= Encyclopedia.record(player, book, id);
+		if (!added) return;
+		ledger.setDirty();
+		MerchantRanks.check(server, player.getUUID(), ledger, book);
+	}
+
+	/**
 	 * AB-7 (v1.36): {@code items} of {@code goods} delivered to a relief request for {@code reward}: income on today's page,
 	 * but not a delivered request (that counts once, when the request is filled: {@link #onReliefFilled}).
 	 */

@@ -102,11 +102,16 @@ public final class AntiqueShop {
 			send(player, market, deal, now);
 			return;
 		}
-		for (AntiqueMath.Piece piece : deal.pieces()) player.getInventory().getItem(piece.source()).shrink(1);
+		java.util.Set<net.minecraft.resources.Identifier> sold = new java.util.LinkedHashSet<>();
+		for (AntiqueMath.Piece piece : deal.pieces()) {
+			sold.add(BuiltInRegistries.ITEM.getKey(ModItems.ANTIQUE_AGES.get(piece.age()).get(piece.kind())));
+			player.getInventory().getItem(piece.source()).shrink(1);
+		}
 		market.addAntiquesSold(AdventureService.day(now), deal.pieces().size());
 		MarketRegistry.get(player.level().getServer()).setDirty();
 		boolean card = request.useCard() && BankService.hasValidCard(player);
 		Payments.receive(player, deal.price(), card);
+		com.akf.tradeexpansion.notebook.LedgerService.recordSeen(player, sold); // W-2 (v1.67)
 		if (TradeExpansionConfig.get().log.trades) {
 			TradeExpansion.LOGGER.info("{} SELL ANTIQUES {} sets={} @market#{} price={}{}", player.getPlainTextName(), deal.pieces().size(),
 					deal.sets(), market.id(), CoinItem.formatCopper(deal.price()), card ? " (card)" : "");
