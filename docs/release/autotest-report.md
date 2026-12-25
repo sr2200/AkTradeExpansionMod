@@ -2,15 +2,15 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:41、312 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.108+26.4、2026-12-25 16:08、188 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.111+26.4、2026-12-25 21:31、314 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.108+26.4、2026-12-25 16:08、189 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:45、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:45、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:45、2 件中 0 件失敗
 - クライアント（JEI）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:46、8 件中 0 件失敗
 - クライアント（JourneyMap）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:48、3 件中 0 件失敗
 - クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:48、2 件中 0 件失敗
-- チェックリスト 680 項目のうち、今回 自動で完了 240・一部を確認 365・失敗 0
+- チェックリスト 687 項目のうち、今回 自動で完了 244・一部を確認 367・失敗 0
 
 ## すべての項目
 
@@ -284,6 +284,8 @@
 | 65-4・65-5 | `settlement_grows` | サーバー | ✔ | 全部 |
 | 65-6 | `settlement_given_up` | サーバー | ✔ | 日数は市場の時計を進めて確かめた。建物のある開拓地が残ることは見ていない |
 | 65-7 | `settlement_permit_sold` | サーバー | ✔ | 買えること・売れないことのみ（画面は見ていない） |
+| 65-11・65-12・65-14 | `settlement_spots` | サーバー | ✔ | 全部 |
+| 65-13 | `settlement_spots_refused` | サーバー | ✔ | 全部 |
 | 63-6・63-7 | `adventure_discovery` | サーバー | ✔ | 市場の無い村の屋台（生成された屋台と同じ natural）を初めて開くと市場ができ、開いた人が発見者・名付け親になって、ほかの市場までの距離どおりの発見の報酬が財布に入り、評判が上がって金色のチャットと進捗「新しい村」が出て、掲示板の冒険のニュースに発見の行が出ること。2回目に開いても報酬は出ないこと（本物の村の屋台・名札・見た目は見ていない） |
 | 63-2・63-3・63-7 | `adventure_explore` | サーバー | ✔ | 探検の依頼（市場に直接入れたもの）を受けると探検の地図が1枚もらえ、もう一度受けても増えず、果たす前の報告は NOT_DONE_YET で断られ、果たした（構造物に入った扱いにした）後に報告すると報酬が財布に入って依頼が消え、進捗「地図の先へ」と掲示板の探検のニュースが出ること（本物の構造物に入る所・地図の見た目は見ていない） |
 | 63-30 | `adventure_explore_bonus` | サーバー | ✔ | おまけの品の付いた探検の依頼（市場に直接入れた「砂丘の鍛冶型 ×1、+150c」）を、ふつうに報告すると品を取らずに報酬だけ、品も納めて報告する時は、品が無ければ INSUFFICIENT_ITEMS で何も取られず、持っていれば品が減って報酬におまけが上乗せされること。保存し直してもおまけが残ること（依頼が生まれる所・画面のボタンは見ていない） |
@@ -515,6 +517,7 @@
 | 68-9 | `explorer_real_sites` | クライアント | ✔ | 普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること（遊びながら探した時の重さは見ていない） |
 | 11-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認） |
 | 6-1・6-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの世界で、スポーンの近くの村（最大7つ）のどれかに生成された屋台の建物があり、交易所のまわりに樽・干し草・ランタン・柵があり、建物の床（7×7）の上に草や花が無いこと。交易所の正面が建物の入口に向き、交易所と入口の間に通れないブロックが無く、入口の外に村の道（土の道）があること（村の種類ごとには見ていない。建物が道や家と自然につながって見えるかは画像で確認） |
+| 65-15・65-16 | `notebook_spots` | クライアント | ✔ | 許可状を持って開いた手帳の「地図」に緑の印と凡例が出て、印のツールチップに座標と理由が出ること、`adventure.surveyMaps` が OFF でも印の地図が出て、許可状が無ければ説明だけになること、文字が重ならず凡例が切れないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。書見台から開いた時は見ていない |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -943,6 +946,11 @@
 - 14-6 `version_mismatch`：[14-6_version_mismatch.png](../../Source/TradeExpansion/build/autotest/screenshots/14-6_version_mismatch.png)
 - 11-2 `where_show_natural_village`：[11-2_where_show_village.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_village.png)
 - 6-1・6-2 `where_show_natural_village`：[6-1_generated_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/6-1_generated_stall.png)
+- 65-15・65-16 `notebook_spots`：[65-15_notebook_spots.png](../../Source/TradeExpansion/build/autotest/screenshots/65-15_notebook_spots.png)
+- 65-15・65-16 `notebook_spots`：[65-15_notebook_spot_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/65-15_notebook_spot_tooltip.png)
+- 65-15・65-16 `notebook_spots`：[layout_notebook_spots_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_spots_ja_jp_854x480_GUI_auto.png)
+- 65-15・65-16 `notebook_spots`：[layout_notebook_spots_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_spots_en_us_854x480_GUI_auto.png)
+- 65-15・65-16 `notebook_spots`：[65-16_notebook_spots_no_maps.png](../../Source/TradeExpansion/build/autotest/screenshots/65-16_notebook_spots_no_maps.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

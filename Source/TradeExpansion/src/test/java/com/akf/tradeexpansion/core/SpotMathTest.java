@@ -29,6 +29,13 @@ class SpotMathTest {
 	}
 
 	@Test
+	void theMiddleIsBestSeenFromOneOfTheMarketsToo() {
+		SpotMath.Spot best = SpotMath.candidates(List.of(known(1, 0, 0), known(2, 800, 0)), 0, 10, MIN).getFirst();
+		assertEquals(408, best.x());
+		assertEquals(8, best.z());
+	}
+
+	@Test
 	void closeMarketsMoveTheSpotAside() {
 		List<SpotMath.Place> markets = List.of(known(1, -150, 0), known(2, 150, 0));
 		SpotMath.Spot best = SpotMath.candidates(markets, 0, 100, MIN).getFirst();

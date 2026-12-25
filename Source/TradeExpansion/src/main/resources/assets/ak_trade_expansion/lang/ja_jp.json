@@ -2420,7 +2420,7 @@
   "screen.ak_trade_expansion.notebook.survey.title": "地図が売られた土地（%s）：%sチャンク",
   "screen.ak_trade_expansion.notebook.survey.title.spots": "開拓地におすすめの場所（%s）",
   "screen.ak_trade_expansion.notebook.survey.legend": "赤：自分　青：価格メモの市場　線：512ブロックごと　ホイールで拡大",
-  "screen.ak_trade_expansion.notebook.survey.legend.spots": "赤：自分　青：価格メモの市場　緑：開拓地のおすすめ　線：512ブロックごと　ホイールで拡大",
+  "screen.ak_trade_expansion.notebook.survey.legend.spots": "赤：自分　青：価格メモの市場　緑：開拓地向き　線：512ブロック　ホイールで拡大",
   "screen.ak_trade_expansion.notebook.survey.spot": "開拓地におすすめ（x %s, z %s）",
   "screen.ak_trade_expansion.notebook.survey.sold": "地図が売られた土地",
   "screen.ak_trade_expansion.notebook.survey.unsold": "まだ誰も売っていない土地",

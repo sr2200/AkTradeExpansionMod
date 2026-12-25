@@ -116,10 +116,12 @@ public final class SpotMath {
 				.sorted(Comparator.comparingDouble((Place m) -> DistanceModel.horizontalDistance(m.x(), m.z(), x, z)).thenComparingLong(Place::id))
 				.limit(2).toList();
 		double score = -0.5 * distance / reach; // light, so that the middle of two markets beats a place a little nearer
-		// 1 for a market right at the least distance, 0.5 at the link radius: a second market is worth more than a nearer one.
+		// 1 for a market right at the least distance, 0.3 at the link radius: a second market is worth more than a nearer one.
+		// Squared, so that the middle of two markets is worth more than a place close to one of them.
 		for (Place m : near) {
 			double d = DistanceModel.horizontalDistance(m.x(), m.z(), x, z);
-			score += 1 - 0.5 * Math.clamp((d - minDistance) / Math.max(1, link - minDistance), 0, 1);
+			double t = Math.clamp((d - minDistance) / Math.max(1, link - minDistance), 0, 1);
+			score += 1 - 0.7 * t * t;
 		}
 		boolean between = near.size() == 2 && DistanceModel.horizontalDistance(near.get(0).x(), near.get(0).z(), x, z)
 				+ DistanceModel.horizontalDistance(near.get(1).x(), near.get(1).z(), x, z)

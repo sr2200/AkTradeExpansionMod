@@ -173,6 +173,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientNotebookCases::rankAndEncyclopedia));
 		cases.add(new ClientCase("notebook_survey", List.of("63-64", "63-65"), "売られた土地を2,400チャンク入れた手帳の「地図」に「地図が売られた土地（オーバーワールド）：2400チャンク」と近くの土地が出て、売られた土地とまだの土地でツールチップが変わり、ホイールで拡大し、文字が重ならず、ボタンに重ならず、手帳の紙からはみ出さないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。書見台から開いた時・ネザーは見ていない",
 				true, ClientNotebookCases::surveyMap));
+		cases.add(new ClientCase("notebook_spots", List.of("65-15", "65-16"), "許可状を持って開いた手帳の「地図」に緑の印と凡例が出て、印のツールチップに座標と理由が出ること、`adventure.surveyMaps` が OFF でも印の地図が出て、許可状が無ければ説明だけになること、文字が重ならず凡例が切れないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。書見台から開いた時は見ていない",
+				true, ClientNotebookCases::spots));
 		cases.add(new ClientCase("notebook_price_notes", List.of("40-9"), "2つの市場（ここで安く、もう1つで高い品がある）の値段を書き留めた手帳の価格メモで、左の品が差の大きい順に並び、品を選ぶと緑の「いちばん安い所で買って高い所で売ると +N」、市場ごとの買値・売値（いちばん安い買値だけ青、いちばん高い売値だけ緑）、市場の名前と方角・距離が出て、行のツールチップに「書き留めた時の値段です…」と、いちばん安い・高い市場の行だけその説明が出ること。日本語と英語、854×480 と 1920×1080 の GUI 1〜4 で文字が重ならず、はみ出さないこと（交易画面を開いた時に書き留めること・別の次元はサーバーのテストで見る）",
 				true, ClientScreenMoreCases::priceNotes));
 		cases.add(new ClientCase("trader_opens_market", List.of("6-3"), null, true, ClientDisplayCases::traderOpens));

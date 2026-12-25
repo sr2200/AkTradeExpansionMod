@@ -350,6 +350,102 @@ final class ClientNotebookCases {
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
 	}
 
+	/**
+	 * AD-4: with a settlement permit the map page marks the suggested places; pointing at one tells where it is and why.
+	 * With adventure.surveyMaps off the map is still shown for them, without a permit only the explanation.
+	 */
+	static void spots(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		List<String> problems = new ArrayList<>();
+		try {
+			openSpots(s, true, true);
+			List<NotebookS2C.SpotView> spots = context.computeOnClient(c -> ((NotebookS2C) get(c.gui.screen(), "data")).survey().spots());
+			check(!spots.isEmpty(), "no places are suggested");
+			String legend = text(S + "survey.legend.spots");
+			check(strings(TextRecorder.capture(context)).contains(legend), "the legend is not \"%s\": %s", legend, strings(TextRecorder.capture(context)));
+			screenshot(context, result, "65-15_notebook_spots");
+			for (NotebookS2C.SpotView spot : spots) {
+				String tip = pointAt(context, spot);
+				check(tip.contains(text(S + "survey.spot", spot.x(), spot.z())), "the tooltip of the place %s is %s", spot, tip);
+				check(tip.contains(spot.reason().getString()), "the tooltip does not give the reason %s: %s", spot.reason().getString(), tip);
+			}
+			screenshot(context, result, "65-15_notebook_spot_tooltip");
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				for (int[] size : SIZES) {
+					resize(context, size[0], size[1], size[2]);
+					context.waitTicks(2);
+					mouseAway(context);
+					String where = String.format("notebook spots %s %dx%d GUI %s", language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
+					int hotbar = context.computeOnClient(c -> c.getWindow().getGuiScaledHeight()) - 40;
+					int bottom = context.computeOnClient(c -> panel(c.gui.screen()).y1());
+					List<TextRecorder.Text> now = TextRecorder.capture(context).stream().filter(t -> t.y0() < hotbar || t.y0() < bottom).toList();
+					List<String> found = new ArrayList<>(context.computeOnClient(c -> ClientChecklistTests.layoutProblems(c, where, now, panel(c.gui.screen()))));
+					String full = text(S + "survey.legend.spots");
+					if (!strings(now).contains(full)) found.add(where + ": the legend is cut off");
+					if (!found.isEmpty() || size[0] == 854) screenshot(context, result, "layout_" + where);
+					problems.addAll(found);
+				}
+			}
+			resize(context, 854, 480, 0);
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+
+			openSpots(s, true, false);
+			String title = text(S + "survey.title.spots", text("dimension.ak_trade_expansion.minecraft.overworld"));
+			check(String.join("", strings(TextRecorder.capture(context))).contains(title), "surveyMaps off: the page does not say \"%s\"", title);
+			String tip = pointAt(context, spots.getFirst());
+			check(tip.contains(spots.getFirst().reason().getString()) && !tip.contains(text(S + "survey.unsold")), "surveyMaps off: the tooltip is %s", tip);
+			screenshot(context, result, "65-16_notebook_spots_no_maps");
+			openSpots(s, false, false);
+			String disabled = text(S + "survey.disabled");
+			check(String.join("", strings(TextRecorder.capture(context))).contains(disabled.substring(0, 8)), "without a permit the page does not say \"%s\"", disabled);
+		} finally {
+			resize(context, 854, 480, 0);
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			mouseAway(context);
+			context.setScreen(() -> null);
+			s.world.getServer().runOnServer(server -> {
+				TradeExpansionConfig.get().adventure.surveyMaps = true;
+				player(server).getInventory().setItem(20, ItemStack.EMPTY);
+			});
+			context.waitTicks(2);
+		}
+		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	/** Opens the notebook's map page, with or without a permit in the inventory and with adventure.surveyMaps on or off. */
+	private static void openSpots(Session s, boolean permit, boolean surveyMaps) {
+		ClientGameTestContext context = s.context;
+		context.setScreen(() -> null);
+		s.world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			Market market = market(server, s.stall);
+			TradeExpansionConfig.get().adventure.surveyMaps = surveyMaps;
+			LedgerService.notePrices(player, market, MarketUpkeep.touch(player.level(), market));
+			player.getInventory().setItem(20, permit ? new ItemStack(ModItems.SETTLEMENT_PERMIT) : ItemStack.EMPTY);
+			LedgerService.send(player, true);
+		});
+		context.waitForScreen(NotebookScreen.class);
+		context.waitTicks(2);
+		clickWidget(context, text(S + "tab.survey"));
+		context.waitTicks(2);
+		mouseAway(context);
+	}
+
+	/** Points at the mark of {@code spot}; returns the tooltip. */
+	private static String pointAt(ClientGameTestContext context, NotebookS2C.SpotView spot) {
+		int[] at = context.computeOnClient(c -> {
+			NotebookScreen n = (NotebookScreen) c.gui.screen();
+			NotebookS2C.SurveyView view = ((NotebookS2C) get(n, "data")).survey();
+			return new int[] {(int) call(n, "surveyX") + (int) call(n, "surveyPixel", spot.x(), call(n, "surveyW"), view.x()),
+					(int) call(n, "surveyY") + (int) call(n, "surveyPixel", spot.z(), call(n, "surveyH"), view.z())};
+		});
+		moveTo(context, at[0], at[1]);
+		context.waitTicks(2);
+		return String.join("", strings(ClientDisplayCases.tip(context)));
+	}
+
 	/** Selects a category of the encyclopedia and scrolls the list to its end (where the antiques are). */
 	private static void selectCategory(NotebookScreen screen, Identifier id) {
 		var data = (com.akf.tradeexpansion.network.NotebookS2C) get(screen, "data");

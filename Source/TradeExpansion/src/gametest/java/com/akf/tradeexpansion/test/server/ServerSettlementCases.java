@@ -4,19 +4,28 @@ import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketFactory;
+import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.market.Resident;
 import com.akf.tradeexpansion.market.ResidentService;
 import com.akf.tradeexpansion.market.SettlementService;
+import com.akf.tradeexpansion.market.SettlementSpots;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
+import com.akf.tradeexpansion.network.NotebookS2C;
+import com.akf.tradeexpansion.notebook.LedgerService;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
@@ -186,6 +195,98 @@ final class ServerSettlementCases {
 				that(view.buy() && !view.sell(), "buy %s, sell %s", view.buy(), view.sell());
 			});
 		}));
+		cases.add(full("settlement_spots", List.of("65-11", "65-12", "65-14"), ctx -> {
+			ServerPlayer player = ctx.player(ctx.center().south(2));
+			Market west = distant(ctx, ctx.center());
+			Market east = distant(ctx, ctx.center().east(800));
+			know(ctx, player, west);
+			know(ctx, player, east);
+			List<SettlementSpots.Suggestion> spots = SettlementSpots.suggest(player);
+			equal(3, spots.size(), "spots");
+			SettlementSpots.Suggestion best = spots.getFirst();
+			that(Math.abs(best.x() - west.center().getX() - 400) <= 16 && Math.abs(best.z() - west.center().getZ()) <= 16, "the best spot is not the middle: %s", best);
+			that(best.reason().equals(reason("between", west, east)) || best.reason().equals(reason("between", east, west)), "the reason is %s", best.reason());
+			apart(ctx, spots);
+
+			// using the permit tells them and keeps it
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SETTLEMENT_PERMIT, 2));
+			ctx.forget(player);
+			ModItems.SETTLEMENT_PERMIT.use(ctx.level(), player, InteractionHand.MAIN_HAND);
+			equal(3L, lines(ctx, player), "lines in the chat");
+			equal(2, ctx.count(player, ModItems.SETTLEMENT_PERMIT), "permits left");
+			equal(3, notebookSpots(ctx, player), "spots in the notebook");
+			// the command does without a permit, the notebook does not
+			ctx.emptyInventory(player);
+			ctx.forget(player);
+			ctx.commandShown(player, "aktradeex where suggest");
+			equal(3L, lines(ctx, player), "lines of the command");
+			equal(0, notebookSpots(ctx, player), "spots in the notebook without a permit");
+
+			// a market the player does not know rules spots out but is not named
+			Market hidden = distant(ctx, ctx.center().east(400));
+			spots = SettlementSpots.suggest(player);
+			that(!spots.isEmpty(), "no spots beside an unknown market");
+			apart(ctx, spots);
+			for (SettlementSpots.Suggestion s : spots) {
+				that(List.of(((TranslatableContents) s.reason().getContents()).getArgs()).stream().noneMatch(MarketNames.name(hidden)::equals),
+						"the unknown market is named: %s", s.reason());
+			}
+		}));
+		cases.add(full("settlement_spots_refused", List.of("65-13"), ctx -> {
+			ServerPlayer player = ctx.player(ctx.center());
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SETTLEMENT_PERMIT));
+			ctx.config(cfg -> cfg.settlement.enabled = false);
+			ModItems.SETTLEMENT_PERMIT.use(ctx.level(), player, InteractionHand.MAIN_HAND);
+			that(ctx.gotMessage(player, SPOTS + "unavailable") && lines(ctx, player) == 0, "settlement.enabled off: %s", ctx.messages(player));
+			equal(0, notebookSpots(ctx, player), "spots in the notebook (off)");
+			ctx.config(cfg -> cfg.settlement.enabled = true);
+
+			ServerLevel nether = ctx.dimension(Level.NETHER);
+			BlockPos pos = new BlockPos(ctx.center().getX(), 64, ctx.center().getZ());
+			ctx.floor(nether, pos);
+			ServerPlayer there = ctx.player(nether, pos);
+			there.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.SETTLEMENT_PERMIT));
+			ModItems.SETTLEMENT_PERMIT.use(nether, there, InteractionHand.MAIN_HAND);
+			that(ctx.gotMessage(there, SPOTS + "overworld_only") && lines(ctx, there) == 0, "in the Nether: %s", ctx.messages(there));
+			equal(0, notebookSpots(ctx, there), "spots in the notebook (Nether)");
+			equal(1, ctx.count(there, ModItems.SETTLEMENT_PERMIT), "permits left");
+		}));
 		return cases;
+	}
+
+	private static final String SPOTS = "message.ak_trade_expansion.spots.";
+
+	/** A market at {@code pos} without a stall. */
+	private static Market distant(ServerCtx c, BlockPos pos) {
+		return c.registry().foundSettlement(c.level(), pos, new Market.Settlement(java.util.UUID.randomUUID(), "someone", 0, Long.MIN_VALUE, Long.MIN_VALUE));
+	}
+
+	private static void know(ServerCtx c, ServerPlayer player, Market market) {
+		LedgerService.notePrices(player, market, c.now());
+	}
+
+	private static Component reason(String key, Market a, Market b) {
+		return Component.translatable(SPOTS + key, MarketNames.name(a), MarketNames.name(b));
+	}
+
+	/** Every spot keeps the distance to every market. */
+	private static void apart(ServerCtx c, List<SettlementSpots.Suggestion> spots) {
+		double min = TradeExpansionConfig.get().distance.minNewMarketDistance;
+		for (SettlementSpots.Suggestion s : spots) {
+			for (Market m : c.registry().all()) {
+				double d = m.horizontalDistanceTo(new BlockPos(s.x(), 0, s.z()));
+				that(d >= min, "%s is only %s blocks from market #%s", s, d, m.id());
+			}
+		}
+	}
+
+	private static long lines(ServerCtx c, ServerPlayer player) {
+		return c.messages(player).stream().filter((SPOTS + "line")::equals).count();
+	}
+
+	private static int notebookSpots(ServerCtx c, ServerPlayer player) {
+		c.forget(player);
+		LedgerService.send(player, true);
+		return c.payloads(player, NotebookS2C.class).getLast().survey().spots().size();
 	}
 }
