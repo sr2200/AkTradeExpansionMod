@@ -231,6 +231,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientAuctionCases::board));
 		cases.add(new ClientCase("staff_explorer", List.of("68-1"), "「探検家を雇う」で遺跡の一覧（日数・成功の見込み、ツールチップに給金）が出て、遺跡を選ぶと説明と「雇う（500c）」が出て、押すと探検家を雇え、雇う欄・遺跡の一覧・説明・探検家の欄が3つの大きさ×日本語・英語で重ならないこと（出かけて帰る所・村人の姿は見ていない）",
 				true, ClientExplorerCases::hire));
+		cases.add(new ClientCase("staff_explorer_extras", List.of("68-8", "68-9", "68-10"), "遺跡の一覧で、近くにある遺跡に「約 1,300 ブロック」のツールチップ、まだ探していない遺跡に「調べている…」、無い遺跡に灰色の「近くに無い」が出て、無い遺跡は押しても選べず、探検家の欄の「食料」で手持ちのパンを1回分預けると「食料 ×16」になり、一覧のツールチップに腕前と預かった食料が出て、「変更」の遺跡の一覧で腕前の分だけ成功の見込みが上がり、3つの大きさ×日本語・英語で重ならないこと（近くの遺跡はテストで決めた場所）",
+				true, ClientExplorerCases::extras));
 		cases.add(new ClientCase("quest_survey", List.of("63-49", "63-50", "63-52"), "製図家を入れた市場で、依頼タブの最後の行に「測量した地図の買い取り」が出て、選ぶと右の欄に値段（100チャンクで50c・1枚1,000cまで）と、持っている全部埋めた地図の見積もり（1枚・64チャンク・32c）が出て、「地図を売る」を押すと地図が無くなり「買い取れる地図を持っていない」になり、行と右の欄が3つの大きさ×日本語・英語で重ならないこと（本当に歩いて埋めた地図・写し・重なった地図は見ていない）",
 				true, ClientSurveyCases::survey));
 		cases.add(new ClientCase("quest_antiques", List.of("63-57", "63-60"), "司書の仕事を入れた市場（学びの村）で、依頼タブの最後の行に「骨董品の鑑定」が出て、選ぶと右の欄に「3品そろいで1.5倍」・今日の残り・持っている3品の見積もり（3個・そろい1組・1,912c）が出て、「骨董品を売る」を押すと3品が無くなり、行と右の欄（売れる時・持っていない時・今日はもう買わない時）が3つの大きさ×日本語・英語で重ならないこと（博物館のある村・出土の記録のある品は見ていない）",
@@ -338,6 +340,9 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		cases.add(new ClientCase("version_mismatch", List.of("14-6"),
 				"専用サーバー（このプロセスの中で起動）に、通信の版を1つ上にして答えるクライアントで接続すると、入る前に切断され、切断の画面にサーバーの版とクライアントの版が出ること（本当に別の版の jar で入るところ・Mod が入っていないクライアントは見ていない）", false,
 				ClientVersionCases::mismatch));
+		// Worlds of their own: after the cases sharing one (which would be closed)
+		cases.add(new ClientCase("explorer_real_sites", List.of("68-9"), "普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること（遊びながら探した時の重さは見ていない）",
+				false, ClientExplorerCases::realSites));
 		cases.add(new ClientCase("where_show_natural_village", List.of("11-2"),
 				"決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認）",
 				false, ClientVillageCases::naturalVillage, List.of("6-1", "6-2"),

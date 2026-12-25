@@ -2082,6 +2082,16 @@ public final class TradeExpansionConfig {
 		public double explorerRestDays = 1.0;
 		/** v1.61: stacks of finds an explorer holds; it waits at home while it holds this many. */
 		public int explorerMaxFinds = 27;
+		/** v1.68: food items an explorer keeps for its owner and eats before buying any (0 = none). */
+		public int explorerMaxFood = 128;
+		/** v1.68: explorers go only to sites that exist near their home market. */
+		public boolean explorerNearby = true;
+		/** v1.68: how far from the home market a site is looked for (blocks). */
+		public int explorerSearchRadius = 3000;
+		/** v1.68: how much less an explorer fails for each successful expedition (0.03 = 3% less). */
+		public double explorerSkillPerSuccess = 0.03;
+		/** v1.68: the most that can add up to (0 = explorers do not improve). */
+		public double explorerSkillMax = 0.45;
 		/** v1.61: where explorers go: {@code site|loot_table|rolls|days|success|icon} (core/ExplorerMath.parse). */
 		public List<String> explorerSites = new ArrayList<>(List.of(
 				"minecraft:desert_pyramid|minecraft:chests/desert_pyramid|2|2.0|0.85|minecraft:sandstone",
@@ -2136,11 +2146,17 @@ public final class TradeExpansionConfig {
 			this.explorerRestDays = accident.later().explorerRestDays();
 			this.explorerMaxFinds = accident.later().explorerMaxFinds();
 			this.explorerSites = new ArrayList<>(accident.later().explorerSites());
+			this.explorerMaxFood = accident.later().explorerMaxFood();
+			this.explorerNearby = accident.later().explorerNearby();
+			this.explorerSearchRadius = accident.later().explorerSearchRadius();
+			this.explorerSkillPerSuccess = accident.later().explorerSkillPerSuccess();
+			this.explorerSkillMax = accident.later().explorerSkillMax();
 		}
 
 		/** v1.61: fields added after the accident part was full (flat in the same JSON object). */
 		private record Later(int clerkOrders, long explorerHireFee, long explorerFeePerDay, int explorerProvisionsPerDay, double explorerRestDays,
-				int explorerMaxFinds, List<String> explorerSites) {
+				int explorerMaxFinds, List<String> explorerSites, int explorerMaxFood, boolean explorerNearby, int explorerSearchRadius,
+				double explorerSkillPerSuccess, double explorerSkillMax) {
 			static MapCodec<Later> codec(Staff d) {
 				return RecordCodecBuilder.mapCodec(i -> i.group(
 						Codec.INT.fieldOf("clerkOrders").orElse(d.clerkOrders).forGetter(Later::clerkOrders),
@@ -2149,7 +2165,12 @@ public final class TradeExpansionConfig {
 						Codec.INT.fieldOf("explorerProvisionsPerDay").orElse(d.explorerProvisionsPerDay).forGetter(Later::explorerProvisionsPerDay),
 						Codec.DOUBLE.fieldOf("explorerRestDays").orElse(d.explorerRestDays).forGetter(Later::explorerRestDays),
 						Codec.INT.fieldOf("explorerMaxFinds").orElse(d.explorerMaxFinds).forGetter(Later::explorerMaxFinds),
-						Codec.STRING.listOf().fieldOf("explorerSites").orElse(d.explorerSites).forGetter(Later::explorerSites)
+						Codec.STRING.listOf().fieldOf("explorerSites").orElse(d.explorerSites).forGetter(Later::explorerSites),
+						Codec.INT.fieldOf("explorerMaxFood").orElse(d.explorerMaxFood).forGetter(Later::explorerMaxFood),
+						Codec.BOOL.fieldOf("explorerNearby").orElse(d.explorerNearby).forGetter(Later::explorerNearby),
+						Codec.INT.fieldOf("explorerSearchRadius").orElse(d.explorerSearchRadius).forGetter(Later::explorerSearchRadius),
+						Codec.DOUBLE.fieldOf("explorerSkillPerSuccess").orElse(d.explorerSkillPerSuccess).forGetter(Later::explorerSkillPerSuccess),
+						Codec.DOUBLE.fieldOf("explorerSkillMax").orElse(d.explorerSkillMax).forGetter(Later::explorerSkillMax)
 				).apply(i, Later::new));
 			}
 		}
@@ -2205,7 +2226,8 @@ public final class TradeExpansionConfig {
 							c.accidentLossMax, c.accidentRestDays, c.quitChance, c.notifyChat, c.carrierBackhaul, c.clerkCommission, c.clerkPriceImpact,
 							c.carrierRoamChoices, c.marketDailyUnits, c.showEmployees, c.noMarginNoticeDays,
 							new Later(c.clerkOrders, c.explorerHireFee, c.explorerFeePerDay, c.explorerProvisionsPerDay, c.explorerRestDays,
-									c.explorerMaxFinds, List.copyOf(c.explorerSites))))
+									c.explorerMaxFinds, List.copyOf(c.explorerSites), c.explorerMaxFood, c.explorerNearby, c.explorerSearchRadius,
+									c.explorerSkillPerSuccess, c.explorerSkillMax)))
 			).apply(i, Staff::new);
 		});
 	}

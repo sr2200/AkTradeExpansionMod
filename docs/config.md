@@ -657,10 +657,15 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `staff.clerkOrders` | `3` | 0〜10 | 番頭1人が受けられる、本日の掘り出し物の注文の数。0 で注文できない | `"clerkOrders": 5` |
 | `staff.explorerHireFee` | `500` | 0〜100000000 | 探検家の契約金（c）。戻らない | `"explorerHireFee": 300` |
 | `staff.explorerFeePerDay` | `100` | 0〜100000000 | 探検1日あたりの給金（c）。出かける時に探検家の所持金から払う | `"explorerFeePerDay": 50` |
-| `staff.explorerProvisionsPerDay` | `8` | 0〜640 | 探検1日あたりに雇った村で買う食料の数（そのとき1個あたりいちばん安い食べ物）。0 で買わない | `"explorerProvisionsPerDay": 4` |
+| `staff.explorerProvisionsPerDay` | `8` | 0〜640 | 探検1日あたりに使う食料の数。預かった食料で足りない分を雇った村で買う（そのとき1個あたりいちばん安い食べ物）。0 で買わない | `"explorerProvisionsPerDay": 4` |
 | `staff.explorerRestDays` | `1.0` | 0〜30 | 探検にしくじって帰った探検家が休む日数（ゲーム内の日数） | `"explorerRestDays": 0.5` |
 | `staff.explorerMaxFinds` | `27` | 1〜270 | 探検家が持ち帰った品を持っておけるスタックの数。いっぱいになると、受け取るまで出かけない | `"explorerMaxFinds": 54` |
 | `staff.explorerSites` | 8件（下） | 文字列のリスト | 探検家の行き先。1行が `構造物\|戦利品の表\|回数\|日数\|成功の見込み\|アイコン`（例 `minecraft:desert_pyramid\|minecraft:chests/desert_pyramid\|2\|2.0\|0.85\|minecraft:sandstone`：砂漠のピラミッドの宝箱を2回引く・2日・成功85%・砂岩の絵）。形の合わない行は捨てる。既定はほかに、ジャングルの寺院・難破船・海底遺跡（怪しげな砂利）・旅路の遺跡（怪しげな砂）・試練の間・森の洋館・古代都市 | — |
+| `staff.explorerMaxFood` | `128` | 0〜2304 | 探検家が預かる食料の数の上限。預かった食料を先に使い、足りない分だけ市場で買う。0 で預からない | `"explorerMaxFood": 256` |
+| `staff.explorerNearby` | `true` | true / false | 探検家が、雇った市場の近くに本当にある遺跡だけに行く。false にすると、どの市場からもすべての遺跡へ行ける | `"explorerNearby": false` |
+| `staff.explorerSearchRadius` | `3000` | 200〜10000 | 「近く」とする広さ（ブロック）。広いほど、初めて探す時に重くなる | `"explorerSearchRadius": 5000` |
+| `staff.explorerSkillPerSuccess` | `0.03` | 0〜1 | うまくいった探検1回ごとに、しくじる見込みが減る割合（0.03 で 3%） | `"explorerSkillPerSuccess": 0.05` |
+| `staff.explorerSkillMax` | `0.45` | 0〜1 | その合計の上限（0.45 で 45%）。0 で腕は上がらない | `"explorerSkillMax": 0.6` |
 | `staff.showEmployees` | `true` | true / false | 番頭と、雇った村にいる運び屋を、市場の近くに村人として立たせる（話しかけると雇い人タブが開く） | `"showEmployees": false` |
 
 ## ログ・コマンド・バニラ（log / command / vanilla）

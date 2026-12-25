@@ -1212,8 +1212,9 @@ public final class StaffService {
 			return;
 		}
 		if (e.phase != Employee.Phase.HOME) return;
-		if (site == null) { // the site was taken off staff.explorerSites
-			setStatus(server, e, Employee.Status.NOT_DEALT, now, changes);
+		// The site was taken off staff.explorerSites, or (v1.68) there is none near this market
+		if (site == null || !ExplorerSites.reachable(server, home, e.goods)) {
+			setStatus(server, e, Employee.Status.NO_SITE, now, changes);
 			e.nextTime = now + RETRY_TICKS;
 			return;
 		}
@@ -1225,18 +1226,21 @@ public final class StaffService {
 		}
 		long fee = com.akf.tradeexpansion.core.ExplorerMath.fee(c.explorerFeePerDay, site.days());
 		int need = com.akf.tradeexpansion.core.ExplorerMath.provisions(c.explorerProvisionsPerDay, site.days());
-		Provisions p = e.purse < fee ? Provisions.none(Employee.Status.WAIT_FUNDS) : provisions(home, need, e.purse - fee, now);
+		int own = Math.min(need, e.foodItems()); // v1.68: the food its owner left with it goes first
+		Provisions p = e.purse < fee ? Provisions.none(Employee.Status.WAIT_FUNDS) : provisions(home, need - own, e.purse - fee, now);
 		if (p.reason() != Employee.Status.WORKING) {
 			setStatus(server, e, p.reason(), now, changes);
 			e.nextTime = now + RETRY_TICKS;
 			return;
 		}
+		Explorers.eat(e.food, own);
 		buyProvisions(server, registry, home, e, p, now, changes);
 		e.purse -= fee + p.total();
 		e.spent += p.total();
 		e.wages += fee;
 		LedgerService.onStaff(server, e.owner, -(fee + p.total())); // T
-		log(e, now, "explore_departed", e.goods, -1, p.items(), p.total(), fee);
+		if (own > 0) log(e, now, "explore_departed_own", e.goods, -1, own, p.items(), p.total(), fee);
+		else log(e, now, "explore_departed", e.goods, -1, p.items(), p.total(), fee);
 		e.phase = Employee.Phase.OUTBOUND;
 		e.phaseStart = now;
 		e.nextTime = now + com.akf.tradeexpansion.core.ExplorerMath.tripTicks(site.days(), PriceModel.TICKS_PER_DAY);
@@ -1244,7 +1248,7 @@ public final class StaffService {
 	}
 
 	/**
-	 * An explorer back from an expedition: it succeeds with the site's chance and brings what the site's loot table gives
+	 * An explorer back from an expedition: it succeeds with the site's chance (v1.68: better with its experience) and brings what the site's loot table gives
 	 * ({@code rolls} times), or comes back hurt and empty-handed (rests {@code staff.explorerRestDays}; may quit,
 	 * {@code staff.quitChance}).
 	 */
@@ -1252,13 +1256,15 @@ public final class StaffService {
 			com.akf.tradeexpansion.core.ExplorerMath.Site site, long now, Changes changes) {
 		Random random = new Random(e.id * 0x9E3779B97F4A7C15L ^ e.nextTime ^ (e.trips + 1) * 0x632BE59BD9B4E019L);
 		long middle = e.phaseStart + (e.nextTime - e.phaseStart) / 2; // the finds are made halfway
+		double skill = Explorers.skill(e); // before this expedition counts
 		e.trips++;
 		e.phase = Employee.Phase.HOME;
 		e.phaseStart = now;
 		e.nextTime = now;
 		changes.dirty = true;
 		ServerLevel level = server.getLevel(home.dimension());
-		if (site == null || level == null || !com.akf.tradeexpansion.core.ExplorerMath.succeeds(site.success(), random.nextDouble())) {
+		if (site == null || level == null || !com.akf.tradeexpansion.core.ExplorerMath.succeeds(
+				com.akf.tradeexpansion.core.ExplorerMath.skilledSuccess(site.success(), skill), random.nextDouble())) {
 			e.lost++; // failed expeditions
 			log(e, now, "explore_failed", e.goods, -1);
 			Component line = describe(registry, e, e.log.getLast());
@@ -1275,7 +1281,8 @@ public final class StaffService {
 			return;
 		}
 		List<ItemStack> found = Explorers.roll(level, home, site, random, Explorers.day(middle),
-				com.akf.tradeexpansion.core.ExplorerMath.siteDistance(site.days(), EXPLORER_BLOCKS_PER_DAY));
+				com.akf.tradeexpansion.core.ExplorerMath.siteDistance(site.days(), EXPLORER_BLOCKS_PER_DAY),
+				ExplorerSites.place(server, home, e.goods));
 		int kinds = (int) found.stream().map(ItemStack::getItem).distinct().count();
 		int items = Explorers.merge(e.finds, found);
 		e.sold += items; // items brought back
@@ -1287,13 +1294,30 @@ public final class StaffService {
 
 	/** v1.61: gives an explorer's finds to the player (what does not fit is dropped). @return items given */
 	private static long giveFinds(ServerPlayer player, Employee e) {
+		return giveStacks(player, e.finds);
+	}
+
+	/** Gives {@code stacks} to the player (what does not fit is dropped) and empties them. @return items given */
+	private static long giveStacks(ServerPlayer player, List<ItemStack> stacks) {
 		long items = 0;
-		for (ItemStack stack : e.finds) {
+		for (ItemStack stack : stacks) {
 			items += stack.getCount();
 			player.getInventory().placeItemBackInInventory(stack.copy(), net.minecraft.util.Prediction.SERVER_ONLY);
 		}
-		e.finds.clear();
+		stacks.clear();
 		return items;
+	}
+
+	/** v1.68: leaves up to {@code max} food items with an explorer (at most {@code staff.explorerMaxFood} in all). */
+	private static Outcome leaveFood(ServerPlayer player, Employee e, int max, long now) {
+		if (e.quit() || config().explorerMaxFood <= 0) return new Outcome(TradeResult.NOT_AVAILABLE);
+		if (max <= 0) return new Outcome(TradeResult.INVALID_REQUEST);
+		int room = config().explorerMaxFood - e.foodItems();
+		if (room <= 0) return new Outcome(TradeResult.STOCK_FULL);
+		int items = Explorers.takeFood(player, e.food, Math.min(room, max));
+		if (items <= 0) return new Outcome(TradeResult.INSUFFICIENT_ITEMS);
+		if (!e.paused && e.phase == Employee.Phase.HOME && e.status != Employee.Status.RESTING) e.nextTime = Math.min(e.nextTime, now);
+		return new Outcome(TradeResult.SUCCESS, items, e.id);
 	}
 
 	/**
@@ -1301,7 +1325,9 @@ public final class StaffService {
 	 * when its purse pays for an expedition.
 	 */
 	private static Outcome hireExplorer(ServerPlayer player, MarketRegistry registry, Market market, StaffRequestC2S request, long now) {
-		if (Explorers.site(request.goods()) == null) return new Outcome(TradeResult.NOT_AVAILABLE);
+		if (Explorers.site(request.goods()) == null || !ExplorerSites.reachable(player.level().getServer(), market, request.goods())) {
+			return new Outcome(TradeResult.NOT_AVAILABLE);
+		}
 		long fee = config().explorerHireFee;
 		if (!Payments.pay(player, market, fee, request.useCard())) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
 		Employee e = Employee.hire(registry.takeEmployeeId(), player.getUUID(), player.getPlainTextName(), Employee.Role.EXPLORER, market.id(),
@@ -1316,8 +1342,12 @@ public final class StaffService {
 		return new Outcome(TradeResult.SUCCESS, fee, e.id);
 	}
 
-	/** v1.61: the sites explorers hired at this market may go to (the tab's list). */
-	private static List<StaffS2C.Site> siteViews() {
+	/**
+	 * v1.61: the sites explorers hired at this market may go to (the tab's list).
+	 *
+	 * @param search v1.68: the list is looked at: sites not looked for yet are searched for
+	 */
+	private static List<StaffS2C.Site> siteViews(Market market, boolean search) {
 		TradeExpansionConfig.Staff c = config();
 		List<StaffS2C.Site> list = new ArrayList<>();
 		for (com.akf.tradeexpansion.core.ExplorerMath.Site s : Explorers.sites()) {
@@ -1325,7 +1355,8 @@ public final class StaffService {
 			if (id == null) continue;
 			list.add(new StaffS2C.Site(id, Explorers.icon(s), s.rolls(), s.days(), s.success(),
 					com.akf.tradeexpansion.core.ExplorerMath.fee(c.explorerFeePerDay, s.days()),
-					com.akf.tradeexpansion.core.ExplorerMath.provisions(c.explorerProvisionsPerDay, s.days())));
+					com.akf.tradeexpansion.core.ExplorerMath.provisions(c.explorerProvisionsPerDay, s.days()),
+					ExplorerSites.distance(market, id, search)));
 		}
 		return list;
 	}
@@ -1396,6 +1427,7 @@ public final class StaffService {
 			case "departed_empty", "roam_chose" -> Component.translatable(key, market);
 			case "no_margin_long" -> Component.translatable(key, item, market);
 			case "explore_departed" -> Component.translatable(key, item, v.get(0), coins(v.get(1)), coins(v.get(2))); // v1.61
+			case "explore_departed_own" -> Component.translatable(key, item, v.get(0), v.get(1), coins(v.get(2)), coins(v.get(3))); // v1.68
 			case "explore_found" -> Component.translatable(key, item, v.get(0), v.get(1));
 			case "explore_failed", "explore_empty", "explore_changed" -> Component.translatable(key, item);
 			default -> Component.translatable(key);
@@ -1455,7 +1487,7 @@ public final class StaffService {
 		List<StaffS2C.OrderGood> orderGoods = orders ? orderGoods(market, player.getUUID(), now) : List.of();
 		ServerPlayNetworking.send(player, new StaffS2C(market.id(), plain ? -1 : action.ordinal(), Optional.ofNullable(outcome.result()),
 				outcome.amount(), outcome.subject(), info(player, market, now), views(registry, market, player.getUUID()), carrierGoods, clerkGoods,
-				destinationGoods, destinations, hints, carrierHints, clerkHints, orders, orderGoods, siteViews()));
+				destinationGoods, destinations, hints, carrierHints, clerkHints, orders, orderGoods, siteViews(market, action == StaffRequestC2S.Action.LIST && request.quantity() > 0)));
 		if (!plain) BankService.sendAccount(player);
 	}
 
@@ -1728,7 +1760,7 @@ public final class StaffService {
 				c.carrierHireFee, c.clerkHireFee, c.carrierWagePerDay, clerkWage(market), c.carrierCapacity, c.clerkCapacity, c.carrierBlocksPerDay,
 				c.accidentBase, c.accidentPerThousandBlocks, c.accidentMax, c.quitChance, c.carrierMaxWaitDays, c.carrierMaxDistance,
 				c.carrierCommission, c.carrierBackhaul, clerkCommission(market), c.carrierRoamChoices, c.clerkOrders, c.explorerHireFee,
-				c.explorerProvisionsPerDay, c.explorerRestDays, c.explorerMaxFinds);
+				c.explorerProvisionsPerDay, c.explorerRestDays, c.explorerMaxFinds, c.explorerMaxFood, c.explorerSkillPerSuccess, c.explorerSkillMax);
 	}
 
 	/**
@@ -1757,7 +1789,8 @@ public final class StaffService {
 					e.status.ordinal(), e.phaseStart, e.nextTime, wage(e, home), e.earned, e.spent, e.wages, e.lost, e.trips, e.sold, log, e.auto(),
 					explorer ? e.finds.size() : e.cargo.size(),
 					(int) lineItems(e.returnCargo), harbor(home, destination), watchtower(home, destination), e.roam, commissionRate(e, home),
-					orderViews(home, e), (int) lineItems(e.bought), e.hidden, Optional.ofNullable(e.stand)));
+					orderViews(home, e), (int) lineItems(e.bought), e.hidden, Optional.ofNullable(e.stand),
+					e.foodItems(), Explorers.skill(e)));
 		}
 		return views;
 	}
@@ -1941,6 +1974,7 @@ public final class StaffService {
 				return new Outcome(TradeResult.SUCCESS, amount, e.id);
 			}
 			case DEPOSIT_ITEMS -> {
+				if (e.role == Employee.Role.EXPLORER) return leaveFood(player, e, request.quantity(), now); // v1.68
 				if (e.role != Employee.Role.CLERK || e.quit() || def == null) return new Outcome(TradeResult.NOT_AVAILABLE);
 				int room = config().clerkCapacity - e.stock;
 				int units = Math.min(room, PriceModel.units(InventoryUtil.count(player, match, menu.sellSlot()), unit));
@@ -1952,9 +1986,9 @@ public final class StaffService {
 			}
 			case WITHDRAW_ITEMS -> {
 				if (e.role != Employee.Role.CLERK && e.phase != Employee.Phase.HOME && !e.quit() && config().enabled) return new Outcome(TradeResult.STAFF_AWAY);
-				if (e.role == Employee.Role.EXPLORER) { // v1.61: its finds
-					if (e.finds.isEmpty()) return new Outcome(TradeResult.INSUFFICIENT_ITEMS);
-					long items = giveFinds(player, e);
+				if (e.role == Employee.Role.EXPLORER) { // v1.61: its finds; v1.68: without any, the food left with it
+					if (e.finds.isEmpty() && e.food.isEmpty()) return new Outcome(TradeResult.INSUFFICIENT_ITEMS);
+					long items = e.finds.isEmpty() ? giveStacks(player, e.food) : giveFinds(player, e);
 					if (!e.paused && e.status == Employee.Status.FINDS_FULL) e.nextTime = Math.min(e.nextTime, now);
 					return new Outcome(TradeResult.SUCCESS, items, e.id);
 				}
@@ -1992,7 +2026,9 @@ public final class StaffService {
 		if (e.quit()) return new Outcome(TradeResult.NOT_AVAILABLE);
 		if (e.role == Employee.Role.EXPLORER) { // v1.61: another site (its finds stay with it)
 			if (e.phase != Employee.Phase.HOME) return new Outcome(TradeResult.STAFF_AWAY);
-			if (Explorers.site(request.goods()) == null) return new Outcome(TradeResult.NOT_AVAILABLE);
+			if (Explorers.site(request.goods()) == null || !ExplorerSites.reachable(player.level().getServer(), market, request.goods())) {
+				return new Outcome(TradeResult.NOT_AVAILABLE);
+			}
 			e.goods = request.goods();
 			if (e.status != Employee.Status.RESTING) {
 				e.nextTime = now;
@@ -2110,6 +2146,7 @@ public final class StaffService {
 		items += giveLines(player, e.returnCargo);
 		items += giveLines(player, e.bought); // v1.11: a clerk's bought goods
 		items += giveFinds(player, e); // v1.61: an explorer's finds
+		items += giveStacks(player, e.food); // v1.68: and its food
 		return items;
 	}
 

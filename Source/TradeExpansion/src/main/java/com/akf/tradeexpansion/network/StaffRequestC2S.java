@@ -11,7 +11,8 @@ import net.minecraft.resources.Identifier;
  *
  * @param employee  the employee acted on (CONFIGURE … DISMISS)
  * @param goods     HIRE_*: the good; DESTINATIONS: the good to find destinations for
- * @param quantity  carrier: units per trip; HIRE_CLERK: units left with the clerk; ORDER: items to buy (0 = cancel)
+ * @param quantity  carrier: units per trip; HIRE_CLERK: units left with the clerk; ORDER: items to buy (0 = cancel);
+ *                  v1.68: DEPOSIT_ITEMS to an explorer: food items to leave at most; LIST: 1 = its sites are looked at (they are searched for)
  * @param buyLimit  carrier: highest buy price; ORDER: highest unit price
  * @param amount    DEPOSIT_MONEY / WITHDRAW_MONEY: coins (WITHDRAW: 0 or less = everything)
  * @param useCard   payments from / to the bank account (E-8)

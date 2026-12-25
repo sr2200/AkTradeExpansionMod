@@ -69,6 +69,19 @@ public final class ExplorerMath {
 	}
 
 	/**
+	 * v1.68: how much less an experienced explorer fails (0 = as often as a new one): {@code perSuccess} for each successful
+	 * expedition, at most {@code max}.
+	 */
+	public static double skill(long successes, double perSuccess, double max) {
+		return Math.clamp(Math.max(0, successes) * Math.max(0, perSuccess), 0.0, Math.clamp(max, 0.0, 1.0));
+	}
+
+	/** v1.68: the site's chance of success for an explorer of {@code skill}: the chance of failing is × (1 − skill). */
+	public static double skilledSuccess(double success, double skill) {
+		return 1 - (1 - Math.clamp(success, 0.0, 1.0)) * (1 - Math.clamp(skill, 0.0, 1.0));
+	}
+
+	/**
 	 * Blocks from the home market to where the finds were made (their provenance, AB-19): {@code blocksPerDay} for each
 	 * day of the expedition, half of it out and half back.
 	 */

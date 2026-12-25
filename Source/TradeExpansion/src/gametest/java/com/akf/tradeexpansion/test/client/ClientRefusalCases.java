@@ -32,6 +32,7 @@ import net.minecraft.world.level.GameType;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import static com.akf.tradeexpansion.test.client.ClientUtil.*;
@@ -309,15 +310,18 @@ final class ClientRefusalCases {
 			tab(context, "bank");
 			Supplier<String> state = () -> "bank " + bankBalance(s) + " cash " + serverMoney(s);
 			String before = state.get();
+			long cash = serverMoney(s), bank = bankBalance(s);
+			// 1c more in the account when the fraction of the interest is carried over just then (seen once in a full run, 26-12-25)
+			BooleanSupplier same = () -> serverMoney(s) == cash && bankBalance(s) - bank >= 0 && bankBalance(s) - bank <= 1;
 			Button withdraw = bankButton(context, screen, 5); // withdraw 10,000c
 			check(withdraw.getMessage().getString().equals(CoinItemFormat.coins(10_000)), "the button 5 of the bank tab says \"%s\"", withdraw.getMessage().getString());
 			expectRefusal(context, screen, "withdraw", "bank." + NS + ".result.insufficient_funds", () -> clickWidget(context, withdraw), problems);
-			if (!state.get().equals(before)) problems.add("withdrawing more than the balance changed " + before + " -> " + state.get());
+			if (!same.getAsBoolean()) problems.add("withdrawing more than the balance changed " + before + " -> " + state.get());
 			screenshot(context, result, "7-11_withdraw_too_much");
 
 			Button deposit = bankButton(context, screen, 4); // deposit 10,000c
 			expectRefusal(context, screen, "deposit", "bank." + NS + ".result.insufficient_funds", () -> clickWidget(context, deposit), problems);
-			if (!state.get().equals(before)) problems.add("depositing more than the cash changed " + before + " -> " + state.get());
+			if (!same.getAsBoolean()) problems.add("depositing more than the cash changed " + before + " -> " + state.get());
 			screenshot(context, result, "7-11_deposit_too_much");
 			check(problems.isEmpty(), "%s", problems);
 		} finally {

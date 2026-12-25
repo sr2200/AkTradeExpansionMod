@@ -1,5 +1,7 @@
 package com.akf.tradeexpansion.client;
 
+import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.core.ExplorerMath;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.StaffMath;
 import com.akf.tradeexpansion.data.MarketEvents;
@@ -11,6 +13,7 @@ import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.staff.Employee;
+import com.akf.tradeexpansion.staff.Explorers;
 import com.akf.tradeexpansion.trade.InventoryUtil;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -57,6 +60,8 @@ final class StaffTab {
 	private static final int COLOR_HOVER = 0xFF9B9B9B;
 	/** Ticks between list requests while the tab is open. */
 	private static final int REFRESH_TICKS = 100;
+	/** v1.68: while the server looks for the sites near this market. */
+	private static final int SEARCH_REFRESH_TICKS = 15;
 
 	/** Roles and phases / statuses by ordinal (as {@code Employee}). */
 	private static final int CARRIER = 0;
@@ -64,7 +69,7 @@ final class StaffTab {
 	/** v1.61 (Q-7). */
 	private static final int EXPLORER = 2;
 	private static final String[] STATUSES = {"working", "wait_price", "wait_stock", "wait_funds", "wait_sell", "not_dealt", "unpaid", "paused",
-			"sold_out", "resting", "quit", "home_gone", "no_margin", "market_busy", "wait_special", "finds_full"};
+			"sold_out", "resting", "quit", "home_gone", "no_margin", "market_busy", "wait_special", "finds_full", "no_site"};
 	private static final int PHASE_HOME = 0;
 	private static final int PHASE_OUTBOUND = 1;
 	private static final int PHASE_AWAY = 2;
@@ -154,7 +159,7 @@ final class StaffTab {
 		depositLargeButton = add.apply(FittedButton.create(Component.literal("+1,000c"), b -> deposit(1000), px + 40, y + 80, 38, 14));
 		withdrawButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.withdraw"), b -> send(StaffRequestC2S.Action.WITHDRAW_MONEY, 0), px, y + 95, 38, 14));
 		configureButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.configure"), b -> startEdit(), px + 40, y + 95, 38, 14));
-		depositItemsButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.deposit_items"), b -> send(StaffRequestC2S.Action.DEPOSIT_ITEMS, 0), px, y + 110, 38, 14));
+		depositItemsButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.deposit_items"), b -> depositItems(), px, y + 110, 38, 14));
 		withdrawItemsButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.withdraw_items"), b -> send(StaffRequestC2S.Action.WITHDRAW_ITEMS, 0), px + 40, y + 110, 38, 14));
 		pauseButton = add.apply(FittedButton.create(Component.empty(), b -> send(StaffRequestC2S.Action.PAUSE, 0), px, y + 125, 38, 14));
 		changeButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.change"), b -> startChange(), px + 40, y + 125, 38, 14));
@@ -212,8 +217,8 @@ final class StaffTab {
 			depositLargeButton.setVisible(home && !quit);
 			withdrawButton.setVisible(home);
 			configureButton.setVisible(home && !quit && !explorer);
-			depositItemsButton.setVisible(home && !quit && view.role() == CLERK);
-			withdrawItemsButton.setVisible(home && (view.role() == CLERK || view.stock() > 0 || view.returnItems() > 0));
+			depositItemsButton.setVisible(home && !quit && (view.role() == CLERK || explorer && data.info().explorerMaxFood() > 0));
+			withdrawItemsButton.setVisible(home && (view.role() == CLERK || view.stock() > 0 || view.returnItems() > 0 || view.food() > 0));
 			pauseButton.setVisible(!quit);
 			changeButton.setVisible(home && !quit);
 			changeButton.active = !pending && carrierHome;
@@ -236,8 +241,9 @@ final class StaffTab {
 			ordersButton.setTooltip(Tooltip.create(Component.translatable("screen.ak_trade_expansion.staff.orders.tooltip")));
 			dismissButton.setWidth(orders ? 38 : PANEL_W);
 			withdrawButton.active = !pending && view.purse() > 0;
-			withdrawItemsButton.active = !pending && (view.stock() > 0 || view.returnItems() > 0 || view.boughtItems() > 0) && carrierHome;
-			depositItemsButton.active = !pending && heldUnits(view.goods()) > 0;
+			withdrawItemsButton.active = !pending && (view.stock() > 0 || view.returnItems() > 0 || view.boughtItems() > 0 || view.food() > 0) && carrierHome;
+			depositItemsButton.active = !pending && (explorer ? view.food() < data.info().explorerMaxFood() && heldFood() > 0 : heldUnits(view.goods()) > 0);
+			depositItemsButton.setMessage(Component.translatable(explorer ? "screen.ak_trade_expansion.staff.deposit_food" : "screen.ak_trade_expansion.staff.deposit_items"));
 			depositSmallButton.active = depositLargeButton.active = configureButton.active = pauseButton.active = !pending;
 			dismissButton.active = !pending && carrierHome;
 			boolean shift = shift();
@@ -257,6 +263,11 @@ final class StaffTab {
 			if (explorer) {
 				withdrawItemsButton.setTooltip(Tooltip.create(Component.translatable(carrierHome ? "screen.ak_trade_expansion.staff.withdraw_finds.tooltip"
 						: "trade.ak_trade_expansion.result.staff_away")));
+				if (carrierHome && view.stock() <= 0) { // v1.68: without finds, the food comes back
+					withdrawItemsButton.setTooltip(Tooltip.create(Component.translatable("screen.ak_trade_expansion.staff.withdraw_food.tooltip")));
+				}
+				depositItemsButton.setTooltip(Tooltip.create(Component.translatable("screen.ak_trade_expansion.staff.deposit_food.tooltip", tripFood(view), view.food(),
+						data.info().explorerMaxFood(), heldFood())));
 			}
 			dismissButton.setMessage(Component.translatable(quit ? "screen.ak_trade_expansion.staff.settle" : "screen.ak_trade_expansion.staff.dismiss"));
 			dismissButton.setTooltip(Tooltip.create(Component.translatable(!carrierHome ? "trade.ak_trade_expansion.result.staff_away"
@@ -327,12 +338,23 @@ final class StaffTab {
 	}
 
 	private void requestList() {
-		ClientPlayNetworking.send(StaffRequestC2S.simple(screen.marketId(), StaffRequestC2S.Action.LIST, -1));
+		// v1.68: quantity 1 while the sites are looked at: the server then searches for those near this market
+		ClientPlayNetworking.send(new StaffRequestC2S(screen.marketId(), StaffRequestC2S.Action.LIST, -1, TradeExpansion.id("none"), -1,
+				pickingSite() ? 1 : 0, 0, 0, 0, false));
+	}
+
+	private boolean pickingSite() {
+		return hiringExplorer && mode == Mode.PICK_GOODS;
+	}
+
+	/** v1.68: the sites are looked at and some were not searched for yet (asked for again soon). */
+	private boolean searchingSites() {
+		return pickingSite() && data != null && data.sites().stream().anyMatch(s -> s.distance() == StaffS2C.Site.SEARCHING);
 	}
 
 	void tick(boolean shown) {
 		if (!shown) return;
-		if (++refresh >= REFRESH_TICKS) {
+		if (++refresh >= (searchingSites() ? SEARCH_REFRESH_TICKS : REFRESH_TICKS)) {
 			refresh = 0;
 			if (!pending) requestList();
 		}
@@ -410,6 +432,26 @@ final class StaffTab {
 		screen.refreshButtons();
 	}
 
+	/** The clerk's goods, or (v1.68) an explorer's food: enough for one expedition, with Shift as much as it takes. */
+	private void depositItems() {
+		StaffS2C.View view = selectedView();
+		if (view == null || view.role() != EXPLORER) {
+			send(StaffRequestC2S.Action.DEPOSIT_ITEMS, 0);
+			return;
+		}
+		if (pending) return;
+		pending = true;
+		ClientPlayNetworking.send(new StaffRequestC2S(screen.marketId(), StaffRequestC2S.Action.DEPOSIT_ITEMS, view.id(), view.goods(), -1,
+				shift() ? data.info().explorerMaxFood() : tripFood(view), 0, 0, 0, screen.payingByCard()));
+		screen.refreshButtons();
+	}
+
+	/** v1.68: food items the explorer's next expedition needs (at least 1). */
+	private int tripFood(StaffS2C.View view) {
+		StaffS2C.Site s = site(view.goods());
+		return Math.max(1, s == null ? data.info().explorerProvisionsPerDay() : s.provisions());
+	}
+
 	private void deposit(long amount) {
 		send(StaffRequestC2S.Action.DEPOSIT_MONEY, shift() ? amount * 10 : amount);
 	}
@@ -422,7 +464,8 @@ final class StaffTab {
 		goods = null;
 		destination = null;
 		mode = Mode.PICK_GOODS;
-		if (!hiringExplorer) requestHints(); // v1.61: the sites come with every list
+		if (hiringExplorer) requestList(); // v1.61: the sites come with every list
+		else requestHints();
 		screen.resetScroll();
 		screen.refreshButtons();
 	}
@@ -509,7 +552,8 @@ final class StaffTab {
 		goods = null;
 		destination = null;
 		mode = Mode.PICK_GOODS;
-		if (!hiringExplorer) requestHints();
+		if (hiringExplorer) requestList();
+		else requestHints();
 		screen.resetScroll();
 		screen.refreshButtons();
 	}
@@ -690,6 +734,7 @@ final class StaffTab {
 			case PICK_GOODS -> {
 				if (hiringExplorer) { // v1.61: a site
 					if (data == null || index >= data.sites().size()) return;
+					if (!data.sites().get(index).reachable()) return; // v1.68: not near this market, or not searched for yet
 					goods = data.sites().get(index).site();
 					mode = Mode.SETUP;
 					screen.resetScroll();
@@ -1179,7 +1224,7 @@ final class StaffTab {
 		String key = "screen.ak_trade_expansion.staff.status." + status;
 		int minutes = minutesUntil(v.nextTime());
 		return switch (status) {
-			case "quit", "home_gone", "unpaid", "wait_funds", "not_dealt", "finds_full" -> new StatusText(Component.translatable(key).getString(), COLOR_RED);
+			case "quit", "home_gone", "unpaid", "wait_funds", "not_dealt", "finds_full", "no_site" -> new StatusText(Component.translatable(key).getString(), COLOR_RED);
 			case "paused", "sold_out" -> new StatusText(Component.translatable(key).getString(), COLOR_GRAY);
 			case "resting" -> new StatusText(Component.translatable(key, minutes).getString(), COLOR_ORANGE);
 			case "working" -> switch (v.phase()) {
@@ -1212,6 +1257,8 @@ final class StaffTab {
 			lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.explorer", v.trips(), v.lost(), v.sold(), v.stock()));
 			lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.explorer.costs", CoinItem.formatCopper(v.wages()),
 					CoinItem.formatCopper(v.spent())));
+			if (v.skill() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.explorer.skill", percent(v.skill()))); // v1.68
+			if (v.food() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.explorer.food", v.food()));
 			if (!v.log().isEmpty()) {
 				lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.log").withStyle(ChatFormatting.GOLD));
 				for (int i = 0; i < Math.min(6, v.log().size()); i++) lines.add(Component.literal("・").append(v.log().get(i)).withStyle(ChatFormatting.GRAY));
@@ -1305,7 +1352,8 @@ final class StaffTab {
 		screen.fit(g, status.text(), px, y + 53, PANEL_W, status.color() == COLOR_RED ? COLOR_WARNING : status.color() == COLOR_GREEN ? COLOR_OK
 				: status.color() == COLOR_GRAY ? COLOR_DARK : 0xFF906010, false);
 		String stock = v.role() == EXPLORER // v1.61: its finds
-				? Component.translatable("screen.ak_trade_expansion.staff.finds", v.stock()).getString()
+				? (v.food() > 0 ? Component.translatable("screen.ak_trade_expansion.staff.finds.food", v.stock(), v.food()) // v1.68
+				: Component.translatable("screen.ak_trade_expansion.staff.finds", v.stock())).getString()
 				: v.role() == CARRIER && v.returnItems() > 0 // v0.54: with return cargo
 				? Component.translatable("screen.ak_trade_expansion.staff.cargo.return", v.stock() * v.unit(), v.returnItems()).getString()
 				: v.role() != CARRIER && v.boughtItems() > 0 // v1.11: with goods bought for its orders
@@ -1710,18 +1758,36 @@ final class StaffTab {
 			if (current) g.fill(lx, ry, lx + listW, ry + ROW_H, COLOR_SELECTED);
 			else if (over) g.fill(lx, ry, lx + listW, ry + ROW_H, COLOR_HOVER);
 			g.item(stack(s.icon()), lx + 2, ry + 1);
-			String right = Component.translatable("screen.ak_trade_expansion.staff.site.row", days(s.days()), percent(s.success())).getString();
+			double success = successOf(s, old);
+			String right = (s.reachable() ? Component.translatable("screen.ak_trade_expansion.staff.site.row", days(s.days()), percent(success))
+					: Component.translatable(s.distance() == StaffS2C.Site.SEARCHING ? "screen.ak_trade_expansion.staff.site.searching" : "screen.ak_trade_expansion.staff.site.not_near")).getString(); // v1.68
 			int rw = font.width(right);
-			g.text(font, right, lx + listW - 9 - rw, ry + 5, s.success() >= 0.75 ? COLOR_GREEN : s.success() >= 0.6 ? COLOR_GOLD : COLOR_ORANGE);
-			screen.fit(g, siteName(s.site()).getString(), lx + 20, ry + 5, listW - 34 - rw, COLOR_WHITE, true);
+			g.text(font, right, lx + listW - 9 - rw, ry + 5, !s.reachable() ? COLOR_GRAY : success >= 0.75 ? COLOR_GREEN : success >= 0.6 ? COLOR_GOLD : COLOR_ORANGE);
+			screen.fit(g, siteName(s.site()).getString(), lx + 20, ry + 5, listW - 34 - rw, s.reachable() ? COLOR_WHITE : COLOR_GRAY, true);
 			if (over) {
 				List<Component> tip = new ArrayList<>();
 				tip.add(siteName(s.site()));
-				tip.add(Component.translatable("screen.ak_trade_expansion.staff.site.tooltip", days(s.days()), percent(s.success()), s.rolls(),
+				tip.add(Component.translatable("screen.ak_trade_expansion.staff.site.tooltip", days(s.days()), percent(success), s.rolls(),
 						CoinItem.formatCopper(s.fee()), s.provisions()).withStyle(ChatFormatting.GRAY));
+				if (s.distance() >= 0) tip.add(Component.translatable("screen.ak_trade_expansion.staff.site.distance", String.format("%,d", s.distance())).withStyle(ChatFormatting.GRAY)); // v1.68
+				else if (!s.reachable()) {
+					tip.add(Component.translatable(s.distance() == StaffS2C.Site.SEARCHING ? "screen.ak_trade_expansion.staff.site.searching.tooltip" : "screen.ak_trade_expansion.staff.site.not_near.tooltip")
+							.withStyle(ChatFormatting.RED));
+				}
 				g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, screen.width, tip), Optional.empty(), mouseX, mouseY);
 			}
 		}
+	}
+
+	/** v1.68: the chance of success at {@code s} for {@code explorer} (its experience counts), or for a new one ({@code null}). */
+	private static double successOf(StaffS2C.Site s, StaffS2C.View explorer) {
+		return explorer == null ? s.success() : ExplorerMath.skilledSuccess(s.success(), explorer.skill());
+	}
+
+	/** v1.68: food the player carries that an explorer takes. */
+	private static int heldFood() {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.player == null ? 0 : Explorers.foodHeld(mc.player);
 	}
 
 	/** The explanation of the explorer being hired (or sent to another site). */
@@ -1733,12 +1799,17 @@ final class StaffTab {
 		String name = siteName(s.site()).getString(); // plain text: a component argument made the line wrap at its end
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer", name).withColor(COLOR_GOLD));
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.trip", days(s.days()),
-				minutes(Math.round(s.days() * PriceModel.TICKS_PER_DAY)), percent(s.success())));
+				minutes(Math.round(s.days() * PriceModel.TICKS_PER_DAY)), percent(successOf(s, changedView()))));
+		if (s.distance() >= 0) lines.add(Component.translatable("screen.ak_trade_expansion.staff.site.distance", String.format("%,d", s.distance()))); // v1.68
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.cost", CoinItem.formatCopper(s.fee()), s.provisions()));
+		if (info.explorerMaxFood() > 0 && s.provisions() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.food")); // v1.68
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.found", name, s.rolls()));
 		lines.add(info.quitChance() > 0
 				? Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.fail.quit", days(info.explorerRestDays()), percent(info.quitChance()))
 				: Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.fail", days(info.explorerRestDays())));
+		if (info.explorerSkillPerSuccess() > 0 && info.explorerSkillMax() > 0) { // v1.68
+			lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.skill", percent(info.explorerSkillPerSuccess()), percent(info.explorerSkillMax())));
+		}
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.finds", info.explorerMaxFinds()));
 		if (changing < 0) {
 			lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.cost.explorer", CoinItem.formatCopper(info.explorerFee())));

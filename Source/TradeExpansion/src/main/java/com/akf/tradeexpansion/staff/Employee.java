@@ -39,7 +39,9 @@ public final class Employee {
 		/** v1.11: a clerk with nothing to sell waits for the goods of its orders to be today's specials. */
 		WAIT_SPECIAL,
 		/** v1.61: an explorer holds {@code staff.explorerMaxFinds} stacks of finds and waits for its owner to take them. */
-		FINDS_FULL
+		FINDS_FULL,
+		/** v1.68: an explorer whose site is not near its home market, or is no longer in {@code staff.explorerSites}. */
+		NO_SITE
 	}
 
 	/** v0.83: the destination of a carrier choosing it again before every trip (in requests and on the screen). */
@@ -194,7 +196,8 @@ public final class Employee {
 			CargoLine.CODEC.listOf().optionalFieldOf("return_cargo", List.of()).forGetter(e -> List.copyOf(e.returnCargo)),
 			Order.CODEC.listOf().optionalFieldOf("orders", List.of()).forGetter(e -> List.copyOf(e.orders)),
 			CargoLine.CODEC.listOf().optionalFieldOf("bought", List.of()).forGetter(e -> List.copyOf(e.bought)),
-			net.minecraft.world.item.ItemStack.CODEC.listOf().optionalFieldOf("finds", List.of()).forGetter(e -> List.copyOf(e.finds))
+			net.minecraft.world.item.ItemStack.CODEC.listOf().optionalFieldOf("finds", List.of()).forGetter(e -> List.copyOf(e.finds)),
+			net.minecraft.world.item.ItemStack.CODEC.listOf().optionalFieldOf("food", List.of()).forGetter(e -> List.copyOf(e.food))
 	).apply(i, Employee::new));
 
 	final int id;
@@ -258,9 +261,13 @@ public final class Employee {
 	final List<CargoLine> bought = new ArrayList<>();
 	/** v1.61: what an explorer brought back, waiting for its owner. */
 	final List<net.minecraft.world.item.ItemStack> finds = new ArrayList<>();
+	/** v1.68: food its owner left with an explorer, eaten before it buys any. */
+	final List<net.minecraft.world.item.ItemStack> food = new ArrayList<>();
 
 	private Employee(int id, UUID owner, String ownerName, Settings settings, State state, Stats stats, List<LogEntry> log, List<CargoLine> cargo,
-			List<CargoLine> returnCargo, List<Order> orders, List<CargoLine> bought, List<net.minecraft.world.item.ItemStack> finds) {
+			List<CargoLine> returnCargo, List<Order> orders, List<CargoLine> bought, List<net.minecraft.world.item.ItemStack> finds,
+			List<net.minecraft.world.item.ItemStack> food) {
+		food.forEach(s -> this.food.add(s.copy()));
 		finds.forEach(s -> this.finds.add(s.copy()));
 		this.cargo.addAll(cargo);
 		this.returnCargo.addAll(returnCargo);
@@ -305,7 +312,7 @@ public final class Employee {
 	static Employee hire(int id, UUID owner, String ownerName, Role role, long home, Identifier goods, long destination, int quantity,
 			long buyLimit, long sellLimit, long now, long day) {
 		Employee e = new Employee(id, owner, ownerName, new Settings(role, home, goods, destination, quantity, buyLimit, sellLimit, false, false, Optional.empty()),
-				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
 		return e;
 	}
 
@@ -370,9 +377,16 @@ public final class Employee {
 		return units;
 	}
 
-	/** v0.54: carrying anything (goods for the destination or return cargo; v1.11: a clerk's bought goods; v1.61: finds). */
+	/** v0.54: carrying anything (goods for the destination or return cargo; v1.11: a clerk's bought goods; v1.61: finds; v1.68: food). */
 	boolean loaded() {
-		return stock > 0 || returnUnits() > 0 || boughtUnits() > 0 || !finds.isEmpty();
+		return stock > 0 || returnUnits() > 0 || boughtUnits() > 0 || !finds.isEmpty() || !food.isEmpty();
+	}
+
+	/** v1.68: food items left with an explorer. */
+	public int foodItems() {
+		int items = 0;
+		for (net.minecraft.world.item.ItemStack s : food) items += s.getCount();
+		return items;
 	}
 
 	/** v1.61: items an explorer brought back and holds. */
