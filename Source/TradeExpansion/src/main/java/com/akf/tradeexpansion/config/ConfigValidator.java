@@ -142,6 +142,9 @@ public final class ConfigValidator {
 		ad.surveyPricePerChunk = clamp("adventure.surveyPricePerChunk", ad.surveyPricePerChunk, 0, 1000);
 		ad.relicProvenanceRadius = clamp("adventure.relicProvenanceRadius", ad.relicProvenanceRadius, 16, 10_000);
 		ad.surveyMaxPerMap = clamp("adventure.surveyMaxPerMap", ad.surveyMaxPerMap, 0, 1_000_000);
+		ad.antiquePriceMultiplier = clamp("adventure.antiquePriceMultiplier", ad.antiquePriceMultiplier, 0, 10);
+		ad.antiqueSetMultiplier = clamp("adventure.antiqueSetMultiplier", ad.antiqueSetMultiplier, 1, 10);
+		ad.antiquesPerDay = clamp("adventure.antiquesPerDay", ad.antiquesPerDay, 0, 1000);
 		TradeExpansionConfig.Auction au = c.auction; // AE (v1.59)
 		au.minLevel = clamp("auction.minLevel", au.minLevel, 1, 5);
 		au.chancePerDay = clamp("auction.chancePerDay", au.chancePerDay, 0, 1);

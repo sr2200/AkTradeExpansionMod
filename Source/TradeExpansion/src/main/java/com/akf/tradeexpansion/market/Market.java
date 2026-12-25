@@ -178,7 +178,8 @@ public final class Market {
 	}
 
 	private record Village(Map<String, Integer> work, Map<String, Integer> skilled, int people, long cartDay, Optional<Cart> cart,
-			Map<String, Integer> sites, Optional<Goal> goal, Optional<Settlement> settlement, Optional<AuctionLot> auction) {
+			Map<String, Integer> sites, Optional<Goal> goal, Optional<Settlement> settlement, Optional<AuctionLot> auction,
+			long antiqueDay, int antiquesSold) {
 		static final MapCodec<Village> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_work", Map.of()).forGetter(Village::work),
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_skilled", Map.of()).forGetter(Village::skilled),
@@ -188,7 +189,9 @@ public final class Market {
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("work_sites", Map.of()).forGetter(Village::sites),
 				Goal.CODEC.optionalFieldOf("work_goal").forGetter(Village::goal),
 				Settlement.CODEC.optionalFieldOf("settlement").forGetter(Village::settlement),
-				AuctionLot.CODEC.optionalFieldOf("auction").forGetter(Village::auction)
+				AuctionLot.CODEC.optionalFieldOf("auction").forGetter(Village::auction),
+				Codec.LONG.optionalFieldOf("antique_day", Long.MIN_VALUE).forGetter(Village::antiqueDay),
+				Codec.INT.optionalFieldOf("antiques_sold", 0).forGetter(Village::antiquesSold)
 		).apply(i, Village::new));
 	}
 
@@ -323,6 +326,8 @@ public final class Market {
 		m.goal = pair.getSecond().getSecond().getSecond().goal().orElse(null);
 		m.settlement = pair.getSecond().getSecond().getSecond().settlement().orElse(null);
 		m.auction = pair.getSecond().getSecond().getSecond().auction().orElse(null);
+		m.antiqueDay = pair.getSecond().getSecond().getSecond().antiqueDay();
+		m.antiquesSold = Math.max(0, pair.getSecond().getSecond().getSecond().antiquesSold());
 		m.vigor = Math.clamp(growth.vigor(), 0, DemandMath.VIGOR_MAX);
 		m.shortagesFulfilled = Math.max(0, growth.fulfilled());
 		m.lastVisit = growth.lastVisit();
@@ -363,7 +368,7 @@ public final class Market {
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
 			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), Pair.of(new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum)),
 			new Village(Map.copyOf(m.villageWork), Map.copyOf(m.villageSkilled), m.villagePeople, m.cartDay, Optional.ofNullable(m.cart),
-			m.siteEntries(), Optional.ofNullable(m.goal), Optional.ofNullable(m.settlement), Optional.ofNullable(m.auction)))))).codec();
+			m.siteEntries(), Optional.ofNullable(m.goal), Optional.ofNullable(m.settlement), Optional.ofNullable(m.auction), m.antiqueDay, m.antiquesSold))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -423,6 +428,9 @@ public final class Market {
 	private long cartDay = Long.MIN_VALUE;
 	/** AC-4: the last cart trip, or null. */
 	private Cart cart;
+	/** AB-21 (v1.65): the last day the appraiser bought antiques, and how many that day. */
+	private long antiqueDay = Long.MIN_VALUE;
+	private int antiquesSold;
 	/** AC-5: work site → its level. */
 	private final Map<Identifier, Integer> workSites = new LinkedHashMap<>();
 	/** AC-5: the current work goal, or null. */
@@ -562,6 +570,16 @@ public final class Market {
 
 	public void setVillagePeople(int people) {
 		villagePeople = Math.max(0, people);
+	}
+
+	/** AB-21 (v1.65): antiques the appraiser bought on {@code day}. */
+	public int antiquesSold(long day) {
+		return antiqueDay == day ? antiquesSold : 0;
+	}
+
+	public void addAntiquesSold(long day, int count) {
+		antiquesSold = antiquesSold(day) + count;
+		antiqueDay = day;
 	}
 
 	/** AC-4 (v1.51): the last day the carts ran. */

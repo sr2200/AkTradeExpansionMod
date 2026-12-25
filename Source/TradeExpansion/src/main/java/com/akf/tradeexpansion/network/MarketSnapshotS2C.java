@@ -75,11 +75,13 @@ import java.util.List;
  * @param villageTrait AC-2 (v1.48): the village's trait ({@code VillageWorkMath.TRAITS} key), "" for none
  * @param cart         AC-4 (v1.51): the last cart trip of the market within the last week
  * @param survey       AB-20 (v1.62): the market buys surveyed maps (it has a cartographer), at these prices
+ * @param antiques     AB-21 (v1.65): the village is fond of antiques: its appraiser buys them, at these prices
  */
 public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, int level, List<GoodView> goods,
 		List<RequestView> requests, BulkDiscount bulkDiscount, ReputationView reputation, DevelopmentView development,
 		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier, List<MapOfferView> maps,
-		String villageTrait, Optional<CartView> cart, Optional<SettlementView> settlement, Optional<SurveyView> survey) implements CustomPacketPayload {
+		String villageTrait, Optional<CartView> cart, Optional<SettlementView> settlement, Optional<SurveyView> survey,
+		Optional<AntiqueView> antiques) implements CustomPacketPayload {
 	public static final Type<MarketSnapshotS2C> TYPE = new Type<>(TradeExpansion.id("market_snapshot"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MarketSnapshotS2C> CODEC = StreamCodec.ofMember(MarketSnapshotS2C::write, MarketSnapshotS2C::read);
 
@@ -144,6 +146,20 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			if (!com.akf.tradeexpansion.adventure.SurveyShop.buys(market)) return Optional.empty();
 			TradeExpansionConfig.Adventure a = TradeExpansionConfig.get().adventure;
 			return Optional.of(new SurveyView(a.surveyPricePerChunk, a.surveyMaxPerMap));
+		}
+	}
+
+	/** AB-21 (v1.65): what the appraiser pays: base price × {@code price}, a whole set × {@code set} more. */
+	public record AntiqueView(double price, double set) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, AntiqueView> CODEC = StreamCodec.composite(
+				ByteBufCodecs.DOUBLE, AntiqueView::price,
+				ByteBufCodecs.DOUBLE, AntiqueView::set,
+				AntiqueView::new);
+
+		static Optional<AntiqueView> of(Market market) {
+			if (!com.akf.tradeexpansion.adventure.AntiqueShop.buys(market)) return Optional.empty();
+			TradeExpansionConfig.Adventure a = TradeExpansionConfig.get().adventure;
+			return Optional.of(new AntiqueView(a.antiquePriceMultiplier, a.antiqueSetMultiplier));
 		}
 	}
 
@@ -759,7 +775,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid)), MintView.of(market),
 				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime),
 				com.akf.tradeexpansion.market.VillageWork.trait(market), CartView.of(registry, market, gameTime),
-				SettlementView.of(market, player), SurveyView.of(market));
+				SettlementView.of(market, player), SurveyView.of(market), AntiqueView.of(market));
 	}
 
 	/**
@@ -978,6 +994,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		ByteBufCodecs.optional(CartView.CODEC).encode(buf, cart);
 		ByteBufCodecs.optional(SettlementView.CODEC).encode(buf, settlement);
 		ByteBufCodecs.optional(SurveyView.CODEC).encode(buf, survey);
+		ByteBufCodecs.optional(AntiqueView.CODEC).encode(buf, antiques);
 	}
 
 	private static MarketSnapshotS2C read(RegistryFriendlyByteBuf buf) {
@@ -999,7 +1016,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		return new MarketSnapshotS2C(marketId, center, gameTime, level, goods, requests, new BulkDiscount(tiers), reputation, development, trends,
 				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf(), MapOfferView.CODEC.apply(ByteBufCodecs.list()).decode(buf),
 				buf.readUtf(), ByteBufCodecs.optional(CartView.CODEC).decode(buf), ByteBufCodecs.optional(SettlementView.CODEC).decode(buf),
-				ByteBufCodecs.optional(SurveyView.CODEC).decode(buf));
+				ByteBufCodecs.optional(SurveyView.CODEC).decode(buf), ByteBufCodecs.optional(AntiqueView.CODEC).decode(buf));
 	}
 
 	@Override

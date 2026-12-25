@@ -41,11 +41,13 @@ public final class ModPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(ExchangeRequestC2S.TYPE, ExchangeRequestC2S.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(QuestResultS2C.TYPE, QuestResultS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(MapAppraisalS2C.TYPE, MapAppraisalS2C.CODEC); // AB-20 (v1.62)
+		PayloadTypeRegistry.clientboundPlay().register(AntiqueAppraisalS2C.TYPE, AntiqueAppraisalS2C.CODEC); // AB-21 (v1.65)
 		PayloadTypeRegistry.serverboundPlay().register(BoardRequestC2S.TYPE, BoardRequestC2S.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(QuestDeliverC2S.TYPE, QuestDeliverC2S.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(QuestAcceptC2S.TYPE, QuestAcceptC2S.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MapBuyC2S.TYPE, MapBuyC2S.CODEC); // AB-14 (v1.44)
 		PayloadTypeRegistry.serverboundPlay().register(MapSellC2S.TYPE, MapSellC2S.CODEC); // AB-20 (v1.62)
+		PayloadTypeRegistry.serverboundPlay().register(AntiqueSellC2S.TYPE, AntiqueSellC2S.CODEC); // AB-21 (v1.65)
 		PayloadTypeRegistry.serverboundPlay().register(AuctionBidC2S.TYPE, AuctionBidC2S.CODEC); // AE (v1.59)
 		PayloadTypeRegistry.serverboundPlay().register(CargoDeliverC2S.TYPE, CargoDeliverC2S.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SellAllC2S.TYPE, SellAllC2S.CODEC);
@@ -91,6 +93,8 @@ public final class ModPayloads {
 				(payload, context) -> com.akf.tradeexpansion.adventure.MapShop.buy(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(MapSellC2S.TYPE,
 				(payload, context) -> com.akf.tradeexpansion.adventure.SurveyShop.handle(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(AntiqueSellC2S.TYPE,
+				(payload, context) -> com.akf.tradeexpansion.adventure.AntiqueShop.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(AuctionBidC2S.TYPE,
 				(payload, context) -> com.akf.tradeexpansion.board.AuctionService.bid(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(CargoDeliverC2S.TYPE,

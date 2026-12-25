@@ -75,6 +75,14 @@
     "ak_trade_expansion:antique_goblet",
     "ak_trade_expansion:antique_necklace",
     "ak_trade_expansion:antique_figurine",
-    "ak_trade_expansion:antique_mask"
+    "ak_trade_expansion:antique_mask",
+    "ak_trade_expansion:antique_scarab",
+    "ak_trade_expansion:antique_tablet",
+    "ak_trade_expansion:antique_conch",
+    "ak_trade_expansion:antique_compass",
+    "ak_trade_expansion:antique_bell",
+    "ak_trade_expansion:antique_lamp",
+    "ak_trade_expansion:antique_key",
+    "ak_trade_expansion:antique_orb"
   ]
 }

@@ -353,6 +353,11 @@ public final class ConfigScreen {
 				.option(bool("adventure.surveyMaps", add.surveyMaps, () -> ad.surveyMaps, v -> ad.surveyMaps = v))
 				.option(doubleField("adventure.surveyPricePerChunk", add.surveyPricePerChunk, () -> ad.surveyPricePerChunk, v -> ad.surveyPricePerChunk = v, 0, 1000))
 				.option(doubleField("adventure.surveyMaxPerMap", add.surveyMaxPerMap, () -> ad.surveyMaxPerMap, v -> ad.surveyMaxPerMap = v, 0, 1_000_000))
+				// AB-21 (v1.65): the appraiser
+				.option(bool("adventure.antiqueAppraisal", add.antiqueAppraisal, () -> ad.antiqueAppraisal, v -> ad.antiqueAppraisal = v))
+				.option(doubleField("adventure.antiquePriceMultiplier", add.antiquePriceMultiplier, () -> ad.antiquePriceMultiplier, v -> ad.antiquePriceMultiplier = v, 0, 10))
+				.option(doubleField("adventure.antiqueSetMultiplier", add.antiqueSetMultiplier, () -> ad.antiqueSetMultiplier, v -> ad.antiqueSetMultiplier = v, 1, 10))
+				.option(intField("adventure.antiquesPerDay", add.antiquesPerDay, () -> ad.antiquesPerDay, v -> ad.antiquesPerDay = v, 0, 1000))
 				// AE (v1.59): the auctions on the board
 				.option(bool("auction.enabled", d.auction.enabled, () -> edit.auction.enabled, v -> edit.auction.enabled = v))
 				.option(intField("auction.minLevel", d.auction.minLevel, () -> edit.auction.minLevel, v -> edit.auction.minLevel = v, 1, 5))

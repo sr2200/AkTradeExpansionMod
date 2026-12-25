@@ -633,7 +633,7 @@ final class ClientScreenCases {
 			String reason = text("screen." + NS + ".staff.reason.reputation", Component.translatable("screen." + NS + ".reputation.level." + minLevel));
 			int px = context.computeOnClient(c -> leftPos(screen) + (Integer) get(screen, "panelX"));
 			int top = context.computeOnClient(c -> topPos(screen));
-			List<TextRecorder.Text> lines = TextRecorder.capture(context).stream().filter(t -> t.x0() >= px && t.y0() >= top + 49 && t.y0() < top + 103)
+			List<TextRecorder.Text> lines = TextRecorder.capture(context).stream().filter(t -> t.x0() >= px && t.y0() >= top + 49 && t.y0() < top + 90) // the hire buttons start at 90 (v1.61)
 					.sorted(java.util.Comparator.comparingInt(TextRecorder.Text::y0)).toList();
 			String joined = String.join("", strings(lines)).replaceAll("\\s", "");
 			check(joined.equals(reason.replaceAll("\\s", "")), "the panel says \"%s\", not all of \"%s\"", joined, reason);

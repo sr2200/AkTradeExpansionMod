@@ -53,6 +53,7 @@ public final class ItemTooltips {
 						String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
 						extra.add(Component.translatable("tooltip.ak_trade_expansion." + path).withStyle(net.minecraft.ChatFormatting.GOLD));
 						extra.add(Component.translatable("tooltip.ak_trade_expansion." + path + ".where").withStyle(net.minecraft.ChatFormatting.GRAY));
+						extra.add(Component.translatable("tooltip.ak_trade_expansion.antique.set").withStyle(net.minecraft.ChatFormatting.GRAY)); // AB-21 (v1.65)
 					} else if (stack.is(com.akf.tradeexpansion.registry.ModItems.ANCIENT_COIN)) {
 						extra.add(Component.translatable("tooltip.ak_trade_expansion.ancient_coin").withStyle(net.minecraft.ChatFormatting.GRAY));
 					}

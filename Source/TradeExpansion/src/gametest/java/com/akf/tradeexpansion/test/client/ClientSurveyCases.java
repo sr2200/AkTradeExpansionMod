@@ -27,16 +27,16 @@ import static com.akf.tradeexpansion.test.client.ClientUtil.*;
 /** AB-20 (v1.62): the surveyed maps row of the request tab (checklist 63-49, 63-50). */
 final class ClientSurveyCases {
 	private static final String S = "screen.ak_trade_expansion.";
-	private static final int[][] SIZES = {{854, 480, 0}, {1920, 1080, 2}, {1920, 1080, 4}};
+	static final int[][] SIZES = {{854, 480, 0}, {1920, 1080, 2}, {1920, 1080, 4}};
 
 	private ClientSurveyCases() {
 	}
 
-	private static String text(String key, Object... args) {
+	static String text(String key, Object... args) {
 		return Component.translatable(key, args).getString();
 	}
 
-	private static String squeeze(String s) {
+	static String squeeze(String s) {
 		return s.replaceAll("\\s", "").replace("…", "");
 	}
 
@@ -148,7 +148,7 @@ final class ClientSurveyCases {
 		}
 	}
 
-	private static MarketScreen openQuest(Session s) {
+	static MarketScreen openQuest(Session s) {
 		MarketScreen screen = ClientDisplayCases.reopen(s);
 		s.context.clickScreenButton(S + "tab.quest");
 		s.context.waitTicks(2);
@@ -156,7 +156,7 @@ final class ClientSurveyCases {
 	}
 
 	/** Scrolls row {@code index} of the request tab into view; returns its top in GUI pixels. */
-	private static int showRow(ClientGameTestContext context, MarketScreen screen, int index) {
+	static int showRow(ClientGameTestContext context, MarketScreen screen, int index) {
 		int total = context.computeOnClient(c -> (Integer) call(screen, "rowCount"));
 		int rows = context.computeOnClient(c -> (Integer) get(screen, "rows"));
 		int scroll = Math.max(0, Math.min(index, total - rows));
@@ -165,7 +165,7 @@ final class ClientSurveyCases {
 		return context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y") + (index - scroll) * constant(MarketScreen.class, "ROW_H");
 	}
 
-	private static void resize(ClientGameTestContext context, int[] size) {
+	static void resize(ClientGameTestContext context, int[] size) {
 		context.getInput().resizeWindow(size[0], size[1]);
 		context.runOnClient(client -> {
 			client.options.guiScale().set(size[2]);

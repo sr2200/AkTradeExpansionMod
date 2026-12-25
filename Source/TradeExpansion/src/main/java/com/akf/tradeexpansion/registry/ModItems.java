@@ -39,15 +39,32 @@ public final class ModItems {
 	public static final Item ANCIENT_COIN = register("ancient_coin", p -> new Item(p.rarity(Rarity.UNCOMMON)), 64);
 
 	/**
-	 * AB-15 (v1.45): antiques, one of each old people, found in the ruins of their land. Not money: markets near their
+	 * AB-15 (v1.45): antiques of the old peoples, found in the ruins of their land. Not money: markets near their
 	 * land buy them as relics (AB-13), collectors pay more for them.
 	 */
 	public static final Item ANTIQUE_GOBLET = antique("antique_goblet");
 	public static final Item ANTIQUE_NECKLACE = antique("antique_necklace");
 	public static final Item ANTIQUE_FIGURINE = antique("antique_figurine");
 	public static final Item ANTIQUE_MASK = antique("antique_mask");
-	/** AB-15: the antiques in the order of the design. */
-	public static final java.util.List<Item> ANTIQUES = java.util.List.of(ANTIQUE_GOBLET, ANTIQUE_NECKLACE, ANTIQUE_FIGURINE, ANTIQUE_MASK);
+	/** AB-21 (v1.65): two rarer antiques of each people, so that each age makes a set of three. */
+	public static final Item ANTIQUE_SCARAB = antique("antique_scarab");
+	public static final Item ANTIQUE_TABLET = antique("antique_tablet");
+	public static final Item ANTIQUE_CONCH = antique("antique_conch");
+	public static final Item ANTIQUE_COMPASS = antique("antique_compass");
+	public static final Item ANTIQUE_BELL = antique("antique_bell");
+	public static final Item ANTIQUE_LAMP = antique("antique_lamp");
+	public static final Item ANTIQUE_KEY = antique("antique_key");
+	public static final Item ANTIQUE_ORB = antique("antique_orb");
+	/** AB-21: how many antiques make a set. */
+	public static final int ANTIQUE_KINDS = 3;
+	/** AB-21: the antiques by age (Sand Kingdom, Sea Folk, Trail Folk, Deep City), {@link #ANTIQUE_KINDS} each. */
+	public static final java.util.List<java.util.List<Item>> ANTIQUE_AGES = java.util.List.of(
+			java.util.List.of(ANTIQUE_GOBLET, ANTIQUE_SCARAB, ANTIQUE_TABLET),
+			java.util.List.of(ANTIQUE_NECKLACE, ANTIQUE_CONCH, ANTIQUE_COMPASS),
+			java.util.List.of(ANTIQUE_FIGURINE, ANTIQUE_BELL, ANTIQUE_LAMP),
+			java.util.List.of(ANTIQUE_MASK, ANTIQUE_KEY, ANTIQUE_ORB));
+	/** AB-15: every antique, age by age. */
+	public static final java.util.List<Item> ANTIQUES = ANTIQUE_AGES.stream().flatMap(java.util.List::stream).toList();
 
 	/** Wallet (E-6) and bank card (E-8). */
 	public static final WalletItem WALLET = register("wallet", WalletItem::new, 1);

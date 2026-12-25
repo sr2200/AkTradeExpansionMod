@@ -1344,6 +1344,14 @@ public final class TradeExpansionConfig {
 		public boolean relicProvenance = true;
 		/** v1.63: a find counts when it was found within this many blocks of the request's target. */
 		public double relicProvenanceRadius = 160;
+		/** AB-21 (v1.65): villages with a museum or the trait of learning have an appraiser who buys antiques. */
+		public boolean antiqueAppraisal = true;
+		/** AB-21: the appraiser pays the base price times this. */
+		public double antiquePriceMultiplier = 1.5;
+		/** AB-21: one of each antique of an age sold together brings this many times more. */
+		public double antiqueSetMultiplier = 1.5;
+		/** AB-21: antiques the appraiser of one market buys a day. */
+		public int antiquesPerDay = 6;
 
 		public Adventure() {
 		}
@@ -1362,23 +1370,33 @@ public final class TradeExpansionConfig {
 		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Pair.of(Part5.of(a),
 				Pair.of(Part6.of(a), Part7.of(a)))))))).codec();
 
-		/** The fields after Part6: the relics found at the request's ruin (v1.63). */
-		private record Part7(boolean relicProvenance, double relicProvenanceRadius) {
+		/** The fields after Part6: the relics found at the request's ruin (v1.63), the appraiser (AB-21, v1.65). */
+		private record Part7(boolean relicProvenance, double relicProvenanceRadius, boolean antiqueAppraisal, double antiquePriceMultiplier,
+				double antiqueSetMultiplier, int antiquesPerDay) {
 			static final MapCodec<Part7> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
 						Codec.BOOL.fieldOf("relicProvenance").orElse(d.relicProvenance).forGetter(Part7::relicProvenance),
-						Codec.DOUBLE.fieldOf("relicProvenanceRadius").orElse(d.relicProvenanceRadius).forGetter(Part7::relicProvenanceRadius)
+						Codec.DOUBLE.fieldOf("relicProvenanceRadius").orElse(d.relicProvenanceRadius).forGetter(Part7::relicProvenanceRadius),
+						Codec.BOOL.fieldOf("antiqueAppraisal").orElse(d.antiqueAppraisal).forGetter(Part7::antiqueAppraisal),
+						Codec.DOUBLE.fieldOf("antiquePriceMultiplier").orElse(d.antiquePriceMultiplier).forGetter(Part7::antiquePriceMultiplier),
+						Codec.DOUBLE.fieldOf("antiqueSetMultiplier").orElse(d.antiqueSetMultiplier).forGetter(Part7::antiqueSetMultiplier),
+						Codec.INT.fieldOf("antiquesPerDay").orElse(d.antiquesPerDay).forGetter(Part7::antiquesPerDay)
 				).apply(i, Part7::new);
 			});
 
 			static Part7 of(Adventure a) {
-				return new Part7(a.relicProvenance, a.relicProvenanceRadius);
+				return new Part7(a.relicProvenance, a.relicProvenanceRadius, a.antiqueAppraisal, a.antiquePriceMultiplier, a.antiqueSetMultiplier,
+						a.antiquesPerDay);
 			}
 
 			void apply(Adventure a) {
 				a.relicProvenance = relicProvenance;
 				a.relicProvenanceRadius = relicProvenanceRadius;
+				a.antiqueAppraisal = antiqueAppraisal;
+				a.antiquePriceMultiplier = antiquePriceMultiplier;
+				a.antiqueSetMultiplier = antiqueSetMultiplier;
+				a.antiquesPerDay = antiquesPerDay;
 			}
 		}
 
