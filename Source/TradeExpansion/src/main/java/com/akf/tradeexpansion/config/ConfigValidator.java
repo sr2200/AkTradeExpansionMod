@@ -142,6 +142,10 @@ public final class ConfigValidator {
 		ad.surveyPricePerChunk = clamp("adventure.surveyPricePerChunk", ad.surveyPricePerChunk, 0, 1000);
 		ad.relicProvenanceRadius = clamp("adventure.relicProvenanceRadius", ad.relicProvenanceRadius, 16, 10_000);
 		ad.surveyMaxPerMap = clamp("adventure.surveyMaxPerMap", ad.surveyMaxPerMap, 0, 1_000_000);
+		ad.surveyDistancePerThousand = clamp("adventure.surveyDistancePerThousand", ad.surveyDistancePerThousand, 0, 10);
+		ad.surveyDistanceMax = clamp("adventure.surveyDistanceMax", ad.surveyDistanceMax, 1, 10);
+		ad.surveyNetherMultiplier = clamp("adventure.surveyNetherMultiplier", ad.surveyNetherMultiplier, 0, 100);
+		ad.surveyEndMultiplier = clamp("adventure.surveyEndMultiplier", ad.surveyEndMultiplier, 0, 100);
 		ad.antiquePriceMultiplier = clamp("adventure.antiquePriceMultiplier", ad.antiquePriceMultiplier, 0, 10);
 		ad.antiqueSetMultiplier = clamp("adventure.antiqueSetMultiplier", ad.antiqueSetMultiplier, 1, 10);
 		ad.antiquesPerDay = clamp("adventure.antiquesPerDay", ad.antiquesPerDay, 0, 1000);

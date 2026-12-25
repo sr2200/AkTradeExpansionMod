@@ -72,10 +72,28 @@ public final class SurveyMath {
 		return result;
 	}
 
-	/** What a map with {@code newChunks} chunks of new land is worth (copper, rounded down): {@code perChunk} each, at most {@code max}. */
-	public static long price(int newChunks, double perChunk, double max) {
-		if (newChunks <= 0 || perChunk <= 0 || max <= 0) return 0;
-		return (long) Math.floor(Math.min(newChunks * perChunk, max));
+	/**
+	 * v1.69: how much more the land is worth for being far away: the mean over {@code chunks} of 1 + {@code perThousand}
+	 * for each 1,000 blocks from ({@code originX}, {@code originZ}), each chunk at most {@code max}.
+	 */
+	public static double distanceMultiplier(long[] chunks, double originX, double originZ, double perThousand, double max) {
+		if (chunks.length == 0 || perThousand <= 0 || max <= 1) return 1;
+		double sum = 0;
+		for (long c : chunks) {
+			double dx = keyX(c) * 16.0 + 8 - originX, dz = keyZ(c) * 16.0 + 8 - originZ;
+			sum += Math.min(max, 1 + perThousand * Math.sqrt(dx * dx + dz * dz) / 1000);
+		}
+		return sum / chunks.length;
+	}
+
+	/**
+	 * What a map with {@code newChunks} chunks of new land is worth (copper, rounded down): {@code perChunk} each, at most
+	 * {@code max}, times {@code multiplier} (v1.69: the distance and the dimension; the limit grows with it, so far land pays
+	 * more on large maps too).
+	 */
+	public static long price(int newChunks, double perChunk, double max, double multiplier) {
+		if (newChunks <= 0 || perChunk <= 0 || max <= 0 || multiplier <= 0) return 0;
+		return (long) Math.floor(Math.min(newChunks * perChunk, max) * multiplier + 1e-9);
 	}
 
 	/**

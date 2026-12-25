@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.notebook;
 
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
+import com.akf.tradeexpansion.adventure.SurveyData;
 import com.akf.tradeexpansion.api.TradeExpansionEvents;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
@@ -8,6 +9,7 @@ import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.LedgerMath;
 import com.akf.tradeexpansion.core.MerchantMath;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.SurveyMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.data.Specialties;
@@ -503,7 +505,25 @@ public final class LedgerService {
 				player.getUUID()); // v0.83: the staff page
 		if (book != null && mergeMarkets(player, book)) ledger.setDirty(); // W-1
 		ServerPlayNetworking.send(player, new NotebookS2C(open, reportOn, config().dailyReport, today, days, notes, staff, fromLectern,
-				rankView(book), encyclopedia(book)));
+				rankView(book), encyclopedia(book), surveyView(player)));
+	}
+
+	/** AB-20 (v1.69): the map page: the land sold maps showed around the player. */
+	private static NotebookS2C.SurveyView surveyView(ServerPlayer player) {
+		boolean enabled = TradeExpansionConfig.get().adventure.surveyMaps;
+		Identifier dimension = player.level().dimension().identifier();
+		SurveyMath.ChunkSet sold = SurveyData.get(player.level().getServer()).sold(dimension.toString());
+		int regionX = player.getBlockX() >> 4 >> SurveyMath.ChunkSet.REGION_BITS, regionZ = player.getBlockZ() >> 4 >> SurveyMath.ChunkSet.REGION_BITS;
+		List<NotebookS2C.RegionView> regions = new ArrayList<>();
+		if (enabled) {
+			for (int z = regionZ - NotebookS2C.SurveyView.REACH_Z; z <= regionZ + NotebookS2C.SurveyView.REACH_Z; z++) {
+				for (int x = regionX - NotebookS2C.SurveyView.REACH_X; x <= regionX + NotebookS2C.SurveyView.REACH_X; x++) {
+					long[] bits = sold.regions().get(SurveyMath.key(x, z));
+					if (bits != null) regions.add(new NotebookS2C.RegionView(x, z, bits.clone())); // the local player gets the packet itself
+				}
+			}
+		}
+		return new NotebookS2C.SurveyView(enabled, dimension, player.getBlockX(), player.getBlockZ(), enabled ? sold.size() : 0, regions);
 	}
 
 	/** W-1: the rank page. */

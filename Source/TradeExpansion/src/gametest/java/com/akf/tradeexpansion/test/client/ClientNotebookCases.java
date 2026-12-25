@@ -1,9 +1,11 @@
 package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.adventure.SurveyData;
 import com.akf.tradeexpansion.client.NotebookScreen;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.LedgerMath;
+import com.akf.tradeexpansion.core.SurveyMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsGroups;
 import com.akf.tradeexpansion.item.CoinItem;
@@ -119,7 +121,7 @@ final class ClientNotebookCases {
 			// today's figures are yesterday's.
 			NotebookS2C original = context.computeOnClient(c -> (NotebookS2C) get(c.gui.screen(), "data"));
 			NotebookS2C nextDay = new NotebookS2C(false, original.reportOn(), original.reportEnabled(),
-					original.today() + 1, original.days(), original.notes(), original.staff(), original.lectern(), original.rank(), original.encyclopedia());
+					original.today() + 1, original.days(), original.notes(), original.staff(), original.lectern(), original.rank(), original.encyclopedia(), original.survey());
 			context.runOnClient(c -> ((NotebookScreen) c.gui.screen()).update(nextDay));
 			context.waitTicks(2);
 			List<String> shifted = strings(TextRecorder.capture(context));
@@ -253,6 +255,96 @@ final class ClientNotebookCases {
 			context.setScreen(() -> null);
 			context.getInput().lookAt(rot[0], rot[1]);
 			s.world.getServer().runOnServer(server -> player(server).getInventory().setItem(8, ItemStack.EMPTY));
+			context.waitTicks(2);
+		}
+		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	/**
+	 * 63-64 (AB-20, v1.69): the map page shows how much land was sold, the sold land around the player and the marks of the
+	 * player and the noted markets; the tooltip tells sold land from land still to sell, the wheel zooms, and no text
+	 * overlaps another, covers a button or leaves the page (Japanese and English, every size).
+	 */
+	static void surveyMap(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		int[] level = new int[1];
+		List<String> problems = new ArrayList<>();
+		try {
+			s.world.getServer().runOnServer(server -> {
+				ServerPlayer player = player(server);
+				Market market = market(server, s.stall);
+				LedgerService.notePrices(player, market, MarketUpkeep.touch(player.level(), market));
+				player.getInventory().setItem(8, new ItemStack(net.minecraft.world.item.Items.TORCH, 64)); // a count behind the page
+				level[0] = player.experienceLevel;
+				player.setExperienceLevels(20);
+				SurveyData data = SurveyData.get(server);
+				data.clear();
+				// Sold: a square of 40 x 40 chunks around the player and a band to the east, not the land west of it.
+				int cx = player.getBlockX() >> 4, cz = player.getBlockZ() >> 4;
+				List<Long> chunks = new ArrayList<>();
+				for (int z = -20; z < 20; z++) for (int x = -20; x < 20; x++) chunks.add(SurveyMath.key(cx + x, cz + z));
+				for (int z = 5; z < 15; z++) for (int x = 20; x < 100; x++) chunks.add(SurveyMath.key(cx + x, cz + z));
+				data.add("minecraft:overworld", chunks.stream().mapToLong(Long::longValue).toArray());
+				LedgerService.send(player, true);
+			});
+			context.waitForScreen(NotebookScreen.class);
+			context.waitTicks(2);
+			clickWidget(context, text(S + "tab.survey"));
+			context.waitTicks(2);
+			mouseAway(context);
+			String shown = String.join("", strings(TextRecorder.capture(context)));
+			String title = text(S + "survey.title", text("dimension.ak_trade_expansion.minecraft.overworld"), 2400);
+			check(shown.contains(title), "the map page does not say \"%s\": %s", title, shown);
+			screenshot(context, result, "63-64_notebook_map");
+			int[] middle = context.computeOnClient(c -> {
+				NotebookScreen n = (NotebookScreen) c.gui.screen();
+				return new int[] {(int) call(n, "surveyX") + (int) call(n, "surveyW") / 2, (int) call(n, "surveyY") + (int) call(n, "surveyH") / 2};
+			});
+			for (int zoom : new int[] {1, 2}) {
+				moveTo(context, middle[0] + 10 * zoom, middle[1] + 10 * zoom);
+				context.waitTicks(2);
+				String tip = String.join("", strings(ClientDisplayCases.tip(context)));
+				check(tip.contains(text(S + "survey.sold")), "the tooltip of sold land at zoom %d is %s", zoom, tip);
+				moveTo(context, middle[0] - 30 * zoom, middle[1] + 10 * zoom);
+				context.waitTicks(2);
+				tip = String.join("", strings(ClientDisplayCases.tip(context)));
+				check(tip.contains(text(S + "survey.unsold")), "the tooltip of unsold land at zoom %d is %s", zoom, tip);
+				if (zoom == 1) {
+					context.getInput().scroll(1);
+					context.waitTicks(2);
+					check(context.computeOnClient(c -> (int) get(c.gui.screen(), "surveyZoom")) == 2, "the wheel does not zoom");
+				}
+			}
+			mouseAway(context);
+			context.waitTicks(1);
+			screenshot(context, result, "63-64_notebook_map_zoom");
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				for (int[] size : SIZES) {
+					resize(context, size[0], size[1], size[2]);
+					context.waitTicks(2);
+					mouseAway(context);
+					String where = String.format("notebook survey %s %dx%d GUI %s", language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
+					// The hotbar's counts and the experience level behind the notebook (the bottom 40 pixels, below the page) are not the page's texts.
+					int hotbar = context.computeOnClient(c -> c.getWindow().getGuiScaledHeight()) - 40;
+					int bottom = context.computeOnClient(c -> panel(c.gui.screen()).y1());
+					List<TextRecorder.Text> now = TextRecorder.capture(context).stream().filter(t -> t.y0() < hotbar || t.y0() < bottom).toList();
+					List<String> found = context.computeOnClient(c -> ClientChecklistTests.layoutProblems(c, where, now, panel(c.gui.screen())));
+					if (!found.isEmpty() || size[0] == 854) screenshot(context, result, "layout_" + where);
+					problems.addAll(found);
+				}
+			}
+		} finally {
+			resize(context, 854, 480, 0);
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			mouseAway(context);
+			context.setScreen(() -> null);
+			s.world.getServer().runOnServer(server -> {
+				SurveyData.get(server).clear();
+				player(server).getInventory().setItem(8, ItemStack.EMPTY);
+				player(server).setExperienceLevels(level[0]);
+			});
 			context.waitTicks(2);
 		}
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));

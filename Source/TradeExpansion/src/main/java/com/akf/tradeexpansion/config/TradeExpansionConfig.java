@@ -1340,6 +1340,14 @@ public final class TradeExpansionConfig {
 		public double surveyPricePerChunk = 0.5;
 		/** AB-20: at most this much copper for one map. */
 		public double surveyMaxPerMap = 1000;
+		/** AB-20 (v1.69): land pays this share more for each 1,000 blocks from the market. */
+		public double surveyDistancePerThousand = 0.5;
+		/** AB-20 (v1.69): at most this multiple for the distance. */
+		public double surveyDistanceMax = 2.0;
+		/** AB-20 (v1.69): maps of the Nether pay this many times. */
+		public double surveyNetherMultiplier = 3.0;
+		/** AB-20 (v1.69): maps of the End pay this many times. */
+		public double surveyEndMultiplier = 1.5;
 		/** v1.63 (AB-10): a relic request (and an exploration's extra items) counts only finds of its ruin (their provenance, AB-19). */
 		public boolean relicProvenance = true;
 		/** v1.63: a find counts when it was found within this many blocks of the request's target. */
@@ -1372,7 +1380,8 @@ public final class TradeExpansionConfig {
 
 		/** The fields after Part6: the relics found at the request's ruin (v1.63), the appraiser (AB-21, v1.65). */
 		private record Part7(boolean relicProvenance, double relicProvenanceRadius, boolean antiqueAppraisal, double antiquePriceMultiplier,
-				double antiqueSetMultiplier, int antiquesPerDay) {
+				double antiqueSetMultiplier, int antiquesPerDay, double surveyDistancePerThousand, double surveyDistanceMax,
+				double surveyNetherMultiplier, double surveyEndMultiplier) {
 			static final MapCodec<Part7> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1381,13 +1390,17 @@ public final class TradeExpansionConfig {
 						Codec.BOOL.fieldOf("antiqueAppraisal").orElse(d.antiqueAppraisal).forGetter(Part7::antiqueAppraisal),
 						Codec.DOUBLE.fieldOf("antiquePriceMultiplier").orElse(d.antiquePriceMultiplier).forGetter(Part7::antiquePriceMultiplier),
 						Codec.DOUBLE.fieldOf("antiqueSetMultiplier").orElse(d.antiqueSetMultiplier).forGetter(Part7::antiqueSetMultiplier),
-						Codec.INT.fieldOf("antiquesPerDay").orElse(d.antiquesPerDay).forGetter(Part7::antiquesPerDay)
+						Codec.INT.fieldOf("antiquesPerDay").orElse(d.antiquesPerDay).forGetter(Part7::antiquesPerDay),
+						Codec.DOUBLE.fieldOf("surveyDistancePerThousand").orElse(d.surveyDistancePerThousand).forGetter(Part7::surveyDistancePerThousand),
+						Codec.DOUBLE.fieldOf("surveyDistanceMax").orElse(d.surveyDistanceMax).forGetter(Part7::surveyDistanceMax),
+						Codec.DOUBLE.fieldOf("surveyNetherMultiplier").orElse(d.surveyNetherMultiplier).forGetter(Part7::surveyNetherMultiplier),
+						Codec.DOUBLE.fieldOf("surveyEndMultiplier").orElse(d.surveyEndMultiplier).forGetter(Part7::surveyEndMultiplier)
 				).apply(i, Part7::new);
 			});
 
 			static Part7 of(Adventure a) {
 				return new Part7(a.relicProvenance, a.relicProvenanceRadius, a.antiqueAppraisal, a.antiquePriceMultiplier, a.antiqueSetMultiplier,
-						a.antiquesPerDay);
+						a.antiquesPerDay, a.surveyDistancePerThousand, a.surveyDistanceMax, a.surveyNetherMultiplier, a.surveyEndMultiplier);
 			}
 
 			void apply(Adventure a) {
@@ -1397,6 +1410,10 @@ public final class TradeExpansionConfig {
 				a.antiquePriceMultiplier = antiquePriceMultiplier;
 				a.antiqueSetMultiplier = antiqueSetMultiplier;
 				a.antiquesPerDay = antiquesPerDay;
+				a.surveyDistancePerThousand = surveyDistancePerThousand;
+				a.surveyDistanceMax = surveyDistanceMax;
+				a.surveyNetherMultiplier = surveyNetherMultiplier;
+				a.surveyEndMultiplier = surveyEndMultiplier;
 			}
 		}
 

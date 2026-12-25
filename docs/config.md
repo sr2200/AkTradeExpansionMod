@@ -397,6 +397,10 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.surveyMaps` | `true` | true / false | 製図家のいる市場が、歩いて埋めた地図を、まだ誰も売っていない土地の広さで買い取る（依頼タブ） | `"surveyMaps": false` |
 | `adventure.surveyPricePerChunk` | `0.5` | 0〜1000 | 地図に載った新しい土地1チャンクあたりの買い取り値（c）。縮尺0の地図を全部埋めると 64 チャンク | `"surveyPricePerChunk": 1.0` |
 | `adventure.surveyMaxPerMap` | `1000` | 0〜1000000 | 地図1枚の買い取り値の上限（c）。縮尺の大きい地図で稼ぎすぎないように | `"surveyMaxPerMap": 500` |
+| `adventure.surveyDistancePerThousand` | `0.5` | 0〜10 | 市場から 1,000 ブロック離れるごとに、地図の買い取り値が上がる割合（0.5 で 1,000 ブロック先は 1.5 倍。0 で遠さを見ない） | `"surveyDistancePerThousand": 1.0` |
+| `adventure.surveyDistanceMax` | `2.0` | 1〜10 | 遠さによる倍率の上限（1 で遠さを見ない） | `"surveyDistanceMax": 3.0` |
+| `adventure.surveyNetherMultiplier` | `3.0` | 0〜100 | ネザーの地図の買い取り値の倍率（0 で買い取らない） | `"surveyNetherMultiplier": 2.0` |
+| `adventure.surveyEndMultiplier` | `1.5` | 0〜100 | エンドの地図の買い取り値の倍率（0 で買い取らない） | `"surveyEndMultiplier": 3.0` |
 | `adventure.relicProvenance` | `true` | true / false | 遺跡の品の依頼とおまけの品は、出土の記録が依頼の遺跡の物（その遺跡で見つけた物）だけを数える。古い金貨・試練の鍵は記録が付かないので記録が無くても数える。`false` で手に入れ方を問わない | `"relicProvenance": false` |
 | `adventure.relicProvenanceRadius` | `160` | 16〜10000 | 依頼の目的地からこのブロック数以内で見つけた品を、その遺跡の品として数える | `"relicProvenanceRadius": 256` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
