@@ -19,6 +19,7 @@ import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.market.PlacementGuide;
+import com.akf.tradeexpansion.market.SettlementSpots;
 import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.market.TradeRoutes;
 import com.akf.tradeexpansion.menu.MarketMenu;
@@ -110,7 +111,8 @@ public final class TradeExpansionCommand {
 				.then(Commands.literal("where")
 						.executes(c -> where(c, 0))
 						.then(Commands.literal("show").executes(c -> where(c, 1)))
-						.then(Commands.literal("hide").executes(c -> where(c, 2))))
+						.then(Commands.literal("hide").executes(c -> where(c, 2)))
+						.then(Commands.literal("suggest").executes(c -> where(c, 3))))
 				.then(ConsumableCommand.build(admin(Commands.literal("consumable"))))
 				.then(GoodsCommand.build(admin(Commands.literal("goods"))))
 				.then(admin(Commands.literal("audit"))
@@ -416,6 +418,7 @@ public final class TradeExpansionCommand {
 				context.getSource().sendSuccess(() -> Component.translatable("message.ak_trade_expansion.where.shown"), false);
 			}
 			case 2 -> PlacementGuide.hide(player);
+			case 3 -> SettlementSpots.describe(player).forEach(line -> context.getSource().sendSuccess(() -> line, false)); // AD-4
 			default -> PlacementGuide.describe(player).forEach(line -> context.getSource().sendSuccess(() -> line, false));
 		}
 		return 1;

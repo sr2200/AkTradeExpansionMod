@@ -46,6 +46,7 @@ public final class SettlementService {
 
 	public static void register() {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> loaded.clear());
+		SettlementSpots.register();
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (++tickCounter % ResidentService.CHECK_TICKS == 0) check(server, MarketRegistry.get(server), MarketClock.now(server.overworld()));
 		});
@@ -56,6 +57,11 @@ public final class SettlementService {
 	/** Whether a stall of {@code player} refused for this reason may found a settlement (they carry a permit). */
 	public static boolean canFound(ServerPlayer player, MarketRegistry.Rejection rejection) {
 		return rejection == MarketRegistry.Rejection.NOT_A_SETTLEMENT && available() && permit(player) != null;
+	}
+
+	/** Whether the player carries a settlement permit. */
+	public static boolean hasPermit(ServerPlayer player) {
+		return permit(player) != null;
 	}
 
 	private static ItemStack permit(ServerPlayer player) {

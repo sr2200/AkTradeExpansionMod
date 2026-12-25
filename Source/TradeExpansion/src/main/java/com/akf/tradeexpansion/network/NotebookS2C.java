@@ -71,8 +71,9 @@ public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled,
 	 * @param x         the block the map is centered on (the player)
 	 * @param total     chunks sold in the whole dimension
 	 * @param regions   the regions of 32 x 32 chunks around the center with sold land
+	 * @param spots     AD-4: where to found a settlement (only for a player with a permit), best first
 	 */
-	public record SurveyView(boolean enabled, Identifier dimension, int x, int z, int total, List<RegionView> regions) {
+	public record SurveyView(boolean enabled, Identifier dimension, int x, int z, int total, List<RegionView> regions, List<SpotView> spots) {
 		/** Regions sent on each side of the center's one: enough for the notebook's page at a pixel per chunk. */
 		public static final int REACH_X = 6;
 		public static final int REACH_Z = 3;
@@ -86,12 +87,22 @@ public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled,
 			buf.writeVarInt(z);
 			buf.writeVarInt(total);
 			RegionView.CODEC.apply(ByteBufCodecs.list()).encode(buf, regions);
+			SpotView.CODEC.apply(ByteBufCodecs.list()).encode(buf, spots);
 		}
 
 		private static SurveyView read(RegistryFriendlyByteBuf buf) {
 			return new SurveyView(buf.readBoolean(), Identifier.STREAM_CODEC.decode(buf), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-					RegionView.CODEC.apply(ByteBufCodecs.list()).decode(buf));
+					RegionView.CODEC.apply(ByteBufCodecs.list()).decode(buf), SpotView.CODEC.apply(ByteBufCodecs.list()).decode(buf));
 		}
+	}
+
+	/** AD-4: a place suggested for a settlement and why. */
+	public record SpotView(int x, int z, Component reason) {
+		static final StreamCodec<RegistryFriendlyByteBuf, SpotView> CODEC = StreamCodec.composite(
+				ByteBufCodecs.VAR_INT, SpotView::x,
+				ByteBufCodecs.VAR_INT, SpotView::z,
+				ComponentSerialization.STREAM_CODEC, SpotView::reason,
+				SpotView::new);
 	}
 
 	/** A region of {@code SurveyMath.ChunkSet}: its coordinates and bits. */

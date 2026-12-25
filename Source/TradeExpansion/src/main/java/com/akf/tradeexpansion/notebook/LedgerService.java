@@ -18,6 +18,8 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketNames;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.Reputation;
+import com.akf.tradeexpansion.market.SettlementService;
+import com.akf.tradeexpansion.market.SettlementSpots;
 import com.akf.tradeexpansion.market.SpecialtyPrices;
 import com.akf.tradeexpansion.network.NotebookRequestC2S;
 import com.akf.tradeexpansion.network.NotebookS2C;
@@ -106,6 +108,17 @@ public final class LedgerService {
 	/** W-1: the markets of the "trade at N markets" advancements go into the ledger too. */
 	private static boolean mergeMarkets(ServerPlayer player, Ledger.Book book) {
 		return book.markets.addAll(player.getAttachedOrElse(TradeAdvancements.TRADED_MARKETS, List.of()));
+	}
+
+	/** AD-4: the markets the player knows: those of the price notes and those they traded at. */
+	public static java.util.Set<Long> knownMarkets(ServerPlayer player) {
+		java.util.Set<Long> known = new java.util.HashSet<>(player.getAttachedOrElse(TradeAdvancements.TRADED_MARKETS, List.of()));
+		Ledger.Book book = Ledger.get(player.level().getServer()).find(player.getUUID());
+		if (book != null) {
+			known.addAll(book.markets);
+			for (Ledger.PriceNote note : book.notes) known.add(note.market());
+		}
+		return known;
 	}
 
 	/** Today's day number: days of the overworld clock (day 0 starts at the first sunrise), so a day starts in the morning. */
@@ -523,7 +536,10 @@ public final class LedgerService {
 				}
 			}
 		}
-		return new NotebookS2C.SurveyView(enabled, dimension, player.getBlockX(), player.getBlockZ(), enabled ? sold.size() : 0, regions);
+		// AD-4: with a settlement permit, where to found a settlement
+		List<NotebookS2C.SpotView> spots = !SettlementService.hasPermit(player) ? List.of()
+				: SettlementSpots.suggest(player).stream().map(s -> new NotebookS2C.SpotView(s.x(), s.z(), s.reason())).toList();
+		return new NotebookS2C.SurveyView(enabled, dimension, player.getBlockX(), player.getBlockZ(), enabled ? sold.size() : 0, regions, spots);
 	}
 
 	/** W-1: the rank page. */

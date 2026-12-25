@@ -382,12 +382,14 @@ public class NotebookScreen extends Screen {
 	private void extractSurvey(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		NotebookS2C.SurveyView view = data.survey();
 		int y = listTop();
-		if (!view.enabled()) {
+		boolean spots = !view.spots().isEmpty(); // AD-4: shown even when maps are not bought
+		if (!view.enabled() && !spots) {
 			g.textWithWordWrap(font, Component.translatable("screen.ak_trade_expansion.notebook.survey.disabled"), left + 8, y + 4, panelW - 16, COLOR_MUTED, false);
 			return;
 		}
-		fitText(g, Component.translatable("screen.ak_trade_expansion.notebook.survey.title", com.akf.tradeexpansion.adventure.AdventureNames.dimension(view.dimension()),
-				view.total()).getString(), left + 8, y, panelW - 16, COLOR_TITLE);
+		Component dimension = com.akf.tradeexpansion.adventure.AdventureNames.dimension(view.dimension());
+		fitText(g, (view.enabled() ? Component.translatable("screen.ak_trade_expansion.notebook.survey.title", dimension, view.total())
+				: Component.translatable("screen.ak_trade_expansion.notebook.survey.title.spots", dimension)).getString(), left + 8, y, panelW - 16, COLOR_TITLE);
 		int x0 = surveyX(), y0 = surveyY(), w = surveyW(), h = surveyH();
 		g.fill(x0 - 1, y0 - 1, x0 + w + 1, y0 + h + 1, COLOR_LINE);
 		g.fill(x0, y0, x0 + w, y0 + h, COLOR_LAND_EMPTY);
@@ -404,12 +406,20 @@ public class NotebookScreen extends Screen {
 			if (!surveyMark(g, px, py, COLOR_BEST)) continue;
 			if (over && Math.abs(mouseX - x0 - px) <= 3 && Math.abs(mouseY - y0 - py) <= 3) lines.add(note.title());
 		}
+		for (NotebookS2C.SpotView spot : view.spots()) {
+			int px = surveyPixel(spot.x(), w, view.x()), py = surveyPixel(spot.z(), h, view.z());
+			if (!surveyMark(g, px, py, COLOR_PROFIT)) continue;
+			if (over && Math.abs(mouseX - x0 - px) <= 3 && Math.abs(mouseY - y0 - py) <= 3) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.notebook.survey.spot", spot.x(), spot.z()).withStyle(net.minecraft.ChatFormatting.GREEN));
+				lines.add(spot.reason());
+			}
+		}
 		surveyMark(g, surveyPixel(view.x(), w, view.x()), surveyPixel(view.z(), h, view.z()), COLOR_LOSS);
-		fitText(g, Component.translatable("screen.ak_trade_expansion.notebook.survey.legend").getString(), left + 8, top + panelH - 17,
+		fitText(g, Component.translatable("screen.ak_trade_expansion.notebook.survey.legend" + (spots ? ".spots" : "")).getString(), left + 8, top + panelH - 17,
 				panelW - 82 - (takeWidth > 0 ? takeWidth + 4 : 0), COLOR_MUTED);
 		if (over) {
 			int cx = surveyChunk(mouseX - x0, w, view.x()), cz = surveyChunk(mouseY - y0, h, view.z());
-			lines.add(Component.translatable("screen.ak_trade_expansion.notebook.survey." + (surveySold(cx, cz) ? "sold" : "unsold")));
+			if (view.enabled()) lines.add(Component.translatable("screen.ak_trade_expansion.notebook.survey." + (surveySold(cx, cz) ? "sold" : "unsold")));
 			lines.add(Component.translatable("screen.ak_trade_expansion.notebook.survey.at", cx * 16 + 8, cz * 16 + 8).withStyle(net.minecraft.ChatFormatting.GRAY));
 			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, lines), Optional.empty(), mouseX, mouseY);
 		}
