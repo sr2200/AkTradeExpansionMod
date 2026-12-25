@@ -468,6 +468,8 @@ public class NotebookScreen extends Screen {
 			}
 		}
 		if (hovered != null) {
+			// v1.67: the antiques are found in ruins, not at markets
+			boolean antiques = com.akf.tradeexpansion.notebook.Encyclopedia.ANTIQUES.equals(chosen.id());
 			List<Component> lines = new ArrayList<>();
 			if (hovered.known()) {
 				lines.add(hovered.item().stack().getHoverName());
@@ -475,12 +477,12 @@ public class NotebookScreen extends Screen {
 				lines.add(Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia.unknown"));
 			}
 			if (!hovered.where().isEmpty()) {
-				lines.add(Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia.where",
+				lines.add(Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia." + (antiques ? "found" : "where"),
 						net.minecraft.network.chat.ComponentUtils.formatList(hovered.where(), Component.literal("、"))));
 			} else {
 				lines.add(Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia.nowhere"));
 			}
-			if (!hovered.known()) lines.add(Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia.hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+			if (!hovered.known()) lines.add(Component.translatable("screen.ak_trade_expansion.notebook.encyclopedia.hint" + (antiques ? ".antiques" : "")).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
 			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, lines), Optional.empty(), mouseX, mouseY);
 		}
 	}

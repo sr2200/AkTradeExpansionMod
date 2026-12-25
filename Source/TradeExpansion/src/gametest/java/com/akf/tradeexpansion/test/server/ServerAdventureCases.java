@@ -296,10 +296,10 @@ final class ServerAdventureCases {
 						SurveyData.get(server).clear();
 					});
 				}));
-		cases.add(partial("antique_appraisal", List.of("63-57", "63-58", "63-59"),
+		cases.add(partial("antique_appraisal", List.of("63-57", "63-58", "63-59", "53-5"),
 				"ふつうの村はスナップショットに骨董品の鑑定が無く、売ると NOT_AVAILABLE。学びの村（司書の仕事 6）では鑑定が出て、砂の王の杯2・護符1・石板1と海の民の首飾り1の見積もりが5個・そろい1組・2,662c（そろいは1.5倍）になり、"
 						+ "ホットバーの仮面は数えないこと。違う値段で売ると PRICE_CHANGED で何も取られず、正しい値段で売ると5個が減ってお金が入り、残り1個までしか買わず、6個で終わって（売ると NOT_AVAILABLE）、次の日にまた買い、"
-						+ "売った数は保存し直しても残ること。別の次元で出土した品は1.5倍になること（本当の遺跡で拾う所・博物館のある村・画面は見ていない）",
+						+ "売った数は保存し直しても残ること。別の次元で出土した品は1.5倍になること。売った品だけが図鑑に載り、チャットに出ること（本当の遺跡で拾う所・博物館のある村・画面は見ていない）",
 				ctx -> {
 					ctx.config(cfg -> {
 						cfg.adventure.antiqueAppraisal = true;
@@ -347,6 +347,13 @@ final class ServerAdventureCases {
 						equal(0, c.count(player, ModItems.ANTIQUE_GOBLET) + c.count(player, ModItems.ANTIQUE_SCARAB) + c.count(player, ModItems.ANTIQUE_TABLET)
 								+ c.count(player, ModItems.ANTIQUE_NECKLACE), "antiques after the sale");
 						equal(1, c.count(player, ModItems.ANTIQUE_MASK), "the mask in the hotbar");
+						// 53-5: what the appraiser bought is in the encyclopedia
+						var seen = com.akf.tradeexpansion.notebook.Ledger.get(c.server()).book(player.getUUID()).seen();
+						for (String sold : List.of("goblet", "scarab", "tablet", "necklace")) {
+							that(seen.contains(com.akf.tradeexpansion.TradeExpansion.id("antique_" + sold)), "the %s sold is not in the encyclopedia: %s", sold, seen);
+						}
+						that(!seen.contains(com.akf.tradeexpansion.TradeExpansion.id("antique_mask")), "the mask kept is in the encyclopedia");
+						that(c.gotMessage(player, "message.ak_trade_expansion.encyclopedia.recorded"), "no message about the encyclopedia");
 						a = antiques(c, player);
 						that(a.items() == 0 && a.left() == 1, "the appraisal after the sale is %s", a);
 						// Only one more today; a find from the Nether brings 1.5 times.
@@ -984,8 +991,8 @@ final class ServerAdventureCases {
 					that(CollectorRequests.name(Items.PIGLIN_BANNER_PATTERN).getContents() instanceof TranslatableContents t
 							&& t.getKey().equals("quest.ak_trade_expansion.collector.banner_pattern"), "the name of a banner pattern is %s", CollectorRequests.name(Items.PIGLIN_BANNER_PATTERN));
 				})));
-		cases.add(partial("bank_ancient_coins", List.of("63-28"),
-				"銀行が古い金貨を全部1枚40cで引き取って口座に入れ、持っていなければ断り、設定を0にすると引き取らないこと（銀行タブのボタンは見ていない）",
+		cases.add(partial("bank_ancient_coins", List.of("63-28", "53-5"),
+				"銀行が古い金貨を全部1枚40cで引き取って口座に入れ、持っていなければ断り、設定を0にすると引き取らないこと。引き取った古い金貨が図鑑に載ること（銀行タブのボタンは見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 					c.config(cfg -> cfg.bank.minMarketLevel = 1);
 					c.openStall(player, stall);
@@ -995,6 +1002,8 @@ final class ServerAdventureCases {
 					{ var r = bank(c, player, market); that(r == com.akf.tradeexpansion.bank.BankService.Result.ANCIENT_COINS_SOLD, "selling 5 ancient coins: %s", r); }
 					equal(before + 5 * 40, com.akf.tradeexpansion.bank.BankService.accounts(player).balance(player.getUUID()), "the account after 5 coins");
 					equal(0, c.count(player, ModItems.ANCIENT_COIN), "ancient coins left");
+					that(com.akf.tradeexpansion.notebook.Ledger.get(c.server()).book(player.getUUID()).seen().contains(com.akf.tradeexpansion.TradeExpansion.id("ancient_coin")),
+							"the ancient coin sold to the bank is not in the encyclopedia");
 					{ var r = bank(c, player, market); that(r == com.akf.tradeexpansion.bank.BankService.Result.NO_ANCIENT_COINS, "selling with no coins: %s", r); }
 					c.config(cfg -> cfg.bank.ancientCoinPrice = 0);
 					ServerCases.giveItems(player, ModItems.ANCIENT_COIN, 1);

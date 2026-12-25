@@ -122,8 +122,8 @@ final class ServerMerchantCases {
 	// ---- 53. the encyclopedia, 54. the merchant's rank
 
 	private static void encyclopediaAndRank(List<ServerCase> cases) {
-		cases.add(partial("encyclopedia_and_rank", List.of("53-1", "53-2", "53-4", "54-1", "54-2", "54-3", "54-5", "54-6"),
-				"新しいプレイヤーが品を1つ買うと図鑑に記録されてチャットに「図鑑に記録」が出て、同じ品をもう一度買っても出ず、手帳のデータの図鑑でその品が記録済み、"
+		cases.add(partial("encyclopedia_and_rank", List.of("53-1", "53-2", "53-4", "53-5", "54-1", "54-2", "54-3", "54-5", "54-6"),
+				"新しいプレイヤーが品を1つ買うと図鑑に記録されてチャットに「図鑑に記録」が出て、同じ品をもう一度買っても出ず、手帳のデータの図鑑でその品が記録済み、「古銭・骨董品」の分類に古い金貨と骨董品12種だけがあって見つかる遺跡のヒントが付き、"
 						+ "取引高・市場・図鑑を行商人の条件ちょうどにして依頼を1つ納めると位が「行商人」に上がってチャットに出て、荷箱の報酬が1割増え、"
 						+ "商人で雇い人の上限が1人増え、豪商で納品依頼の報酬が1割増え、大商人で利息の上限が1.5倍になり、条件を0に戻しても位が下がらず、"
 						+ "帳簿を書き出して読み直しても位・取引高・依頼・市場・図鑑が残り、v1.08 の帳簿（図鑑と取引高がない）を読むと、持っている品と日ごとの記録から図鑑と取引高が始まり、"
@@ -158,6 +158,15 @@ final class ServerMerchantCases {
 					boolean unknown = notebook.encyclopedia().stream().flatMap(cat -> cat.entries().stream()).anyMatch(e -> !e.known() && !e.where().isEmpty());
 					that(known && unknown, "the encyclopedia page: traded goods known %s, unknown goods with a hint %s", known, unknown);
 					that(notebook.encyclopedia().stream().anyMatch(cat -> cat.id().equals(TradeExpansion.id("specialty"))), "no specialty category");
+					// 53-5: the ancient coin and the 12 antiques have their own category (their only one), with the ruins as hints
+					var antiques = notebook.encyclopedia().stream().filter(cat -> cat.id().equals(Encyclopedia.ANTIQUES)).toList();
+					that(antiques.size() == 1 && antiques.getFirst().entries().size() == 13
+							&& antiques.getFirst().entries().stream().allMatch(e -> !e.known() && !e.where().isEmpty()), "the antiques' category: %s", antiques);
+					Identifier coin = TradeExpansion.id("ancient_coin"), key = Identifier.withDefaultNamespace("trial_key");
+					that(notebook.encyclopedia().stream().filter(cat -> cat.entries().stream().anyMatch(e -> e.goods().equals(coin))).count() == 1,
+							"the ancient coin is in several categories");
+					that(Encyclopedia.goods().stream().noneMatch(id -> id.getPath().equals(key.getPath())), "the encyclopedia lists the trial key");
+					that(notebook.encyclopedia().stream().noneMatch(cat -> cat.id().equals(com.akf.tradeexpansion.data.GoodsGroups.RELICS)), "a relics category");
 					that(notebook.rank().enabled() && notebook.rank().rank() == 0 && notebook.rank().requirements().size() == 5,
 							"the rank page: %s", notebook.rank());
 
