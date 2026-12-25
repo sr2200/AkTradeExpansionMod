@@ -70,8 +70,11 @@ final class ServerLookCases {
 				"2階建ての Lv3（木組みの家8種・銀行・鋳造所・商人組合の会館・村役場・依頼所）を7種類の見た目と4つの向きで置き、プレイヤーと同じ大きさの箱（幅 0.6・高さ 1.8）を、段差は 0.6 まで歩いて・1.25 まで跳んで動かすと、入口から2階の床まで行けること（階段の途中で頭がつかえない。依頼所ははしご）。宿屋の2階にもベッドがあること（村の見た目。寝られるか・本当に歩いて上がれるかはゲームの中で見る）",
 				ServerLookCases::upstairs));
 		cases.add(partial("building_parts_by_style",List.of("29-14", "22-52", "22-53", "22-55", "22-56", "28-6"),
-				"7種類の見た目それぞれに24種類の建物の構造物があり（平原に代わらない）、看板（建物の目印）が1つずつあること。宿屋は村の見た目でベッド4つ・ネザーとエンドはベッドなしでカーペット、煙突に火の付いた焚き火（エンドはエンドロッド）。依頼所と時計塔に鐘、時計塔にボタンと避雷針、見張り塔にはしご・旗・松明、酒場に吊り看板とろうそく、市場にハチの巣（bee_nest）と飾り壺、劇場と祭りの広場に旗、祭りの広場にろうそくのケーキ、銀行に鉄格子、温泉にソウルサンド、鋳造所に溶鉱炉・金床・鍛冶台と煙突の火（エンドはエンドロッド）、駅舎にレールと鐘、目利きの店にアメジストの塊・模様入りの本棚・書見台、問屋に樽・チェスト・干し草、商人組合の会館にエメラルドブロック・旗・ろうそく、礼拝堂に鐘・ろうそく・色付きガラス、村役場に旗・書見台・本棚、職人の工房に金床・作業台・石切台と煙突の火、学舎に本棚・書見台・ろうそく、博物館に飾り壺・スケルトンの頭蓋骨・アメジストの塊・書見台・旗。噴水広場はネザーで溶岩・ほかは水、公園はネザーで真紅のキノコと溶岩・エンドでコーラスとエンドロッド・村で葉（材料の見た目、鐘を鳴らせる・寝られる・村人が来るは見ていない）",
+				"7種類の見た目それぞれに24種類の建物の構造物があり（平原に代わらない）、看板（建物の目印）が1つずつあること。宿屋は村の見た目でベッド4つ・ネザーとエンドはベッドなしでカーペット、煙突に火の付いた焚き火（エンドはエンドロッド）。依頼所と時計塔に鐘、時計塔にボタンと避雷針、見張り塔にはしご・旗・松明、酒場に吊り看板とろうそく、市場にハチの巣（bee_nest）と飾り壺、劇場と祭りの広場に旗、祭りの広場にろうそくのケーキ、銀行に鉄格子、温泉にソウルサンド、鋳造所に溶鉱炉・金床・鍛冶台と煙突の火（エンドはエンドロッド）、駅舎にレールと鐘、目利きの店にアメジストの塊・模様入りの本棚・書見台、問屋にチェスト・干し草、商人組合の会館にエメラルドブロック・旗・ろうそく、礼拝堂に鐘・ろうそく・色付きガラス、村役場に旗・書見台・本棚、職人の工房に金床・作業台・石切台と煙突の火、学舎に本棚・書見台・ろうそく、博物館に飾り壺・スケルトンの頭蓋骨・アメジストの塊・書見台・旗。噴水広場はネザーで溶岩・ほかは水、公園はネザーで真紅のキノコと溶岩・エンドでコーラスとエンドロッド・村で葉（材料の見た目、鐘を鳴らせる・寝られる・村人が来るは見ていない）",
 				ServerLookCases::parts));
+		cases.add(partial("facility_sign_passable", List.of("22-58"),
+				"建物の看板（完成・工事中）が、村人の大きさの箱の当たりにならず、枠（右クリックと壊す時の形）は残っていること。幅1の通路の真ん中に看板を立てると、村人が歩いて通り抜けること。隣に水を流しても看板が流されないこと（本当の建物の中での動きは見ていない）",
+				ServerLookCases::passSign));
 		cases.add(ServerCase.full("look_by_biome", List.of("22-51"), ctx -> {
 			// The biome of the market's center decides the look: the village type, jungles and swamps the plains look.
 			Map<String, String> expected = new LinkedHashMap<>();
@@ -99,6 +102,47 @@ final class ServerLookCases {
 			that(wrong.isEmpty(), "looks by biome: %s", wrong);
 		}));
 		return cases;
+	}
+
+	/** 22-58: a villager walks through the sign in a corridor 1 wide; water beside the sign does not wash it away. */
+	private static void passSign(ServerCtx ctx) {
+		ServerLevel level = ctx.level();
+		BlockPos sign = ctx.center();
+		for (boolean built : new boolean[] {true, false}) {
+			BlockState state = ModBlocks.FACILITY_SIGN.defaultBlockState()
+					.setValue(com.akf.tradeexpansion.block.FacilitySignBlock.BUILT, built);
+			that(state.getCollisionShape(level, sign).isEmpty(), "the sign (built=%s) has a collision shape", built);
+			that(!state.getShape(level, sign).isEmpty(), "the sign (built=%s) has no outline to click", built);
+		}
+		// The corridor runs along x, closed at both ends and roofed; the sign faces along it.
+		for (int x = -4; x <= 4; x++) for (int y = 0; y <= 2; y++) for (int z = -1; z <= 1; z++) {
+			boolean inside = z == 0 && Math.abs(x) < 4 && y < 2;
+			level.setBlockAndUpdate(sign.offset(x, y, z), (inside ? Blocks.AIR : Blocks.STONE).defaultBlockState());
+		}
+		level.setBlockAndUpdate(sign, ModBlocks.FACILITY_SIGN.defaultBlockState()
+				.setValue(com.akf.tradeexpansion.block.FacilitySignBlock.FACING, net.minecraft.core.Direction.EAST));
+		var villager = net.minecraft.world.entity.EntityTypes.VILLAGER.spawn(level, sign.west(3), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		that(villager != null, "no villager spawned");
+		double[] farthest = { villager.getX() };
+		for (int i = 0; i < 40; i++) {
+			ctx.later(5, c -> {
+				farthest[0] = Math.max(farthest[0], villager.getX());
+				// asked again each time: the villager's own brain may choose another target in between
+				if (farthest[0] < sign.getX() + 2) villager.getNavigation().moveTo(sign.getX() + 3.5, sign.getY(), sign.getZ() + 0.5, 0.6);
+			});
+		}
+		ctx.later(1, c -> {
+			that(farthest[0] >= sign.getX() + 2, "the villager did not get past the sign: x %.2f, the sign at %d", farthest[0], sign.getX());
+			villager.discard();
+			c.level().setBlockAndUpdate(sign.west(), Blocks.WATER.defaultBlockState());
+		});
+		ctx.later(40, c -> {
+			that(c.level().getBlockState(sign).is(ModBlocks.FACILITY_SIGN), "water washed the sign away: %s", c.level().getBlockState(sign));
+			that(c.level().getFluidState(sign.west()).is(FluidTags.WATER), "there was no water beside the sign");
+			for (int x = -4; x <= 4; x++) for (int y = 0; y <= 2; y++) for (int z = -1; z <= 1; z++) {
+				c.level().setBlockAndUpdate(sign.offset(x, y, z), Blocks.AIR.defaultBlockState());
+			}
+		});
 	}
 
 	// ---- placing
@@ -470,7 +514,7 @@ final class ServerLookCases {
 							case "hot_spring" -> wanted.add("soul_sand");
 							case "station" -> wanted.addAll(List.of("rail", "bell"));
 							case "appraiser" -> wanted.addAll(List.of("amethyst_cluster", "chiseled_bookshelf", "lectern"));
-							case "wholesaler" -> wanted.addAll(List.of("barrel", "chest", "hay_block"));
+							case "wholesaler" -> wanted.addAll(List.of("chest", "hay_block"));
 							case "guild_hall" -> wanted.addAll(List.of("emerald_block", "@banner", "@candle"));
 							case "chapel" -> wanted.addAll(List.of("bell", "@candle", "white_stained_glass_pane"));
 							case "town_hall" -> wanted.addAll(List.of("@banner", "lectern", "bookshelf"));

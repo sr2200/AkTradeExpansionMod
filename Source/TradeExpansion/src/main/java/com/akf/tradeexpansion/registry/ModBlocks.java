@@ -37,6 +37,7 @@ public final class ModBlocks {
 					.sound(BlockSoundSets.WOOD)
 					.pushReaction(PushReaction.IMMOVEABLE)
 					.noOcclusion()
+					.forceSolidOn() // no collision (v1.66), but water and lava must not wash it away
 					.noLootTable()));
 
 	/** N-5: building site stake, given on the development tab. */

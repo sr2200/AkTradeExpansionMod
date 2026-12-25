@@ -24,7 +24,7 @@
 // - v0.51: clock_tower, watchtower, market_hall, harbor (front rows on land, the rest over water), theater, hot_spring
 //   and festival have their own functions; the tavern is a house with its own interior.
 //   The sign stands in the front opening (fountain) or inside the gate (park).
-// - mint (7x7): a stone workshop with a porch (anvil, quenching cauldron, copper), blast furnaces at the back and a
+// - mint (7x7): a stone workshop with a porch (anvil, quenching cauldron, copper), a blast furnace at the back and a
 //   chimney through the hipped roof.
 // - v0.79: appraiser (7x7), wholesaler, workshop and school (9x9) are houses with their own interiors; guild hall (7x9)
 //   and town hall (9x9) are stone halls (stoneHall); chapel (7x9) and station (9x11) have their own functions.
@@ -38,6 +38,13 @@ const path = require('path');
 // Usage: node tools/structures/genfacility.js src/main/resources/data/ak_trade_expansion/structure/facility
 const out = process.argv[2];
 const DATA_VERSION = 5136;
+// Job site blocks (v1.66): villagers near a building take the jobs of the blocks in it, so a building has at most one
+// block of each job, and the only barrel (fisherman) is on the harbor's quay. Casks and crates are cask(), chests and hay.
+// BundledDataTest.facilityJobSites checks every template.
+const CASKS = {
+	desert: 'minecraft:stripped_jungle_log', savanna: 'minecraft:stripped_acacia_log', nether: 'minecraft:stripped_crimson_stem',
+	end: 'minecraft:stripped_warped_stem',
+};
 
 // roof / bankRoof: the stem of <stem>_stairs and <stem>_slab. flat: a flat roof of roofBlock with a parapet instead.
 const styles = {
@@ -315,6 +322,9 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 	const block = (id) => state(id);
 	const up = (id) => AXIS.test(id) ? state(id, { axis: 'y' }) : state(id);
 	const lying = (id, axis) => AXIS.test(id) ? state(id, { axis }) : state(id);
+	/** A cask: a lying stripped log, its rings to the ends of the axis. Not a barrel: every barrel makes a villager a fisherman. */
+	const cask = (axis) => lying(CASKS[style] || 'minecraft:stripped_spruce_log', axis);
+	const chest = (facing) => state('minecraft:chest', { facing });
 	const stair = (stem, facing, half = 'bottom') => state(stairs(stem), { facing, half });
 	const lantern = (hanging) => state(m.lantern, { hanging: String(hanging) });
 	const mid = Math.floor(W / 2);
@@ -743,24 +753,23 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 				set(R, 1, 2, block('minecraft:cartography_table'));
 				break;
 			case 'warehouse':
-				// Goods on the porch, barrels stacked along one wall, chests along the other; firewood stacked under both
-				// eaves and a hoist over a loft door in the front gable.
-				set(L, 1, 0, state('minecraft:barrel', { facing: 'up' }));
-				set(L, 2, 0, state('minecraft:barrel', { facing: 'up' }));
-				set(L + 1, 1, 0, state('minecraft:barrel', { facing: 'north' }));
+				// Goods on the porch, casks and chests stacked along one wall, chests along the other, a composter at the back;
+				// firewood stacked under both eaves and a hoist over a loft door in the front gable.
+				set(L, 1, 0, cask('z'));
+				set(L, 2, 0, cask('z'));
+				set(L + 1, 1, 0, chest('north'));
 				set(R, 1, 0, lying('minecraft:hay_block', 'x'));
 				set(R - 1, 1, 0, lying('minecraft:hay_block', 'z'));
 				set(R, 2, 0, lying('minecraft:hay_block', 'x'));
 				set(mid - 2, wall - 1, 0, lantern(true));
 				set(mid + 2, wall - 1, 0, lantern(true));
 				for (let z = fz + 1; z < bz; z++) {
-					set(L, 1, z, state('minecraft:barrel', { facing: 'up' }));
-					set(L, 2, z, state('minecraft:barrel', { facing: z % 2 ? 'east' : 'up' }));
+					for (const y of [1, 2]) set(L, y, z, z % 2 ? chest('east') : cask('x'));
 					if (z <= D - 3) set(R, 1, z, state('minecraft:chest', { facing: 'west' }));
 				}
 				set(R, 1, D - 2, lying('minecraft:hay_block', 'y'));
 				set(R, 2, D - 2, lying('minecraft:hay_block', 'y'));
-				set(R - 1, 1, D - 2, lying('minecraft:hay_block', 'z'));
+				set(R - 1, 1, D - 2, block('minecraft:composter'));
 				set(L + 1, 1, D - 2, block('minecraft:crafting_table'));
 				for (const x of [0, W - 1]) sideRow(x, 2, D - 2, () => lying(m.pillar, 'z'));
 				if (!m.flat) {
@@ -785,7 +794,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 					}
 				}
 				for (let z = fz + 1; z < D - 2; z++) set(mid, 1, z, block(m.carpet));
-				set(L, 1, D - 2, state('minecraft:barrel', { facing: 'up' }));
+				set(L, 1, D - 2, chest('east'));
 				set(L, 1, 4, block(m.pot || m.carpet));
 				set(R, 1, D - 2, block('minecraft:crafting_table'));
 				chimney(5);
@@ -801,15 +810,15 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 				const wood = m.bench;
 				set(mid - 2, wall - 1, 0, state((wood === 'minecraft:purpur' ? 'minecraft:warped' : wood) + '_hanging_sign', { rotation: '0', attached: 'false' }));
 				set(mid + 2, wall - 1, 0, lantern(true));
-				set(L, 1, 0, state('minecraft:barrel', { facing: 'up' }));
+				set(L, 1, 0, cask('z'));
 				set(R, 1, 0, block(m.fence));
 				set(R, 2, 0, state('minecraft:candle', { candles: '2', lit: 'true' }));
 				set(R - 1, 1, 0, stair(m.bench, 'west')); // back away from the table
 				for (let x = L; x <= R; x++) {
 					if (x === mid) continue; // the sign stands in the gap
 					set(x, 1, D - 3, stair(m.bench, 'south', 'top')); // counter
-					set(x, 1, D - 2, state('minecraft:barrel', { facing: 'north' })); // casks behind it
-					if (x !== mid - 1 && x !== mid + 1) set(x, 2, D - 2, state('minecraft:barrel', { facing: 'north' }));
+					set(x, 1, D - 2, cask('z')); // casks behind it
+					if (x !== mid - 1 && x !== mid + 1) set(x, 2, D - 2, cask('z'));
 				}
 				set(L, 2, D - 3, state('minecraft:brewing_stand', {}));
 				set(R, 2, D - 3, state('minecraft:candle', { candles: '3', lit: 'true' }));
@@ -821,7 +830,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 				}
 				for (let z = 2; z < D - 3; z++) set(mid, 1, z, block(m.carpet));
 				chimney(5);
-				sideRow(0, 4, 5, () => state('minecraft:barrel', { facing: 'up' }));
+				sideRow(0, 4, 5, () => cask('x'));
 				break;
 			}
 			case 'appraiser':
@@ -830,7 +839,6 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 				set(porchSides[0], wall - 1, 0, lantern(true));
 				set(porchSides[1], wall - 1, 0, lantern(true));
 				if (m.pot) set(porchSides[0], 1, 0, block(m.pot));
-				set(porchSides[1], 1, 0, state('minecraft:barrel', { facing: 'up' }));
 				for (const x of [L, R]) for (const y of [1, 2]) set(x, y, D - 2, block('minecraft:bookshelf'));
 				set(L, 1, D - 3, state('minecraft:chiseled_bookshelf', { facing: 'east' }));
 				for (const z of [2, 3]) set(R, 1, z, stair(m.bench, 'west', 'top')); // display counter
@@ -841,28 +849,27 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 				for (let z = fz + 1; z < D - 2; z++) set(mid, 1, z, block(m.carpet));
 				break;
 			case 'wholesaler':
-				// v0.79: casks stacked high on one side, chests and casks on the other, hay, a ledger on a lectern; more
-				// casks and chests under the eaves.
-				set(L, 1, 0, state('minecraft:barrel', { facing: 'up' }));
-				set(L, 2, 0, state('minecraft:barrel', { facing: 'up' }));
-				set(L + 1, 1, 0, state('minecraft:chest', { facing: 'south' }));
+				// v0.79: casks and hay stacked high on one side, chests and casks on the other, a ledger on a lectern; more
+				// casks under the eaves.
+				set(L, 1, 0, cask('z'));
+				set(L, 2, 0, cask('z'));
+				set(L + 1, 1, 0, chest('north'));
 				set(R, 1, 0, lying('minecraft:hay_block', 'x'));
-				set(R - 1, 1, 0, state('minecraft:barrel', { facing: 'north' }));
+				set(R - 1, 1, 0, cask('z'));
 				set(mid - 2, wall - 1, 0, lantern(true));
 				set(mid + 2, wall - 1, 0, lantern(true));
 				for (let z = fz + 1; z < bz - 1; z++) {
-					for (const y of [1, 2, 3]) set(L, y, z, state('minecraft:barrel', { facing: (z + y) % 2 ? 'east' : 'up' }));
-					set(R, 1, z, state('minecraft:chest', { facing: 'west' }));
-					set(R, 2, z, state('minecraft:barrel', { facing: 'west' }));
+					for (const y of [1, 2, 3]) set(L, y, z, z % 2 ? lying('minecraft:hay_block', y % 2 ? 'x' : 'z') : cask('x'));
+					for (const y of [1, 2]) set(R, y, z, z % 2 ? cask('x') : chest('west'));
 				}
 				set(L + 1, 1, 4, lying('minecraft:hay_block', 'z'));
 				set(L + 1, 1, 5, lying('minecraft:hay_block', 'z'));
 				set(L + 1, 2, 4, lying('minecraft:hay_block', 'x'));
-				set(R - 1, 1, 3, state('minecraft:barrel', { facing: 'up' }));
+				set(R - 1, 1, 3, cask('z'));
 				set(L + 1, 1, D - 2, state('minecraft:lectern', { facing: 'north' }));
 				set(R - 1, 1, D - 2, block('minecraft:cartography_table'));
 				for (const x of [0, W - 1]) {
-					sideRow(x, 4, 5, (z) => state('minecraft:barrel', { facing: z % 2 ? 'up' : 'north' }));
+					sideRow(x, 4, 5, () => cask('x'));
 				}
 				break;
 			case 'workshop':
@@ -871,7 +878,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 				// firewood under the eaves.
 				set(L, 1, 0, state('minecraft:anvil', { facing: 'east' }));
 				set(R, 1, 0, state('minecraft:grindstone', { face: 'floor', facing: 'north' }));
-				set(R - 1, 1, 0, state('minecraft:barrel', { facing: 'up' }));
+				set(R - 1, 1, 0, cask('z'));
 				set(mid - 2, wall - 1, 0, lantern(true));
 				set(mid + 2, wall - 1, 0, lantern(true));
 				set(L, 1, 2, block('minecraft:crafting_table'));
@@ -883,7 +890,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 				set(R, 1, 2, state('minecraft:anvil', { facing: 'north' }));
 				set(R, 1, 3, state('minecraft:smoker', { facing: 'west', lit: 'false' }));
 				set(R, 1, 6, block('minecraft:smithing_table'));
-				set(R, 1, D - 2, state('minecraft:barrel', { facing: 'up' }));
+				set(R, 1, D - 2, cask('z'));
 				set(L + 1, 1, 5, block('minecraft:crafting_table'));
 				set(R - 1, 1, 3, block('minecraft:cauldron'));
 				for (const x of [mid - 1, mid + 1]) set(x, 1, D - 2, state('minecraft:chest', { facing: 'north' }));
@@ -1358,13 +1365,15 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 					set(side.counter, 1, z, stair(m.bench, side.facing, 'top'));
 					const item = goods[g++ % goods.length];
 					set(side.counter, 2, z, item === 'minecraft:bee_nest' ? state(item, { facing: side.facing === 'west' ? 'east' : 'west', honey_level: '0' }) : block(item));
-					set(side.back, 1, z, state('minecraft:barrel', { facing: 'up' }));
+					// one composter (farmer) behind the last stall
+					set(side.back, 1, z, side.counter !== 2 && z === D - 2 ? block('minecraft:composter')
+							: (z - z0) % 2 ? lying('minecraft:hay_block', 'z') : cask('x'));
 					if (z === z0) set(side.back, 2, z, state('minecraft:chest', { facing: side.facing === 'west' ? 'east' : 'west' }));
 				}
 			}
 		}
 		coreSign(c - 1, 0, 'north');
-		set(c + 1, 1, 0, block(m.pot || 'minecraft:barrel'));
+		set(c + 1, 1, 0, block(m.pot || 'minecraft:decorated_pot'));
 	}
 
 	/**
@@ -1411,13 +1420,17 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 		set(1, 1, 3, state('minecraft:cartography_table', {}));
 		set(1, 1, 2, lantern(false));
 		// Crates, a crane with a cask on a chain over the water, lamps at the edge of the quay.
-		for (const [x, z, y] of [[5, 1, 1], [6, 1, 1], [5, 1, 2], [7, 2, 1], [6, 3, 1]]) set(x, y, z, state('minecraft:barrel', { facing: 'up' }));
+		// The barrel is the fisherman's job site, the only one in all the buildings.
+		for (const y of [1, 2]) set(5, y, 1, cask('z'));
+		set(6, 1, 1, chest('north'));
+		set(7, 1, 2, cask('x'));
+		set(6, 1, 3, state('minecraft:barrel', { facing: 'up' }));
 		set(7, 1, 1, state('minecraft:chest', { facing: 'west' }));
 		set(5, 1, 3, lying('minecraft:hay_block', 'x'));
 		for (let y = 1; y <= 6; y++) set(W - 2, y, land - 2, up(m.pillar));
 		for (let z = land - 2; z <= land + 2; z++) set(W - 2, 7, z, lying(m.beam, 'z'));
 		for (const y of [6, 5]) set(W - 2, y, land + 2, state('minecraft:iron_chain', { axis: 'y' }));
-		set(W - 2, 4, land + 2, state('minecraft:barrel', { facing: 'up' }));
+		set(W - 2, 4, land + 2, cask('z'));
 		for (const x of [1, W - 3]) lampPost(x, land - 1, 1);
 		coreSign(c, 0, 'north');
 	}
@@ -1601,7 +1614,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 			const facing = s.dz > 0 ? 'north' : 'south'; // counter: the low part toward the vendor
 			for (let i = 0; i < 3; i++) {
 				const x = s.x0 + i * s.dx;
-				set(x, 1, s.z0, i === 1 ? state('minecraft:barrel', { facing: 'up' }) : block(m.fence));
+				set(x, 1, s.z0, i === 1 ? cask('z') : block(m.fence));
 				set(x, 2, s.z0, i === 1 ? block(m.fence) : block(m.fence));
 				set(x, 1, s.z0 + s.dz, stair(m.bench, facing, 'top'));
 				set(x, 2, s.z0 + s.dz, block(s.goods[i]));
@@ -1615,7 +1628,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 
 	/**
 	 * Mint (7x7): a stone building (stoneBody) with a porch of two columns (an anvil, a quenching cauldron and stacked
-	 * copper under it), barred windows, blast furnaces at the back with a chimney through the hipped roof, which ends in a
+	 * copper under it), barred windows, a blast furnace at the back with a chimney through the hipped roof, which ends in a
 	 * flat top (v0.87).
 	 */
 	function mint() {
@@ -1629,16 +1642,16 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 		set(W - 3, 1, 0, block('minecraft:waxed_copper_block'));
 		set(mid, wall - 1, 3, lantern(true));
 		hipRoof(0, 0, W - 1, D - 1, top, m.bankRoof, m.cornice, 2);
-		// Back: two blast furnaces with the sign between them, a smithing table and a chest before them; a barrel with
-		// copper, a cauldron and a grindstone at the front.
+		// Back: a blast furnace and a furnace with the sign between them, a smithing table and a chest before them; copper,
+		// a chest and a grindstone at the front.
 		set(r.L, 1, D - 2, state('minecraft:blast_furnace', { facing: 'north', lit: 'true' }));
-		set(r.R, 1, D - 2, state('minecraft:blast_furnace', { facing: 'north', lit: 'true' }));
+		set(r.R, 1, D - 2, state('minecraft:furnace', { facing: 'north', lit: 'true' }));
 		set(r.L, 1, D - 3, block('minecraft:smithing_table'));
 		set(r.R, 1, D - 3, state('minecraft:chest', { facing: 'west' }));
-		set(r.L, 1, 2, state('minecraft:barrel', { facing: 'up' }));
+		set(r.L, 1, 2, block('minecraft:waxed_cut_copper'));
 		set(r.L, 2, 2, block('minecraft:waxed_copper_block'));
 		set(r.R, 1, 2, state('minecraft:grindstone', { face: 'floor', facing: 'north' }));
-		set(r.L, 1, 3, block('minecraft:cauldron'));
+		set(r.L, 1, 3, chest('east'));
 		if (storey) staircase(r.R, r.fz + 1);
 		// Chimney from the left furnace up through the ceiling and the roof, a fire on top.
 		let roofY = top;
@@ -1691,7 +1704,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 			set(r.R, wall - 1, 4, state('minecraft:green_wall_banner', { facing: 'west' }));
 			for (const x of [r.L, r.R]) for (const y of [1, 2]) set(x, y, D - 2, block('minecraft:bookshelf'));
 			set(r.L, 1, D - 3, state('minecraft:chest', { facing: 'east' }));
-			set(r.R, 1, D - 3, state('minecraft:barrel', { facing: 'up' }));
+			set(r.R, 1, D - 3, chest('west'));
 		} else if (museum) {
 			// Museum: pedestals along the side walls with decorated pots, a skull and amethyst on them, a rope of carpet
 			// to the sign, bookshelves and a lectern for the curator at the back, pots on the porch.
@@ -1943,7 +1956,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 				}
 				break;
 			case 'harbor':
-				for (const [x, z] of [[6, 2], [7, 3]]) if (free(x, 1, z)) set(x, 1, z, state('minecraft:barrel', { facing: 'up' }));
+				for (const [x, z] of [[6, 2], [7, 3]]) if (free(x, 1, z)) set(x, 1, z, cask('x'));
 				if (lv >= 3) for (let z = 7; z < D - 1; z++) for (const x of [mid - 1, mid + 1]) {
 					if (/_fence$|_wall$/.test(ids[get(x, 1, z)] || '') && free(x, 2, z)) set(x, 2, z, lantern(false));
 				}

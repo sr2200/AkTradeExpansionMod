@@ -58,6 +58,15 @@ public class FacilitySignBlock extends HorizontalDirectionalBlock {
 		return SHAPES.get(state.getValue(FACING));
 	}
 
+	/**
+	 * N-5 (v1.66): nothing bumps into the sign. It stands in the middle of small rooms, and villagers, whose path finding
+	 * takes a block that is not a full cube for passable, got stuck on it. The outline above stays: it is still clicked and broken.
+	 */
+	@Override
+	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return Shapes.empty();
+	}
+
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
