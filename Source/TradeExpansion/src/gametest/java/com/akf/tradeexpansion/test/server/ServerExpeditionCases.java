@@ -1,5 +1,7 @@
 package com.akf.tradeexpansion.test.server;
 
+import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.adventure.ExpeditionData;
 import com.akf.tradeexpansion.adventure.ExpeditionService;
@@ -216,14 +218,19 @@ final class ServerExpeditionCases {
 				}));
 		cases.add(partial("expedition_theme", List.of("69-9", "69-10"),
 				"AK Spare Earth の代わりを使って：遺跡の世代が開くと、市場イベント「遺跡の世代」が1回だけ始まってパン・松明・矢などの基準価格が上がり（1日目は一部、3日目に全部）、資源ワールドにいる人にも知らせ、"
-						+ "発見の報酬が 200c になる。平常の世代・知らないテーマ・設定 OFF では始まらない。ふつうの日にテーマのイベントは選ばれない（本物の資源ワールドは別のテスト）",
+						+ "発見の報酬が 200c になる。次の「鉱脈の世代」では鉄・銅・金・石炭が安くなるイベントが始まり、報酬は 100c に戻る。平常の世代・知らないテーマ・設定 OFF では始まらない。ふつうの日にテーマのイベントは選ばれない（本物の資源ワールドは別のテスト）",
 				ctx -> {
 					Fake fake = fake(ctx);
 					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 						MarketRegistry registry = MarketRegistry.get(c.server());
 						registry.events().clear();
 						c.atCleanUp(() -> registry.events().clear());
-						for (String name : List.of("theme_rugged", "theme_vast", "theme_ruins")) {
+						// what a market deals in is drawn: these are always there for the events
+						for (String name : List.of("bread", "iron_ingot")) {
+							Identifier good = TradeExpansion.id(name);
+							if (market.good(good) == null) market.addGood(good, new GoodState(1.0, 0, 16, MarketClock.now(c.server().overworld())));
+						}
+						for (String name : List.of("theme_rugged", "theme_vast", "theme_ruins", "theme_veins", "theme_gems")) {
 							equal(0, MarketEvents.get(TradeExpansion.id(name)).weight(), "the daily weight of " + name);
 						}
 						ExpeditionService.tick(c.server());
@@ -258,6 +265,17 @@ final class ServerExpeditionCases {
 						long before = c.balance(player);
 						ExpeditionService.entered(player, fake.world(), FORTRESS, ExpeditionData.get(c.server()));
 						equal(200L, c.balance(player) - before, "the reward of a find in the ruins");
+
+						fake.generation++;
+						fake.theme = "veins";
+						ExpeditionService.tick(c.server());
+						equal(2, registry.events().size(), "events with the veins");
+						MarketEvent veins = registry.events().getLast();
+						same(TradeExpansion.id("theme_veins"), veins.event(), "the event of the veins");
+						that(veins.multiplier() >= 0.65 && veins.multiplier() <= 0.8, "the event %s", veins);
+						before = c.balance(player);
+						ExpeditionService.entered(player, fake.world(), FORTRESS, ExpeditionData.get(c.server()));
+						equal(100L, c.balance(player) - before, "the reward of a find in the veins");
 					});
 				}));
 		return cases;

@@ -160,7 +160,7 @@ class BundledDataTest {
 		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
 		Map<String, MarketEvents.Definition> events = decodeAll("market_event", MarketEvents.Definition.CODEC);
 		Map<String, RivalGuilds.Guild> guilds = decodeAll("rival_guild", RivalGuilds.Guild.CODEC);
-		assertEquals(11, events.size()); // three of them only for the themes of AK Spare Earth (AB-23)
+		assertEquals(13, events.size()); // five of them only for the themes of AK Spare Earth (AB-23)
 		Map<String, String> ja = lang("ja_jp"), en = lang("en_us");
 		int up = 0;
 		for (Map.Entry<String, MarketEvents.Definition> e : events.entrySet()) {
