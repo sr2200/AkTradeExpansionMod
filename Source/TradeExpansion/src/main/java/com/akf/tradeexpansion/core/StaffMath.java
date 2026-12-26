@@ -147,6 +147,23 @@ public final class StaffMath {
 		return profit / Math.max(0.1, days);
 	}
 
+	/**
+	 * Whether goods left unsold since {@code since} have been kept long enough to go at any price ({@code
+	 * staff.carrierMaxWaitDays}). Never with {@code maxDays} 0: then they are brought back and never sold below their cost.
+	 */
+	public static boolean waitedOut(long since, long now, double maxDays) {
+		return maxDays > 0 && now - since >= Math.round(maxDays * PriceModel.TICKS_PER_DAY);
+	}
+
+	/**
+	 * The lowest unit price a carrier sells {@code units} for that cost {@code cost} together: above their cost and at least
+	 * {@code limit} (its owner's); with {@code clear} (left unsold too long) only the limit counts.
+	 */
+	public static long leastPrice(long limit, long cost, int units, boolean clear) {
+		long least = Math.max(1, limit);
+		return clear || units <= 0 ? least : Math.max(least, Math.floorDiv(cost, units) + 1);
+	}
+
 	/** Commission of a round trip (or of a clerk's sale, v0.83): {@code rate} of a positive amount, nothing otherwise. */
 	public static long commission(long profit, double rate) {
 		return profit <= 0 ? 0 : (long) Math.floor(profit * Math.clamp(rate, 0.0, 1.0));

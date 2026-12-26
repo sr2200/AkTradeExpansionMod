@@ -1809,7 +1809,9 @@ final class StaffTab {
 			if (roaming) lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.roam", info.roamChoices()));
 			}
 			if (info.backhaul()) lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.return")); // v0.54: return cargo
-			lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.carrier.wait", minutes(Math.round(info.maxWaitDays() * PriceModel.TICKS_PER_DAY))));
+			// v1.81: with no wait the leftovers are brought back, otherwise they go at any price after it
+			lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.carrier.wait" + (info.maxWaitDays() > 0 ? ".clear" : ""),
+					minutes(Math.round(info.maxWaitDays() * PriceModel.TICKS_PER_DAY))));
 			lines.add(info.quitChance() > 0 ? Component.translatable("screen.ak_trade_expansion.staff.summary.accident.quit", percent(info.quitChance()))
 					: Component.translatable("screen.ak_trade_expansion.staff.summary.accident"));
 			// v0.83: after the explanations (on small screens the first lines are seen first)

@@ -18,6 +18,17 @@ class StaffMathTest {
 	}
 
 	@Test
+	void goodsLeftUnsoldGoAtAnyPriceAfterTheWait() {
+		assertTrue(!StaffMath.waitedOut(1000, 24_999, 1.0));
+		assertTrue(StaffMath.waitedOut(1000, 25_000, 1.0));
+		assertTrue(!StaffMath.waitedOut(0, 1_000_000, 0)); // 0: never below the cost
+		assertEquals(90, StaffMath.leastPrice(1, 719, 8, false)); // cost 89.9c each: above it
+		assertEquals(120, StaffMath.leastPrice(120, 719, 8, false));
+		assertEquals(1, StaffMath.leastPrice(1, 719, 8, true));
+		assertEquals(120, StaffMath.leastPrice(120, 719, 8, true)); // its owner's lowest price still counts
+	}
+
+	@Test
 	void harborMultiplierShortensTheTripButNotBelowTheMinimum() {
 		assertEquals(18000, StaffMath.travelTicks(1000, 1000, 0.75)); // 24000 × 0.75
 		assertEquals(24000, StaffMath.travelTicks(1000, 1000, 1.0));

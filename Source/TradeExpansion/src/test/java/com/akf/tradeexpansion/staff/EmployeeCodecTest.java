@@ -27,6 +27,7 @@ class EmployeeCodecTest {
 		e.phase = Employee.Phase.OUTBOUND;
 		e.status = Employee.Status.RESTING;
 		e.trips = 2;
+		e.returnSince = 23_500;
 		e.addLog(new Employee.LogEntry(25_000, "bought", Optional.of(Identifier.parse("ak_trade_expansion:iron_ingot")), 9, List.of(12L, 700L)));
 
 		JsonElement json = Employee.CODEC.encodeStart(JsonOps.INSTANCE, e).getOrThrow();
@@ -40,6 +41,7 @@ class EmployeeCodecTest {
 		assertEquals(12, back.stock());
 		assertEquals(Employee.Phase.OUTBOUND, back.phase());
 		assertEquals(Employee.Status.RESTING, back.status());
+		assertEquals(23_500, back.returnSince);
 		assertEquals(16, back.quantity);
 		assertEquals(60, back.buyLimit);
 		assertEquals(55, back.sellLimit);
@@ -63,6 +65,7 @@ class EmployeeCodecTest {
 		assertEquals(0, e.purse());
 		assertEquals(Employee.Phase.HOME, e.phase()); // unknown names fall back instead of failing the whole save
 		assertEquals(1, e.sellLimit);
+		assertEquals(0, e.returnSince);
 		assertTrue(e.log.isEmpty());
 	}
 
