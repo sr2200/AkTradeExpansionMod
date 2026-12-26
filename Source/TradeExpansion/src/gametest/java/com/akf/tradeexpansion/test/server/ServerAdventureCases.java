@@ -500,6 +500,7 @@ final class ServerAdventureCases {
 						+ "記録の付かない品（試練の鍵・古い金貨）は記録が無くても数え、設定 adventure.relicProvenance を切ると記録の無い品でも報告できること"
 						+ "（本当に遺跡で拾う所・画面の数は見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					ctx.config(cfg -> cfg.adventure.provenance = true);
 					c.openStall(player, stall);
 					long now = c.now();
 					Identifier mansion = Identifier.withDefaultNamespace("mansion");
@@ -951,6 +952,46 @@ final class ServerAdventureCases {
 					List<ItemStack> off = roll(c, "chests/desert_pyramid", LootContextParamSets.CHEST, inside, player);
 					that(off.stream().allMatch(st -> st.get(PROV) == null), "a provenance with adventure.provenance off: %s", off);
 				})));
+		cases.add(ServerCase.full("relics_stack", List.of("63-67"), ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+			that(!com.akf.tradeexpansion.config.TradeExpansionConfig.defaults().adventure.provenance, "the records are on by default");
+			ctx.config(cfg -> cfg.adventure.provenance = false);
+			c.openStall(player, stall);
+			Identifier vex = Identifier.withDefaultNamespace("vex_armor_trim_smithing_template");
+			Identifier mansion = Identifier.withDefaultNamespace("mansion");
+			var PROV = com.akf.tradeexpansion.registry.ModDataComponents.PROVENANCE;
+			ItemStack one = found(vex, mansion, player, stall.east(400));
+			ItemStack two = found(vex, mansion, player, stall.east(900));
+			that(!ItemStack.isSameItemSameComponents(one, two), "finds of two places stack with their records");
+			c.emptyInventory(player);
+			player.closeContainer();
+			player.getInventory().setItem(0, one);
+			player.getInventory().setItem(20, two);
+			// a chest with old finds, opened
+			var chest = new net.minecraft.world.SimpleContainer(27);
+			chest.setItem(5, found(vex, PYRAMID, player, stall.east(30)));
+			player.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, p) ->
+					net.minecraft.world.inventory.ChestMenu.threeRows(id, inventory, chest), net.minecraft.network.chat.Component.literal("chest")));
+			player.containerMenu.setCarried(found(vex, PYRAMID, player, stall.east(60)));
+			com.akf.tradeexpansion.adventure.ProvenanceService.clear(player);
+			ItemStack plain = new ItemStack(Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE);
+			for (ItemStack stack : List.of(player.getInventory().getItem(0), player.getInventory().getItem(20), chest.getItem(5), player.containerMenu.getCarried())) {
+				that(stack.get(PROV) == null && ItemStack.isSameItemSameComponents(stack, plain), "a find that still does not stack: %s", stack.getComponentsPatch());
+			}
+			player.containerMenu.setCarried(ItemStack.EMPTY);
+			player.closeContainer();
+			// without records a relic request counts any relic, though relicProvenance is on
+			long now = c.now();
+			Request request = Request.adventure(market.takeRequestId(), mansion, 1, 600, now + 5 * PriceModel.TICKS_PER_DAY, 2,
+					Request.Adventure.relic(stall.east(400), vex)).accept(player.getUUID());
+			market.requests().add(0, request);
+			c.emptyInventory(player);
+			player.getInventory().add(plain.copy());
+			c.openStall(player, stall);
+			c.forget(player);
+			QuestService.deliver(player, new QuestDeliverC2S(market.id(), request.id(), false));
+			that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "reporting with a plain template gave %s", ServerChapterCases.questResult(c, player));
+			equal(0, c.count(player, Items.VEX_ARMOR_TRIM_SMITHING_TEMPLATE), "templates after the report");
+		})));
 		cases.add(partial("antiques", List.of("63-34"),
 				"砂漠のピラミッドのチェストに砂の王の杯が入り、怪しげな砂（砂漠の井戸）はときどき元の品の代わりに杯1つになり、古い金貨が出た時は杯は出ないこと（設定の倍率を上げて確かめる）。倍率0なら出ないこと。"
 						+ "骨董品12種が売るだけの遺物の商品で、遺跡の品の依頼（砂漠のピラミッド・古代都市）と収集家が求めること（本当の遺跡を探す・砂漠の市場で売るところは見ていない）",

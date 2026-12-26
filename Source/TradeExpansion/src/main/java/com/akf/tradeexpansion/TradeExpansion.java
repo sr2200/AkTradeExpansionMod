@@ -77,6 +77,7 @@ public class TradeExpansion implements ModInitializer {
 		MintingRecipe.init();
 		CoinDrops.init();
 		com.akf.tradeexpansion.loot.AncientCoins.init(); // AB-9 (v1.37): ancient coins in ruins
+		com.akf.tradeexpansion.adventure.ProvenanceService.init(); // AB-19 (v1.82): clears old records while they are off
 		com.akf.tradeexpansion.market.HaulDemand.init(); // AB-16 (v1.47)
 		com.akf.tradeexpansion.market.SpecialtyPrices.init(); // W-3: the markets are forgotten when the server stops
 		AdventureService.init(); // AB (v1.35): bounty kills and explorers entering their structure

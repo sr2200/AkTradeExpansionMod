@@ -8,6 +8,7 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.registry.ModDataComponents;
 import com.akf.tradeexpansion.trade.InventoryUtil;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -16,6 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -29,9 +31,37 @@ import java.util.List;
  * or suspicious block of a structure gets where it was found ({@link Provenance}); sold far from there it brings
  * {@code adventure.provenancePerThousand} more for each 1,000 blocks, at most {@code provenanceMax} times the price
  * (paid on top of the sale, which the screen previews without it). Items bought or made never have one.
+ * <p>
+ * v1.82: off by default, since finds with different records do not stack. While it is off, the records already on items
+ * are removed from what players carry and from the containers they open ({@link #clear}).
  */
 public final class ProvenanceService {
+	private static final int CLEAR_INTERVAL = 10;
+
 	private ProvenanceService() {
+	}
+
+	public static void init() {
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			if (config().provenance || server.getTickCount() % CLEAR_INTERVAL != 0) return;
+			for (ServerPlayer player : server.getPlayerList().getPlayers()) clear(player);
+		});
+	}
+
+	/** v1.82: removes the records from the items {@code player} carries and from the container on their screen, so that they stack. */
+	public static void clear(ServerPlayer player) {
+		Container inventory = player.getInventory();
+		boolean changed = false;
+		for (int i = 0; i < inventory.getContainerSize(); i++) changed |= clear(inventory.getItem(i));
+		if (changed) inventory.setChanged();
+		clear(player.containerMenu.getCarried());
+		for (Slot slot : player.containerMenu.slots) {
+			if (clear(slot.getItem())) slot.setChanged();
+		}
+	}
+
+	private static boolean clear(ItemStack stack) {
+		return !stack.isEmpty() && stack.remove(ModDataComponents.PROVENANCE) != null;
 	}
 
 	private static TradeExpansionConfig.Adventure config() {

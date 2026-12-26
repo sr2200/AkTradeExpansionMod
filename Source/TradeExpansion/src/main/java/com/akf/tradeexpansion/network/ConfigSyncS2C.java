@@ -32,7 +32,7 @@ public record ConfigSyncS2C(int[] ratios, boolean sneakUseExchange, double halfL
 				c.recovery.clock, c.trade.maxPerTransaction, c.trade.maxDistance,
 				c.wallet.capacity, c.bank.minMarketLevel, c.bank.cardFee, c.bank.cardTransactionFee, c.trade.allowShiftAll,
 				c.bank.interestRatePerDay, c.bank.interestMaxBalance, c.currency.exchangeFee, MarketRegistry.get(server).clockOffset(), c.bank.ancientCoinPrice,
-				c.adventure.relicProvenance, c.adventure.relicProvenanceRadius);
+				c.adventure.relicsFromTheirRuin(), c.adventure.relicProvenanceRadius);
 	}
 
 	/** Overlays the server's values on a copy of the local settings and makes it live (client side). */
@@ -53,6 +53,7 @@ public record ConfigSyncS2C(int[] ratios, boolean sneakUseExchange, double halfL
 		c.bank.interestMaxBalance = interestMaxBalance;
 		c.currency.exchangeFee = exchangeFee;
 		c.bank.ancientCoinPrice = ancientCoinPrice;
+		if (relicProvenance) c.adventure.provenance = true; // v1.82: only sent as true when the records are on
 		c.adventure.relicProvenance = relicProvenance; // v1.63: the request tab counts the relics like the server
 		c.adventure.relicProvenanceRadius = relicProvenanceRadius;
 		TradeExpansionConfig.set(c);
