@@ -99,6 +99,7 @@ public final class ExpeditionCamp {
 			if (site == null) return;
 			id = build(level, registry, site).id();
 			data.setCamp(dimension, world.generation(), id);
+			TradeExpansionConfig.logPlay("Camp market #{} put up at {} in {} generation {}", id, site.center().toShortString(), dimension, world.generation());
 		}
 		Market camp = registry.get(id);
 		if (camp == null) return; // deleted by a command: not made again in this generation

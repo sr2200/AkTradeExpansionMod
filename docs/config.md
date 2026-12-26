@@ -698,7 +698,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `log.trades` | `true` | true / false | 誰が何をいくらで売買したか（銀行の出し入れも）をサーバーログに出す | `"trades": false` |
+| `log.trades` | `true` | true / false | 誰が何をいくらで売買したか（銀行の出し入れも）と、雇い人の往復・市場イベント・遺跡の戦利品などの出来事をサーバーログに出す | `"trades": false` |
 | `command.permissionLevel` | `2` | 0〜4 | `/aktradeex` の管理用コマンドに必要な権限レベル（2＝OP） | `"permissionLevel": 3` |
 | `vanilla.disableVillagerTrades` | `false` | true / false | バニラの村人との交易をできなくする | `"disableVillagerTrades": true` |
 

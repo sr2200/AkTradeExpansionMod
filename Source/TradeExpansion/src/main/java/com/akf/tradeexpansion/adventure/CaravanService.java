@@ -58,6 +58,8 @@ public final class CaravanService {
 			stack.set(ModDataComponents.CARGO, cargo.withAmbush());
 			int spawned = EscortService.ambush(player.level(), player, config.transportAmbushRaiders, player.getRandom().nextLong(),
 					EscortService.AMBUSH_MIN, EscortService.AMBUSH_MAX);
+			TradeExpansionConfig.logPlay("{} CARGO AMBUSH {} raiders, market#{} -> market#{} ({} blocks left)", player.getPlainTextName(), spawned,
+					cargo.source(), cargo.destination(), Math.round(left));
 			if (spawned > 0) player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.caravan.ambush").withStyle(ChatFormatting.RED));
 			return true;
 		}

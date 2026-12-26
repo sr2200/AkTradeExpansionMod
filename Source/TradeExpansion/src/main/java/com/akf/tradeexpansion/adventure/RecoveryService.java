@@ -300,6 +300,8 @@ public final class RecoveryService {
 					for (ItemStack stack : claim.items()) player.getInventory().placeItemBackInInventory(stack.copy(), Prediction.SERVER_ONLY);
 				}
 			});
+			TradeExpansionConfig.logPlay("{} RECOVER {} items @market#{} fee={}{}", player.getPlainTextName(), view.items(), market.id(),
+					CoinItem.formatCopper(view.fee()), card ? " (card)" : "");
 			answer(player, TradeResult.SUCCESS, view.fee(), view.items());
 			BankService.sendAccount(player);
 		} else {

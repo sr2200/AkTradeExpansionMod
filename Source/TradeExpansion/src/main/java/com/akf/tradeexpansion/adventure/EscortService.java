@@ -174,6 +174,8 @@ public final class EscortService {
 				Request.Adventure a = r.adventure().get().withEscort(new Request.Adventure.Escort(escort.destination(), escort.trader(), escort.ambushes() + 1));
 				market.requests().set(index, r.withAdventure(a));
 				registry.setDirty();
+				TradeExpansionConfig.logPlay("{} ESCORT AMBUSH {} raiders, market#{} -> market#{} ({} blocks left)", player.getPlainTextName(), spawned,
+						market.id(), escort.destination(), Math.round(left));
 				if (spawned > 0) {
 					player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.escort.ambush").withStyle(ChatFormatting.RED));
 				}
