@@ -307,7 +307,9 @@ public final class ServerCases {
 			c.command(player, "aktradeex market advance 2");
 			long after = c.sellPrice(player, market, good);
 			double x1 = market.good(good).pressure();
-			that(low < after && after <= base, "the price did not come back: %d -> %d -> %d", base, low, after);
+			// The price of cheap goods is a few copper: half of a drop of 1 is rounded away (7 -> 6 -> 6), so the pressure
+			// below is what is judged then.
+			that((base - low < 3 ? low <= after : low < after) && after <= base, "the price did not come back: %d -> %d -> %d", base, low, after);
 			// The market pressure X halves every half-life H (B-3; consumables recover faster); the price follows X but
 			// not linearly.
 			double halfLife = market.params(good).halfLifeDays();

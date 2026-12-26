@@ -524,6 +524,8 @@ final class BoardTab {
 			lines.add(Component.translatable(lot.ended() ? "screen.ak_trade_expansion.board.auction.tooltip.won" : "screen.ak_trade_expansion.board.auction.tooltip.leader",
 					leaderText(lot), CoinItem.formatCopper(lot.bid())));
 			if (!lot.ended()) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.worth", CoinItem.formatCopper(lot.value()), RivalGuilds.name(lot.guild()),
+						CoinItem.formatCopper(lot.guildMin()), CoinItem.formatCopper(lot.guildMax())).withColor(COLOR_GOLD));
 				lines.add(Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.rules", RivalGuilds.name(lot.guild())).withColor(COLOR_GRAY));
 				lines.add(Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.choose").withColor(COLOR_GRAY));
 			}
@@ -535,19 +537,21 @@ final class BoardTab {
 	private void extractLotPanel(GuiGraphicsExtractor g, BoardS2C.LotView lot) {
 		int px = screen.left() + screen.panelX;
 		int y = screen.top() + 38;
-		int line = screen.screenFont().lineHeight + 1;
+		int line = screen.screenFont().lineHeight; // seven lines above the bid buttons
 		screen.fit(g, lot.name().getString(), px, y, PANEL_W, 0xFF7F5F00, false);
 		screen.fit(g, lot.market().getString(), px, y + line, PANEL_W, COLOR_DARK, false);
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.board.auction.panel.bid", CoinItem.formatCopper(lot.bid())).getString(),
-				px, y + line * 2 + 2, PANEL_W, COLOR_TEXT, false);
+				px, y + line * 2, PANEL_W, COLOR_TEXT, false);
 		screen.fit(g, Component.translatable(lot.ended() ? "screen.ak_trade_expansion.board.auction.panel.won" : "screen.ak_trade_expansion.board.auction.panel.leader",
-				leaderText(lot)).getString(), px, y + line * 3 + 2, PANEL_W, lot.leader() == BoardS2C.LotView.YOU ? 0xFF1F7F1F : COLOR_TEXT, false);
+				leaderText(lot)).getString(), px, y + line * 3, PANEL_W, lot.leader() == BoardS2C.LotView.YOU ? 0xFF1F7F1F : COLOR_TEXT, false);
 		if (lot.ended()) return;
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.board.auction.panel.worth", CoinItem.formatCopper(lot.value())).getString(),
+				px, y + line * 4, PANEL_W, COLOR_TEXT, false);
 		screen.fit(g, (lot.daysLeft() == 0 ? Component.translatable("screen.ak_trade_expansion.board.auction.panel.last")
 				: Component.translatable("screen.ak_trade_expansion.board.auction.panel.days_left", lot.daysLeft() + 1)).getString(),
-				px, y + line * 4 + 2, PANEL_W, COLOR_DARK, false);
+				px, y + line * 5, PANEL_W, COLOR_DARK, false);
 		screen.fit(g, Component.translatable(screen.payingByCard() ? "screen.ak_trade_expansion.board.auction.panel.card"
-				: "screen.ak_trade_expansion.board.auction.panel.cash").getString(), px, y + line * 5 + 2, PANEL_W, COLOR_DARK, false);
+				: "screen.ak_trade_expansion.board.auction.panel.cash").getString(), px, y + line * 6, PANEL_W, COLOR_DARK, false);
 	}
 
 	/** O-5: one news row of the board (a rival campaign). */

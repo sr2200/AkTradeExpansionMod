@@ -66,6 +66,9 @@ final class ClientAuctionCases {
 				String tip = squeeze(String.join("", strings(tooltip(hovered))));
 				String rules = context.computeOnClient(c -> Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.choose").getString());
 				check(tip.contains(squeeze(rules)), "the lot's tooltip does not say \"%s\": %s", rules, tip);
+				String worth = context.computeOnClient(c -> Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.worth", CoinItem.formatCopper(6000),
+						RivalGuilds.name(RivalGuilds.all().keySet().iterator().next()), CoinItem.formatCopper(5400), CoinItem.formatCopper(9000)).getString());
+				check(tip.contains(squeeze(worth)), "the lot's tooltip does not say \"%s\": %s", worth, tip);
 				problems.addAll(context.computeOnClient(client -> LayoutCheck.check(language + " lot tooltip", tooltip(hovered),
 						client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScaledHeight(), null)));
 				clickAt(context, x, y);
@@ -74,6 +77,7 @@ final class ClientAuctionCases {
 				check(String.valueOf(get(screen, "tab")).equals("BOARD"), "the click on the lot left the board: %s", get(screen, "tab"));
 				String bid = context.computeOnClient(c -> Component.translatable("screen.ak_trade_expansion.board.auction.bid", CoinItem.formatCopper(3630)).getString());
 				String highest = context.computeOnClient(c -> Component.translatable("screen.ak_trade_expansion.board.auction.panel.bid", CoinItem.formatCopper(3300)).getString());
+				String value = context.computeOnClient(c -> Component.translatable("screen.ak_trade_expansion.board.auction.panel.worth", CoinItem.formatCopper(6000)).getString());
 				for (int[] size : SIZES) {
 					context.getInput().resizeWindow(size[0], size[1]);
 					context.runOnClient(client -> {
@@ -85,6 +89,7 @@ final class ClientAuctionCases {
 					ClientChecklistTests.checkLayout(context, result, where, size == SIZES[0], problems, null);
 					String shown = ClientStaffCases.all(context);
 					check(shown.contains(squeeze(highest)), "%s: the panel does not say \"%s\": %s", where, highest, shown);
+					check(shown.contains(squeeze(value)), "%s: the panel does not say \"%s\": %s", where, value, shown);
 					check(shown.contains(squeeze(bid)), "%s: no button \"%s\": %s", where, bid, shown);
 				}
 				context.getInput().resizeWindow(854, 480);

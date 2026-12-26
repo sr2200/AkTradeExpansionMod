@@ -158,19 +158,31 @@ public final class AuctionService {
 		if (lot.bidder().isEmpty()) return lot.answered(today);
 		long amount = AuctionMath.rivalAnswer(lot.limit(), lot.bid(), config().raise);
 		if (amount < 0) return lot.answered(today);
-		refund(server, market, lot);
+		refund(server, market, lot, amount, today);
 		return lot.withGuildBid(amount, today);
 	}
 
-	/** Pays the leading player's bid back into the account (outbid). */
-	private static void refund(MinecraftServer server, Market market, AuctionLot lot) {
+	/**
+	 * Pays the leading player's bid back into the account (outbid by {@code newBid}) and tells the player the time left
+	 * and the next bid, or that the lot is lost when it was the last morning.
+	 */
+	private static void refund(MinecraftServer server, Market market, AuctionLot lot, long newBid, long today) {
 		UUID player = lot.bidder().orElse(null);
 		if (player == null) return;
 		BankService.accounts(server, player).add(player, lot.bid());
+		boolean lost = today >= lot.endDay();
+		int days = AuctionMath.daysLeft(lot.endDay(), today) + 1;
+		TradeExpansionConfig.logPlay("{} OUTBID {} @market#{} {} by {} ({})", lot.bidderName(), lot.item(), market.id(), CoinItem.formatCopper(lot.bid()),
+				CoinItem.formatCopper(newBid), lost ? "last morning" : days + " days left");
 		ServerPlayer online = server.getPlayerList().getPlayer(player);
 		if (online != null) {
-			online.sendSystemMessage(Component.translatable("message.ak_trade_expansion.auction.outbid", name(server, lot.item()),
-					MarketNames.name(market), CoinItem.formatCopper(lot.bid())).withStyle(ChatFormatting.YELLOW));
+			Component item = name(server, lot.item());
+			Component place = MarketNames.name(market);
+			String paid = CoinItem.formatCopper(lot.bid());
+			online.sendSystemMessage((lost
+					? Component.translatable("message.ak_trade_expansion.auction.outbid_last", item, place, paid, CoinItem.formatCopper(newBid))
+					: Component.translatable("message.ak_trade_expansion.auction.outbid", item, place, paid, CoinItem.formatCopper(newBid), days,
+							CoinItem.formatCopper(AuctionMath.nextBid(newBid, true, config().raise)))).withStyle(ChatFormatting.YELLOW));
 			BankService.sendAccount(online);
 		}
 	}
@@ -208,7 +220,7 @@ public final class AuctionService {
 		} else if (!Payments.canPay(player, here, request.amount(), request.useCard()) || !Payments.pay(player, here, request.amount(), request.useCard())) {
 			result = TradeResult.INSUFFICIENT_FUNDS;
 		} else {
-			refund(server, lotMarket, lot);
+			refund(server, lotMarket, lot, request.amount(), today(server));
 			lotMarket.setAuction(lot.withPlayerBid(player.getUUID(), player.getPlainTextName(), request.amount()));
 			registry.setDirty();
 			if (TradeExpansionConfig.get().log.trades) {
