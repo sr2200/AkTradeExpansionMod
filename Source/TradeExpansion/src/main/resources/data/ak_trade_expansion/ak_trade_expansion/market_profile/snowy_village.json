@@ -75,6 +75,10 @@
         {
           "goods": "ak_trade_expansion:ice_ball",
           "weight": 4
+        },
+        {
+          "goods": "ak_trade_expansion:icicle",
+          "weight": 4
         }
       ]
     },
@@ -424,6 +428,10 @@
     },
     {
       "item": "minecraft:ice_ball",
+      "multiplier": 0.8
+    },
+    {
+      "item": "minecraft:icicle",
       "multiplier": 0.8
     }
   ]

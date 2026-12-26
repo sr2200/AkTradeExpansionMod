@@ -312,7 +312,7 @@ final class ServerExpeditionCases {
 						fake.open = true;
 						BlockPos corner = room.offset(-9, 0, 0);
 						player.teleportTo(nether, corner.getX() + 0.5, corner.getY(), corner.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
-						c.later(ServerCases.SETTLE, d -> { // the chunks there have loaded
+						ServerDimensionCases.whenLoaded(c, nether, room, 6000, d -> { // a trader set up before the entities there are loaded is lost
 							ExpeditionService.tick(c.server());
 							equal(0, camps(registry).size(), "camps with the setting off");
 							c.config(cfg -> cfg.adventure.expeditionCamp = true);
