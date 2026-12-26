@@ -294,7 +294,7 @@ public final class Employee {
 	long returnSince;
 	/** v1.11: a clerk's orders of today's specials, in the order they were given. */
 	final List<Order> orders = new ArrayList<>();
-	/** v1.11: what a clerk bought for its orders, waiting for its owner (not counted in {@link #stock}). */
+	/** v1.11: what a clerk bought for its orders, waiting for its owner (not counted in {@link #stock}); v1.83: also return cargo a carrier could not sell. */
 	final List<CargoLine> bought = new ArrayList<>();
 	/** Y-6 (v1.77): a clerk's orders of guild shares, in the order they were given. */
 	final List<ShareOrder> shareOrders = new ArrayList<>();

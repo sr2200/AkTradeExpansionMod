@@ -848,6 +848,65 @@ final class ServerChapterCases {
 				});
 			});
 		}));
+		cases.add(full("carrier_return_kept", List.of("26-33"), ctx -> {
+			ctx.config(cfg -> {
+				cfg.staff.accidentBase = 0;
+				cfg.staff.carrierMaxWaitDays = 0.001;
+			});
+			markets(ctx, new int[] {0, 600}, (c, player, m) -> {
+				Market a = m.get(0), b = m.get(1);
+				c.command(player, "aktradeex reputation set 150");
+				c.giveMoney(player, 20_000);
+				shared(c, a, 0, 8, b);
+				for (Identifier g : a.goods().keySet()) a.good(g).setPressure(a.params(g).minPressure() * 0.8); // dear at A, cheap at B
+				for (Identifier g : b.goods().keySet()) b.good(g).setPressure(b.params(g).maxPressure() * 0.8);
+				staff(c, player, a, StaffRequestC2S.Action.HIRE_CARRIER, 0, Employee.AUTO, b.id(), 64, 0, 0, 0, false);
+				int id = only(c, player, a).id();
+				staff(c, player, a, StaffRequestC2S.Action.DEPOSIT_MONEY, id, Employee.AUTO, 0, 0, 0, 0, 10_000, false);
+				c.command(player, "aktradeex staff hurry");
+				c.command(player, "aktradeex staff hurry");
+				int cargo = only(c, player, a).returnItems();
+				that(cargo > 0, "no return cargo on the way back");
+				long earned = only(c, player, a).earned();
+				staff(c, player, a, StaffRequestC2S.Action.WITHDRAW_MONEY, id, Employee.AUTO, 0, 0, 0, 0, 0, false); // so that it buys nothing new
+				for (Identifier g : a.goods().keySet()) a.good(g).setStock(a.params(g).maxStock()); // A has no room for anything
+				c.command(player, "aktradeex staff hurry");
+				StaffS2C.View e = only(c, player, a);
+				equal(cargo, e.returnItems(), "return cargo before the wait is over");
+				equal(0, e.boughtItems(), "goods kept before the wait is over");
+				c.forget(player);
+				c.later(40, cc -> {
+					for (Identifier g : a.goods().keySet()) a.good(g).setStock(a.params(g).maxStock());
+					cc.command(player, "aktradeex staff hurry");
+					that(cc.gotMessage(player, "staff.ak_trade_expansion.chat"), "the owner was not told: %s", cc.messages(player));
+					StaffS2C.View after = only(cc, player, a);
+					equal(0, after.returnItems(), "return cargo after the wait");
+					equal(cargo, after.boughtItems(), "goods kept for the owner");
+					equal(earned, after.earned(), "money from goods that were not sold");
+					cc.emptyInventory(player);
+					var taken = staff(cc, player, a, StaffRequestC2S.Action.WITHDRAW_ITEMS, id, Employee.AUTO, 0, 0, 0, 0, 0, false);
+					that(taken == TradeResult.SUCCESS, "taking the goods gave %s", taken);
+					equal(0, only(cc, player, a).boughtItems(), "goods left after taking them");
+					int items = 0;
+					for (int i = 0; i < 36; i++) items += player.getInventory().getItem(i).getCount();
+					equal(cargo, items, "items the player got");
+					// with money again it makes trips for return cargo again
+					for (Identifier g : a.goods().keySet()) {
+						a.good(g).setStock(a.params(g).targetStock());
+						a.good(g).setPressure(a.params(g).minPressure() * 0.8);
+					}
+					for (Identifier g : b.goods().keySet()) { // the first trip bought its stock
+						b.good(g).setStock(b.params(g).targetStock());
+						b.good(g).setPressure(b.params(g).maxPressure() * 0.8);
+					}
+					cc.giveMoney(player, 10_000);
+					staff(cc, player, a, StaffRequestC2S.Action.DEPOSIT_MONEY, id, Employee.AUTO, 0, 0, 0, 0, 10_000, false);
+					cc.command(player, "aktradeex staff hurry");
+					after = only(cc, player, a);
+					that(after.phase() == Employee.Phase.OUTBOUND.ordinal(), "it stays at home with money again: phase %s, status %s, purse %s", after.phase(), Employee.Status.values()[after.status()], after.purse());
+				});
+			});
+		}));
 		cases.add(partial("carrier_backhaul_off_no_empty_trip", List.of("26-30"), "帰り荷 OFF では、行きに儲からない時に空荷で出かけないこと（見込みの表示は見ていない）",
 				ctx -> {
 					ctx.config(cfg -> cfg.staff.carrierBackhaul = false);
