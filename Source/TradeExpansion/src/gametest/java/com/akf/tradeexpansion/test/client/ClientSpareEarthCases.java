@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.test.client;
 
+import com.akf.tradeexpansion.core.GoodState;
 import com.akf.sparearth.api.ResourceWorldKind;
 import com.akf.sparearth.api.SpareEarthApi;
 import com.akf.tradeexpansion.TradeExpansion;
@@ -98,6 +99,9 @@ final class ClientSpareEarthCases {
 			ConfigManager.apply(config);
 			ServerPlayer player = player(server);
 			Market market = market(server, stall);
+			// what a market deals in is drawn: the event of the ruins needs one of its goods
+			Identifier bread = TradeExpansion.id("bread");
+			if (market.good(bread) == null) market.addGood(bread, new GoodState(1.0, 0, 16, MarketClock.now(server.overworld())));
 			Request request = Request.adventure(market.takeRequestId(), CHAMBERS, 1, 500, MarketClock.now(server.overworld()) + 5 * PriceModel.TICKS_PER_DAY, 2,
 					Request.Adventure.expedition(market.center(), Identifier.parse("ak_spare_earth:resource"))).accept(player.getUUID());
 			market.requests().addFirst(request);

@@ -416,7 +416,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.expeditionReward` | `500` | 0〜1000000 | 遠征の依頼の報酬（c）。0 で依頼を出さない | `"expeditionReward": 800` |
 | `adventure.expeditionDiscoveryReward` | `100` | 0〜1000000 | その世代で、その種類の構造物を初めて見つけた時の報酬（c、1人1回） | `"expeditionDiscoveryReward": 200` |
 | `adventure.expeditionPermitMinutes` | `30` | 0〜1440 | 遠征の許可証1枚で延びる滞在時間（分） | `"expeditionPermitMinutes": 60` |
-| `adventure.expeditionThemeEvents` | `true` | true / false | 資源ワールドにテーマ（険しい山・広い大地・遺跡）が付くと、数日だけ市場の値段が動く。市場イベント（`events.enabled`）が OFF なら動かない | `"expeditionThemeEvents": false` |
+| `adventure.expeditionThemeEvents` | `true` | true / false | 資源ワールドにテーマ（険しい山・広い大地・遺跡・鉱脈・宝石）が付くと、数日だけ市場の値段が動く。市場イベント（`events.enabled`）が OFF なら動かない | `"expeditionThemeEvents": false` |
 | `adventure.expeditionRuinsMultiplier` | `2` | 1〜10 | 「遺跡の世代」で、発見の報酬に掛ける倍率 | `"expeditionRuinsMultiplier": 3` |
 
 ## 競り（auction）

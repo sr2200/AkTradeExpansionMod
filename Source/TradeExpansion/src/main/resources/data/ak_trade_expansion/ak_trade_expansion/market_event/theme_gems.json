@@ -1,0 +1,12 @@
+{
+  "goods": [
+    "ak_trade_expansion:diamond",
+    "ak_trade_expansion:lapis_lazuli",
+    "ak_trade_expansion:redstone"
+  ],
+  "min_multiplier": 0.65,
+  "max_multiplier": 0.8,
+  "min_days": 5,
+  "max_days": 8,
+  "weight": 0
+}
