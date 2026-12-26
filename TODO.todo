@@ -93,7 +93,7 @@
   自動にできないもの（手で確かめる）：本物の2人（14-1 の2人・14-3・16-9・16-10 の見え方・20-1 の他の人のチャット・21-4 の画面）、サーバーと自分の設定が違う時（35-1・35-2 の残り）、Xaero の World Map の地図の上（20-2）・25-9（この Mod が無いサーバー）・5-10（古いワールド。保存データの互換は単体テスト MarketCodecTest で見ている）・12-13（遊んだ感触）・22-37c、15章（15-1・15-2 は配布用 zip を release.bat の後に見る、15-4 は shots.bat が撮る）、自然に生成された村（6-1・6-2・5-1・30-3 の浜辺の村・30-5・30-6 の実際の村）
 
 Minecraft 26.4 と他の Mod:
-  ☐ REI（Architectury・Cloth Config）の 26.4 版が Modrinth に出たら gradle.properties を上げて autotest.bat mods を流す（今は 26.3 版のまま compileOnly でコンパイルしている。Architectury 23.0.1・Cloth Config 26.4.162 は 26.4 版が出ている。JourneyMap は 26-12-17 に 26.4-6.0.12+fabric にして 2 件が通った）。Mod Menu（22.0.0-rc.1）も正式版が出たら上げる @小
+  ✔ REI（Architectury・Cloth Config）と Mod Menu を 26.4 用の最新に上げた：REI 26.4.827・Architectury 23.2.3・Cloth Config 26.4.173・Mod Menu 22.0.0-rc.3。コードの直しは無し。クライアントのテスト（REI 入り・Mod Menu だけ・Mod Menu と YACL の起動と設定画面）が通った。Architectury 23.3.x は 26.4.1 用なので、Minecraft を 26.4.1 に上げる時に一緒に上げる @小 @done(26-12-26 16:00)
   ☐ 26.4 の Vulkan（NVIDIA のノート、ドライバー 621.01）で、ウィンドウの大きさを変えると落ちるのがバニラだけでも起きるか確かめる（起きるなら Mojang に報告。ドライバーを上げて直るかも見る）。遊ぶ人が同じ PC で大きさを変えた時も落ちるはず @小
 
 文書:
