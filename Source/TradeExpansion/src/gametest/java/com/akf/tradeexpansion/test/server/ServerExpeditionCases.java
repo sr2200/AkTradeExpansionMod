@@ -525,6 +525,7 @@ same(TradeResult.SUCCESS, recover(c, back, market, view), "receiving");
 				ctx -> {
 					Fake fake = fake(ctx);
 					ctx.config(cfg -> {
+						cfg.adventure.provenance = true;
 						cfg.staff.quitChance = 0;
 						cfg.staff.explorerHireFee = 0;
 						cfg.staff.explorerFeePerDay = 100;

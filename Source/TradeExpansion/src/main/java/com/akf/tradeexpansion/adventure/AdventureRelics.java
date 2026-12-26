@@ -63,7 +63,7 @@ public final class AdventureRelics {
 
 	/**
 	 * The items that count for the relic request {@code request} (the item itself, without changed components). v1.63:
-	 * with {@code adventure.relicProvenance} only those found at the request's ruin ({@link #foundThere}).
+	 * with {@code adventure.provenance} and {@code relicProvenance} only those found at the request's ruin ({@link #foundThere}).
 	 *
 	 * @param dimension the dimension of the request's market
 	 */
@@ -84,7 +84,7 @@ public final class AdventureRelics {
 			net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
 		net.minecraft.world.item.Item item = id == null ? net.minecraft.world.item.Items.AIR : BuiltInRegistries.ITEM.getValue(id);
 		var config = com.akf.tradeexpansion.config.TradeExpansionConfig.get().adventure;
-		java.util.function.Predicate<net.minecraft.world.item.ItemStack> only = config.relicProvenance
+		java.util.function.Predicate<net.minecraft.world.item.ItemStack> only = config.relicsFromTheirRuin()
 				? stack -> foundThere(stack, request, dimension, config.relicProvenanceRadius) : null;
 		return new com.akf.tradeexpansion.trade.InventoryUtil.Match(item, net.minecraft.core.component.DataComponentPatch.EMPTY, false, null, List.of(), only);
 	}

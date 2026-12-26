@@ -392,7 +392,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.escortRaiders` | `3` | 1〜10 | 1回の襲撃で出る略奪者の数（ピリジャーとヴィンディケーター） | `"escortRaiders": 5` |
 | `adventure.escortDiscount` | `0.5` | 0〜0.9 | 送り届けた行商人が行き先で値引きする割合（0.5 で半額、0 で値引きしない） | `"escortDiscount": 0.3` |
 | `adventure.escortStayDays` | `1.0` | 0〜30 | 送り届けた行商人が行き先の村に残る日数（ゲーム内の日数） | `"escortStayDays": 3` |
-| `adventure.provenance` | `true` | true / false | 遺跡で見つけた遺物に出土の記録（見つけた場所と日）を付け、遠くの市場で売るとおまけを足す | `"provenance": false` |
+| `adventure.provenance` | `false` | true / false | 遺跡で見つけた遺物に出土の記録（見つけた場所と日）を付け、遠くの市場で売るとおまけを足す。場所や日が違う品は重ねられなくなる。`false` の間は、付いている記録も持ち物と開いた箱から消える | `"provenance": true` |
 | `adventure.provenancePerThousand` | `0.25` | 0〜10 | 出土した場所から 1,000 ブロック離れるごとに増える売値の割合（0.25 で 1,000 ブロック先は 1.25 倍） | `"provenancePerThousand": 0.5` |
 | `adventure.provenanceMax` | `1.5` | 1〜10 | 出土の記録による売値の倍率の上限（1 でおまけなし） | `"provenanceMax": 2.0` |
 | `adventure.surveyMaps` | `true` | true / false | 製図家のいる市場が、歩いて埋めた地図を、まだ誰も売っていない土地の広さで買い取る（依頼タブ） | `"surveyMaps": false` |
@@ -402,7 +402,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.surveyDistanceMax` | `2.0` | 1〜10 | 遠さによる倍率の上限（1 で遠さを見ない） | `"surveyDistanceMax": 3.0` |
 | `adventure.surveyNetherMultiplier` | `3.0` | 0〜100 | ネザーの地図の買い取り値の倍率（0 で買い取らない） | `"surveyNetherMultiplier": 2.0` |
 | `adventure.surveyEndMultiplier` | `1.5` | 0〜100 | エンドの地図の買い取り値の倍率（0 で買い取らない） | `"surveyEndMultiplier": 3.0` |
-| `adventure.relicProvenance` | `true` | true / false | 遺跡の品の依頼とおまけの品は、出土の記録が依頼の遺跡の物（その遺跡で見つけた物）だけを数える。古い金貨・試練の鍵は記録が付かないので記録が無くても数える。`false` で手に入れ方を問わない | `"relicProvenance": false` |
+| `adventure.relicProvenance` | `true` | true / false | `adventure.provenance` が `true` の時だけ働く。遺跡の品の依頼とおまけの品は、出土の記録が依頼の遺跡の物（その遺跡で見つけた物）だけを数える。古い金貨・試練の鍵は記録が付かないので記録が無くても数える。`false` で手に入れ方を問わない | `"relicProvenance": false` |
 | `adventure.relicProvenanceRadius` | `160` | 16〜10000 | 依頼の目的地からこのブロック数以内で見つけた品を、その遺跡の品として数える | `"relicProvenanceRadius": 256` |
 | `adventure.ancientCoins` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から古い金貨が出る確率の倍率（0 で出ない） | `"ancientCoins": 2.0` |
 | `adventure.antiques` | `1.0` | 0〜10 | 遺跡のチェストと怪しげな砂・砂利から骨董品（砂の王の杯など12種）が出る確率の倍率（0 で出ない） | `"antiques": 0.5` |

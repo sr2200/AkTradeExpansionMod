@@ -1338,8 +1338,11 @@ public final class TradeExpansionConfig {
 		public double escortDiscount = 0.5;
 		/** AB-17: days the trader stays at the destination. */
 		public double escortStayDays = 1.0;
-		/** AB-19 (v1.60): finds from ruins carry where they were found and sell for more far from there. */
-		public boolean provenance = true;
+		/**
+		 * AB-19 (v1.60): finds from ruins carry where they were found and sell for more far from there. Off by default since
+		 * v1.82: items with different records do not stack.
+		 */
+		public boolean provenance = false;
 		/** AB-19: the price of a find rises by this share for each 1,000 blocks from where it was found. */
 		public double provenancePerThousand = 0.25;
 		/** AB-19: at most this multiple of the price (also for a find from another dimension). */
@@ -1358,8 +1361,13 @@ public final class TradeExpansionConfig {
 		public double surveyNetherMultiplier = 3.0;
 		/** AB-20 (v1.69): maps of the End pay this many times. */
 		public double surveyEndMultiplier = 1.5;
-		/** v1.63 (AB-10): a relic request (and an exploration's extra items) counts only finds of its ruin (their provenance, AB-19). */
+		/** v1.63 (AB-10): a relic request (and an exploration's extra items) counts only finds of its ruin (their provenance, AB-19). Only while {@link #provenance} is on. */
 		public boolean relicProvenance = true;
+		/** v1.82: {@link #relicProvenance} as it works: without records nothing could count. */
+		public boolean relicsFromTheirRuin() {
+			return provenance && relicProvenance;
+		}
+
 		/** v1.63: a find counts when it was found within this many blocks of the request's target. */
 		public double relicProvenanceRadius = 160;
 		/** AB-21 (v1.65): villages with a museum or the trait of learning have an appraiser who buys antiques. */

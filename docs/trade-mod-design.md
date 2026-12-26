@@ -1,6 +1,6 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4 / Fabric）
 
-- 版：v1.81（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-26
+- 版：v1.82（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-26
 - 対象：Minecraft Java Edition 26.4、Java 25（v1.00 までは 26.3）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4 に移した）：Fabric Loader 0.20.1、Fabric API 0.170.1+26.4.1（26.4 にも対応。遊ぶ人に要るのは 0.169.3 以上のまま）、Loom 1.19-SNAPSHOT（実際に解決されたのは 1.19.3、`net.fabricmc.fabric-loom`）、Gradle 9.8.2、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
 - 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、村人と村の生産 AC、開拓地 AD（v1.54））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
@@ -1354,7 +1354,7 @@ MarketRegistry
 | 冒険 | `adventure.escortRaiders` | 3 | 1〜10 | 【v1.58】1回に出る略奪者の数（AB-17） |
 | 冒険 | `adventure.escortDiscount` | 0.5 | 0〜0.9 | 【v1.58】送り届けた行商人の値引きの割合（AB-17） |
 | 冒険 | `adventure.escortStayDays` | 1.0 | 0〜30 | 【v1.58】送り届けた行商人が行き先に残る日数（AB-17） |
-| 冒険 | `adventure.provenance` | true | bool | 【v1.60】遺跡で見つけた遺物に出土の記録を付け、遠くで売るとおまけを足す（AB-19） |
+| 冒険 | `adventure.provenance` | false | bool | 【v1.60】【v1.82】既定を OFF に。遺跡で見つけた遺物に出土の記録を付け、遠くで売るとおまけを足す（AB-19） |
 | 冒険 | `adventure.provenancePerThousand` | 0.25 | 0〜10 | 【v1.60】出土した場所から 1,000 ブロックごとに増える売値の割合（AB-19） |
 | 冒険 | `adventure.provenanceMax` | 1.5 | 1〜10 | 【v1.60】出土の記録による売値の倍率の上限（AB-19） |
 | 冒険 | `adventure.surveyMaps` | true | — | 【v1.62】製図家のいる市場が、歩いて埋めた地図をまだ誰も売っていない土地の広さで買い取る（AB-20） |
@@ -1364,7 +1364,7 @@ MarketRegistry
 | 冒険 | `adventure.surveyDistanceMax` | 2.0 | 1〜10 | 【v1.69】遠さによる倍率の上限 |
 | 冒険 | `adventure.surveyNetherMultiplier` | 3.0 | 0〜100 | 【v1.69】ネザーの地図の倍率 |
 | 冒険 | `adventure.surveyEndMultiplier` | 1.5 | 0〜100 | 【v1.69】エンドの地図の倍率 |
-| 冒険 | `adventure.relicProvenance` | true | — | 【v1.63】遺跡の品の依頼とおまけの品は、出土の記録が依頼の遺跡の物だけ数える（AB-10。クライアントに同期する） |
+| 冒険 | `adventure.relicProvenance` | true | — | 【v1.63】（【v1.82】`provenance` が ON の時だけ）遺跡の品の依頼とおまけの品は、出土の記録が依頼の遺跡の物だけ数える（AB-10。クライアントに同期する） |
 | 冒険 | `adventure.relicProvenanceRadius` | 160 | 16〜10000 | 【v1.63】依頼の目的地からこのブロック数以内で見つけた品を、その遺跡の品として数える（クライアントに同期する） |
 | 冒険 | `adventure.antiqueAppraisal` | true | bool | 【v1.65】骨董の好きな村（博物館のある村・学びの村）の目利きが骨董品を買い取る（AB-21） |
 | 冒険 | `adventure.antiquePriceMultiplier` | 1.5 | 0〜10 | 【v1.65】目利きの買い取り値（骨董品の基準価格の倍率、AB-21） |
@@ -3568,7 +3568,7 @@ ideas.md の「探検の依頼の続き（遺跡の品の納品）」。中に�
 | 保存・通信 | 依頼の `adventure` に省略可能な `relic`（品の ID）。パケットの `Request.Adventure` にも足したので `VersionCheck.PROTOCOL` を 6 にした |
 | 設定 | `adventure.relicShare`（0.5、0 で出ない）・`relicReward`（300） |
 | 【v1.43】おまけの品 | 中に入るだけの探検の依頼（遺跡の品の依頼にならなかったもの）を作る時、構造物に上の表の品があれば、そのうち1つを「おまけの品」として依頼に付ける（選び方は遺跡の品の依頼と同じ）。上乗せは `round(探検の報酬 × adventure.exploreBonusShare（0.5） × 品の倍率)`（1c 以上）。中に入って果たした後、ふつうの「報告する」は品を取らずに探検の報酬だけ、「品も納める」は品を数だけ取って上乗せも払う（品が足りなければ `INSUFFICIENT_ITEMS` で何も取らない。押せるのは数がそろっている時だけ）。上乗せも評判の上乗せ（M章）・豪商の上乗せ（W-1）の元に入る。右の欄は、果たした後は「果たした！報告できる」を1行にし、その下に茶色で「おまけ +225c：鍛冶型（道しるべ風の装飾） ×1（手持ち 0）」、「依頼を受ける」の場所に「品も納める」のボタン（ツールチップに品と上乗せ）。`exploreBonusShare` が 0 なら付けない。保存は依頼の `adventure` に省略可能な `bonus`（`item`・`quantity`・`reward`）、`QuestDeliverC2S` に品も納めるか（`with_bonus`）を足したので `VersionCheck.PROTOCOL` を 9 に |
-| 【v1.63】その遺跡の品だけ | `adventure.relicProvenance`（true）の時、遺跡の品の依頼の品と探検のおまけの品は、出土の記録（AB-19）の構造物が依頼の構造物で、依頼の目的地から `relicProvenanceRadius`（160）ブロック以内（同じ次元）で見つけたものだけを数える（`AdventureRelics.foundThere`、`InventoryUtil.Match` の `only`）。出土の記録の無い品・ほかの遺跡の品・遠くの同じ種類の遺跡の品は数えない。記録の付かない品（古い金貨（遺物のタグに入っていない）、試練の鍵・不吉な試練の鍵（試練のスポナーから出る））は記録が無くても数える。右の欄の数は「この遺跡の品：0 / 3」、受ける前の案内は「受けると地図をもらえる。その遺跡で品を3個見つけて持ち帰る」。クライアントも同じ数え方をするため、2つの設定を `ConfigSyncS2C` で送る（`VersionCheck.PROTOCOL` 23） |
+| 【v1.63】その遺跡の品だけ | 【v1.82】`adventure.provenance`（既定 OFF）と `adventure.relicProvenance`（true）が両方 ON の時（`relicsFromTheirRuin`。クライアントにはこの結果を送る）、OFF なら手に入れ方を問わない。両方 ON なら、遺跡の品の依頼の品と探検のおまけの品は、出土の記録（AB-19）の構造物が依頼の構造物で、依頼の目的地から `relicProvenanceRadius`（160）ブロック以内（同じ次元）で見つけたものだけを数える（`AdventureRelics.foundThere`、`InventoryUtil.Match` の `only`）。出土の記録の無い品・ほかの遺跡の品・遠くの同じ種類の遺跡の品は数えない。記録の付かない品（古い金貨（遺物のタグに入っていない）、試練の鍵・不吉な試練の鍵（試練のスポナーから出る））は記録が無くても数える。右の欄の数は「この遺跡の品：0 / 3」、受ける前の案内は「受けると地図をもらえる。その遺跡で品を3個見つけて持ち帰る」。クライアントも同じ数え方をするため、2つの設定を `ConfigSyncS2C` で送る（`VersionCheck.PROTOCOL` 23） |
 
 - 品は遺跡の宝箱やモブから手に入る一度きりのものを選んだ。古い金貨・試練の鍵は複数集めやすいので倍率を低く、珍しい鍛冶型は高くした。
 - 市場で買える品（商品）は表に入れない（買って納めるだけで儲かるのを防ぐ）。データパックで商品にした品も、その時から選ばれなくなる。
@@ -3732,6 +3732,8 @@ TODO.todo の「持ち帰りの得意品」。冒険で手に入れた品を、�
 
 遺跡で見つけた遺物に、見つけた場所と日を記録する。見つけた場所から遠い市場ほど高く売れる。TODO.todo の「出土の記録（来歴）」の最初の版。
 
+**【v1.82】既定で OFF にした。** 記録が違う品は重ならず、日と座標まで入るので土器の破片や鍛冶型がほぼ1個ずつ1枠を使っていた。OFF の間は、新しく付けず、前に付いた記録も 10 tick ごとにプレイヤーの持ち物・カーソル・開いている画面のスロットから外す（`ProvenanceService.clear`）ので、同じ品どうしが重なる。ON にすると下の形で働く（重ならないのは同じ）。
+
 | 項目 | 内容 |
 |---|---|
 | 付く品 | 遺物（品のタグ `ak_trade_expansion:relics`、AB-13。骨董品 AB-15 も入る） |
@@ -3740,7 +3742,7 @@ TODO.todo の「持ち帰りの得意品」。冒険で手に入れた品を、�
 | 売値 | 売る時、記録のある品1個ごとに、売値の平均（売値の合計 ÷ 個数）×（倍率 − 1）をおまけとして足す。倍率 ＝ min(`adventure.provenanceMax`（1.5）、1 ＋ `provenancePerThousand`（0.25）× 出土した場所から市場の中心までの距離 ÷ 1000)（`core/ProvenanceMath`）。既定で 1,000 ブロックで 1.25 倍、2,000 ブロック以上で 1.5 倍。別の次元で出た品は最大の倍率。まとめて売る（全部売る・同じ品を売る）時も同じ。おまけを足した時はチャット「出土の記録で +○○c」（金色） |
 | 同じ品 | 記録のある品も、記録の無い品と同じ商品として売れる（`InventoryUtil.Match` は付加情報を比べる時に `provenance` を見ない）。重ねられるのは記録が同じ品だけ |
 | 保存 | アイテムのデータコンポーネント `ak_trade_expansion:provenance`（`site`・`day`・`dimension`・`x`・`z`。通信もする） |
-| 設定 | `adventure.provenance`（true）・`provenancePerThousand`（0.25）・`provenanceMax`（1.5） |
+| 設定 | `adventure.provenance`（false、v1.82 まで true）・`provenancePerThousand`（0.25）・`provenanceMax`（1.5） |
 | 実装 | `adventure/Provenance`・`ProvenanceService`、`core/ProvenanceMath`、`loot/AncientCoins`（戦利品の時）、`trade/TradeService`・`SellAllService`（おまけ）、ツールチップは `client/ItemTooltips` |
 
 - 交易画面の売値の表示（クライアントのプレビュー）にはおまけを入れない。確定した時にサーバーが足す（価格の式は変えないので `PRICE_CHANGED` にならない）。
@@ -4872,6 +4874,7 @@ src/main/resources/
 | v1.79 | 2026-12-26 | 商品を160種に（別紙 goods-design.md v0.18）：Minecraft 26.4 のつららを足した（基準 6c・τ64・T32、グレード1）。雪原の村の地元の特産（重み4、×0.8）と植物のグループに入れた。氷の結晶は増やせないので商品にしない（別紙 G5） |
 | v1.80 | 2026-12-26 | 遊んだ記録で数値を判定できるように、`log.trades` で出す出来事のログを増やした（F-2）。集計は `tools/playlog/playlog.js`。売り切れた棚の売上のログで品名が `minecraft:air` になるのを直した |
 | v1.81 | 2026-12-26 | 運び屋が売れ残りを抱えて止まるのを直した（Q-1）：仕入れは行き先が受け取れる数まで。行き先で `staff.carrierMaxWaitDays` 待っても売れない荷と帰り荷は、仕入れ値を割っても売る（0 なら前と同じく持ち帰る）。保存に `return_since`。遊んだ記録では、約187日のうち約73日が売れ残りを売り切るまでの時間だった |
+| v1.82 | 2026-12-26 | 出土の記録（AB-19）を既定で OFF にした：記録の違う遺物が重ならず、持ち物を1個ずつ埋めていたため。OFF の間は前に付いた記録も外す。`adventure.relicProvenance`（AB-10）は記録が ON の時だけ働く |
 | v1.75 | 2026-12-26 | 落とし物の回収と保険（AB-25 新設。AB-22・D-2・F-1・F-2・G章）：AK Spare Earth の資源ワールドで死んだ時、「遠征の保険証」があれば持ち物を落とさず預かってもらえ、無ければ市場で手数料を払って、残っている物を拾ってきてもらえる。保存に `recoveries`、`RecoverC2S`、`VersionCheck.PROTOCOL` 29 |
 | v1.74 | 2026-12-26 | 遠征の野営地（AB-24 新設。AB-22・D-1・D-3・F-1・G章・付録）：AK Spare Earth の資源ワールド・資源ネザーの世代ごとに1回、最初に入った人の近くに、補給品を高めに売り、見つけた物を安めに買い取る屋台と商人の野営地ができる。世代と一緒に消える |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |

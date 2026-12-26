@@ -52,6 +52,7 @@ final class ServerExplorerCases {
 						+ "（画面の表示・村人の姿は見ていない）",
 				ctx -> {
 					ctx.config(cfg -> {
+						cfg.adventure.provenance = true;
 						cfg.staff.quitChance = 0;
 						cfg.staff.explorerHireFee = 500;
 						cfg.staff.explorerFeePerDay = 100;
@@ -161,6 +162,7 @@ final class ServerExplorerCases {
 						+ "（本当の世界で遺跡を探す所は explorer_real_sites、画面は staff_explorer_extras）",
 				ctx -> {
 					ctx.config(cfg -> {
+						cfg.adventure.provenance = true;
 						cfg.staff.quitChance = 0;
 						cfg.staff.explorerHireFee = 0;
 						cfg.staff.explorerFeePerDay = 100;
