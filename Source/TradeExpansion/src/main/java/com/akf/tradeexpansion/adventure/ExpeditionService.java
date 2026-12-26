@@ -135,6 +135,7 @@ public final class ExpeditionService {
 	/** Called about once a second: who is where in the resource worlds, and who came back to a market. */
 	public static void tick(MinecraftServer server) {
 		ExpeditionCamp.tick(server); // AB-24: also takes away camps when the mod is gone
+		RecoveryService.tick(server); // AB-25
 		if (!Expeditions.available()) return;
 		ExpeditionData data = ExpeditionData.get(server);
 		for (Expeditions.Kind kind : Expeditions.Kind.values()) {

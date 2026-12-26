@@ -2,7 +2,7 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.120+26.4、2026-12-26 12:19、319 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.122+26.4、2026-12-26 12:42、320 件中 0 件失敗
 - クライアント：バージョン 1.0.1-dev.108+26.4、2026-12-25 16:08、189 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:45、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:45、2 件中 0 件失敗
@@ -10,9 +10,9 @@
 - クライアント（JEI）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:46、8 件中 0 件失敗
 - クライアント（JourneyMap）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:48、3 件中 0 件失敗
 - クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:48、2 件中 0 件失敗
-- クライアント（AK Spare Earth）：バージョン 1.0.1-dev.120+26.4、2026-12-26 12:20、2 件中 0 件失敗
+- クライアント（AK Spare Earth）：バージョン 1.0.1-dev.122+26.4、2026-12-26 12:41、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.46+26.4、2026-12-22 19:50、2 件中 0 件失敗
-- チェックリスト 703 項目のうち、今回 自動で完了 245・一部を確認 379・失敗 0
+- チェックリスト 708 項目のうち、今回 自動で完了 245・一部を確認 383・失敗 0
 
 ## すべての項目
 
@@ -315,6 +315,7 @@
 | 69-5・69-6 | `expedition_permit` | サーバー | ✔ | AK Spare Earth の代わりを使って：市場が遠征の許可証を売り、使うと入れた時だけ1枚減って滞在時間30分が渡り、断られた時は減らない、向こうで使うと30分延びて1枚減り、制限が無ければ減らない。設定を切ると（AK Spare Earth が無い時と同じ）使えず、新しい市場は許可証を売らない（本物の資源ワールドは別のテスト） |
 | 69-9・69-10 | `expedition_theme` | サーバー | ✔ | AK Spare Earth の代わりを使って：遺跡の世代が開くと、市場イベント「遺跡の世代」が1回だけ始まってパン・松明・矢などの基準価格が上がり（1日目は一部、3日目に全部）、資源ワールドにいる人にも知らせ、発見の報酬が 200c になる。次の「鉱脈の世代」では鉄・銅・金・石炭が安くなるイベントが始まり、報酬は 100c に戻る。平常の世代・知らないテーマ・設定 OFF では始まらない。ふつうの日にテーマのイベントは選ばれない（本物の資源ワールドは別のテスト） |
 | 69-12・69-13・69-14・69-15 | `expedition_camp` | サーバー | ✔ | AK Spare Earth の代わりを使って：資源ネザーに見立てたネザーを市場を作らない次元にしたまま、最初に入った人の近くに屋台・商人・焚き火の野営地が1つできて場所をチャットで知らせ（2人目にも1回、設定 OFF では作らない）、屋台でも商人でも画面が開く。補給品（パン）は 1.4 倍で買え、鉄は買えずに 0.7 倍で売れる。依頼・掘り出し物・品不足は無く、雇えず、価格メモ・取引した市場の数に入らず、市場イベントの中心にならず、壊せず、名前も変えられない。次の世代になると市場が消えて新しい野営地ができ、世界が閉じた時・AK Spare Earth が無い時も消える（本物の資源ワールドは別のテスト） |
+| 69-17・69-18・69-19・69-20 | `expedition_recovery` | サーバー | ✔ | AK Spare Earth の代わりを使って：資源ネザーに見立てたネザーで、保険証を2枚持って死ぬと何も落ちず（防具・左手の物も）、保険証は1枚だけ減り、復活すると知らせが出て、市場で無料で全部受け取れる（2回は受け取れない、設定 OFF・AK Spare Earth なしでも受け取れる）。保険証なしで死ぬと今までどおり落ち、回収を頼むと残っている物だけが地面から消えて預かりになり（近くにあった他の物は取らない）、手数料は基本料＋値打ちの割合、所持金が足りない・金額が違う時は受け取れない。自分で拾った時・世代が変わった時は請求が消える。ふつうの次元・設定 OFF・keepInventory では何も変わらない（遠くの読み込まれていない所の回収は本物の資源ワールドのテスト） |
 | 67-1・67-2・67-3・67-4・67-5・67-6 | `auction` | サーバー | ✔ | 設定 auction.chancePerDay を 1 にすると、レベルが足りない市場は競りを出さず、足りる市場は次の日に始めの値・締め切り・商会の付いた競りを出すこと。掲示板に半径の中の競りが出て、入札するとお金が減って自分が最高になり、ほかの人に上回られると口座に戻ってチャットが出ること。自分が最高の時・値段が変わった時・お金が足りない時・半径の外の競りは断られること。毎朝商会が上限まで値を上げ、上限を越えると上げないこと。締め切りの朝に終わって落とした人に品が届き、日報に結果が出て、3日たつと消えること。だれも入札しないと商会が落とすこと。保存し直しても残ること（画面のボタン・本当の何日もの遊びは見ていない） |
 | 68-2・68-3・68-4・68-5 | `explorer` | サーバー | ✔ | 探検家を雇うと、所持金が足りる時に給金を払い市場で食料を買って出かけ（食料の在庫が減る）、帰ると遺跡の戦利品を持ち帰って「引取」で受け取れること、しくじると手ぶらで休むこと、行き先を変えられること、荷がいっぱいだと出かけず受け取ると出かけること、出かけている間は解雇できないこと（画面の表示・村人の姿は見ていない） |
 | 68-8・68-9・68-10 | `explorer_extras` | サーバー | ✔ | 探検家に食料を預けると（金のリンゴと名前を付けたパンは預からない、数の上限まで）、出かける時に先に使って足りない分だけ市場で買うこと、品が無い時の「引取」と解雇で食料が返ること、近くに無い遺跡では雇えず、行き先が近くに無くなると「行ける遺跡なし」で待ち、遺物の出土の記録が見つけた場所になること、うまくいった探検で腕（しくじりにくさ）が上がること（本当の世界で遺跡を探す所は explorer_real_sites、画面は staff_explorer_extras） |
@@ -546,7 +547,7 @@
 | 20-3 | `log_has_no_mod_errors` | クライアント（JourneyMap） | ✔ | JourneyMap を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
 | 20-2 | `xaero_share_line` | クライアント（Xaero's Minimap） | ✔ | Xaero's Minimap と World Map を入れて、掲示板の「この市場の座標」を押すと、Xaero's が共有の行を自分のメッセージに変え、その「追加」で Xaero's の地点の追加画面が今いる市場の名前・中心の座標・金色・地上で開き、確定すると地点が1つ増えること。ネザーの市場の共有の行（名前に「-」「_」「:」を含む）ではネザーの地点として名前が変わらずに開くこと（ネザーの行はチャットに直接出した。World Map の地図の上の表示は見ていない） |
 | 20-2 | `log_has_no_mod_errors` | クライアント（Xaero's Minimap） | ✔ | Xaero's Minimap と World Map を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
-| 69-3・69-4・69-5・69-9・69-10・69-12・69-13 | `spare_earth_expedition` | クライアント（AK Spare Earth） | ✔ | 本物の AK Spare Earth を入れて（必ず遺跡の世代になる設定）：入った所の近くに野営地ができて交易画面が開く、遠征の許可証を使うキーで使うと資源ワールドに入って1枚減り、滞在時間が 90+30 分になる、市場イベント「遺跡の世代」が始まる、受けた遠征の依頼（市場に直接入れた）の試練の間の地図がもらえる、もう1枚で30分延びる、本当の試練の間の中に立つと依頼を果たして発見の報酬200c、戻ると市場の掲示板のニュースになること（世代が作り直された後・資源ネザー・歩いて行く所は見ていない） |
+| 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 | `spare_earth_expedition` | クライアント（AK Spare Earth） | ✔ | 本物の AK Spare Earth を入れて（必ず遺跡の世代になる設定）：入った所の近くに野営地ができて交易画面が開く、遠征の許可証を使うキーで使うと資源ワールドに入って1枚減り、滞在時間が 90+30 分になる、市場イベント「遺跡の世代」が始まる、受けた遠征の依頼（市場に直接入れた）の試練の間の地図がもらえる、もう1枚で30分延びる、本当の試練の間の中に立つと依頼を果たして発見の報酬200c、戻ると市場の掲示板のニュースになること。もう一度入って保険証を持って死ぬと、市場の依頼タブで無料で全部受け取れ、持たずに死ぬと、離れて読み込まれていない所から回収され、手数料を払って受け取れる（行と右の欄は日本語・英語×3つの大きさではみ出さない）こと（世代が作り直された後・資源ネザー・歩いて行く所は見ていない） |
 | 69-3 | `log_has_no_mod_errors` | クライアント（AK Spare Earth） | ✔ | AK Spare Earth を入れたクライアントのログに本 Mod のエラー・警告が出ないことのみ |
 | 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 | `building_looks` | クライアント（建物の画像） | ✔ | 24種類の建物を7種類の見た目で、完成の時と同じく構造物を置いて、正面の斜め上から撮った画像（161枚、look_<見た目>_<建物>.png）があり、どの建物にも看板があること（材料と形の見た目・扉や窓や屋根の向き・水の張り方は画像で見る。向きは1つ。鐘を鳴らせる・寝られる・村人が来るは見ていない） |
 | 29-2 | `log_has_no_mod_errors` | クライアント（建物の画像） | ✔ | 建物の画像を撮ったクライアントのログに本 Mod のエラー・警告が出ないことのみ |
@@ -984,10 +985,17 @@
 - 20-5 `journeymap_waypoints`：[20-5_journeymap_here.png](../../Source/TradeExpansion/build/autotest/screenshots/20-5_journeymap_here.png)
 - 20-2 `xaero_share_line`：[20-2_xaero_chat.png](../../Source/TradeExpansion/build/autotest/screenshots/20-2_xaero_chat.png)
 - 20-2 `xaero_share_line`：[20-2_xaero_add.png](../../Source/TradeExpansion/build/autotest/screenshots/20-2_xaero_add.png)
-- 69-3・69-4・69-5・69-9・69-10・69-12・69-13 `spare_earth_expedition`：[69-3_resource_world.png](../../Source/TradeExpansion/build/autotest/screenshots/69-3_resource_world.png)
-- 69-3・69-4・69-5・69-9・69-10・69-12・69-13 `spare_earth_expedition`：[69-12_camp.png](../../Source/TradeExpansion/build/autotest/screenshots/69-12_camp.png)
-- 69-3・69-4・69-5・69-9・69-10・69-12・69-13 `spare_earth_expedition`：[69-13_camp_screen.png](../../Source/TradeExpansion/build/autotest/screenshots/69-13_camp_screen.png)
-- 69-3・69-4・69-5・69-9・69-10・69-12・69-13 `spare_earth_expedition`：[69-4_found.png](../../Source/TradeExpansion/build/autotest/screenshots/69-4_found.png)
+- 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 `spare_earth_expedition`：[69-3_resource_world.png](../../Source/TradeExpansion/build/autotest/screenshots/69-3_resource_world.png)
+- 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 `spare_earth_expedition`：[69-12_camp.png](../../Source/TradeExpansion/build/autotest/screenshots/69-12_camp.png)
+- 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 `spare_earth_expedition`：[69-13_camp_screen.png](../../Source/TradeExpansion/build/autotest/screenshots/69-13_camp_screen.png)
+- 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 `spare_earth_expedition`：[69-4_found.png](../../Source/TradeExpansion/build/autotest/screenshots/69-4_found.png)
+- 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 `spare_earth_expedition`：[69-17_insured.png](../../Source/TradeExpansion/build/autotest/screenshots/69-17_insured.png)
+- 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 `spare_earth_expedition`：[69-18_lost.png](../../Source/TradeExpansion/build/autotest/screenshots/69-18_lost.png)
+- 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 `spare_earth_expedition`：[layout_ja_jp_854x480_GUI_auto_lying.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_lying.png)
+- 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 `spare_earth_expedition`：[layout_en_us_854x480_GUI_auto_lying.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_lying.png)
+- 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 `spare_earth_expedition`：[69-18_fetched.png](../../Source/TradeExpansion/build/autotest/screenshots/69-18_fetched.png)
+- 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 `spare_earth_expedition`：[layout_ja_jp_854x480_GUI_auto_fetched.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_fetched.png)
+- 69-3・69-4・69-5・69-9・69-10・69-12・69-13・69-17・69-18 `spare_earth_expedition`：[layout_en_us_854x480_GUI_auto_fetched.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_fetched.png)
 - 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_plains_museum.png](../../Source/TradeExpansion/build/autotest/screenshots/look_plains_museum.png)
 - 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_desert_museum.png](../../Source/TradeExpansion/build/autotest/screenshots/look_desert_museum.png)
 - 22-50・22-52・22-53・22-54・22-55・22-56・28-2・28-3・28-4・28-5・28-6・29-2・29-14 `building_looks`：[look_nether_museum.png](../../Source/TradeExpansion/build/autotest/screenshots/look_nether_museum.png)

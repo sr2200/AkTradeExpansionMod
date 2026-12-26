@@ -1389,6 +1389,12 @@ public final class TradeExpansionConfig {
 		public double campSupplyMultiplier = 1.4;
 		/** AB-24: multiplier of the price of everything else (the finds it buys) at a camp. */
 		public double campFindMultiplier = 0.7;
+		/** AB-25 (v1.75): things lost by dying in a resource world: the insurance keeps them, or they are fetched for a fee. */
+		public boolean recovery = true;
+		/** AB-25: the fee for fetching: this much, and a share of what the things are worth, at most the maximum (copper). */
+		public double recoveryBaseFee = 50;
+		public double recoveryFeeRate = 0.2;
+		public double recoveryMaxFee = 1000;
 
 		public Adventure() {
 		}
@@ -1409,9 +1415,9 @@ public final class TradeExpansionConfig {
 		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Pair.of(Part5.of(a),
 				Pair.of(Part6.of(a), Pair.of(Part7.of(a), Part8.of(a))))))))).codec();
 
-		/** The fields after Part7: the themes of the resource worlds (AB-23, v1.72), the camp there (AB-24, v1.74). */
+		/** The fields after Part7: the themes of the resource worlds (AB-23, v1.72), the camp there (AB-24, v1.74), things lost there (AB-25, v1.75). */
 		private record Part8(boolean expeditionThemeEvents, double expeditionRuinsMultiplier, boolean expeditionCamp, double campSupplyMultiplier,
-				double campFindMultiplier) {
+				double campFindMultiplier, boolean recovery, double recoveryBaseFee, double recoveryFeeRate, double recoveryMaxFee) {
 			static final MapCodec<Part8> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1419,12 +1425,17 @@ public final class TradeExpansionConfig {
 						Codec.DOUBLE.fieldOf("expeditionRuinsMultiplier").orElse(d.expeditionRuinsMultiplier).forGetter(Part8::expeditionRuinsMultiplier),
 						Codec.BOOL.fieldOf("expeditionCamp").orElse(d.expeditionCamp).forGetter(Part8::expeditionCamp),
 						Codec.DOUBLE.fieldOf("campSupplyMultiplier").orElse(d.campSupplyMultiplier).forGetter(Part8::campSupplyMultiplier),
-						Codec.DOUBLE.fieldOf("campFindMultiplier").orElse(d.campFindMultiplier).forGetter(Part8::campFindMultiplier)
+						Codec.DOUBLE.fieldOf("campFindMultiplier").orElse(d.campFindMultiplier).forGetter(Part8::campFindMultiplier),
+						Codec.BOOL.fieldOf("recovery").orElse(d.recovery).forGetter(Part8::recovery),
+						Codec.DOUBLE.fieldOf("recoveryBaseFee").orElse(d.recoveryBaseFee).forGetter(Part8::recoveryBaseFee),
+						Codec.DOUBLE.fieldOf("recoveryFeeRate").orElse(d.recoveryFeeRate).forGetter(Part8::recoveryFeeRate),
+						Codec.DOUBLE.fieldOf("recoveryMaxFee").orElse(d.recoveryMaxFee).forGetter(Part8::recoveryMaxFee)
 				).apply(i, Part8::new);
 			});
 
 			static Part8 of(Adventure a) {
-				return new Part8(a.expeditionThemeEvents, a.expeditionRuinsMultiplier, a.expeditionCamp, a.campSupplyMultiplier, a.campFindMultiplier);
+				return new Part8(a.expeditionThemeEvents, a.expeditionRuinsMultiplier, a.expeditionCamp, a.campSupplyMultiplier, a.campFindMultiplier,
+						a.recovery, a.recoveryBaseFee, a.recoveryFeeRate, a.recoveryMaxFee);
 			}
 
 			void apply(Adventure a) {
@@ -1433,6 +1444,10 @@ public final class TradeExpansionConfig {
 				a.expeditionCamp = expeditionCamp;
 				a.campSupplyMultiplier = campSupplyMultiplier;
 				a.campFindMultiplier = campFindMultiplier;
+				a.recovery = recovery;
+				a.recoveryBaseFee = recoveryBaseFee;
+				a.recoveryFeeRate = recoveryFeeRate;
+				a.recoveryMaxFee = recoveryMaxFee;
 			}
 		}
 

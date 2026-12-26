@@ -22,9 +22,10 @@ for (const line of goodsDoc.split('\n')) {
 }
 
 const coinCat = categories.find(c => c.title.startsWith('補助コイン')); if (coinCat) { coinCat.title = '補助コイン'; coinCat.ids.push('emerald_coin', 'ancient_coin'); categories.push(categories.splice(categories.indexOf(coinCat), 1)[0]); }
-categories.push({ title: '許可状', ids: ['settlement_permit', 'expedition_permit'] }); // AD (v1.54), AB-22 (v1.71): bought only
+categories.push({ title: '許可状', ids: ['settlement_permit', 'expedition_permit', 'expedition_insurance'] }); // AD (v1.54), AB-22 (v1.71), AB-25 (v1.75): bought only
 manualNames.settlement_permit = '開拓の許可状';
 manualNames.expedition_permit = '遠征の許可証';
+manualNames.expedition_insurance = '遠征の保険証';
 const goods = {};
 for (const f of fs.readdirSync(D + 'ak_trade_expansion/goods')) goods[f.replace('.json', '')] = JSON.parse(fs.readFileSync(D + 'ak_trade_expansion/goods/' + f, 'utf8'));
 
@@ -67,7 +68,7 @@ function relicPlace(conditions) {
 function markets(id) {
   if (specialties[id]) return specialties[id].map(o => profileName[o] ?? o).join('・') + 'で売る。オーバーワールドのほかの市場は買い取るだけ（商品数とは別枠）';
   if (relics.has(id)) return relicPlace(goods[id].auto_add) + 'が買い取るだけ（商品数とは別枠）';
-  if (id === 'expedition_permit') return 'AK Spare Earth を入れている時、すべての市場（商品数とは別枠）';
+  if (id === 'expedition_permit' || id === 'expedition_insurance') return 'AK Spare Earth を入れている時、すべての市場（商品数とは別枠）';
   if (goods[id].auto_add) return goods[id].auto_add.length ? '条件に合う市場（商品数とは別枠）' : 'すべての市場（商品数とは別枠）';
   const w = where[id] || {};
   const keys = Object.keys(w).filter(k => k !== 'default');
@@ -90,14 +91,14 @@ const price = (b, s, up) => up ? Math.max(1, Math.ceil(b * (1 + s / 2) - 1e-9)) 
 const fmt = n => n.toLocaleString('en-US');
 
 let out = '# AK Trade Expansion 商品一覧\n\n';
-out += '同梱の商品は' + Object.keys(goods).filter(id => !goods[id].auto_add || specialties[id]).length + '種（名産品' + Object.keys(specialties).length + '種を含む）と、補助コインのエメラルド貨、買うだけの開拓の許可状と遠征の許可証、売るだけの遺物' + relics.size + '種です。1つの市場が扱うのはこのうち10〜20種（村に屋根つき市場があると +2）で、どれが並ぶかは市場の種類（地域・次元）と規模（レベル）で抽選されます。肉と魚は生のものだけを扱います（焼いた物は扱いません）。ほかに毎日1〜2品、その市場がふだん扱わない商品が「本日の掘り出し物」として並びます。\n\n';
+out += '同梱の商品は' + Object.keys(goods).filter(id => !goods[id].auto_add || specialties[id]).length + '種（名産品' + Object.keys(specialties).length + '種を含む）と、補助コインのエメラルド貨、買うだけの開拓の許可状・遠征の許可証・遠征の保険証、売るだけの遺物' + relics.size + '種です。1つの市場が扱うのはこのうち10〜20種（村に屋根つき市場があると +2）で、どれが並ぶかは市場の種類（地域・次元）と規模（レベル）で抽選されます。肉と魚は生のものだけを扱います（焼いた物は扱いません）。ほかに毎日1〜2品、その市場がふだん扱わない商品が「本日の掘り出し物」として並びます。\n\n';
 out += '- **買値／売値** は平常時（相場のずれが0）の目安です。実際の価格は市場ごとのばらつき（±15%）、地域の価格倍率、品不足、村の流行、商会の動き、天気（雨続き）、売買による相場の動きで変わります。\n';
 out += '- 金のニンジン・パンプキンパイ・盾・本のように**いくつかの素材を組み合わせて作る品**は、素材の合計の約 1.25 倍の値段なので、素材のまま売るより作って売るほうが儲かります（パン・ガラス・防具のように1種類の素材から作る品は儲かりません）。\n';
 out += '- **在庫** は平常時の在庫（目標在庫）です。上限はその2倍（ダイヤの剣・エメラルド貨は個別に設定）。\n';
 out += '- **消耗品** は在庫と相場が早く戻る商品です（README の「[相場のしくみ](../README.md#相場のしくみ)」）。\n';
 out += '- **並ぶ市場** の「オーバーワールドの全市場」は、どの地域の市場でも抽選の候補になる日用品・高級品です。「（レベルN〜）」はその規模以上の市場だけで並ぶことを表します。地元の特産として、ほかより低いレベルから並ぶ地域は個別に書いています。\n';
 out += '- **遺物** は遺跡で手に入る品で、見つかる土地の近くの市場が買い取るだけです。在庫の上限が3なので、続けて売るとすぐ値が下がります。交易画面の売却タブ・掲示板には、持っている遺物の行だけが出ます。図鑑には入りません。\n';
-out += '- **遠征の野営地**（AK Spare Earth の資源ワールドにできる）は、パン・リンゴ・金のニンジン・松明・矢と遠征の許可証を売り、鉱石・原木・モンスターの落とし物など24種を安く買い取ります。下の表の「並ぶ市場」には書いていません。\n';
+out += '- **遠征の野営地**（AK Spare Earth の資源ワールドにできる）は、パン・リンゴ・金のニンジン・松明・矢と遠征の許可証・保険証を売り、鉱石・原木・モンスターの落とし物など24種を安く買い取ります。下の表の「並ぶ市場」には書いていません。\n';
 out += '- 値は設定の `goods` や `/aktradeex goods set` で変えられます。ここに載っているのは既定値です。\n\n';
 const seen = new Set();
 for (const cat of categories) {

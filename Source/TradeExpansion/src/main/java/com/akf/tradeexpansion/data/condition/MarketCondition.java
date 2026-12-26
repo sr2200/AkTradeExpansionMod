@@ -32,17 +32,18 @@ public interface MarketCondition {
 
 	Codec<MarketCondition> CODEC = Codec.recursive("market_condition", self -> {
 		Codec<List<MarketCondition>> list = self.listOf();
-		Map<Identifier, MapCodec<? extends MarketCondition>> types = Map.of(
-				TradeExpansion.id("dimension"), Dimension.CODEC,
-				TradeExpansion.id("biome"), BiomeIs.CODEC,
-				TradeExpansion.id("structure"), InStructure.CODEC,
-				TradeExpansion.id("villager_type"), VillagerTypeIs.CODEC,
-				TradeExpansion.id("origin"), Origin.CODEC,
-				TradeExpansion.id("distance_from_spawn"), DistanceFromSpawn.CODEC,
-				TradeExpansion.id("expeditions"), MapCodec.unit(new ExpeditionsPossible()),
-				TradeExpansion.id("all_of"), list.fieldOf("terms").xmap(AllOf::new, AllOf::terms),
-				TradeExpansion.id("any_of"), list.fieldOf("terms").xmap(AnyOf::new, AnyOf::terms),
-				TradeExpansion.id("not"), self.fieldOf("term").xmap(Not::new, Not::term));
+		Map<Identifier, MapCodec<? extends MarketCondition>> types = Map.ofEntries(
+				Map.entry(TradeExpansion.id("dimension"), Dimension.CODEC),
+				Map.entry(TradeExpansion.id("biome"), BiomeIs.CODEC),
+				Map.entry(TradeExpansion.id("structure"), InStructure.CODEC),
+				Map.entry(TradeExpansion.id("villager_type"), VillagerTypeIs.CODEC),
+				Map.entry(TradeExpansion.id("origin"), Origin.CODEC),
+				Map.entry(TradeExpansion.id("distance_from_spawn"), DistanceFromSpawn.CODEC),
+				Map.entry(TradeExpansion.id("expeditions"), MapCodec.unit(new ExpeditionsPossible())),
+				Map.entry(TradeExpansion.id("expedition_recovery"), MapCodec.unit(new RecoveryPossible())),
+				Map.entry(TradeExpansion.id("all_of"), list.fieldOf("terms").xmap(AllOf::new, AllOf::terms)),
+				Map.entry(TradeExpansion.id("any_of"), list.fieldOf("terms").xmap(AnyOf::new, AnyOf::terms)),
+				Map.entry(TradeExpansion.id("not"), self.fieldOf("term").xmap(Not::new, Not::term)));
 		return Identifier.CODEC.partialDispatch("type",
 				c -> DataResult.success(c.type()),
 				id -> Optional.<MapCodec<? extends MarketCondition>>ofNullable(types.get(id))
@@ -170,6 +171,17 @@ public interface MarketCondition {
 
 		public Identifier type() {
 			return TradeExpansion.id("expeditions");
+		}
+	}
+
+	/** AB-25 (v1.75): things lost in the resource worlds are kept or fetched ({@code adventure.recovery} too). */
+	record RecoveryPossible() implements MarketCondition {
+		public boolean test(MarketContext c) {
+			return com.akf.tradeexpansion.adventure.RecoveryService.available();
+		}
+
+		public Identifier type() {
+			return TradeExpansion.id("expedition_recovery");
 		}
 	}
 

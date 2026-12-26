@@ -26,6 +26,12 @@ public final class Expeditions {
 		/** The resource world of this kind now; empty while the server starts. */
 		Optional<World> world(MinecraftServer server, Kind kind);
 
+		/**
+		 * AB-25 (v1.75): the generation of the resource world {@code dimension} (also the End's): from 1, 0 while there is
+		 * none, -1 when it is no resource world or not known yet (the server starts).
+		 */
+		long generation(MinecraftServer server, ResourceKey<Level> dimension);
+
 		/** Whether a dimension is a resource world. */
 		boolean isResourceLevel(ResourceKey<Level> dimension);
 

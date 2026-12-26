@@ -6,6 +6,8 @@ import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.adventure.ExpeditionData;
 import com.akf.tradeexpansion.adventure.ExpeditionService;
 import com.akf.tradeexpansion.adventure.Feat;
+import com.akf.tradeexpansion.adventure.RecoveryData;
+import com.akf.tradeexpansion.adventure.RecoveryService;
 import com.akf.tradeexpansion.board.BoardService;
 import com.akf.tradeexpansion.compat.sparearth.Expeditions;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
@@ -16,8 +18,10 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.network.BoardRequestC2S;
 import com.akf.tradeexpansion.network.BoardS2C;
+import com.akf.tradeexpansion.network.MarketSnapshotS2C.RecoveryView;
 import com.akf.tradeexpansion.network.QuestAcceptC2S;
 import com.akf.tradeexpansion.network.QuestDeliverC2S;
+import com.akf.tradeexpansion.network.RecoverC2S;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.quest.QuestService;
 import com.akf.tradeexpansion.quest.Request;
@@ -29,6 +33,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
@@ -71,6 +76,11 @@ final class ServerExpeditionCases {
 		@Override
 		public Optional<Expeditions.World> world(MinecraftServer server, Expeditions.Kind kind) {
 			return kind == Expeditions.Kind.NETHER ? Optional.of(world()) : Optional.empty();
+		}
+
+		@Override
+		public long generation(MinecraftServer server, ResourceKey<Level> dimension) {
+			return !dimension.equals(Level.NETHER) ? -1 : open ? generation : 0;
 		}
 
 		@Override
@@ -379,7 +389,175 @@ final class ServerExpeditionCases {
 						});
 					});
 				}));
+		cases.add(partial("expedition_recovery", List.of("69-17", "69-18", "69-19", "69-20"),
+				"AK Spare Earth の代わりを使って：資源ネザーに見立てたネザーで、保険証を2枚持って死ぬと何も落ちず（防具・左手の物も）、保険証は1枚だけ減り、復活すると知らせが出て、市場で無料で全部受け取れる（2回は受け取れない、設定 OFF・AK Spare Earth なしでも受け取れる）。"
+						+ "保険証なしで死ぬと今までどおり落ち、回収を頼むと残っている物だけが地面から消えて預かりになり（近くにあった他の物は取らない）、手数料は基本料＋値打ちの割合、所持金が足りない・金額が違う時は受け取れない。自分で拾った時・世代が変わった時は請求が消える。"
+						+ "ふつうの次元・設定 OFF・keepInventory では何も変わらない（遠くの読み込まれていない所の回収は本物の資源ワールドのテスト）",
+				ctx -> {
+					Fake fake = fake(ctx);
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						RecoveryData data = RecoveryData.get(c.server());
+						data.clear();
+						c.atCleanUp(data::clear);
+						ServerLevel nether = c.dimension(Level.NETHER);
+						BlockPos room = new BlockPos(stall.getX(), 80, stall.getZ());
+						c.floor(nether, room);
+						c.atCleanUp(() -> lying(nether, room).forEach(net.minecraft.world.entity.Entity::discard));
+						fake.open = true;
+						to(player, nether, room);
+						c.later(ServerCases.SETTLE, d -> { // the chunks there have loaded
+							// insured
+							c.emptyInventory(player);
+							player.getInventory().setItem(3, new ItemStack(ModItems.EXPEDITION_INSURANCE, 2));
+							player.getInventory().setItem(20, new ItemStack(Items.DIAMOND, 5));
+							player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+							player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+							ServerChapterCases.clientLoaded(player); // a test player is invulnerable until then
+							player.hasChangedDimension(); // nor does it say that it arrived
+							player.kill(nether);
+							that(player.isDeadOrDying(), "the player did not die");
+							equal(0, lying(nether, room).size(), "things on the ground after an insured death");
+							ServerPlayer back = c.respawn(player);
+							that(c.gotMessage(back, "message.ak_trade_expansion.recovery.insured"), "messages %s", c.messages(back));
+							equal(0, c.count(back, Items.DIAMOND), "diamonds after respawning");
+							c.config(cfg -> cfg.adventure.recovery = false);
+							Expeditions.replaceBridge(null);
+							at(c, back, stall);
+							RecoveryView view = c.lastSnapshot(back).recovery().orElse(null);
+							that(view != null && view.kept() && view.items() == 8 && view.fee() == 0, "the row is %s", view);
+same(TradeResult.SUCCESS, recover(c, back, market, view), "receiving");
+							same(TradeResult.NOT_AVAILABLE, recover(c, back, market, view), "receiving twice");
+							equal(5, c.count(back, Items.DIAMOND), "diamonds received");
+							equal(1, c.count(back, Items.IRON_HELMET), "helmets received");
+							equal(1, c.count(back, Items.SHIELD), "shields received");
+							equal(1, c.count(back, ModItems.EXPEDITION_INSURANCE), "insurances left");
+							back.closeContainer();
+
+							// nothing with the setting off, in another dimension, or with keepInventory
+							Expeditions.replaceBridge(fake);
+							ServerPlayer off = die(c, back, nether, room, Items.DIAMOND, 1, true);
+							equal(0, data.all().size(), "claims with the setting off");
+							equal(2, lying(nether, room).size(), "stacks on the ground with the setting off");
+							clear(nether, room);
+							c.config(cfg -> cfg.adventure.recovery = true);
+							ServerPlayer home = die(c, off, c.level(), stall.above(2), Items.DIAMOND, 1, true);
+							equal(0, data.all().size(), "claims after a death at home");
+							clear(c.level(), stall);
+							var rules = nether.getGameRules();
+							rules.set(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY, true, c.server());
+							ServerPlayer keeper;
+							try {
+								keeper = die(c, home, nether, room, Items.DIAMOND, 1, true);
+							} finally {
+								rules.set(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY, false, c.server());
+							}
+							equal(0, data.all().size(), "claims with keepInventory");
+							equal(1, c.count(keeper, ModItems.EXPEDITION_INSURANCE), "insurances with keepInventory");
+
+							// not insured: fetched for a fee, only what is still there
+							var stranger = new net.minecraft.world.entity.item.ItemEntity(nether, room.getX() + 0.5, room.getY(), room.getZ() + 0.5, new ItemStack(Items.EMERALD, 7));
+							nether.addFreshEntity(stranger);
+							c.emptyInventory(keeper);
+							keeper.getInventory().setItem(5, new ItemStack(Items.IRON_INGOT, 10));
+							ServerPlayer loser = die(c, keeper, nether, room, Items.DIAMOND, 10, false);
+							that(c.gotMessage(loser, "message.ak_trade_expansion.recovery.lost"), "messages %s", c.messages(loser));
+							equal(3, lying(nether, room).size(), "stacks on the ground");
+							at(c, loser, stall);
+							view = c.lastSnapshot(loser).recovery().orElse(null);
+							long both = fee(c, 10, 10);
+							that(view != null && !view.kept() && !view.searching() && view.items() == 20 && view.fee() == both, "the row is %s, the fee %d", view, both);
+							lying(nether, room).stream().filter(i -> i.getItem().is(Items.IRON_INGOT)).forEach(net.minecraft.world.entity.Entity::discard);
+							same(TradeResult.PRICE_CHANGED, recover(c, loser, market, new RecoveryView(false, false, 20, both + 1, List.of())), "another fee");
+							c.giveMoney(loser, both);
+							same(TradeResult.SUCCESS, recover(c, loser, market, view), "asking for the search");
+							equal(both, c.balance(loser), "money after asking");
+							that(c.lastSnapshot(loser).recovery().get().searching(), "no search");
+							same(TradeResult.NOT_AVAILABLE, recover(c, loser, market, view), "asking twice");
+							c.later(60, e -> { // the chunks around load for the search
+								ExpeditionService.tick(c.server());
+								List<net.minecraft.world.entity.item.ItemEntity> left = lying(nether, room);
+								that(left.size() == 1 && left.getFirst().getItem().is(Items.EMERALD), "%d stacks on the ground after the search", left.size());
+								that(c.gotMessage(loser, "message.ak_trade_expansion.recovery.fetched"), "messages %s", c.messages(loser));
+								RecoveryView found = c.lastSnapshot(loser).recovery().orElse(null);
+								long diamonds = fee(c, 10, 0);
+								that(found != null && found.kept() && found.items() == 10 && found.fee() == diamonds, "the row is %s, the fee %d", found, diamonds);
+								// the world made anew does not touch what he has
+								fake.generation++;
+								ExpeditionService.tick(c.server());
+								c.emptyInventory(loser);
+								same(TradeResult.INSUFFICIENT_FUNDS, recover(c, loser, market, found), "receiving without money");
+								equal(1, data.all().size(), "claims after failing to pay");
+								c.giveMoney(loser, diamonds + 5);
+								same(TradeResult.SUCCESS, recover(c, loser, market, found), "receiving what was fetched");
+								equal(5, c.balance(loser), "money left");
+								equal(10, c.count(loser, Items.DIAMOND), "diamonds fetched");
+								that(c.lastSnapshot(loser).recovery().isEmpty(), "the row is still there");
+								loser.closeContainer();
+								clear(nether, room);
+
+								// picked up by oneself, or gone with the world
+								ServerPlayer next = die(c, loser, nether, room, Items.DIAMOND, 3, false);
+								equal(1, data.all().size(), "claims after another death");
+								ExpeditionService.tick(c.server());
+								equal(1, data.all().size(), "claims while the things lie there");
+								clear(nether, room);
+								ExpeditionService.tick(c.server());
+								equal(0, data.all().size(), "claims after picking everything up");
+								next = die(c, next, nether, room, Items.DIAMOND, 3, false);
+								fake.generation++;
+								c.forget(next);
+								ExpeditionService.tick(c.server());
+								equal(0, data.all().size(), "claims in the next generation");
+								that(c.gotMessage(next, "message.ak_trade_expansion.recovery.gone"), "messages %s", c.messages(next));
+							});
+						});
+					});
+				}));
 		return cases;
+	}
+
+	private static void to(ServerPlayer player, ServerLevel level, BlockPos at) {
+		player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
+	}
+
+	/** Dies at {@code at} with {@code n} of {@code item} (and an insurance); returns the respawned player. */
+	private static ServerPlayer die(ServerCtx c, ServerPlayer player, ServerLevel level, BlockPos at, net.minecraft.world.item.Item item, int n, boolean insured)
+			throws ReflectiveOperationException {
+		to(player, level, at);
+		if (insured) c.emptyInventory(player);
+		player.getInventory().setItem(20, new ItemStack(item, n));
+		player.getInventory().setItem(21, insured ? new ItemStack(ModItems.EXPEDITION_INSURANCE) : ItemStack.EMPTY);
+		ServerChapterCases.clientLoaded(player);
+		player.hasChangedDimension(); // nor does it say that it arrived
+		player.kill(level);
+		that(player.isDeadOrDying(), "the player did not die");
+		return c.respawn(player);
+	}
+
+	private static List<net.minecraft.world.entity.item.ItemEntity> lying(ServerLevel level, BlockPos at) {
+		return level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(8), e -> e.isAlive());
+	}
+
+	private static void clear(ServerLevel level, BlockPos at) {
+		lying(level, at).forEach(net.minecraft.world.entity.Entity::discard);
+	}
+
+	/** Puts {@code player} at the stall with its screen open. */
+	private static void at(ServerCtx c, ServerPlayer player, BlockPos stall) {
+		to(player, c.level(), stall.south(2));
+		c.openStall(player, stall);
+	}
+
+	private static TradeResult recover(ServerCtx c, ServerPlayer player, Market market, RecoveryView view) {
+		RecoveryService.handle(player, new RecoverC2S(market.id(), view.kept(), view.fee(), false));
+		return ServerChapterCases.questResult(c, player);
+	}
+
+	/** The fee of the design: 50 and a fifth of the base prices, at most 1000. */
+	private static long fee(ServerCtx c, int diamonds, int iron) {
+		double value = diamonds * com.akf.tradeexpansion.data.GoodsCatalog.get(TradeExpansion.id("diamond")).basePrice()
+				+ iron * com.akf.tradeexpansion.data.GoodsCatalog.get(TradeExpansion.id("iron_ingot")).basePrice();
+		return (long) Math.min(1000, Math.ceil(50 + value * 0.2 - 1e-9));
 	}
 
 	private static List<Market> camps(MarketRegistry registry) {

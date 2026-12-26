@@ -82,6 +82,7 @@ public class TradeExpansion implements ModInitializer {
 		AdventureService.init(); // AB (v1.35): bounty kills and explorers entering their structure
 		com.akf.tradeexpansion.staff.ExplorerSites.init(); // Q-7 (v1.68): looks for the sites near the markets
 		com.akf.tradeexpansion.adventure.ExpeditionService.init(); // AB-22 (v1.71): resource worlds of AK Spare Earth
+		com.akf.tradeexpansion.adventure.RecoveryService.init(); // AB-25 (v1.75): things lost there
 		com.akf.tradeexpansion.adventure.MapShop.init(); // AB-14 (v1.44): the day's map offers are forgotten when the server stops
 		com.akf.tradeexpansion.board.AuctionService.init(); // AE (v1.59): auctions on the board
 		com.akf.tradeexpansion.adventure.ReliefService.init(); // AB-7 (v1.36): villagers dying make a village call for relief

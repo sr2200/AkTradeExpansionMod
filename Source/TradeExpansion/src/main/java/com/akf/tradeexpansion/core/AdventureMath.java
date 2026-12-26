@@ -19,6 +19,11 @@ public final class AdventureMath {
 		return Math.clamp(Math.max(0, exhibits) * Math.max(0, perExhibit), 0.0, Math.max(0, max));
 	}
 
+	/** AB-25 (v1.75): fee for fetching things worth {@code value}: ceil(base + rate × value), at most {@code max}. */
+	public static long recoveryFee(double value, double base, double rate, double max) {
+		return (long) Math.ceil(Math.min(Math.max(0, max), Math.max(0, base) + Math.max(0, rate) * Math.max(0, value)) - 1e-9);
+	}
+
 	/**
 	 * AB-2: reward of a bounty or exploration request whose target is {@code distance} blocks from the market:
 	 * ceil(base × min(maxMultiplier, 1 + perThousandBlocks × distance / 1000)).

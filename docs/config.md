@@ -419,8 +419,12 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.expeditionThemeEvents` | `true` | true / false | 資源ワールドにテーマ（険しい山・広い大地・遺跡・鉱脈・宝石）が付くと、数日だけ市場の値段が動く。市場イベント（`events.enabled`）が OFF なら動かない | `"expeditionThemeEvents": false` |
 | `adventure.expeditionRuinsMultiplier` | `2` | 1〜10 | 「遺跡の世代」で、発見の報酬に掛ける倍率 | `"expeditionRuinsMultiplier": 3` |
 | `adventure.expeditionCamp` | `true` | true / false | 資源ワールドの世代ごとに1回、最初に入った人の近くに、屋台と商人のいる遠征の野営地ができる | `"expeditionCamp": false` |
-| `adventure.campSupplyMultiplier` | `1.4` | 1〜10 | 野営地で、食料・松明・矢・遠征の許可証の値段に掛ける倍率 | `"campSupplyMultiplier": 1.2` |
+| `adventure.campSupplyMultiplier` | `1.4` | 1〜10 | 野営地で、食料・松明・矢・遠征の許可証・保険証の値段に掛ける倍率 | `"campSupplyMultiplier": 1.2` |
 | `adventure.campFindMultiplier` | `0.7` | 0.1〜1 | 野営地で、見つけた物の買い取りの値段に掛ける倍率 | `"campFindMultiplier": 0.9` |
+| `adventure.recovery` | `true` | true / false | 資源ワールドで死んだ時、「遠征の保険証」で持ち物を預かり、無い時は市場で頼むと落とした物を回収する。`false` でも、預かっている物は受け取れる | `"recovery": false` |
+| `adventure.recoveryBaseFee` | `50` | 0〜1000000 | 回収の手数料のうち、いつもかかる分 | `"recoveryBaseFee": 0` |
+| `adventure.recoveryFeeRate` | `0.2` | 0〜10 | 回収した物の値打ち（基準価格の合計）のうち、手数料に足す割合 | `"recoveryFeeRate": 0.1` |
+| `adventure.recoveryMaxFee` | `1000` | 0〜1000000 | 死んだ1回分の手数料の上限 | `"recoveryMaxFee": 500` |
 
 ## 競り（auction）
 

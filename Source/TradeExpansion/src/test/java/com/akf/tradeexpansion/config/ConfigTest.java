@@ -94,7 +94,8 @@ class ConfigTest {
 		Path file = dir.resolve("ak_trade_expansion.json");
 		Files.writeString(file, "{\"adventure\": {\"expeditions\": false, \"expeditionShare\": 3, \"expeditionStructures\": [\"igloo\", \"No Id\"], "
 				+ "\"expeditionPermitMinutes\": -5, \"expeditionThemeEvents\": false, \"expeditionRuinsMultiplier\": 0, "
-				+ "\"expeditionCamp\": false, \"campSupplyMultiplier\": 0.5, \"campFindMultiplier\": 2}}");
+				+ "\"expeditionCamp\": false, \"campSupplyMultiplier\": 0.5, \"campFindMultiplier\": 2, "
+				+ "\"recovery\": false, \"recoveryBaseFee\": -1, \"recoveryFeeRate\": 0.5, \"recoveryMaxFee\": 300}}");
 		TradeExpansionConfig.Adventure a = ConfigManager.read(file).adventure;
 		assertEquals(false, a.expeditions);
 		assertEquals(1, a.expeditionShare);
@@ -105,6 +106,10 @@ class ConfigTest {
 		assertEquals(false, a.expeditionCamp);
 		assertEquals(1, a.campSupplyMultiplier);
 		assertEquals(1, a.campFindMultiplier);
+		assertEquals(false, a.recovery);
+		assertEquals(0, a.recoveryBaseFee);
+		assertEquals(0.5, a.recoveryFeeRate);
+		assertEquals(300, a.recoveryMaxFee);
 		assertEquals(500, a.expeditionReward);
 	}
 
