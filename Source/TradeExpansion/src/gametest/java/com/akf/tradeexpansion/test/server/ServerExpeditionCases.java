@@ -23,9 +23,14 @@ import com.akf.tradeexpansion.network.QuestAcceptC2S;
 import com.akf.tradeexpansion.network.QuestDeliverC2S;
 import com.akf.tradeexpansion.network.RecoverC2S;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
+import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.quest.QuestService;
 import com.akf.tradeexpansion.quest.Request;
 import com.akf.tradeexpansion.registry.ModItems;
+import com.akf.tradeexpansion.staff.Employee;
+import com.akf.tradeexpansion.staff.ExplorerSites;
+import com.akf.tradeexpansion.staff.Explorers;
+import com.akf.tradeexpansion.staff.StaffService;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -66,11 +71,12 @@ final class ServerExpeditionCases {
 		boolean limited = true;
 		long generation = 3;
 		String theme = "normal";
+		long expiresAt;
 		final List<Duration> extended = new ArrayList<>();
 		final List<Expeditions.Kind> entered = new ArrayList<>();
 
 		Expeditions.World world() {
-			return new Expeditions.World(Expeditions.Kind.NETHER, Level.NETHER, enabled, open, generation, theme);
+			return new Expeditions.World(Expeditions.Kind.NETHER, Level.NETHER, enabled, open, generation, theme, expiresAt);
 		}
 
 		@Override
@@ -513,7 +519,129 @@ same(TradeResult.SUCCESS, recover(c, back, market, view), "receiving");
 						});
 					});
 				}));
+		cases.add(partial("expedition_explorer", List.of("69-22", "69-23", "69-24"),
+				"AK Spare Earth の代わりを使って：ネザーを資源ネザーに見立て、要塞を今の世代に置くと、探検家の行き先に「資源ネザーのネザー要塞」（距離・作り直されるまでの時間・給金 1.5 倍）が出て、雇うと給金 150c を払って出かけ、品を持ち帰り、遺物の出土の記録が資源ネザーの場所になる。"
+						+ "遺跡の世代では宝箱の回数が1回増える。途中で世代が変わると手ぶらで帰り、けがはせず、新しい世代に要塞が無ければ「行ける遺跡なし」で待って、できるとまた出かける。世界が無い時・入れない設定・設定 OFF・AK Spare Earth なしでは一覧に出ず雇えない（本物の世界で遺跡を探す所は別のテスト）",
+				ctx -> {
+					Fake fake = fake(ctx);
+					ctx.config(cfg -> {
+						cfg.staff.quitChance = 0;
+						cfg.staff.explorerHireFee = 0;
+						cfg.staff.explorerFeePerDay = 100;
+						cfg.staff.explorerProvisionsPerDay = 0;
+						cfg.staff.explorerMaxFinds = 270;
+						cfg.staff.explorerNearby = true;
+						cfg.staff.explorerSites = new ArrayList<>(List.of("minecraft:fortress|minecraft:chests/desert_pyramid|8|1.0|1.0|minecraft:nether_bricks"));
+					});
+					StaffService.resetDaily();
+					ExplorerSites.clear();
+					ctx.atCleanUp(ExplorerSites::clear);
+					ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> {
+						Market market = m.getFirst();
+						c.command(player, "aktradeex reputation set 150");
+						c.giveMoney(player, 10_000);
+						// no world yet: only the normal site
+						equal(1, sites(c, player, market).size(), "sites without a resource world");
+						same(TradeResult.NOT_AVAILABLE, explorer(c, player, market, StaffRequestC2S.Action.HIRE_EXPLORER, 0, NETHER_FORTRESS, 0), "hiring without a world");
+						fake.open = true;
+						fake.expiresAt = System.currentTimeMillis() + 90 * 60_000 + 30_000;
+						equal(StaffS2C.Site.SEARCHING, sites(c, player, market).getLast().distance(), "the distance before searching");
+						same(TradeResult.NOT_AVAILABLE, explorer(c, player, market, StaffRequestC2S.Action.HIRE_EXPLORER, 0, NETHER_FORTRESS, 0), "hiring without a fortress there");
+						equal(1, sites(c, player, market).size(), "sites while the world has no fortress");
+						BlockPos ruin = new BlockPos(320, 60, -480);
+						ExplorerSites.set(fake.world(), NETHER_FORTRESS, Optional.of(new ExplorerSites.Place(Level.NETHER, ruin, 577)));
+						fake.enabled = false;
+						equal(1, sites(c, player, market).size(), "sites while nobody may enter");
+						fake.enabled = true;
+						c.config(cfg -> cfg.staff.explorerExpeditions = false);
+						equal(1, sites(c, player, market).size(), "sites with the setting off");
+						c.config(cfg -> cfg.staff.explorerExpeditions = true);
+						List<StaffS2C.Site> sites = sites(c, player, market);
+						equal(2, sites.size(), "sites with a fortress in this generation");
+						StaffS2C.Site there = sites.getLast();
+						that(there.site().equals(NETHER_FORTRESS) && there.distance() == 577 && there.fee() == 150 && there.rolls() == 8 && there.minutesLeft() == 90,
+								"the site in the resource Nether: %s", there);
+						equal(0, sites.getFirst().minutesLeft(), "minutes left of a normal site");
+						fake.theme = "ruins";
+						equal(9, sites(c, player, market).getLast().rolls(), "chests in a world of the ruins");
+						fake.theme = "normal";
+
+						// there and back
+						same(TradeResult.SUCCESS, explorer(c, player, market, StaffRequestC2S.Action.HIRE_EXPLORER, 0, NETHER_FORTRESS, 0), "hiring");
+						int id = ServerChapterCases.only(c, player, market).id();
+						explorer(c, player, market, StaffRequestC2S.Action.DEPOSIT_MONEY, id, NETHER_FORTRESS, 5_000);
+						c.command(player, "aktradeex staff hurry");
+						StaffS2C.View e = ServerChapterCases.only(c, player, market);
+						equal(Employee.Phase.OUTBOUND.ordinal(), e.phase(), "phase after setting out");
+						equal(150, e.wages(), "the pay taken");
+						c.command(player, "aktradeex staff hurry"); // back, and out again at once
+						e = ServerChapterCases.only(c, player, market);
+						that(e.stock() > 0 && e.lost() == 0 && logged(e, "explore_found"), "finds %d, failed %d", e.stock(), e.lost());
+						int relics = 0;
+						for (int i = 0; i < 6 && relics == 0; i++) {
+							for (Employee held : MarketRegistry.get(c.server()).employees()) {
+								if (held.id() != id) continue;
+								for (ItemStack s : held.finds()) {
+									var p = s.get(com.akf.tradeexpansion.registry.ModDataComponents.PROVENANCE);
+									if (p == null) continue;
+									relics++;
+									that(p.site().equals(FORTRESS) && p.dimension().equals(Level.NETHER) && p.x() == ruin.getX() && p.z() == ruin.getZ(), "provenance %s", p);
+								}
+							}
+							if (relics == 0) c.command(player, "aktradeex staff hurry");
+						}
+						that(relics > 0, "no relic with a provenance");
+
+						// the world is made anew on the way: empty-handed, not hurt; the next one has no fortress
+						e = ServerChapterCases.only(c, player, market);
+						equal(Employee.Phase.OUTBOUND.ordinal(), e.phase(), "phase before the world goes");
+						int finds = e.stock();
+						fake.generation++;
+						c.forget(player);
+						c.command(player, "aktradeex staff hurry");
+						that(c.gotMessage(player, "staff.ak_trade_expansion.chat"), "the owner was not told: %s", c.messages(player));
+						c.command(player, "aktradeex staff hurry");
+						e = ServerChapterCases.only(c, player, market);
+						that(logged(e, "explore_world_gone"), "no log line of the world made anew");
+						equal(finds, e.stock(), "finds after the world was made anew");
+						equal(1, e.lost(), "failed expeditions");
+						equal(Employee.Phase.HOME.ordinal(), e.phase(), "phase without a fortress");
+						equal(Employee.Status.NO_SITE.ordinal(), e.status(), "status without a fortress");
+						long wages = e.wages();
+						c.command(player, "aktradeex staff hurry");
+						equal(wages, ServerChapterCases.only(c, player, market).wages(), "pay while it waits");
+						ExplorerSites.set(fake.world(), NETHER_FORTRESS, Optional.of(new ExplorerSites.Place(Level.NETHER, ruin, 577)));
+						c.command(player, "aktradeex staff hurry");
+						equal(Employee.Phase.OUTBOUND.ordinal(), ServerChapterCases.only(c, player, market).phase(), "phase when a later world has a fortress");
+						// without AK Spare Earth
+						Expeditions.replaceBridge(null);
+						c.command(player, "aktradeex staff hurry");
+						c.command(player, "aktradeex staff hurry");
+						e = ServerChapterCases.only(c, player, market);
+						equal(2, e.lost(), "failed expeditions without AK Spare Earth");
+						equal(Employee.Status.NO_SITE.ordinal(), e.status(), "status without AK Spare Earth");
+						equal(1, sites(c, player, market).size(), "sites without AK Spare Earth");
+						same(TradeResult.NOT_AVAILABLE, explorer(c, player, market, StaffRequestC2S.Action.CHANGE, id, NETHER_FORTRESS, 0), "sending it there without AK Spare Earth");
+					});
+				}));
 		return cases;
+	}
+
+	private static final Identifier NETHER_FORTRESS = Explorers.expedition(Expeditions.Kind.NETHER, FORTRESS);
+
+	private static List<StaffS2C.Site> sites(ServerCtx c, ServerPlayer player, Market market) {
+		c.forget(player);
+		StaffService.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.LIST, 0, Employee.AUTO, 0, 1, 0, 0, 0, false));
+		return c.payloads(player, StaffS2C.class).getLast().sites();
+	}
+
+	private static TradeResult explorer(ServerCtx c, ServerPlayer player, Market market, StaffRequestC2S.Action action, int id, Identifier site, long money) {
+		return ServerChapterCases.staff(c, player, market, action, id, site, action == StaffRequestC2S.Action.HIRE_EXPLORER ? -1 : 0, 0, 0, 0, money, false);
+	}
+
+	private static boolean logged(StaffS2C.View e, String key) {
+		return e.log().stream().anyMatch(l -> l.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+				&& t.getKey().equals("staff.ak_trade_expansion.log." + key));
 	}
 
 	private static void to(ServerPlayer player, ServerLevel level, BlockPos at) {

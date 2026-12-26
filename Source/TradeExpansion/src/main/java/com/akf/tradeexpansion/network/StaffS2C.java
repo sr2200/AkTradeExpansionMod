@@ -97,9 +97,10 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	 * @param success    chance that an expedition succeeds
 	 * @param fee        the explorer's pay for one expedition
 	 * @param provisions food items eaten on one expedition
-	 * @param distance   v1.68: blocks to the nearest one, or {@link #ANYWHERE}, {@link #NOT_NEAR}, {@link #SEARCHING}
+	 * @param distance   v1.68: blocks to the nearest one, or {@link #ANYWHERE}, {@link #NOT_NEAR}, {@link #SEARCHING}; in a resource world: from its entry
+	 * @param minutesLeft AB-26 (v1.76): real minutes until the resource world is made anew (0: not one, or not known)
 	 */
-	public record Site(Identifier site, Identifier icon, int rolls, double days, double success, long fee, int provisions, int distance) {
+	public record Site(Identifier site, Identifier icon, int rolls, double days, double success, long fee, int provisions, int distance, int minutesLeft) {
 		/** Explorers go there from every market ({@code staff.explorerNearby} off). */
 		public static final int ANYWHERE = -1;
 		/** None within {@code staff.explorerSearchRadius}. */
@@ -121,6 +122,7 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 				ByteBufCodecs.VAR_LONG, Site::fee,
 				ByteBufCodecs.VAR_INT, Site::provisions,
 				ByteBufCodecs.VAR_INT, Site::distance,
+				ByteBufCodecs.VAR_INT, Site::minutesLeft,
 				Site::new);
 	}
 

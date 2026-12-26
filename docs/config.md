@@ -686,6 +686,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `staff.explorerSearchRadius` | `3000` | 200〜10000 | 「近く」とする広さ（ブロック）。広いほど、初めて探す時に重くなる | `"explorerSearchRadius": 5000` |
 | `staff.explorerSkillPerSuccess` | `0.03` | 0〜1 | うまくいった探検1回ごとに、しくじる見込みが減る割合（0.03 で 3%） | `"explorerSkillPerSuccess": 0.05` |
 | `staff.explorerSkillMax` | `0.45` | 0〜1 | その合計の上限（0.45 で 45%）。0 で腕は上がらない | `"explorerSkillMax": 0.6` |
+| `staff.explorerExpeditions` | `true` | true / false | AK Spare Earth を入れている時、探検家を今の世代の資源ワールドの遺跡へも送れる | `"explorerExpeditions": false` |
+| `staff.explorerExpeditionFee` | `1.5` | 0〜10 | 資源ワールドの遺跡へ送る時、探検家の給金に掛ける倍率 | `"explorerExpeditionFee": 2` |
 | `staff.showEmployees` | `true` | true / false | 番頭と、雇った村にいる運び屋を、市場の近くに村人として立たせる（話しかけると雇い人タブが開く） | `"showEmployees": false` |
 
 ## ログ・コマンド・バニラ（log / command / vanilla）

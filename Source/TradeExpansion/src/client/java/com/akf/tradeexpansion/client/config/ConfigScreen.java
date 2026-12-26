@@ -636,7 +636,10 @@ public final class ConfigScreen {
 				.option(bool("staff.explorerNearby", sd.explorerNearby, () -> st.explorerNearby, v -> st.explorerNearby = v))
 				.option(intField("staff.explorerSearchRadius", sd.explorerSearchRadius, () -> st.explorerSearchRadius, v -> st.explorerSearchRadius = v, 200, 10_000))
 				.option(doubleField("staff.explorerSkillPerSuccess", sd.explorerSkillPerSuccess, () -> st.explorerSkillPerSuccess, v -> st.explorerSkillPerSuccess = v, 0, 1))
-				.option(doubleField("staff.explorerSkillMax", sd.explorerSkillMax, () -> st.explorerSkillMax, v -> st.explorerSkillMax = v, 0, 1));
+				.option(doubleField("staff.explorerSkillMax", sd.explorerSkillMax, () -> st.explorerSkillMax, v -> st.explorerSkillMax = v, 0, 1))
+				// AB-26 (v1.76)
+				.option(bool("staff.explorerExpeditions", sd.explorerExpeditions, () -> st.explorerExpeditions, v -> st.explorerExpeditions = v))
+				.option(doubleField("staff.explorerExpeditionFee", sd.explorerExpeditionFee, () -> st.explorerExpeditionFee, v -> st.explorerExpeditionFee = v, 0, 10));
 
 		// Client settings are always editable.
 		ConfigCategory.Builder client = category("client")

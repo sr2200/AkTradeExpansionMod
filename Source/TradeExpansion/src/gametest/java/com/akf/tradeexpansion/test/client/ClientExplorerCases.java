@@ -233,7 +233,7 @@ final class ClientExplorerCases {
 	private static StaffS2C searching(StaffS2C d) {
 		List<StaffS2C.Site> sites = new ArrayList<>(d.sites());
 		StaffS2C.Site x = sites.get(2);
-		sites.set(2, new StaffS2C.Site(x.site(), x.icon(), x.rolls(), x.days(), x.success(), x.fee(), x.provisions(), StaffS2C.Site.SEARCHING));
+		sites.set(2, new StaffS2C.Site(x.site(), x.icon(), x.rolls(), x.days(), x.success(), x.fee(), x.provisions(), StaffS2C.Site.SEARCHING, x.minutesLeft()));
 		return with(d, d.staff(), sites);
 	}
 
