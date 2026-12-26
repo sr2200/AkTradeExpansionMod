@@ -521,6 +521,11 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		bankTab.onStocks(newStocks);
 	}
 
+	/** Y-6: the share prices last sent (also for the share orders of clerks), or {@code null}. */
+	StocksS2C stocks() {
+		return bankTab.stocks();
+	}
+
 	/** X: the lottery shown on the bank tab. */
 	public void onLottery(LotteryS2C newLottery) {
 		bankTab.onLottery(newLottery);

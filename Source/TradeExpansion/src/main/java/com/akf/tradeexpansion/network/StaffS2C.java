@@ -39,12 +39,15 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 
 	/**
 	 * @param level the player's reputation level here (M)
+	 * @param shareOrders     Y-6 (v1.77): share orders a clerk of this market takes (0: none here)
+	 * @param shareCommission Y-6: its pay for them, as a share of the price
 	 */
 	public record Info(boolean enabled, int maxPerPlayer, int minLevel, int level, boolean reputation, long carrierFee, long clerkFee,
 			long carrierWage, long clerkWage, int carrierCapacity, int clerkCapacity, double blocksPerDay, double accidentBase,
 			double accidentPerThousand, double accidentMax, double quitChance, double maxWaitDays, double maxDistance, double commission,
 			boolean backhaul, double clerkCommission, int roamChoices, int clerkOrders, long explorerFee, int explorerProvisionsPerDay,
-			double explorerRestDays, int explorerMaxFinds, int explorerMaxFood, double explorerSkillPerSuccess, double explorerSkillMax) {
+			double explorerRestDays, int explorerMaxFinds, int explorerMaxFood, double explorerSkillPerSuccess, double explorerSkillMax,
+			int shareOrders, double shareCommission) {
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeBoolean(enabled);
 			buf.writeVarInt(maxPerPlayer);
@@ -76,6 +79,8 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			buf.writeVarInt(explorerMaxFood);
 			buf.writeDouble(explorerSkillPerSuccess);
 			buf.writeDouble(explorerSkillMax);
+			buf.writeVarInt(shareOrders);
+			buf.writeDouble(shareCommission);
 		}
 
 		static Info read(RegistryFriendlyByteBuf buf) {
@@ -83,7 +88,7 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 					buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(),
 					buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readBoolean(),
 					buf.readDouble(), buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarInt(), buf.readDouble(), buf.readVarInt(),
-					buf.readVarInt(), buf.readDouble(), buf.readDouble());
+					buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readVarInt(), buf.readDouble());
 		}
 	}
 
@@ -148,13 +153,14 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	 * @param stand      v1.12: where its villager stands (chosen by its owner), or empty for the automatic place
 	 * @param food       v1.68: food items left with an explorer
 	 * @param skill      v1.68: how much less an explorer fails than a new one (0–1)
+	 * @param shareOrders Y-6 (v1.77): a clerk's orders of guild shares
 	 */
 	public record View(int id, int role, long home, Component homeName, boolean atHome, Identifier goods, Identifier item, int unit,
 			long destination, Component destinationName, int distance, int quantity, long buyLimit, long sellLimit, long purse, int stock,
 			int phase, boolean paused, int status, long phaseStart, long nextTime, long wage, long earned, long spent, long wages, long lost,
 			int trips, int sold, List<Component> log, boolean auto, int kinds, int returnItems, double travelMultiplier,
 			double accidentMultiplier, boolean roam, double commission, List<OrderView> orders, int boughtItems, boolean hidden,
-			Optional<net.minecraft.core.BlockPos> stand, int food, double skill) {
+			Optional<net.minecraft.core.BlockPos> stand, int food, double skill, List<ShareOrderView> shareOrders) {
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeVarInt(id);
 			buf.writeVarInt(role);
@@ -200,6 +206,8 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			ByteBufCodecs.optional(net.minecraft.core.BlockPos.STREAM_CODEC).encode(buf, stand);
 			buf.writeVarInt(food);
 			buf.writeDouble(skill);
+			buf.writeVarInt(shareOrders.size());
+			for (ShareOrderView o : shareOrders) ShareOrderView.CODEC.encode(buf, o);
 		}
 
 		static View read(RegistryFriendlyByteBuf buf) {
@@ -238,7 +246,14 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 					sellLimit, purse, stock, phase, paused, status, phaseStart, nextTime, wage, earned, spent, wages, lost, trips, sold, log, buf.readBoolean(),
 					buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readBoolean(), buf.readDouble(), readOrders(buf),
 					buf.readVarInt(), buf.readBoolean(), ByteBufCodecs.optional(net.minecraft.core.BlockPos.STREAM_CODEC).decode(buf),
-					buf.readVarInt(), buf.readDouble());
+					buf.readVarInt(), buf.readDouble(), readShareOrders(buf));
+		}
+
+		private static List<ShareOrderView> readShareOrders(RegistryFriendlyByteBuf buf) {
+			int n = buf.readVarInt();
+			List<ShareOrderView> orders = new ArrayList<>(n);
+			for (int i = 0; i < n; i++) orders.add(ShareOrderView.CODEC.decode(buf));
+			return orders;
 		}
 
 		private static List<OrderView> readOrders(RegistryFriendlyByteBuf buf) {
@@ -265,6 +280,30 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 				ByteBufCodecs.LONG, OrderView::price,
 				ByteBufCodecs.VAR_INT, OrderView::stock,
 				OrderView::new);
+	}
+
+	/**
+	 * Y-6 (v1.77): one share order of a clerk.
+	 *
+	 * @param sell      sells at {@code limit} or more (otherwise: buys at {@code limit} or less)
+	 * @param remaining shares still to buy or sell
+	 * @param price     today's share price
+	 * @param held      shares its owner holds
+	 */
+	public record ShareOrderView(Identifier guild, boolean sell, long limit, int remaining, long price, int held) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, ShareOrderView> CODEC = StreamCodec.composite(
+				Identifier.STREAM_CODEC, ShareOrderView::guild,
+				ByteBufCodecs.BOOL, ShareOrderView::sell,
+				ByteBufCodecs.VAR_LONG, ShareOrderView::limit,
+				ByteBufCodecs.VAR_INT, ShareOrderView::remaining,
+				ByteBufCodecs.VAR_LONG, ShareOrderView::price,
+				ByteBufCodecs.VAR_INT, ShareOrderView::held,
+				ShareOrderView::new);
+
+		/** Today's price is one the order waits for. */
+		public boolean met() {
+			return sell ? price >= limit : price <= limit;
+		}
 	}
 
 	/**

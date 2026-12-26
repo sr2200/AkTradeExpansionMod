@@ -143,6 +143,16 @@ public final class StockMath {
 		return (int) n;
 	}
 
+	/**
+	 * Y-6 (v1.77): how many shares at {@code price} a clerk buys from a purse of {@code budget} copper, the fee and its pay
+	 * ({@code payRate} of the price, rounded down) included: at most {@code room}; 0 when not even one.
+	 */
+	public static int sharesForClerk(long budget, long price, double feeRate, double payRate, int room) {
+		int n = sharesFor(budget, price, feeRate, room);
+		while (n > 0 && n * price + fee(n * price, feeRate) + StaffMath.commission(n * price, payRate) > budget) n--;
+		return n;
+	}
+
 	/** Y-3: the part of the cost basis {@code cost} of {@code held} shares that goes with {@code sold} of them (all of it for all). */
 	public static long costOf(long cost, int held, int sold) {
 		if (held <= 0 || sold <= 0) return 0;

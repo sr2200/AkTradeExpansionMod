@@ -515,7 +515,7 @@ public final class LedgerService {
 			}
 		}
 		boolean reportOn = book == null || !book.reportOff;
-		List<StaffS2C.View> staff = StaffService.views(MarketRegistry.get(server), null,
+		List<StaffS2C.View> staff = StaffService.views(server, MarketRegistry.get(server), null,
 				player.getUUID()); // v0.83: the staff page
 		if (book != null && mergeMarkets(player, book)) ledger.setDirty(); // W-1
 		ServerPlayNetworking.send(player, new NotebookS2C(open, reportOn, config().dailyReport, today, days, notes, staff, fromLectern,

@@ -8,6 +8,7 @@ import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
+import com.akf.tradeexpansion.core.StaffMath;
 import com.akf.tradeexpansion.core.StockMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
@@ -43,6 +44,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Guild shares (design Y): buying and selling on the bank tab, moving the prices once a market-clock day by the scores
@@ -256,13 +258,9 @@ public final class StockService {
 			long amount = Math.multiplyExact(price(data, guild), request.count());
 			long total = amount + StockMath.fee(amount, c.tradeFee);
 			if (!Payments.pay(player, market, total, card)) return BankService.Result.INSUFFICIENT_FUNDS; // the card fee on top (E-8)
-			data.guild(guild);
-			StockData.Holding holding = data.holdingForChange(player.getUUID(), guild);
-			holding.shares += request.count();
-			holding.cost += total;
-			data.setDirty();
-			log(player, "BUY", guild, request.count(), total, market);
-			TradeAdvancements.event(player, TradeAdvancements.SHARES_BOUGHT, holding.shares);
+			int now = add(data, player.getUUID(), guild, request.count(), total);
+			log(player.getPlainTextName(), "BUY", guild, request.count(), total, market);
+			TradeAdvancements.event(player, TradeAdvancements.SHARES_BOUGHT, now);
 			return BankService.Result.SHARES_BOUGHT;
 		}
 		StockData.Holding held = data.holding(player.getUUID(), guild);
@@ -270,21 +268,102 @@ public final class StockService {
 		if (held == null || held.shares() <= 0 || count > held.shares()) return BankService.Result.NO_SHARES;
 		long amount = Math.multiplyExact(price(data, guild), count);
 		long paid = Math.max(0, amount - StockMath.fee(amount, c.tradeFee));
-		long cost = StockMath.costOf(held.cost, held.shares, count);
-		held.cost -= cost;
-		held.shares -= count;
-		data.dropEmpty(player.getUUID());
-		data.setDirty();
+		long cost = take(data, player.getUUID(), guild, count);
 		Payments.receive(player, paid, card); // into the account when paying by card (as selling goods, E-8)
-		log(player, "SELL", guild, count, paid, market);
+		log(player.getPlainTextName(), "SELL", guild, count, paid, market);
 		if (paid > cost) TradeAdvancements.event(player, TradeAdvancements.STOCK_PROFIT, paid - cost);
 		TradeAdvancements.checkWealth(player);
 		return BankService.Result.SHARES_SOLD;
 	}
 
-	private static void log(ServerPlayer player, String action, Identifier guild, int count, long amount, Market market) {
+	/** Adds {@code count} shares that cost {@code total} (the fee included) to those of {@code owner}. @return shares held now */
+	private static int add(StockData data, UUID owner, Identifier guild, int count, long total) {
+		data.guild(guild);
+		StockData.Holding holding = data.holdingForChange(owner, guild);
+		holding.shares += count;
+		holding.cost += total;
+		data.setDirty();
+		return holding.shares;
+	}
+
+	/** Takes {@code count} (at most those held) shares from {@code owner}. @return what they had cost */
+	private static long take(StockData data, UUID owner, Identifier guild, int count) {
+		StockData.Holding held = data.holding(owner, guild);
+		long cost = StockMath.costOf(held.cost, held.shares, count);
+		held.cost -= cost;
+		held.shares -= count;
+		data.dropEmpty(owner);
+		data.setDirty();
+		return cost;
+	}
+
+	// ---- Y-6 (v1.77): a clerk's orders ----
+
+	/**
+	 * What a clerk bought or sold for its owner.
+	 *
+	 * @param shares 0: nothing
+	 * @param money  what its purse pays (buying: price, fee and pay) or takes in (selling: price without fee and pay)
+	 * @param pay    the clerk's pay in it
+	 * @param gain   selling: {@code money} above what the shares had cost (below 0: a loss)
+	 * @param purseShort buying: only the purse kept it from buying one more
+	 */
+	public record ClerkTrade(int shares, long money, long pay, long gain, boolean purseShort) {
+		static final ClerkTrade NONE = new ClerkTrade(0, 0, 0, 0, false);
+	}
+
+	/** Y-6: buys up to {@code count} shares of {@code guild} for {@code owner} (who may be offline) at today's price from {@code purse}. */
+	public static ClerkTrade clerkBuy(MinecraftServer server, UUID owner, String ownerName, Market market, Identifier guild, int count, long purse, double payRate) {
+		if (!available() || RivalGuilds.get(guild) == null) return ClerkTrade.NONE;
+		TradeExpansionConfig.Stocks c = config();
+		StockData data = StockData.get(server);
+		StockData.Holding held = data.holding(owner, guild);
+		int wanted = Math.min(count, c.maxSharesPerGuild - (held == null ? 0 : held.shares()));
+		if (wanted <= 0) return ClerkTrade.NONE;
+		long price = price(data, guild);
+		int n = StockMath.sharesForClerk(purse, price, c.tradeFee, payRate, wanted);
+		if (n <= 0) return new ClerkTrade(0, 0, 0, 0, true);
+		long amount = Math.multiplyExact(price, n);
+		long total = amount + StockMath.fee(amount, c.tradeFee);
+		long pay = StaffMath.commission(amount, payRate);
+		int now = add(data, owner, guild, n, total);
+		log(ownerName, "CLERK_BUY", guild, n, total, market);
+		ServerPlayer player = server.getPlayerList().getPlayer(owner);
+		if (player != null) {
+			TradeAdvancements.event(player, TradeAdvancements.SHARES_BOUGHT, now);
+			refresh(player);
+		}
+		return new ClerkTrade(n, total + pay, pay, 0, n < wanted);
+	}
+
+	/** Y-6: sells up to {@code count} of the shares of {@code guild} that {@code owner} (who may be offline) holds, at today's price. */
+	public static ClerkTrade clerkSell(MinecraftServer server, UUID owner, String ownerName, Market market, Identifier guild, int count, double payRate) {
+		if (!available()) return ClerkTrade.NONE;
+		StockData data = StockData.get(server);
+		StockData.Holding held = data.holding(owner, guild);
+		int n = Math.min(count, held == null ? 0 : held.shares());
+		if (n <= 0) return ClerkTrade.NONE;
+		long amount = Math.multiplyExact(price(data, guild), n);
+		long paid = Math.max(0, amount - StockMath.fee(amount, config().tradeFee));
+		long pay = Math.min(paid, StaffMath.commission(amount, payRate));
+		long cost = take(data, owner, guild, n);
+		log(ownerName, "CLERK_SELL", guild, n, paid, market);
+		ServerPlayer player = server.getPlayerList().getPlayer(owner);
+		if (player != null) {
+			if (paid > cost) TradeAdvancements.event(player, TradeAdvancements.STOCK_PROFIT, paid - cost);
+			refresh(player);
+		}
+		return new ClerkTrade(n, paid - pay, pay, paid - pay - cost, false);
+	}
+
+	/** Brings the shares page of a player looking at a trade screen up to date. */
+	private static void refresh(ServerPlayer player) {
+		if (player.containerMenu instanceof MarketMenu) send(player);
+	}
+
+	private static void log(String name, String action, Identifier guild, int count, long amount, Market market) {
 		if (TradeExpansionConfig.get().log.trades) {
-			TradeExpansion.LOGGER.info("{} STOCK_{} {}x{} {} @market#{}", player.getPlainTextName(), action, guild, count,
+			TradeExpansion.LOGGER.info("{} STOCK_{} {}x{} {} @market#{}", name, action, guild, count,
 					CoinItem.formatCopper(amount), market.id());
 		}
 	}

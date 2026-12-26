@@ -41,7 +41,13 @@ public record StaffRequestC2S(long marketId, Action action, int employee, Identi
 		/** v1.12 (Q-6): its villager stands where the player stands ({@code amount} 1), or at the automatic place again (0). */
 		STAND,
 		/** v1.61 (Q-7): hires an explorer for site {@code goods} (a structure id of {@code staff.explorerSites}). */
-		HIRE_EXPLORER
+		HIRE_EXPLORER,
+		/**
+		 * Y-6 (v1.77): a clerk's order of shares of guild {@code goods}: buys ({@code amount} 0) or sells (1) {@code quantity}
+		 * shares while one costs at most / at least {@code buyLimit} (replaces its order of the same guild and side;
+		 * quantity 0 cancels it).
+		 */
+		ORDER_SHARES
 	}
 
 	public static final Type<StaffRequestC2S> TYPE = new Type<>(TradeExpansion.id("staff_request"));

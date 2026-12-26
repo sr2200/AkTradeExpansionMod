@@ -195,6 +195,11 @@ final class BankTab {
 		screen.refreshButtons();
 	}
 
+	/** Y-6: the share prices last sent, or {@code null}. */
+	StocksS2C stocks() {
+		return stocks;
+	}
+
 	/** Y-1: buys or sells shares of the chosen guild ({@code count} 0 when selling = all). */
 	private void trade(boolean buy, int count) {
 		if (selectedGuild == null) return;

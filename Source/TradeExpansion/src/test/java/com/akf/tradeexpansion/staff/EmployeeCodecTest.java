@@ -155,6 +155,23 @@ class EmployeeCodecTest {
 		assertEquals(150, back.bought.getFirst().cost);
 		assertTrue(json.getAsJsonObject().getAsJsonArray("orders").get(0).getAsJsonObject().has("max_price")); // snake_case (F-1)
 	}
+
+	/** Y-6 (v1.77). */
+	@Test
+	void clerkKeepsItsShareOrders() {
+		Employee e = Employee.hire(8, OWNER, "Alex", Employee.Role.CLERK, 1, Identifier.parse("ak_trade_expansion:bread"), -1, 0, 0, 20, 0, 24_000);
+		JsonElement without = Employee.CODEC.encodeStart(JsonOps.INSTANCE, e).getOrThrow();
+		without.getAsJsonObject().remove("share_orders"); // as saved before
+		assertTrue(Employee.CODEC.parse(JsonOps.INSTANCE, without).getOrThrow().shareOrders.isEmpty());
+		e.shareOrders.add(new Employee.ShareOrder(Identifier.parse("ak_trade_expansion:iron_hammer"), false, 80, 10));
+		e.shareOrders.add(new Employee.ShareOrder(Identifier.parse("ak_trade_expansion:iron_hammer"), true, 120, 7));
+		Employee back = Employee.CODEC.parse(JsonOps.INSTANCE, Employee.CODEC.encodeStart(JsonOps.INSTANCE, e).getOrThrow()).getOrThrow();
+		assertEquals(2, back.shareOrders.size());
+		Employee.ShareOrder buy = back.shareOrders.getFirst(), sell = back.shareOrders.getLast();
+		assertTrue(!buy.sell && buy.price == 80 && buy.remaining == 10 && sell.sell && sell.price == 120 && sell.remaining == 7);
+		assertTrue(buy.met(80) && !buy.met(81) && sell.met(120) && !sell.met(119));
+	}
+
 	@Test
 	void villagerHiddenAndItsPlaceAreKept() {
 		Employee e = Employee.hire(5, OWNER, "Alex", Employee.Role.CLERK, 1, Identifier.parse("ak_trade_expansion:bread"), -1, 0, 0, 20, 0, 24_000);
