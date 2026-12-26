@@ -125,6 +125,7 @@ public class TraderEntity extends PathfinderMob {
 
 	/** The market to trade with, or {@code null} (no market near a free trader, or the stall refuses, A-5). */
 	private @Nullable Market resolveMarket(ServerLevel level, @Nullable ServerPlayer player) {
+		if (MarketRegistry.excluded(level.dimension())) return null; // C-1 (v1.71)
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
 		if (stallPos != null) {
 			if (!(level.getBlockEntity(stallPos) instanceof MarketStallBlockEntity stall)) return null;
@@ -149,7 +150,8 @@ public class TraderEntity extends PathfinderMob {
 		if (level() instanceof ServerLevel level && player instanceof ServerPlayer serverPlayer) {
 			Market market = resolveMarket(level, serverPlayer);
 			if (market == null) {
-				player.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.trader_no_market").withStyle(ChatFormatting.RED));
+				player.sendOverlayMessage((MarketRegistry.excluded(level.dimension()) ? MarketRegistry.excludedReason().copy()
+						: Component.translatable("message.ak_trade_expansion.trader_no_market")).withStyle(ChatFormatting.RED));
 				return InteractionResult.FAIL;
 			}
 			lookAt(player, 30.0f, 30.0f);

@@ -11,6 +11,8 @@ rem   autotest.bat variants the clients with other mods left out only: without M
 rem                         YACL (1-6) and YACL without Mod Menu (1-7)
 rem   autotest.bat mods     the clients with JEI, REI, JourneyMap or Xaero's Minimap only (checklist 25, 20-2, 20-3,
 rem                         20-5, 30-1)
+rem   autotest.bat spareearth  the client with AK Spare Earth only (checklist 69; needs that project built next to this
+rem                         one: AkSpareEarthMod; not part of the full run)
 rem   autotest.bat looks    pictures of every building in every look only (168 pictures for a person to look at,
 rem                         about 5 minutes; not part of the full run)
 rem   Then records the results in docs\release\ingame-checklist.md and docs\release\autotest-report.md (needs node).
@@ -43,6 +45,10 @@ if /i "%~1"=="server" (
 ) else if /i "%~1"=="mods" (
   set "TASKS=runClientGameTestJei runClientGameTestRei runClientGameTestJourneyMap runClientGameTestXaero"
   set "SIDES=client-jei client-rei client-journeymap client-xaero"
+  set "MODE=1"
+) else if /i "%~1"=="spareearth" (
+  set "TASKS=runClientGameTestSpareEarth"
+  set "SIDES=client-spareearth"
   set "MODE=1"
 ) else if /i "%~1"=="variants" (
   set "TASKS=runClientGameTestMinimal runClientGameTestModMenuOnly runClientGameTestYaclOnly"

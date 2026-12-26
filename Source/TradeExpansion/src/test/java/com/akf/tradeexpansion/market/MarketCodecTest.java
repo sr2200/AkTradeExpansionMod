@@ -95,6 +95,11 @@ class MarketCodecTest {
 		m.requests().add(Request.adventure(9, Identifier.parse("minecraft:wandering_trader"), 1, 350, 96_000, 1, escort).accept(PLAYER));
 		m.feats().add(new Feat(Feat.Kind.ESCORT, "Alex", 5, Optional.empty()));
 		m.feats().add(new Feat(Feat.Kind.SURVEY, "Alex", 6, Optional.of(Identifier.parse("minecraft:the_nether")), 120)); // AB-20 (v1.69)
+		// AB-22 (v1.71): an expedition to a resource world and the news of a find there
+		Identifier resource = Identifier.parse("ak_spare_earth:resource");
+		m.requests().add(Request.adventure(10, outpost, 1, 500, 97_000, 2, Request.Adventure.expedition(new BlockPos(10, 64, -20), resource)
+				.markDone(PLAYER)).accept(PLAYER));
+		m.feats().add(new Feat(Feat.Kind.EXPEDITION, "Alex", 6, Optional.of(outpost), 3));
 		// AE (v1.59): a lot up for auction with a player's bid
 		m.setAuction(AuctionLot.open("minecraft:elytra", 6000, 10, 13, 3000, Identifier.parse("ak_trade_expansion:north_wind"), 4000)
 				.withPlayerBid(PLAYER, "Steve", 3300));
@@ -118,7 +123,11 @@ class MarketCodecTest {
 		assertEquals(900, bread.lastTradeGameTime());
 		assertEquals(List.of(1.0, 2.0), bread.history());
 		assertEquals(7, bread.lastSampleDay());
-		assertEquals(7, back.requests().size());
+		assertEquals(8, back.requests().size());
+		Request.Adventure expedition = back.requests().getLast().adventure().orElseThrow();
+		assertEquals(Request.Adventure.Kind.EXPEDITION, expedition.kind());
+		assertEquals(Optional.of(resource), expedition.dimension());
+		assertEquals(List.of(PLAYER), expedition.done());
 		assertEquals(m.auction(), back.auction());
 		assertEquals(List.of(PLAYER), back.auction().bidders());
 		Request escortBack = back.requests().stream().filter(r -> r.id() == 9).findFirst().orElseThrow();
@@ -150,7 +159,8 @@ class MarketCodecTest {
 		assertTrue(back.requests().getFirst().adventure().isEmpty());
 		assertEquals(new Market.Discovery(PLAYER, "Alex", 3), back.discovery());
 		assertEquals(List.of(new Feat(Feat.Kind.BOUNTY, "Alex", 4, Optional.of(outpost)), new Feat(Feat.Kind.ESCORT, "Alex", 5, Optional.empty()),
-				new Feat(Feat.Kind.SURVEY, "Alex", 6, Optional.of(Identifier.parse("minecraft:the_nether")), 120)), back.feats());
+				new Feat(Feat.Kind.SURVEY, "Alex", 6, Optional.of(Identifier.parse("minecraft:the_nether")), 120),
+				new Feat(Feat.Kind.EXPEDITION, "Alex", 6, Optional.of(outpost), 3)), back.feats());
 		assertEquals(List.of(PLAYER), back.requests().getFirst().accepted());
 		assertEquals(new Request.Transport(9, 120), back.requests().get(1).transport().orElseThrow());
 		assertTrue(back.requests().getFirst().event().isEmpty());

@@ -79,7 +79,8 @@ public class MarketStallBlockEntity extends BlockEntity implements ExtendedMenuP
 	 */
 	public MarketRegistry.Assignment resolveMarket(ServerLevel level) {
 		Market market = marketId == UNASSIGNED ? null : MarketRegistry.get(level.getServer()).get(marketId);
-		if (market != null) return new MarketRegistry.Assignment(market, null, 0, false);
+		// A market made there before the dimension was excluded (or by an earlier generation of it) stays closed (v1.71).
+		if (market != null && !MarketRegistry.excluded(level.dimension())) return new MarketRegistry.Assignment(market, null, 0, false);
 		return assign(level, origin);
 	}
 

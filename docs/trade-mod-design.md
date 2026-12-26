@@ -1,6 +1,6 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4 / Fabric）
 
-- 版：v1.70（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-25
+- 版：v1.71（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-26
 - 対象：Minecraft Java Edition 26.4、Java 25（v1.00 までは 26.3）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4 に移した）：Fabric Loader 0.20.1、Fabric API 0.169.3+26.4、Loom 1.19-SNAPSHOT（実際に解決されたのは 1.19.3、`net.fabricmc.fabric-loom`）、Gradle 9.8.2、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
 - 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、村人と村の生産 AC、開拓地 AD（v1.54））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
@@ -393,6 +393,7 @@ n は最大でもインベントリ分（2,304個）なのでループで十分�
   - ベッドと村人の数え方は市場レベル（D-4）と同じ（ベッドは `minecraft:home` POI、村人は `minecraft:villager` で商人NPCや行商人は数えない）。
   - 【v1.54】ベッドや村人が足りなくて拒否される場所にも、開拓の許可状があれば開拓地を作れる（AD章）。距離の条件はそのまま。
   - ネザー・エンドはベッドが使えないので、2・4 ではベッドの条件を外し、村人の数だけで判定する。
+  - 【v1.71】`market.excludedDimensions` の次元（既定は AK Spare Earth の資源ワールド・資源ネザー・資源エンド）には、上の条件や開拓の許可状にかかわらず市場を作れない。クラフトした屋台は置けず、村に生成された屋台と商人は開いても「この世界では市場を開けません」と出るだけ。作り直される世界は座標も次元の ID も同じなので、前の世代の市場が次の世代に残ってしまうため。前からその次元にある市場は消さない。
   - 既存の市場に加わる時、村で自然生成した屋台、所属市場が削除された自然生成の屋台には関係しない。所属市場が削除されたクラフトの屋台を割り当て直す時は、この条件もかかる（A-3）。
   - 村人は読み込まれているチャンクにいる分だけ数える（屋台を置く人の近くなので通常は問題ない）。
 - 【v0.19】**置き場所の案内**：どこに置けば市場に加わる／新しい市場ができる／置けないかを、プレイヤーが確かめられるようにする。
@@ -681,6 +682,7 @@ w(d) = 1                                  (d ≤ Rnear)
 | `ak_trade_expansion:villager_type` | `villager_type`（例：`minecraft:plains`） | 村タイプ（v0.7：引数名を `type` から変更。条件の種類を表す `type` と重なるため） |
 | `ak_trade_expansion:origin` | `natural` / `crafted` | 生成元 |
 | `ak_trade_expansion:distance_from_spawn` | `min`/`max` | スポーンからの距離（遠いほど高級品、等） |
+| `ak_trade_expansion:expeditions` | — | 【v1.71】AK Spare Earth への遠征ができる時（その Mod があり、`adventure.expeditions` が ON）。遠征の許可証の `auto_add` に使う（AB-22） |
 | `ak_trade_expansion:all_of` / `any_of` / `not` | 子条件 | 論理演算 |
 
 - **ディメンションごとに扱う商品を変える**（Q10）：プロファイルは原則 `ak_trade_expansion:dimension` 条件で対象の次元を指定する。何も合致しない場合は、次元ごとの既定プロファイル `ak_trade_expansion:default_overworld` / `default_the_nether` / `default_the_end` を使う（他Modの次元は `ak_trade_expansion:default`）。いずれも `priority: 0`、条件なし。
@@ -988,6 +990,7 @@ MarketRegistry
 - 【v0.96】`event_day`・`next_event_id`・`events`：市場イベント（V-3）。`event_day` は最後にイベントを選んだ市場の時計の日、`events` は1件ごとに `id`・`event`（定義の ID）・`market`（中心の市場）・`goods`（動かす商品）・`start_day`・`end_day`（この日は含まない）・`multiplier`（中心の倍率）。市場には `event_multipliers`（商品ごとのイベントの B の倍率 `goods`・`multiplier`、V-4）。どれも省略可能で、無い時はイベントなし。
 - 【v0.81】商人の手帳の帳簿は別の SavedData `ak_trade_expansion:ledger`（サーバー全体に1つ）：プレイヤーごとの仕入れ値・日ごとの記録・日報を出した日・日報を止めたか・価格メモ（項目は T-5）。【v1.09】図鑑の `seen_goods`、商人の位の `volume`・`requests`・`markets`・`rank`（W-1・W-2。どれも省略可能で、無い時は残っている記録から始める）。【v1.31】店の棚の `shop_takings`・`shop_customer_items`（AA-5。省略可能、無い時は 0）。
 - 【v1.62】測量した地図の買い取り（AB-20）で売った土地は別の SavedData `ak_trade_expansion:surveys`（サーバー全体に1つ）：`regions`（次元 `dimension`、32 × 32 チャンクの区画の `x`・`z`、売ったチャンクのビット `bits`（long 16個））。無い時は空。
+- 【v1.71】遠征（AB-22）の記録は別の SavedData `ak_trade_expansion:expeditions`（サーバー全体に1つ）：資源ワールドの次元ごとに今の世代の番号・見つけた構造物と人・地図を渡した依頼、まだ市場に知らせていない発見。世代の番号が変わったら、その次元の前の記録は捨てる。依頼の `adventure` には省略可能な `dimension`（行き先の次元）。
 - 【v1.65】市場の `antique_day`（目利きが最後に骨董品を買った日）と `antiques_sold`（その日に買った数）。どちらも省略可能（AB-21）。
 - 【v1.17】宝くじは別の SavedData `ak_trade_expansion:lottery`（サーバー全体に1つ）：今の回・次の抽選の日・1等の積み立て・今の回に売れた枚数と番号ごとの枚数・抽選した回の記録（項目は X-4）。
 - 【v1.18】商会の株は別の SavedData `ak_trade_expansion:stocks`（サーバー全体に1つ）：株価を動かした最後の日・商会ごとの株価と14日の記録・見ている商会の動きの成績・株価に効かせた市場イベント（v1.24）・商会ごとの取引高（v1.24）・プレイヤーごとの持ち株（項目は Y-3）。
@@ -1141,6 +1144,7 @@ MarketRegistry
 | 市場 | `market.newMarketMinBeds` | 3 | 0〜1000 | 【v0.18】新しい市場に必要なベッドの数 |
 | 市場 | `market.newMarketMinVillagers` | 3 | 0〜1000 | 【v0.18】新しい市場に必要な村人の数 |
 | 市場 | `market.newMarketEnoughBeds` | 5 | 0〜1000 | 【v0.27.1】`BEDS_AND_VILLAGERS` の時、ベッドがこの数以上あれば「ベッド ≧ 村人」を問わない（C-1）。0 で常に必要 |
+| 市場 | `market.excludedDimensions` | `ak_spare_earth:resource`・`resource_nether`・`resource_end` | 次元の ID のリスト | 【v1.71】市場を作らない次元（C-1） |
 | 取引 | `trade.maxDistance` | 8 | 2〜32 | 交易所から操作可能な距離 |
 | 取引 | `trade.acceptDamaged` | false | bool | 耐久減少品の買取 |
 | 取引 | `trade.priceTolerance` | 0.0 | 0〜0.2 | 確定時の価格ずれ許容 |
@@ -1361,6 +1365,12 @@ MarketRegistry
 | 冒険 | `adventure.antiquePriceMultiplier` | 1.5 | 0〜10 | 【v1.65】目利きの買い取り値（骨董品の基準価格の倍率、AB-21） |
 | 冒険 | `adventure.antiqueSetMultiplier` | 1.5 | 1〜10 | 【v1.65】同じ時代の3品をそろえて売った時の倍率（AB-21） |
 | 冒険 | `adventure.antiquesPerDay` | 6 | 0〜1000 | 【v1.65】1つの市場の目利きが1日に買い取る骨董品の数（AB-21） |
+| 冒険 | `adventure.expeditions` | true | bool | 【v1.71】AK Spare Earth の資源ワールドへの遠征（依頼・発見・許可証）。その Mod が無ければ何も起きない（AB-22） |
+| 冒険 | `adventure.expeditionShare` | 0.25 | 0〜1 | 【v1.71】冒険の依頼のうち遠征の依頼になる割合（AB-22） |
+| 冒険 | `adventure.expeditionStructures` | 砂漠のピラミッドなど11種類 | 構造物の ID のリスト | 【v1.71】遠征の依頼と発見の対象にする構造物（AB-22） |
+| 冒険 | `adventure.expeditionReward` | 500 | 0〜1000000 | 【v1.71】遠征の依頼の報酬（c）。0 で依頼を出さない（AB-22） |
+| 冒険 | `adventure.expeditionDiscoveryReward` | 100 | 0〜1000000 | 【v1.71】世代で初めて見つけた構造物の種類ごとの報酬（c、1人1回）（AB-22） |
+| 冒険 | `adventure.expeditionPermitMinutes` | 30 | 0〜1440 | 【v1.71】遠征の許可証1枚で延びる滞在時間（分）（AB-22） |
 | 競り | `auction.enabled` | true | bool | 【v1.59】市場が珍しい品を掲示板の競りに出す（AE章）。OFF でも始まっている競りは終わりまで続く |
 | 競り | `auction.minLevel` | 2 | 1〜5 | 【v1.59】このレベル以上の市場だけが競りを出す |
 | 競り | `auction.chancePerDay` | 0.15 | 0〜1 | 【v1.59】競りの無い市場が1日に競りを出す確率 |
@@ -3364,6 +3374,7 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 | 【v1.47】持ち帰りの得意品（AB-16） | ネザーへの門の近くの市場はネザーの品、博物館のある市場は遺物、前線の市場はモブの素材を高く売り買いする |
 | 【v1.44】地図屋（AB-14） | 依頼タブの一覧の依頼の下で、近くの遺跡への探検家の地図を1日に2枚、コインで売る。遠いほど高い |
 | 【v1.65】骨董品の鑑定（AB-21） | 骨董の好きな村（博物館のある村・学びの村）の目利きが骨董品を高く買い取る。同じ時代の3品をそろえるとさらに高い |
+| 【v1.71】資源ワールドへの遠征（AB-22） | AK Spare Earth を一緒に入れた時だけ、資源ワールドの構造物を調べる依頼、世代ごとの発見の報酬、コインで買う許可証が加わる |
 | 【v1.40】前線の市場（AB-11） | ネザー要塞・砦の遺跡・古代都市・森の洋館の近くの市場は前線の市場になり、食料・松明・矢などの補給品を高く買い取る |
 | 実装 | `adventure/AdventureService`（依頼を作る・地図・進み具合・襲撃・発見）、`adventure/AdventureNames`（構造物の名前・依頼の題・アイコン）、`adventure/Feat`（ニュース）、`core/AdventureMath`（報酬の計算）、`mixin/RaidMixin`（襲撃の勝ち）、`quest/Request.Adventure`、【v1.36】`adventure/ReliefService`（救援）・`adventure/RumorService`（うわさ）・`quest/Request.Relief`、【v1.37】`loot/AncientCoins`（古い金貨の戦利品）・`adventure/CollectorRequests`（収集家の依頼） |
 
@@ -3420,7 +3431,7 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 - 冒険の依頼の報酬・お礼・発見の報酬は新しく生まれるお金。数（`requestsPerMarket`・`requestChance`・`searchesPerDay`）と額で増え方を抑える。発見の報酬は1つの村に1回だけ。
 - 前哨基地では略奪者が湧き続けるので、懸賞の数は `bountyKills` で決まった数に達したら終わり（それ以上倒しても増えない）。
 - 構造物を探す処理は依頼の入れ替えの時だけ（画面を開いた時などの遅延評価、J章）。重いと感じたら `searchesPerDay`・`searchRadiusChunks` を下げる。
-- 今後の案（段階2の続き・段階3・AK Spare Earth との連携）は TODO.todo の「冒険と市場の続き」（遺物・地図屋・護衛・開拓地・出土の記録・探検家・地図の買い取りなど。考え方は ideas.md の L章）。段階2のネザー・エンドの名産品・前線の市場・博物館は v1.40 で作った（W-3・AB-11・AB-12）。
+- 今後の案（段階2の続き・段階3・AK Spare Earth との連携の残り。連携の始めの分は AB-22）は TODO.todo の「冒険と市場の続き」（遺物・地図屋・護衛・開拓地・出土の記録・探検家・地図の買い取りなど。考え方は ideas.md の L章）。段階2のネザー・エンドの名産品・前線の市場・博物館は v1.40 で作った（W-3・AB-11・AB-12）。
 - 【v1.36】救援の報酬は品の値打ちの 1.2 倍で、売るより少し得なだけにしてある（村人を死なせて救援を起こしても、品を用意する手間に見合う儲けは出ない）。プレイヤーが倒した村人は数えない。
 
 #### AB-7. 困っている村の救援【v1.36 追加】
@@ -3721,6 +3732,30 @@ TODO.todo の「出土の記録の続き」の鑑定。骨董の好きな村の�
 - 値の目安：砂の王国の3品は、記録の無い品で 1,912c、2,000 ブロック以上運ぶと約 2,870c。深き都の3品は 2,924c と約 4,380c。
 - 値が下がらないかわりに1日の数で抑える。探検家（Q-7）は同じ遺跡の種類へ何度も出かけて骨董品を持ち帰れるため。
 - 鑑定で売った品は帳簿（T章）と API のイベントには入れない（地図の買い取り AB-20 と同じ）。【v1.67】図鑑（W-2）には記録する。
+
+#### AB-22. 資源ワールドへの遠征【v1.71 追加】
+
+ideas.md の L章「AK Spare Earth との連携」。AK Spare Earth（資源ワールド・資源ネザー・資源エンドを世代ごとに作り直す Mod）を一緒に入れた時だけ、資源ワールドが冒険の行き先になる。世代が変わるたびに構造物が新しくなるので、近くの遺跡を調べ尽くしても依頼が尽きない。
+
+| 項目 | 内容 |
+|---|---|
+| 使える時 | API のある AK Spare Earth が入っていて、`adventure.expeditions`（true）が ON の時。どちらの Mod も単独で動く。無い時は依頼も許可証も出ない |
+| 遠征の依頼 | 冒険の依頼（AB-2）を作る時、`expeditionShare`（0.25）の確率で「資源ワールドで砂漠のピラミッドを調べる」のような依頼にする。行き先は、資源ワールドか資源ネザーの `expeditionStructures` の構造物（同じ市場に同じ依頼は2つ出さない）。今の世代があれば、世界の境界の中にその構造物があるかを1回探し（`searchesPerDay` の1回に数える）、無ければほかの冒険の依頼にする。世代がまだ無ければ、もとの次元で生成される構造物から選ぶ |
+| 世代と依頼 | 依頼は世代ではなく次元に結びつく。世代が作り直されても依頼は残り、次の世代で果たせる。期限はほかの冒険の依頼と同じ（`durationDays`） |
+| 地図 | 受けた時ではなく、受けた人がその世界に入った時に、入った所から近い構造物への地図を渡す（1つの世代に1回。1秒に1回だけ探す）。近くに無ければチャットで知らせ、次の世代でまた渡す |
+| 果たす | 受けた人がその世界で同じ種類の構造物に入れば、地図の場所でなくてもよい。市場に戻って「報告する」で報酬 `expeditionReward`（500c。距離では変わらない）と、ほかの冒険の依頼と同じ評判・発展度 |
+| 発見の報酬 | その世代で `expeditionStructures` の構造物の種類に初めて入った人に、その場で `expeditionDiscoveryReward`（100c）。人ごと・世代ごと・種類ごとに1回で、依頼が無くてももらえる |
+| ニュース | その世代でいちばん先に見つけた人の発見は、市場の近く（`market.levelRadius`）に戻った時に「Alexが試練の間を発見」（第3世代の資源ワールド）として掲示板のニュース（AB-5）に出る。1回に3件まで（新しい方） |
+| 遠征の許可証 | 新しいアイテム（`expedition_permit`）。買うだけの商品（基準 300c・目標在庫 4・入荷 2/日・弾力 8）で、使える時だけすべての市場が扱う。右クリックで資源ワールド、スニーク＋右クリックで資源ネザーへ入り（枠を作らなくてよい。世代が無ければ作る）、滞在時間が `expeditionPermitMinutes`（30分）延びる。向こうで使えば滞在時間だけ延びる。入れなかった時・滞在時間の制限が無い世界の中で使った時は減らない |
+| 市場 | 資源ワールドには市場を作らない（`market.excludedDimensions`、C-1）。持ち帰った物は、もとの世界の市場で売る |
+| 保存 | SavedData `ak_trade_expansion:expeditions`、依頼の `adventure.dimension`（F-1） |
+| 通信 | `Request.Adventure` に種類 `expedition` と `dimension`、ニュースの種類 11 を足したので `VersionCheck.PROTOCOL` を 28 にした（F-2） |
+| 設定 | `adventure.expeditions`（true）・`expeditionShare`（0.25）・`expeditionStructures`・`expeditionReward`（500）・`expeditionDiscoveryReward`（100）・`expeditionPermitMinutes`（30） |
+| 実装 | `compat/sparearth/Expeditions`（連携の口。相手のクラスを使わない）・`SpareEarthBridge`（相手の API を使うただ1つのクラス。Mod がある時だけリフレクションで読み込む）、`adventure/ExpeditionService`・`ExpeditionData`、`item/ExpeditionPermitItem` |
+
+- 世代の寿命と滞在時間の決まりは AK Spare Earth の側にある（既定は1日で作り直し、滞在は 90 分で、外にいる間に回復する）。この Mod は API で滞在時間を延ばすだけ。
+- 資源エンドは構造物が少なく遠いので、依頼と許可証の行き先にしない。
+- 残りの案（世代のテーマと市場イベント・野営地・保険・探検家を送る）は、遊んで確かめてから決める（TODO.todo）。
 
 ### AC. 村人と村の生産【v1.48 追加】
 
@@ -4681,6 +4716,7 @@ src/main/resources/
 | v1.68 | 2026-12-25 | 探検家の続き（Q-7、TODO.todo の「探検家の続き」。F-1・F-2・G章）：手持ちの食料を預けられる（先に使い、足りない分だけ市場で買う）。雇った市場の近く（3,000 ブロック）に本当にある遺跡だけに行く形を既定にし、出土の記録を本当の場所にした。うまくいった探検ごとに腕が上がり、しくじりにくくなる。設定 `staff.explorerMaxFood`・`explorerNearby`・`explorerSearchRadius`・`explorerSkillPerSuccess`・`explorerSkillMax`。様子 `no_site`、保存に `food`（省略可）。`VersionCheck.PROTOCOL` 25 |
 | v1.69 | 2026-12-25 | 測量した地図の買い取りの続き（AB-20、TODO.todo の「測量した地図の買い取りの続き」。AB-5・F-1・F-2・G章・T章）：市場から遠い土地ほど高く買う（1,000 ブロックで +50%、2 倍まで）。ネザーの地図は 3 倍、エンドの地図は 1.5 倍。64 チャンク以上売ると掲示板の冒険のニュースに出る。商人の手帳に、地図が売られた土地を見るページ「地図」を足した。設定 `adventure.surveyDistancePerThousand`・`surveyDistanceMax`・`surveyNetherMultiplier`・`surveyEndMultiplier`。通信の形が変わったので `VersionCheck.PROTOCOL` は 26 |
 | v1.70 | 2026-12-25 | 開拓地におすすめの場所（AD-4 新設。C-1・F-2・AB-20）：開拓の許可状の右クリックと `/aktradeex where suggest` で、市場の間や周りからよさそうな所を3か所まで出し、許可状を持っていれば手帳の「地図」に緑の印を付ける。地上だけ。設定は足していない。`NotebookS2C` の形が変わったので `VersionCheck.PROTOCOL` は 27 |
+| v1.71 | 2026-12-26 | 資源ワールドへの遠征（AB-22 新設、TODO.todo の「AK Spare Earth との連携」。C-1・D-2・F-1・F-2・G章・AB-1）：AK Spare Earth と一緒に入れた時、資源ワールドの構造物を調べる依頼、世代ごとの発見の報酬とニュース、滞在時間を延ばして資源ワールドへ入れる「遠征の許可証」（300c）が加わる。資源ワールドには市場を作らないようにした（`market.excludedDimensions`）。`VersionCheck.PROTOCOL` は 28 |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |
 | v1.52 | 2026-12-24 | 村人と村の生産の段階5 村の作業目標（AC-5 新設。F-1・F-2・G章）：村人が3人以上いる市場が作業目標（データパック `work_goal`、同梱6つ：畑・牧場・伐採場・漁場・鍛冶場・石切り場）を1つ出し、発展タブで資材とコインを集めて完成させると作業場のレベル（最大3、減らない）が上がる。作業場の品の目標在庫と入荷が +25%／レベル、村人の仕事に 5 レベル分／レベル（村の特徴にも）、市場の品が1つ増える（上限3）。発展度 300・評判 60（× レベル）を手伝った量で分ける。14日だれも手伝わなければ替わる。建物にはしない・飾りは置かない。保存に `work_sites`・`work_goal`（省略可）。設定 `villager.goals` ほか9つ。`DevelopmentRequestC2S` に `GOAL_ITEMS`・`GOAL_COINS`、`DevelopmentView` に目標と作業場を足したので `VersionCheck.PROTOCOL` を 16 に |
 | v1.35 | 2026-12-21 | 冒険と市場（AB章 新設、ideas.md L章の段階1。F-1・F-2・G章・J章・R章・S-1）：市場の依頼に討伐の懸賞（前哨基地の近くで略奪者を倒す）と探検の依頼（構造物に入る）を足した。受けると目的地の地図がもらえ、果たして依頼を出した市場で「報告する」と報酬。襲撃に勝った村の英雄に近くの市場からお礼（コイン・評判・発展度）。村の屋台を初めて使って市場を作った人を発見者にして報酬と名付けの権利。どれも掲示板のニュースに出る。設定 `adventure`（24項目）、保存に省略可能な `discovery`・`feats`・依頼の `adventure`、結果コード `NOT_DONE_YET`、`QuestResultS2C` の種類 `REPORT`、`BoardS2C` に冒険のニュース（`VersionCheck.PROTOCOL` を 4 に）、API の `RequestKind.ADVENTURE`、進捗5つ（`village_found`・`raid_defended`・`explored`・`bounty_done`）、`AdventureMathTest` |

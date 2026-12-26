@@ -1,0 +1,133 @@
+package com.akf.tradeexpansion.test.client;
+
+import com.akf.sparearth.api.ResourceWorldKind;
+import com.akf.sparearth.api.SpareEarthApi;
+import com.akf.tradeexpansion.adventure.Feat;
+import com.akf.tradeexpansion.compat.sparearth.Expeditions;
+import com.akf.tradeexpansion.config.ConfigManager;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.PriceModel;
+
+import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.quest.Request;
+import com.akf.tradeexpansion.registry.ModItems;
+import com.akf.tradeexpansion.test.CaseResult;
+import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Predicate;
+
+import static com.akf.tradeexpansion.test.client.ClientUtil.*;
+
+/** Client case with AK Spare Earth installed (checklist 69; runClientGameTestSpareEarth): one expedition with the real mod. */
+final class ClientSpareEarthCases {
+	private static final Identifier CHAMBERS = Identifier.withDefaultNamespace("trial_chambers");
+
+	private ClientSpareEarthCases() {
+	}
+
+	private static boolean waitServer(Session s, Predicate<MinecraftServer> condition, int ticks) {
+		for (int i = 0; i < ticks; i += 5) {
+			if (s.world.getServer().computeOnServer(condition::test)) return true;
+			s.context.waitTicks(5);
+		}
+		return s.world.getServer().computeOnServer(condition::test);
+	}
+
+	private static boolean inside(MinecraftServer server) {
+		return SpareEarthApi.isResourceLevel(player(server).level().dimension());
+	}
+
+	/**
+	 * 69-1 to 69-5: an accepted expedition; the permit used with the use key takes the player to the resource world and is used
+	 * up; a map to real trial chambers comes; standing in them does the request and pays the find; another permit lets them
+	 * stay 30 minutes longer; a stall there founds no market; back at the market the find is news.
+	 */
+	static void expedition(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		check(Expeditions.available(), "AK Spare Earth is not loaded, or its API was not found");
+		ClientChecklistTests.ensureStall(s);
+		BlockPos stall = s.stall;
+		int id = s.world.getServer().computeOnServer(server -> {
+			TradeExpansionConfig config = ConfigManager.copy(TradeExpansionConfig.get());
+			config.adventure.expeditionStructures = new ArrayList<>(List.of(CHAMBERS.toString()));
+			ConfigManager.apply(config);
+			ServerPlayer player = player(server);
+			Market market = market(server, stall);
+			Request request = Request.adventure(market.takeRequestId(), CHAMBERS, 1, 500, MarketClock.now(server.overworld()) + 5 * PriceModel.TICKS_PER_DAY, 2,
+					Request.Adventure.expedition(market.center(), Identifier.parse("ak_spare_earth:resource"))).accept(player.getUUID());
+			market.requests().addFirst(request);
+			player.getInventory().setItem(player.getInventory().getSelectedSlot(), new ItemStack(ModItems.EXPEDITION_PERMIT, 2));
+			return request.id();
+		});
+		context.setScreen(() -> null);
+		context.waitTicks(10);
+		// up, so that the key does not hit the stall
+		context.getInput().lookAt(stall.above(20));
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+		check(waitServer(s, ClientSpareEarthCases::inside, 2400), "the permit did not take the player to the resource world");
+		s.world.getServer().runCommand("effect give @a minecraft:resistance infinite 255 true");
+		s.world.getServer().runCommand("effect give @a minecraft:water_breathing infinite 0 true");
+		context.waitTicks(20);
+		check(s.world.getServer().computeOnServer(server -> count(player(server), ModItems.EXPEDITION_PERMIT)) == 1, "the permit was not used up");
+		check(waitServer(s, server -> count(player(server), Items.FILLED_MAP) == 1, 1200), "no map to the trial chambers");
+		screenshot(context, result, "69-3_resource_world");
+
+		long[] stay = s.world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			long before = SpareEarthApi.remainingStay(player, ResourceWorldKind.OVERWORLD).orElse(Duration.ZERO).toMinutes();
+			com.akf.tradeexpansion.adventure.ExpeditionService.usePermit(player, Expeditions.Kind.OVERWORLD);
+			return new long[]{before, SpareEarthApi.remainingStay(player, ResourceWorldKind.OVERWORLD).orElse(Duration.ZERO).toMinutes(),
+					count(player, ModItems.EXPEDITION_PERMIT)};
+		});
+		// 90 minutes and the permit's 30, less what passed
+		check(stay[0] >= 115 && stay[0] <= 120, "%d minutes to stay after entering with a permit, not 120", stay[0]);
+		check(stay[1] - stay[0] == 30 && stay[2] == 0, "the second permit: from %d to %d minutes, %d permits left", stay[0], stay[1], stay[2]);
+
+		boolean refused = s.world.getServer().computeOnServer(server -> MarketRegistry.excluded(player(server).level().dimension()));
+		check(refused, "the resource world may have markets");
+
+		long money = serverMoney(s);
+		s.world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			ServerLevel level = player.level();
+			var structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, CHAMBERS));
+			var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure), player.blockPosition(), 50, false);
+			check(found != null, "no trial chambers near the entry");
+			BlockPos at = found.getFirst();
+			var start = level.getChunk(at.getX() >> 4, at.getZ() >> 4).getStartForStructure(structure.value());
+			check(start != null && !start.getPieces().isEmpty(), "no trial chambers start at %s", at);
+			BlockPos in = start.getPieces().getFirst().getBoundingBox().getCenter();
+			player.teleportTo(level, in.getX() + 0.5, in.getY(), in.getZ() + 0.5, Set.of(), 0, 0, true);
+		});
+		check(waitServer(s, server -> market(server, stall).requests().stream().anyMatch(r -> r.id() == id
+				&& r.adventure().get().done().contains(player(server).getUUID())), 600), "standing in the trial chambers did not do the request");
+		check(serverMoney(s) - money == 100, "the find paid %d, not 100", serverMoney(s) - money);
+		context.waitTicks(20);
+		screenshot(context, result, "69-4_found");
+
+		s.world.getServer().runOnServer(server -> {
+			check(SpareEarthApi.leave(player(server)), "could not leave the resource world");
+		});
+		check(waitServer(s, server -> !inside(server), 200), "still in the resource world");
+		check(waitServer(s, server -> market(server, stall).feats().stream().anyMatch(f -> f.kind() == Feat.Kind.EXPEDITION && f.amount() == 1), 200),
+				"no news of the find at the market");
+	}
+}

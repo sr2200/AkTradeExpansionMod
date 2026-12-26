@@ -79,6 +79,9 @@ public final class ModItems {
 	/** AD (v1.54): settlement permit, bought at markets; a stall placed where nobody lives founds a settlement with it. */
 	public static final Item SETTLEMENT_PERMIT = register("settlement_permit", p -> new com.akf.tradeexpansion.item.SettlementPermitItem(p.rarity(Rarity.UNCOMMON)), 16);
 
+	/** AB-22 (v1.71): expedition permit, sold where AK Spare Earth is installed; takes its holder to the resource world. */
+	public static final Item EXPEDITION_PERMIT = register("expedition_permit", p -> new com.akf.tradeexpansion.item.ExpeditionPermitItem(p.rarity(Rarity.UNCOMMON)), 16);
+
 	/** C-7: waybill (put in a chest minecart: delivers cargo crates and sells goods at stations). */
 	public static final WaybillItem WAYBILL = register("waybill", WaybillItem::new, 16);
 

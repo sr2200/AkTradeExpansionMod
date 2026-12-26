@@ -174,6 +174,13 @@ loom {
 			getRunDirectory().set(file("build/run/clientGameTestXaero"))
 			vmArg "-Dak.autotest.variant=xaero"
 		}
+		// Checklist 69: the client with AK Spare Earth (expeditions, design AB-22).
+		register("clientGameTestSpareEarth") {
+			inherit(getByName("clientGameTest"))
+			configName = "Client Game Test (AK Spare Earth)"
+			getRunDirectory().set(file("build/run/clientGameTestSpareEarth"))
+			vmArg "-Dak.autotest.variant=spareearth"
+		}
 		// Checklist 22-50〜22-56, 28-2〜28-6, 29-2, 29-14: pictures of every building in every look (autotest.bat looks).
 		register("clientGameTestLooks") {
 			inherit(getByName("clientGameTest"))
@@ -198,7 +205,13 @@ loom {
 // JEI, REI (with the libraries it needs), JourneyMap and Xaero's maps are on every run's classpath (localRuntime) but Fabric Loader
 // leaves them out (fabric.debug.disableModIds) except in the run made for each: runClient and the other runs work as
 // without them. Mod Menu and YACL are left out of the runs that check the client without them.
+// AK Spare Earth, built next to this project (or -Pspare_earth_jar=<file>); null: runClientGameTestSpareEarth has no mod to test.
+def spareEarthJar = findProperty("spare_earth_jar") ?: fileTree("../../../AkSpareEarthMod/Source/AkSpareEarth/build/libs") {
+	include "ak_spare_earth-*.jar"
+	exclude "*-sources.jar", "*-api.jar"
+}.files.max { it.lastModified() }
 def viewerMods = [
+	spareearth: ["ak_spare_earth"],
 	// With the mods nested in their jars (and the libraries that come with them).
 	jei: ["jei", "mezz_config"],
 	rei: ["roughlyenoughitems", "architectury", "cloth-config"],
@@ -210,6 +223,7 @@ def keptMods = [
 	clientGameTestRei: ["rei"],
 	clientGameTestJourneyMap: ["journeymap"],
 	clientGameTestXaero: ["xaero"],
+	clientGameTestSpareEarth: ["spareearth"],
 ]
 def leftOutMods = [
 	clientGameTestMinimal: ["modmenu", "yet_another_config_lib_v3"],
@@ -235,7 +249,7 @@ tasks.matching { it.name == "runClientGameTestShots" }.configureEach {
 }
 
 // The runs with other mods left out start from an empty run directory (a new world every time).
-["Minimal", "ModMenuOnly", "YaclOnly", "Jei", "Rei", "JourneyMap", "Xaero", "Looks"].each { variant ->
+["Minimal", "ModMenuOnly", "YaclOnly", "Jei", "Rei", "JourneyMap", "Xaero", "SpareEarth", "Looks"].each { variant ->
 	def deleteRunDir = tasks.register("deleteClientGameTest${variant}RunDir", Delete) {
 		group = "fabric"
 		delete file("build/run/clientGameTest${variant}")
@@ -316,8 +330,15 @@ dependencies {
 	gametestCompileOnly("dev.architectury:architectury-fabric:${project.architectury_version}") {
 		transitive = false
 	}
+	gametestCompileOnly files("libs/ak_spare_earth-api.jar")
 	gametestCompileOnly "me.shedaniel.cloth:basic-math:${project.cloth_math_version}"
 	gametestCompileOnly "info.journeymap:journeymap-api-fabric:${project.journeymap_api_version}"
+
+	// Optional: expeditions to the resource worlds of AK Spare Earth (design AB-22, v1.71). Compile only; its API jar is kept in
+	// libs/ (made by that project's build, ak_spare_earth-<version>-api.jar), so this builds without that project.
+	compileOnly files("libs/ak_spare_earth-api.jar")
+	// The mod itself, for runClientGameTestSpareEarth: only where its project lies next to this one and was built.
+	if (spareEarthJar != null) localRuntime files(spareEarthJar)
 
 	// Unit tests for the Minecraft-independent core (com.akf.tradeexpansion.core).
 	testImplementation platform("org.junit:junit-bom:5.12.2")

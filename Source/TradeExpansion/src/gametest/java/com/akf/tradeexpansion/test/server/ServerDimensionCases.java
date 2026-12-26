@@ -79,6 +79,24 @@ final class ServerDimensionCases {
 				that(goods.stream().anyMatch(id -> !crafted.contains(id)), "every good is one of the settlement list: %s", goods);
 			});
 		}));
+		cases.add(full("excluded_dimension", List.of("69-1"), ctx -> {
+			ServerLevel nether = ctx.dimension(Level.NETHER);
+			BlockPos stall = netherPos(ctx);
+			ctx.config(cfg -> cfg.market.excludedDimensions = new ArrayList<>(List.of("minecraft:the_nether")));
+			room(ctx, nether, stall, 3, c -> {
+				ServerPlayer player = c.player(nether, stall.south(2));
+				c.placeStall(player, stall);
+				that(c.marketAt(nether, stall) == null, "a market in an excluded dimension");
+				that(c.gotMessage(player, "message.ak_trade_expansion.stall_excluded_dimension"), "messages %s", c.messages(player));
+				c.config(cfg -> cfg.market.excludedDimensions = new ArrayList<>());
+				Market market = found(c, nether, stall);
+				c.config(cfg -> cfg.market.excludedDimensions = new ArrayList<>(List.of("minecraft:the_nether")));
+				c.emptyHand(player);
+				c.click(player, stall, net.minecraft.core.Direction.UP);
+				that(!(player.containerMenu instanceof com.akf.tradeexpansion.menu.MarketMenu), "a market made before is still open");
+				that(c.registry().get(market.id()) != null, "the market made before is gone");
+			});
+		}));
 		cases.add(full("nether_prices_follow_overworld", List.of("17-2", "17-3"), ctx -> {
 			ServerLevel nether = ctx.dimension(Level.NETHER);
 			BlockPos home = ctx.center();

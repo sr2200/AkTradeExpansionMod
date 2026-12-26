@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.registry;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.compat.sparearth.Expeditions;
 import com.akf.tradeexpansion.currency.CoinType;
 import com.akf.tradeexpansion.item.SpecialtyItem;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
@@ -37,6 +38,7 @@ public final class ModCreativeTab {
 					output.accept(ModItems.MERCHANT_NOTEBOOK);
 					output.accept(ModItems.WAYBILL);
 					output.accept(ModItems.SETTLEMENT_PERMIT); // AD (v1.54)
+					if (Expeditions.installed()) output.accept(ModItems.EXPEDITION_PERMIT); // AB-22 (v1.71)
 					output.accept(ModItems.SCRATCH_CARD);
 					SpecialtyItem.ALL.forEach(output::accept); // W-3
 					output.accept(ModEntities.TRADER_SPAWN_EGG);

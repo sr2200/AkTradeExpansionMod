@@ -137,15 +137,20 @@ final class ServerApiCases {
 					Identifier good = c.tradableGood(market, 3, 3);
 					GoodState state = market.good(good);
 					MarketUpkeep.touch(c.level(), market);
+					// The pressure tells (down when bought): a cheap good (14c) rises by less than 1c for 3 units.
 					long price0 = buyPrice(server, market, good);
+					double pressure0 = state.pressure();
 					double stock0 = state.stock();
 					equal(3, TradeExpansionApi.recordExternalTrade(server, market.id(), good, true, 3), "units bought");
-					that(buyPrice(server, market, good) > price0, "buying did not raise the price (%d)", price0);
+					that(state.pressure() < pressure0 && buyPrice(server, market, good) >= price0, "buying 3 %s did not raise the price: %d to %d, pressure %s to %s",
+							good, price0, buyPrice(server, market, good), pressure0, state.pressure());
 					that(Math.abs(state.stock() - (stock0 - 3)) < 1e-6, "stock after buying 3: %s (was %s)", state.stock(), stock0);
 					that(CHANGED.stream().anyMatch(ids -> ids.contains(market.id())), "no MARKETS_CHANGED with the market: %s", CHANGED);
 					long price1 = buyPrice(server, market, good);
+					double pressure1 = state.pressure();
 					equal(3, TradeExpansionApi.recordExternalTrade(server, market.id(), good, false, 3), "units sold");
-					that(buyPrice(server, market, good) < price1, "selling did not lower the price (%d)", price1);
+					that(state.pressure() > pressure1 && buyPrice(server, market, good) <= price1, "selling 3 %s did not lower the price: %d to %d, pressure %s to %s",
+							good, price1, buyPrice(server, market, good), pressure1, state.pressure());
 					// Buying more than the stock: only the stock.
 					int stock = (int) Math.floor(state.stock());
 					int all = TradeExpansionApi.recordExternalTrade(server, market.id(), good, true, TradeExpansionApi.MAX_EXTERNAL_UNITS);

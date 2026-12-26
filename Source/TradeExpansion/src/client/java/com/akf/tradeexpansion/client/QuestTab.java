@@ -639,7 +639,10 @@ final class QuestTab {
 		String title = AdventureNames.title(r.request()).getString();
 		if (r.escort().isPresent()) title += " → " + r.escort().get().destinationName().getString(); // AB-17
 		twoLineText(g, title, px + 18, y + 36, PANEL_W - 18, COLOR_TEXT);
-		if (screen.snapshot() != null) {
+		if (a.dimension().isPresent()) { // AB-22 (v1.71): somewhere in a resource world
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.expedition.where", AdventureNames.dimension(a.dimension().get()))
+					.getString(), px, y + 56, PANEL_W, COLOR_TEXT, false);
+		} else if (screen.snapshot() != null) {
 			int dx = a.target().getX() - screen.snapshot().center().getX();
 			int dz = a.target().getZ() - screen.snapshot().center().getZ();
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.cargo.where", direction(dx, dz),
@@ -680,7 +683,8 @@ final class QuestTab {
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.kills", a.killsOf(player.getUUID()), r.request().quantity())
 					.getString(), px, y + 84, PANEL_W, 0xFFA02020, false);
 		} else {
-			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.go").getString(), px, y + 84, PANEL_W, 0xFFA02020);
+			twoLineText(g, Component.translatable(a.kind() == Request.Adventure.Kind.EXPEDITION ? "screen.ak_trade_expansion.quest.adventure.expedition.go"
+					: "screen.ak_trade_expansion.quest.adventure.go").getString(), px, y + 84, PANEL_W, 0xFFA02020);
 		}
 	}
 

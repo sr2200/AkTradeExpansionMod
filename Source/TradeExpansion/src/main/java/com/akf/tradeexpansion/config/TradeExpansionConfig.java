@@ -467,6 +467,9 @@ public final class TradeExpansionConfig {
 		public boolean specialUseGrade = true;
 		/** D-5 (v0.57): a special's chance is proportional to (B / 20)^-specialPriceExponent (0 = equal chance). */
 		public double specialPriceExponent = 0.3;
+		/** C-1 (v1.71): dimensions without markets. By default the throwaway worlds of AK Spare Earth, which are made anew again and again. */
+		public List<String> excludedDimensions = new ArrayList<>(List.of("ak_spare_earth:resource", "ak_spare_earth:resource_nether",
+				"ak_spare_earth:resource_end"));
 
 		public Market() {
 		}
@@ -516,12 +519,13 @@ public final class TradeExpansionConfig {
 		});
 
 		/** Fields after the 16-field limit of RecordCodecBuilder (v0.57). */
-		private record Specials(boolean specialUseGrade, double specialPriceExponent) {
+		private record Specials(boolean specialUseGrade, double specialPriceExponent, List<String> excludedDimensions) {
 			static final MapCodec<Specials> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Market d = new Market();
 				return i.group(
 						Codec.BOOL.fieldOf("specialUseGrade").orElse(d.specialUseGrade).forGetter(Specials::specialUseGrade),
-						Codec.DOUBLE.fieldOf("specialPriceExponent").orElse(d.specialPriceExponent).forGetter(Specials::specialPriceExponent)
+						Codec.DOUBLE.fieldOf("specialPriceExponent").orElse(d.specialPriceExponent).forGetter(Specials::specialPriceExponent),
+						Codec.STRING.listOf().fieldOf("excludedDimensions").orElse(d.excludedDimensions).forGetter(Specials::excludedDimensions)
 				).apply(i, Specials::new);
 			});
 		}
@@ -530,8 +534,9 @@ public final class TradeExpansionConfig {
 			Market c = pair.getFirst();
 			c.specialUseGrade = pair.getSecond().specialUseGrade();
 			c.specialPriceExponent = pair.getSecond().specialPriceExponent();
+			c.excludedDimensions = new ArrayList<>(pair.getSecond().excludedDimensions());
 			return c;
-		}, c -> Pair.of(c, new Specials(c.specialUseGrade, c.specialPriceExponent))).codec();
+		}, c -> Pair.of(c, new Specials(c.specialUseGrade, c.specialPriceExponent, List.copyOf(c.excludedDimensions)))).codec();
 
 		public int[] levelThresholdArray() {
 			return levelThresholds.stream().mapToInt(Integer::intValue).toArray();
@@ -1360,6 +1365,20 @@ public final class TradeExpansionConfig {
 		public double antiqueSetMultiplier = 1.5;
 		/** AB-21: antiques the appraiser of one market buys a day. */
 		public int antiquesPerDay = 6;
+		/** AB-22 (v1.71): expeditions to the resource worlds of AK Spare Earth (nothing without that mod). */
+		public boolean expeditions = true;
+		/** AB-22: share of the adventure requests that ask for an expedition. */
+		public double expeditionShare = 0.25;
+		/** AB-22: structures the expeditions look for (those the resource world or resource Nether has). */
+		public List<String> expeditionStructures = new ArrayList<>(List.of("minecraft:desert_pyramid", "minecraft:jungle_pyramid",
+				"minecraft:igloo", "minecraft:swamp_hut", "minecraft:pillager_outpost", "minecraft:trial_chambers", "minecraft:ancient_city",
+				"minecraft:monument", "minecraft:mansion", "minecraft:fortress", "minecraft:bastion_remnant"));
+		/** AB-22: copper for an expedition request. */
+		public double expeditionReward = 500;
+		/** AB-22: copper for finding a kind of structure for the first time in a generation (0: only the news). */
+		public double expeditionDiscoveryReward = 100;
+		/** AB-22: minutes an expedition permit lets its holder stay longer. */
+		public int expeditionPermitMinutes = 30;
 
 		public Adventure() {
 		}
@@ -1378,10 +1397,11 @@ public final class TradeExpansionConfig {
 		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Pair.of(Part5.of(a),
 				Pair.of(Part6.of(a), Part7.of(a)))))))).codec();
 
-		/** The fields after Part6: the relics found at the request's ruin (v1.63), the appraiser (AB-21, v1.65). */
+		/** The fields after Part6: the relics found at the request's ruin (v1.63), the appraiser (AB-21, v1.65), the expeditions (AB-22, v1.71). */
 		private record Part7(boolean relicProvenance, double relicProvenanceRadius, boolean antiqueAppraisal, double antiquePriceMultiplier,
 				double antiqueSetMultiplier, int antiquesPerDay, double surveyDistancePerThousand, double surveyDistanceMax,
-				double surveyNetherMultiplier, double surveyEndMultiplier) {
+				double surveyNetherMultiplier, double surveyEndMultiplier, boolean expeditions, double expeditionShare,
+				List<String> expeditionStructures, double expeditionReward, double expeditionDiscoveryReward, int expeditionPermitMinutes) {
 			static final MapCodec<Part7> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1394,13 +1414,21 @@ public final class TradeExpansionConfig {
 						Codec.DOUBLE.fieldOf("surveyDistancePerThousand").orElse(d.surveyDistancePerThousand).forGetter(Part7::surveyDistancePerThousand),
 						Codec.DOUBLE.fieldOf("surveyDistanceMax").orElse(d.surveyDistanceMax).forGetter(Part7::surveyDistanceMax),
 						Codec.DOUBLE.fieldOf("surveyNetherMultiplier").orElse(d.surveyNetherMultiplier).forGetter(Part7::surveyNetherMultiplier),
-						Codec.DOUBLE.fieldOf("surveyEndMultiplier").orElse(d.surveyEndMultiplier).forGetter(Part7::surveyEndMultiplier)
+						Codec.DOUBLE.fieldOf("surveyEndMultiplier").orElse(d.surveyEndMultiplier).forGetter(Part7::surveyEndMultiplier),
+						Codec.BOOL.fieldOf("expeditions").orElse(d.expeditions).forGetter(Part7::expeditions),
+						Codec.DOUBLE.fieldOf("expeditionShare").orElse(d.expeditionShare).forGetter(Part7::expeditionShare),
+						Codec.STRING.listOf().fieldOf("expeditionStructures").orElse(d.expeditionStructures).forGetter(Part7::expeditionStructures),
+						Codec.DOUBLE.fieldOf("expeditionReward").orElse(d.expeditionReward).forGetter(Part7::expeditionReward),
+						Codec.DOUBLE.fieldOf("expeditionDiscoveryReward").orElse(d.expeditionDiscoveryReward).forGetter(Part7::expeditionDiscoveryReward),
+						Codec.INT.fieldOf("expeditionPermitMinutes").orElse(d.expeditionPermitMinutes).forGetter(Part7::expeditionPermitMinutes)
 				).apply(i, Part7::new);
 			});
 
 			static Part7 of(Adventure a) {
 				return new Part7(a.relicProvenance, a.relicProvenanceRadius, a.antiqueAppraisal, a.antiquePriceMultiplier, a.antiqueSetMultiplier,
-						a.antiquesPerDay, a.surveyDistancePerThousand, a.surveyDistanceMax, a.surveyNetherMultiplier, a.surveyEndMultiplier);
+						a.antiquesPerDay, a.surveyDistancePerThousand, a.surveyDistanceMax, a.surveyNetherMultiplier, a.surveyEndMultiplier,
+						a.expeditions, a.expeditionShare, List.copyOf(a.expeditionStructures), a.expeditionReward, a.expeditionDiscoveryReward,
+						a.expeditionPermitMinutes);
 			}
 
 			void apply(Adventure a) {
@@ -1414,6 +1442,12 @@ public final class TradeExpansionConfig {
 				a.surveyDistanceMax = surveyDistanceMax;
 				a.surveyNetherMultiplier = surveyNetherMultiplier;
 				a.surveyEndMultiplier = surveyEndMultiplier;
+				a.expeditions = expeditions;
+				a.expeditionShare = expeditionShare;
+				a.expeditionStructures = new ArrayList<>(expeditionStructures);
+				a.expeditionReward = expeditionReward;
+				a.expeditionDiscoveryReward = expeditionDiscoveryReward;
+				a.expeditionPermitMinutes = expeditionPermitMinutes;
 			}
 		}
 
