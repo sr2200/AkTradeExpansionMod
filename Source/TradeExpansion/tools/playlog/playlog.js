@@ -261,6 +261,7 @@ section('競り', all(/Auction of (\S+) @market#\d+ ended: (.+) for ([\d,]+)c/),
 	const start = all(/puts (\S+) up for auction .*opening bid ([\d,]+)c/);
 	p(`出た ${start.length}・終わった ${ms.length}。落札：${ms.map(m => `${short(m[1])} ${short(m[2])} ${m[3]}c`).join('、')}`);
 	p(`プレイヤーの入札：${all(/ BID (\S+) .*amount=([\d,]+)c/).map(m => `${short(m[1])} ${m[2]}c`).join('、') || 'なし'}`);
+	p(`上回られた：${all(/ OUTBID (\S+) @market#\d+ ([\d,]+)c by ([\d,]+)c \((.+)\)/).map(m => `${short(m[1])} ${m[2]}c → ${m[3]}c（${m[4] === 'last morning' ? '締め切りの朝' : 'あと' + parseInt(m[4]) + '日'}）`).join('、') || 'なし'}`);
 });
 
 section('商会の株', all(/^STOCKS day \d+: (.*)/), ms => {

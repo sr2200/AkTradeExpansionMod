@@ -296,6 +296,18 @@ public final class ServerCtx {
 		return messages(player).contains(translationKey);
 	}
 
+	/** The arguments (as text) of the last chat message with this key sent to {@code player}, or {@code null}. */
+	public List<String> messageArgs(ServerPlayer player, String translationKey) {
+		List<String> args = null;
+		for (Object msg : sent(player)) {
+			if (msg instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket p
+					&& p.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals(translationKey)) {
+				args = java.util.Arrays.stream(t.getArgs()).map(a -> a instanceof net.minecraft.network.chat.Component text ? text.getString() : String.valueOf(a)).toList();
+			}
+		}
+		return args;
+	}
+
 	/** The result of the last trade request answered to {@code player}, or {@code null}. */
 	public TradeResult lastTradeResult(ServerPlayer player) {
 		List<TradeResultS2C> results = payloads(player, TradeResultS2C.class);

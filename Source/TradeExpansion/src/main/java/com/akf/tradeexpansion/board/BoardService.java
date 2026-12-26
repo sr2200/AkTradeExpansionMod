@@ -200,7 +200,7 @@ public final class BoardService {
 	/** AE (v1.59): the lots up for auction (and the results of the last days) the board of {@code here} lists, nearest first. */
 	private static List<BoardS2C.LotView> lots(ServerPlayer player, MarketRegistry registry, Market here) {
 		long today = AuctionService.today(player.level().getServer());
-		double raise = TradeExpansionConfig.get().auction.raise;
+		TradeExpansionConfig.Auction config = TradeExpansionConfig.get().auction;
 		List<Market> markets = new ArrayList<>(registry.all().stream().filter(m -> m.auction() != null && reaches(here, m)).toList());
 		markets.sort(Comparator.comparingDouble(m -> m.horizontalDistanceTo(here.center())));
 		List<BoardS2C.LotView> lots = new ArrayList<>();
@@ -213,8 +213,10 @@ public final class BoardService {
 			int days = lot.ended() ? (int) Math.max(0, today - lot.endDay()) : com.akf.tradeexpansion.core.AuctionMath.daysLeft(lot.endDay(), today);
 			lots.add(new BoardS2C.LotView(m.id(), stack, AuctionService.name(player.level().getServer(), lot.item()), MarketNames.name(m),
 					m == here ? 0 : m.center().getX() - here.center().getX(), m == here ? 0 : m.center().getZ() - here.center().getZ(),
-					lot.bid(), com.akf.tradeexpansion.core.AuctionMath.nextBid(lot.bid(), lot.anyBid(), raise), leader,
-					lot.bidder().isPresent() ? lot.bidderName() : "", lot.guild(), days, lot.ended()));
+					lot.bid(), com.akf.tradeexpansion.core.AuctionMath.nextBid(lot.bid(), lot.anyBid(), config.raise), leader,
+					lot.bidder().isPresent() ? lot.bidderName() : "", lot.guild(), days, lot.ended(), lot.value(),
+					com.akf.tradeexpansion.core.AuctionMath.rivalLimit(lot.value(), config.rivalMin, config.rivalMax, 0),
+					com.akf.tradeexpansion.core.AuctionMath.rivalLimit(lot.value(), config.rivalMin, config.rivalMax, 1)));
 		}
 		return lots;
 	}
