@@ -1,0 +1,303 @@
+// Reads the logs and the saved data of a game that was really played and writes what happened in it, feature by feature
+// (docs/release/playlog.md). It only reads the game's files.
+//   node tools/playlog/playlog.js [game folder] [--since 2026-12-20] [--world name]
+// Without a folder: the Prism Launcher instance with this mod that was played last. Without --since: from the log file
+// in which the world's first market was made (older logs may be of another world).
+// The report goes to build/playlog/report.md and to the console.
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+
+const MOD = 'ak_trade_expansion';
+const args = process.argv.slice(2);
+const option = name => {
+	const i = args.indexOf(name);
+	return i < 0 ? null : args.splice(i, 2)[1];
+};
+const sinceOption = option('--since');
+const worldOption = option('--world');
+
+// ---- the files ----
+
+const list = dir => fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+const time = file => fs.existsSync(file) ? fs.statSync(file).mtimeMs : 0;
+const latest = files => files.sort((a, b) => time(b) - time(a))[0];
+
+function gameFolder() {
+	if (args[0]) return args[0];
+	const base = path.join(process.env.APPDATA ?? '', 'PrismLauncher', 'instances');
+	const found = list(base).flatMap(i => ['minecraft', '.minecraft'].map(d => path.join(base, i, d)))
+		.filter(d => list(path.join(d, 'mods')).some(f => f.startsWith(MOD)));
+	if (!found.length) throw new Error('No Prism Launcher instance with this mod: give the game folder');
+	return found.sort((a, b) => time(path.join(b, 'logs')) - time(path.join(a, 'logs')))[0];
+}
+
+function worldFolder(game) {
+	const saves = path.join(game, 'saves');
+	const worlds = list(saves).filter(w => fs.existsSync(path.join(saves, w, 'data', MOD, 'markets.dat')));
+	if (worldOption) return path.join(saves, worldOption);
+	const best = latest(worlds.map(w => path.join(saves, w, 'data', MOD, 'markets.dat')));
+	return best ? path.dirname(path.dirname(path.dirname(best))) : null;
+}
+
+/** NBT to plain objects; long arrays only as their length (nothing here needs them). */
+function readNbt(file) {
+	if (!file || !fs.existsSync(file)) return {};
+	let b = fs.readFileSync(file);
+	if (b[0] === 0x1f) b = zlib.gunzipSync(b);
+	let p = 0;
+	const int = () => (p += 4, b.readInt32BE(p - 4));
+	const text = () => {
+		const n = b.readUInt16BE(p);
+		p += 2 + n;
+		return b.toString('utf8', p - n, p);
+	};
+	const read = type => {
+		switch (type) {
+			case 1: return b.readInt8(p++);
+			case 2: return p += 2, b.readInt16BE(p - 2);
+			case 3: return int();
+			case 4: return p += 8, Number(b.readBigInt64BE(p - 8));
+			case 5: return p += 4, b.readFloatBE(p - 4);
+			case 6: return p += 8, b.readDoubleBE(p - 8);
+			case 7: { const n = int(); p += n; return n; }
+			case 8: return text();
+			case 9: { const t = b[p++], n = int(); return Array.from({length: n}, () => read(t)); }
+			case 10: { const o = {}; for (let t; (t = b[p++]);) { const k = text(); o[k] = read(t); } return o; }
+			case 11: { const n = int(); return Array.from({length: n}, int); }
+			case 12: { const n = int(); p += 8 * n; return n; }
+			default: throw new Error(`NBT tag ${type} in ${file}`);
+		}
+	};
+	const type = b[p++];
+	text();
+	return read(type).data ?? {};
+}
+
+/** The log files, oldest first: dated ones (2026-12-26-5.log.gz), then latest.log. */
+function readLogs(game) {
+	const dir = path.join(game, 'logs');
+	const key = f => f.match(/^(\d+-\d+-\d+)-(\d+)\.log\.gz$/);
+	const files = list(dir).filter(key).sort((a, b) => key(a)[1].localeCompare(key(b)[1]) || key(a)[2] - key(b)[2]);
+	const logs = files.map(f => ({name: f.replace('.log.gz', ''), date: key(f)[1], text: zlib.gunzipSync(fs.readFileSync(path.join(dir, f)), {finishFlush: zlib.constants.Z_SYNC_FLUSH}).toString('utf8')}));
+	const last = path.join(dir, 'latest.log');
+	if (fs.existsSync(last) && fs.statSync(last).size) logs.push({name: 'latest', date: '9999', text: fs.readFileSync(last, 'utf8')});
+	const logged = logs.filter(l => l.text.includes(MOD));
+	if (sinceOption) return logged.filter(l => l.date >= sinceOption);
+	const first = logged.findLastIndex(l => /Created market #1 /.test(l.text));
+	return logged.slice(Math.max(0, first));
+}
+
+// ---- counting ----
+
+const num = s => Number(String(s).replace(/,/g, ''));
+const short = id => String(id).replace(/^(minecraft|ak_trade_expansion):/, '');
+const c = n => `${Math.round(n).toLocaleString('en-US')}c`;
+const sum = a => a.reduce((x, y) => x + y, 0);
+const avg = a => a.length ? sum(a) / a.length : 0;
+const median = a => a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : 0;
+const count = a => {
+	const m = new Map();
+	for (const x of a) m.set(x, (m.get(x) ?? 0) + 1);
+	return [...m].sort((x, y) => y[1] - x[1]).map(([k, n]) => `${k} ${n}`).join('、') || 'なし';
+};
+
+const game = gameFolder();
+const world = worldFolder(game);
+const logs = readLogs(game);
+if (!logs.length) throw new Error(`No logs with ${MOD} in ${game}`);
+const lines = logs.flatMap(l => l.text.split(/\r?\n/).map(t => t.match(/^\[[^\]]*\] \[(.*?)\/(\w+)\](?::| \([^)]*\)) (.*)$/)).filter(Boolean)
+	.map(m => ({log: l.name, thread: m[1], level: m[2], text: m[3]})));
+const server = lines.filter(l => l.thread === 'Server thread');
+
+/** Every server line that matches, as the regex match; {@code day}: the market day it happened on (null before the first). */
+let today = null;
+for (const l of server) {
+	const m = l.text.match(/^STOCKS day (\d+):/);
+	if (m) today = Number(m[1]);
+	l.day = today;
+}
+const all = re => server.flatMap(l => {
+	const m = l.text.match(re);
+	return m ? [Object.assign(m, {day: l.day})] : [];
+});
+const days = [...new Set(server.map(l => l.day).filter(d => d != null))];
+
+const L = [];
+const unused = [];
+const h = t => L.push('', `## ${t}`, '');
+const p = t => L.push(`- ${t}`);
+/** A section only when the feature was used; otherwise its name goes to the list at the end. */
+function section(title, matches, write) {
+	if (!matches.length) {
+		unused.push(title);
+		return;
+	}
+	h(title);
+	write(matches);
+}
+/** Average and median of a day, over the days since the first of {@code matches} (days without any count as 0). */
+function perDay(matches, money) {
+	const from = Math.min(...matches.map(m => m.day ?? Infinity));
+	const span = days.filter(d => d >= from);
+	if (!span.length) return '日ごとの数は不明';
+	const totals = new Map(span.map(d => [d, 0]));
+	for (const m of matches) if (totals.has(m.day)) totals.set(m.day, totals.get(m.day) + money(m));
+	const v = [...totals.values()];
+	return `1日平均 ${c(avg(v))}・中央値 ${c(median(v))}・最大 ${c(Math.max(...v))}（${v.length}日）`;
+}
+
+const data = name => world ? readNbt(path.join(world, 'data', MOD, `${name}.dat`)) : {};
+const markets = data('markets');
+const now = Math.max(0, ...(markets.markets ?? []).map(m => m.last_update ?? 0));
+
+// ---- the report ----
+
+const versions = logs.flatMap(l => l.text.match(/^\s*- ak_trade_expansion (\S+)/m)?.[1] ?? []);
+L.push('# 遊んだ記録', '', '`tools/playlog/playlog.js` が作る生成物。見方は `docs/release/playlog.md`。', '');
+p(`ゲーム：${game}`);
+p(`ワールド：${world ? path.basename(world) : 'なし'}`);
+p(`ログ：${logs[0].name} 〜 ${logs.at(-1).name}（${logs.length}本）、市場の日 ${days[0] ?? '?'} 〜 ${days.at(-1) ?? '?'}（記録のある日 ${days.length}）`);
+p(`Mod の版：${versions[0] ?? '?'} 〜 ${versions.at(-1) ?? '?'}（途中で数値が変わった機能は、新しい版の分だけを見る。--since で絞れる）`);
+
+h('問題（エラー・重さ）');
+const bad = lines.filter(l => /^(WARN|ERROR|FATAL)$/.test(l.level) && /tradeexpansion|\(ak_trade_expansion\)|Structure search|Request kind|Facility look/.test(l.text));
+p(`この Mod の警告・エラー：${bad.length}件${bad.length ? `（${count(bad.map(l => l.text.slice(0, 90)))}）` : ''}`);
+const lag = all(/Can't keep up! .*?Running (\d+)ms/);
+p(`サーバーの遅れの警告：${lag.length}回${lag.length ? `（最大 ${Math.max(...lag.map(m => Number(m[1])))}ms）` : ''}`);
+const searches = all(/explorer site (\S+) .*\((\d+) ms\)/i);
+if (searches.length) p(`探検家の遺跡探し：${searches.length}回、最大 ${Math.max(...searches.map(m => Number(m[2])))}ms`);
+const air = all(/minecraft:air/);
+if (air.length) p(`品名が air の行：${air.length}件`);
+
+if (markets.markets) {
+	h('市場（保存データ）');
+	for (const m of markets.markets) {
+		const buildings = (m.facilities ?? []).map(f => `${short(f.id)} Lv${f.level ?? 1}`).join('、') || 'なし';
+		p(`#${m.id} ${short(m.profile)} Lv${m.level ?? 1}、発展度 ${Math.round(m.development ?? 0)}、人 ${m.village_people ?? 0}、住人 ${(m.residents ?? []).length}、`
+			+ `品不足 ${m.shortages_fulfilled ?? 0}回解消、品 ${(m.goods ?? []).length}、建物：${buildings}`);
+	}
+}
+
+section('自分で売り買い', all(/ (SELL|BUY) (\S+) x(\d+) @market#(\d+) total=([\d,]+)c/).filter(m => !/STAFF/.test(m[0]) && !/STAFF/.test(m.input)), ms => {
+	for (const side of ['SELL', 'BUY']) {
+		const v = ms.filter(m => m[1] === side);
+		p(`${side === 'SELL' ? '売った' : '買った'}：${v.length}回、${c(sum(v.map(m => num(m[5]))))}。品ごとの回数：${count(v.map(m => short(m[2])))}`);
+	}
+});
+
+const posted = kind => all(new RegExp(`posts an? (${kind}) request: (?:.*reward ([\\d,]+)c)?`));
+section('依頼（ふつう・輸送）', all(/ DELIVER (CARGO )?(\S+) x(\d+) .*(?:reward|paid)=([\d,]+)c/), ms => {
+	const cargo = ms.filter(m => m[1]), plain = ms.filter(m => !m[1]);
+	if (plain.length) p(`納品：${plain.length}件、報酬の平均 ${c(avg(plain.map(m => num(m[4]))))}（${plain.map(m => `${short(m[2])} ${m[4]}c`).join('、')}）`);
+	if (cargo.length) p(`輸送：${cargo.length}件（受けた ${all(/ TAKE CARGO /).length}件）、受け取りの平均 ${c(avg(cargo.map(m => num(m[4]))))}（預り金を含む）`);
+	p(`荷箱を狙う略奪者：${all(/ CARGO AMBUSH (\d+) raiders/).length}回`);
+});
+section('冒険の依頼（探検・懸賞・遺跡の品）', posted('explore|bounty|relic'), ms => {
+	p(`出た数：${count(ms.map(m => m[1]))}。報酬の平均：${['explore', 'bounty', 'relic'].map(k => `${k} ${c(avg(ms.filter(m => m[1] === k && m[2]).map(m => num(m[2]))))}`).join('、')}`);
+	const done = all(/ REPORT (\w+) (\S+) @market#\d+ reward=([\d,]+)c/).filter(m => m[1] !== 'escort' && m[1] !== 'expedition');
+	p(`果たした：${done.map(m => `${m[1]} ${short(m[2])} ${m[3]}c`).join('、') || 'なし'}`);
+	p(`村の発見：${all(/found the village of market #/).length}回、襲撃のお礼：${all(/defended market #/).length}回`);
+});
+section('行商人の護衛', all(/ REPORT escort .*reward=([\d,]+)c/), ms => p(`果たした ${ms.length}回（${ms.map(m => `${m[1]}c`).join('、')}）、出た依頼 ${all(/posts an escort request/).length}、`
+	+ `襲われた ${all(/ ESCORT AMBUSH /).length}回、行商人が倒れた ${all(/The escort of market .* failed/).length}回`));
+section('救援', all(/calls for relief|RELIEF /), ms => p(`呼びかけ・納品：${ms.length}行`));
+section('地図屋で買う', all(/ BUY MAP (\S+) .*price=([\d,]+)c/), ms => p(`${ms.length}枚（${ms.map(m => `${short(m[1])} ${m[2]}c`).join('、')}）`));
+section('測量した地図の買い取り', all(/ SELL MAPS (\d+) chunks=([\d,]+) .*price=([\d,]+)c/), ms => p(ms.map(m => `${m[1]}枚・${m[2]}チャンクで ${m[3]}c`).join('、')));
+section('骨董品の鑑定', all(/ SELL ANTIQUES (\d+) .*price=([\d,]+)c/), ms => p(ms.map(m => `${m[1]}個 ${m[2]}c`).join('、')));
+section('博物館への寄贈', all(/ donated (\S+) to the museum/), ms => p(`${ms.length}品`));
+section('前線の市場', all(/is a frontier market/), ms => p(`${ms.length}か所`));
+section('遺跡の戦利品（古い金貨・遺物）', all(/^Ruin loot (\S+): \[(.*)\]/), ms => {
+	for (const table of [...new Set(ms.map(m => m[1]))]) {
+		const v = ms.filter(m => m[1] === table), hit = v.filter(m => m[2]);
+		p(`${table}：${v.length}回中 ${hit.length}回で出た（${count(hit.flatMap(m => m[2].split(', ').map(i => short(i.replace(/ x\d+$/, '')))))}）`);
+	}
+});
+
+section('遠征（資源ワールド）', all(/ PERMIT |generation \d+ \(reward|Camp market #\d+ put up/), ms => {
+	p(`許可証：${all(/ PERMIT /).length}回、発見：${count(all(/ found (\S+) in \S+ generation/).map(m => short(m[1])))}、野営地：${all(/^Camp market #/).length}か所`);
+	p(`遠征の依頼：出た ${posted('expedition').length}、果たした ${all(/ REPORT expedition /).length}`);
+});
+section('落とし物の回収・保険', all(/ RECOVER (\d+) items .*fee=([\d,]+)c|The insurance of/), ms => p(ms.map(m => m[2] ? `${m[1]}個を ${m[2]}c で受け取り` : '保険が効いた').join('、')));
+section('世代のテーマと相場', all(/The theme (\S+) of/), ms => p(count(ms.map(m => m[1]))));
+
+section('競り', all(/Auction of (\S+) @market#\d+ ended: (.+) for ([\d,]+)c/), ms => {
+	const start = all(/puts (\S+) up for auction .*opening bid ([\d,]+)c/);
+	p(`出た ${start.length}・終わった ${ms.length}。落札：${ms.map(m => `${short(m[1])} ${short(m[2])} ${m[3]}c`).join('、')}`);
+	p(`プレイヤーの入札：${all(/ BID (\S+) .*amount=([\d,]+)c/).map(m => `${short(m[1])} ${m[2]}c`).join('、') || 'なし'}`);
+});
+
+section('商会の株', all(/^STOCKS day \d+: (.*)/), ms => {
+	const prices = {};
+	for (const m of ms) for (const [, g, v] of m[1].matchAll(/([\w:]+)=([\d,]+)/g)) (prices[g] ??= []).push(num(v));
+	for (const [g, v] of Object.entries(prices)) p(`${short(g)}：${v[0]} → ${v.at(-1)}c（${Math.min(...v)}〜${Math.max(...v)}、平均 ${avg(v).toFixed(0)}）`);
+	const buys = all(/ STOCK_BUY \S+ ([\d,]+)c/), sells = all(/ STOCK_SELL \S+ ([\d,]+)c/);
+	const stocks = data('stocks'), price = Object.fromEntries((stocks.guilds ?? []).map(g => [g.id, g.history?.at(-1) ?? 100]));
+	const held = (stocks.holders ?? []).flatMap(o => o.holdings ?? []);
+	p(`買った ${buys.length}回 ${c(sum(buys.map(m => num(m[1]))))}、売った ${sells.length}回 ${c(sum(sells.map(m => num(m[1]))))}`);
+	p(`今の持ち株：買値 ${c(sum(held.map(s => s.cost)))}、値打ち ${c(sum(held.map(s => s.shares * price[s.guild])))}`);
+});
+section('宝くじ', all(/ (LOTTERY_TICKET|SCRATCH_CARD)x(\d+) ([\d,]+)c/), ms => {
+	p(`買った：${ms.map(m => `${m[1] === 'SCRATCH_CARD' ? 'スクラッチ' : '券'} ${m[2]}枚 ${m[3]}c`).join('、')}`);
+	p(`抽選：${all(/^LOTTERY round (\d+) number (\S+) jackpot ([\d,]+c x\d+)/).map(m => `第${m[1]}回 ${m[2]}（1等 ${m[3]}）`).join('、') || 'まだ'}`);
+});
+section('村人との取引（コイン・エメラルド）', all(/ VILLAGER (\S+) x(\d+) (emeralds|total)=([\d,]+)c?( card=)?/), ms => {
+	const coins = ms.filter(m => m[3] === 'total'), emeralds = ms.filter(m => m[3] === 'emeralds');
+	p(`コイン：${coins.length}回 ${c(sum(coins.map(m => num(m[4]))))}（うちカード ${coins.filter(m => m[5]).length}回）。${count(coins.map(m => short(m[1])))}`);
+	p(`エメラルド：${emeralds.length}回 ${sum(emeralds.map(m => num(m[4])))}個。${count(emeralds.map(m => short(m[1])))}`);
+});
+
+section('雇い人', markets.employees ?? [], es => {
+	const value = e => sum([...(e.cargo ?? []), ...(e.return_cargo ?? [])].map(x => x.cost ?? 0));
+	for (const e of es) {
+		const s = e.stats ?? {}, held = value(e), d = Math.max(1, (now - (s.hired ?? now)) / 24000);
+		const gain = (s.earned ?? 0) - (s.spent ?? 0) - (s.wages ?? 0) + held;
+		const role = e.settings?.role;
+		p(`#${e.id} ${role} ${short(e.settings?.goods)}：雇って ${d.toFixed(0)}日、往復 ${s.trips ?? 0}回、売上 ${c(s.earned ?? 0)}・仕入れ ${c(s.spent ?? 0)}・給金 ${c(s.wages ?? 0)}`
+			+ (role === 'explorer' ? `、持ち帰り ${s.sold ?? 0}品・失敗 ${s.lost ?? 0}` : `、差し引き ${c(gain)}（1日 ${c(gain / d)}${role === 'clerk' ? '。仕入れ値は入っていない' : ''}）`));
+		const last = (e.log ?? []).map(x => x.key);
+		if (last.length) p(`　最近の出来事：${count(last)}`);
+	}
+});
+section('運び屋の往復・探検家の帰り（ログ）', all(/ TRIP \d+ market#| BACK from /), () => {
+	const trips = all(/ \(carrier #(\d+)\) TRIP \d+ market#(-?\d+) -> market#(-?\d+) profit=(-?\d+) commission=(\d+)/);
+	if (trips.length) p(`運び屋の往復：${trips.length}回、儲けの平均 ${c(avg(trips.map(m => Number(m[4]))))}、儲けなし ${trips.filter(m => Number(m[4]) <= 0).length}回`);
+	const back = all(/ \(explorer #\d+\) BACK from (\S+): (.*)/);
+	if (back.length) p(`探検家の帰り：${back.map(m => `${short(m[1])} ${m[2]}`).join('、')}`);
+});
+section('自分の店', all(/ SOLD (\S+) x(\d+) @market#\d+ total=[\d,]+c \(net ([\d,]+)c\)/), ms => {
+	p(`売上：${c(sum(ms.map(m => num(m[3]))))}、${perDay(ms, m => num(m[3]))}`);
+	const goods = [...new Set(ms.map(m => m[1]))].map(g => {
+		const v = ms.filter(m => m[1] === g);
+		return [g, sum(v.map(m => Number(m[2]))), sum(v.map(m => num(m[3])))];
+	}).sort((a, b) => b[2] - a[2]);
+	p(goods.map(([g, n, t]) => `${short(g)} ${n}個 ${c(t)}`).join('、'));
+});
+
+section('品不足', all(/fulfilled the shortage of (\S+) at market #(\d+)/), ms => p(`${ms.length}回（${count(ms.map(m => short(m[1])))}）、村人が来た ${all(/^A villager came to market/).length}回`));
+section('村人の引っ越し', all(/^Resident .* moves from market/), ms => p(`${ms.length}回`));
+section('なじみの村人への贈り物', all(/ gave \S+ to resident/), ms => p(`${ms.length}回`));
+section('村の作業目標', all(/finished the work goal (\S+)/), ms => p(ms.map(m => short(m[1])).join('、')));
+section('建物', all(/^Facility (\S+) of market #(\d+) (completed|raised to level \d)/), ms => p(ms.map(m => `${short(m[1])} ${m[3] === 'completed' ? '完成' : m[3].replace('raised to level ', 'Lv')}`).join('、')));
+section('商人の紋', all(/the merchant's crest on/), ms => p(`${ms.length}回`));
+section('開拓地', all(/^Settlement #/), ms => p(ms.map(m => m.input).join('、')));
+section('できた市場', all(/^Created market #(\d+) \((\w+), (\w+)/), ms => p(ms.map(m => `#${m[1]} ${m[2]} ${m[3]}`).join('、')));
+section('市場イベント', all(/^Market event (\S+) at market #(\d+): day (\d+) to (\d+), x([\d.]+)/), ms => p(`${ms.length}件：${ms.map(m => `${short(m[1])} ×${m[5]} ${m[4] - m[3]}日`).join('、')}`));
+section('商会の動き', all(/^Guild (\S+) (buys up|sells off) (\S+) at market #(\d+)/), ms => p(`${ms.length}件：${count(ms.map(m => short(m[1])))}`));
+section('鉄道', all(/^Railway opened/), ms => p(`${ms.length}本`));
+section('乗合馬車・送り状', all(/ COACH market#|\(waybill\)/), ms => p(`${ms.length}行`));
+
+if (world) {
+	const dir = path.join(world, 'players', 'advancements');
+	const done = list(dir).flatMap(f => Object.entries(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')))
+		.filter(([k, v]) => k.startsWith(`${MOD}:`) && !k.includes('recipes/') && v.done).map(([k]) => short(k)));
+	h('進捗');
+	p(`${done.length}個：${done.join('、')}`);
+}
+h('この期間に記録が無いもの（使っていない、または記録を足す前の版）');
+p(unused.join('、') || 'なし');
+
+const out = path.join(__dirname, '..', '..', 'build', 'playlog', 'report.md');
+fs.mkdirSync(path.dirname(out), {recursive: true});
+fs.writeFileSync(out, L.join('\n') + '\n');
+console.log(L.join('\n'));

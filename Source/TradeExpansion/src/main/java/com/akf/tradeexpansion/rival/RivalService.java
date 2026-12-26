@@ -61,7 +61,9 @@ public final class RivalService {
 			if (random.nextDouble() >= config().chancePerDay) continue;
 			if (active(registry, d).size() >= config().maxActive) continue;
 			Campaign campaign = roll(registry, null, d, random);
-			if (campaign != null) registry.campaigns().add(campaign);
+			if (campaign == null) continue;
+			registry.campaigns().add(campaign);
+			logCampaign(campaign);
 		}
 		registry.setRivalDay(today);
 		registry.setDirty();
@@ -79,8 +81,14 @@ public final class RivalService {
 		Campaign campaign = roll(registry, center, today, new Random(seed ^ (seed >>> 31)));
 		if (campaign == null) return null;
 		registry.campaigns().add(campaign);
+		logCampaign(campaign);
 		registry.setDirty();
 		return campaign;
+	}
+
+	private static void logCampaign(Campaign c) {
+		TradeExpansionConfig.logPlay("Guild {} {} {} at market #{}: day {} to {}, impact {}", c.guild(), c.buying() ? "buys up" : "sells off", c.goods(),
+				c.market(), c.startDay(), c.endDay(), String.format(java.util.Locale.ROOT, "%.2f", c.impact()));
 	}
 
 	/**

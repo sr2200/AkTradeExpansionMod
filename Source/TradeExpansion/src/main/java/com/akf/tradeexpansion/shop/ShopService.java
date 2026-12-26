@@ -166,6 +166,7 @@ public final class ShopService {
 			long gross = sale.items() * listing.price;
 			long net = ShopMath.net(gross, config.feeRate);
 			Identifier ledgerKey = ledgerKey(ref, stack);
+			Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()); // for the log: an emptied stack is air
 			stack.shrink(sale.items());
 			LedgerService.onShopSale(level.getServer(), shelf.owner(), ledgerKey, sale.items(), net, false); // T / W-1 / R
 			listing.sold += sale.items();
@@ -183,7 +184,7 @@ public final class ShopService {
 			}
 			if (TradeExpansionConfig.get().log.trades) {
 				TradeExpansion.LOGGER.info("shop of {} at {} SOLD {} x{} @market#{} total={} (net {})", shelf.ownerName(),
-						shelf.getBlockPos().toShortString(), BuiltInRegistries.ITEM.getKey(stack.getItem()), sale.items(), market.id(),
+						shelf.getBlockPos().toShortString(), itemId, sale.items(), market.id(),
 						CoinItem.formatCopper(gross), CoinItem.formatCopper(net));
 			}
 		}

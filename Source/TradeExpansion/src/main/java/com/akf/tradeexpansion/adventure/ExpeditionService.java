@@ -305,6 +305,7 @@ public final class ExpeditionService {
 				return;
 			}
 			usedUp(player);
+			TradeExpansionConfig.logPlay("{} PERMIT stays longer in {} generation {}", player.getPlainTextName(), here.dimension().identifier(), here.generation());
 			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.expedition.extended", config().expeditionPermitMinutes)
 					.withStyle(ChatFormatting.GREEN));
 			return;
@@ -317,6 +318,7 @@ public final class ExpeditionService {
 			JOURNEYS.remove(uuid);
 			if (error != null) TradeExpansion.LOGGER.warn("The expedition of {} failed", player.getPlainTextName(), error);
 			if (error != null || !entered) return;
+			TradeExpansionConfig.logPlay("{} PERMIT enters the resource world ({})", player.getPlainTextName(), kind);
 			ServerPlayer now = server.getPlayerList().getPlayer(uuid);
 			// Dropped or put away on the way: the extra time is taken back.
 			if (now != null && !usedUp(now)) bridge.extendStay(now, kind, time.negated());

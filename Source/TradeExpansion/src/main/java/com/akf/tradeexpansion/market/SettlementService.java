@@ -92,6 +92,8 @@ public final class SettlementService {
 		if (!player.hasInfiniteMaterials()) permit.shrink(1);
 		player.sendSystemMessage(Component.translatable(MarketFactory.usesVillagers(level)
 				? "message.ak_trade_expansion.settlement.founded.no_beds" : "message.ak_trade_expansion.settlement.founded", requirement(level)).withStyle(ChatFormatting.GREEN));
+		TradeExpansionConfig.logPlay("Settlement #{} of {} was founded at {} in {}", market.id(), settlement.name(), market.center().toShortString(),
+				level.dimension().identifier());
 		TradeAdvancements.event(player, AdvancementEvents.SETTLEMENT_FOUNDED);
 		return new MarketRegistry.Assignment(market, null, refused.nearestDistance(), true);
 	}

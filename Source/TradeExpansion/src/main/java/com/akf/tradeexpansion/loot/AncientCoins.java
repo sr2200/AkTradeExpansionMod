@@ -1,8 +1,10 @@
 package com.akf.tradeexpansion.loot;
 
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.data.GoodsGroups;
 import com.akf.tradeexpansion.registry.ModItems;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
@@ -51,7 +53,15 @@ public final class AncientCoins {
 			boolean replaced = roll != null && apply(roll, config.ancientCoins, context.getRandom(), drops) && roll.replace();
 			Antiques.apply(path, config.antiques, replaced, context.getRandom(), drops); // AB-15 (v1.45)
 			com.akf.tradeexpansion.adventure.ProvenanceService.mark(path, context, drops); // AB-19 (v1.60)
+			if (roll != null && context.getLevel().getServer().isSameThread()) logFinds(path, drops);
 		}));
+	}
+
+	/** Every roll is logged, also those without a find: the log shows how often there is one. */
+	private static void logFinds(String path, List<ItemStack> drops) {
+		TradeExpansionConfig.logPlay("Ruin loot {}: [{}]", path, String.join(", ", drops.stream()
+				.filter(s -> s.is(ModItems.ANCIENT_COIN) || s.is(GoodsGroups.RELIC_ITEMS))
+				.map(s -> BuiltInRegistries.ITEM.getKey(s.getItem()) + " x" + s.getCount()).toList()));
 	}
 
 	/**

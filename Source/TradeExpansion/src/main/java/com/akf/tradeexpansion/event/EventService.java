@@ -86,6 +86,7 @@ public final class EventService {
 			MarketEvent event = roll(registry, null, null, start, random, false);
 			if (event == null) continue;
 			registry.events().add(event);
+			logEvent(event);
 			rolled.add(event);
 		}
 		registry.setEventDay(today);
@@ -108,8 +109,14 @@ public final class EventService {
 		MarketEvent event = roll(registry, eventId, center, today, new Random(seed ^ (seed >>> 31)), true);
 		if (event == null) return null;
 		registry.events().add(event);
+		logEvent(event);
 		registry.setDirty();
 		return event;
+	}
+
+	private static void logEvent(MarketEvent e) {
+		TradeExpansionConfig.logPlay("Market event {} at market #{}: day {} to {}, x{}, goods {}", e.event(), e.market(), e.startDay(), e.endDay(),
+					String.format(java.util.Locale.ROOT, "%.2f", e.multiplier()), e.goods());
 	}
 
 	/**

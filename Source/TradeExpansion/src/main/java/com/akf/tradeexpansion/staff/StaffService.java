@@ -564,6 +564,8 @@ public final class StaffService {
 				e.wages += commission;
 				LedgerService.onStaff(server, e.owner, -commission); // T
 				log(e, now, "returned", null, -1, e.trips, profit - commission, commission);
+				TradeExpansionConfig.logPlay("{} (carrier #{}) TRIP {} market#{} -> market#{} profit={} commission={}", e.ownerName, e.id, e.trips, home.id(),
+						destination == null ? -1 : destination.id(), profit - commission, commission);
 				ServerPlayer owner = profit - commission > 0 ? server.getPlayerList().getPlayer(e.owner) : null;
 				if (owner != null) TradeAdvancements.event(owner, TradeAdvancements.STAFF_PROFIT, profit - commission); // R
 				e.tripRevenue = 0;
@@ -1301,6 +1303,7 @@ public final class StaffService {
 		LedgerService.onStaff(server, e.owner, -(fee + p.total())); // T
 		if (own > 0) log(e, now, "explore_departed_own", e.goods, -1, own, p.items(), p.total(), fee);
 		else log(e, now, "explore_departed", e.goods, -1, p.items(), p.total(), fee);
+		TradeExpansionConfig.logPlay("{} (explorer #{}) LEAVES for {} fee={} food={} own food={}", e.ownerName, e.id, e.goods, fee, p.total(), own);
 		e.expedition = expedition ? ExplorerSites.generation(server, e.goods) : 0;
 		e.phase = Employee.Phase.OUTBOUND;
 		e.phaseStart = now;
@@ -1329,6 +1332,7 @@ public final class StaffService {
 			if (generation >= 0 && generation != e.expedition) {
 				e.lost++;
 				log(e, now, "explore_world_gone", e.goods, -1);
+				TradeExpansionConfig.logPlay("{} (explorer #{}) BACK from {}: the world is gone", e.ownerName, e.id, e.goods);
 				notify(server, e, describe(registry, e, e.log.getLast()));
 				setStatus(server, e, Employee.Status.WORKING, now, changes);
 				return;
@@ -1339,6 +1343,7 @@ public final class StaffService {
 				com.akf.tradeexpansion.core.ExplorerMath.skilledSuccess(site.success(), skill), random.nextDouble())) {
 			e.lost++; // failed expeditions
 			log(e, now, "explore_failed", e.goods, -1);
+			TradeExpansionConfig.logPlay("{} (explorer #{}) BACK from {}: failed", e.ownerName, e.id, e.goods);
 			Component line = describe(registry, e, e.log.getLast());
 			if (random.nextDouble() < config().quitChance) {
 				e.phase = Employee.Phase.QUIT;
@@ -1356,7 +1361,9 @@ public final class StaffService {
 				com.akf.tradeexpansion.core.ExplorerMath.siteDistance(site.days(), EXPLORER_BLOCKS_PER_DAY),
 				ExplorerSites.place(server, home, e.goods));
 		int kinds = (int) found.stream().map(ItemStack::getItem).distinct().count();
+		String finds = String.join(", ", found.stream().map(s -> BuiltInRegistries.ITEM.getKey(s.getItem()) + " x" + s.getCount()).toList());
 		int items = Explorers.merge(e.finds, found);
+		TradeExpansionConfig.logPlay("{} (explorer #{}) BACK from {}: {} items [{}]", e.ownerName, e.id, e.goods, items, finds);
 		e.sold += items; // items brought back
 		if (items > 0) log(e, now, "explore_found", e.goods, -1, items, kinds);
 		else log(e, now, "explore_empty", e.goods, -1);

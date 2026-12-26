@@ -705,6 +705,11 @@ public final class TradeExpansionConfig {
 		).apply(i, Log::new));
 	}
 
+	/** Writes a line about what happened in the game to the log ({@code log.trades}); tools/playlog reads these lines. */
+	public static void logPlay(String message, Object... args) {
+		if (get().log.trades) TradeExpansion.LOGGER.info(message, args);
+	}
+
 	public static final class Command {
 		public int permissionLevel = 2;
 

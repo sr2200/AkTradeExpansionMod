@@ -463,7 +463,7 @@
   "config.ak_trade_expansion.worldgen.spawnTraderNpc": "商人NPCを生成",
   "config.ak_trade_expansion.worldgen.spawnTraderNpc.desc": "交易所の前に商人NPCを置く",
   "config.ak_trade_expansion.log.trades": "取引ログ",
-  "config.ak_trade_expansion.log.trades.desc": "誰が何をいくらで売買したかをサーバーログに出す",
+  "config.ak_trade_expansion.log.trades.desc": "誰が何をいくらで売買したかと、雇い人の往復・遺跡の戦利品・市場イベントなどの出来事をサーバーログに出す",
   "config.ak_trade_expansion.command.permissionLevel": "管理コマンドの権限レベル",
   "config.ak_trade_expansion.command.permissionLevel.desc": "/aktradeex の管理用サブコマンドに必要な権限（2＝OP）",
   "config.ak_trade_expansion.vanilla.disableVillagerTrades": "バニラ村人の交易を無効化",
