@@ -125,7 +125,7 @@ public final class AuctionService {
 		Long rolled = ROLLED.get(market.id());
 		if (rolled != null && rolled == today) return false;
 		ROLLED.put(market.id(), today);
-		if (market.level() < config.minLevel || market.isSettlement()) return false;
+		if (market.level() < config.minLevel || market.isSettlement() || market.isCamp()) return false;
 		Random random = new Random(today * 0x9E3779B97F4A7C15L ^ market.id() * 0xC2B2AE3D27D4EB4FL ^ 0x41554354L);
 		if (random.nextDouble() >= config.chancePerDay) return false;
 		AuctionLot lot = create(server.registryAccess(), random, today);

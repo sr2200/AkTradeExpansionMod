@@ -65,6 +65,13 @@ public class MarketStallBlockEntity extends BlockEntity implements ExtendedMenuP
 		return assignment;
 	}
 
+	/** AB-24 (v1.74): the stall of an expedition's camp, whose market was just made. */
+	public void setCamp(Market market) {
+		origin = MarketOrigin.CAMP;
+		marketId = market.id();
+		setChanged();
+	}
+
 	/** AD (v1.54): founds a settlement at this stall (it was refused an ordinary market). */
 	public Market foundSettlement(ServerLevel level, Market.Settlement settlement) {
 		Market market = MarketRegistry.get(level.getServer()).foundSettlement(level, getBlockPos(), settlement);
@@ -80,7 +87,7 @@ public class MarketStallBlockEntity extends BlockEntity implements ExtendedMenuP
 	public MarketRegistry.Assignment resolveMarket(ServerLevel level) {
 		Market market = marketId == UNASSIGNED ? null : MarketRegistry.get(level.getServer()).get(marketId);
 		// A market made there before the dimension was excluded (or by an earlier generation of it) stays closed (v1.71).
-		if (market != null && !MarketRegistry.excluded(level.dimension())) return new MarketRegistry.Assignment(market, null, 0, false);
+		if (market != null && (market.isCamp() || !MarketRegistry.excluded(level.dimension()))) return new MarketRegistry.Assignment(market, null, 0, false);
 		return assign(level, origin);
 	}
 

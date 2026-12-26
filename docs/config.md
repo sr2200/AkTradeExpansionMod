@@ -418,6 +418,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.expeditionPermitMinutes` | `30` | 0〜1440 | 遠征の許可証1枚で延びる滞在時間（分） | `"expeditionPermitMinutes": 60` |
 | `adventure.expeditionThemeEvents` | `true` | true / false | 資源ワールドにテーマ（険しい山・広い大地・遺跡・鉱脈・宝石）が付くと、数日だけ市場の値段が動く。市場イベント（`events.enabled`）が OFF なら動かない | `"expeditionThemeEvents": false` |
 | `adventure.expeditionRuinsMultiplier` | `2` | 1〜10 | 「遺跡の世代」で、発見の報酬に掛ける倍率 | `"expeditionRuinsMultiplier": 3` |
+| `adventure.expeditionCamp` | `true` | true / false | 資源ワールドの世代ごとに1回、最初に入った人の近くに、屋台と商人のいる遠征の野営地ができる | `"expeditionCamp": false` |
+| `adventure.campSupplyMultiplier` | `1.4` | 1〜10 | 野営地で、食料・松明・矢・遠征の許可証の値段に掛ける倍率 | `"campSupplyMultiplier": 1.2` |
+| `adventure.campFindMultiplier` | `0.7` | 0.1〜1 | 野営地で、見つけた物の買い取りの値段に掛ける倍率 | `"campFindMultiplier": 0.9` |
 
 ## 競り（auction）
 

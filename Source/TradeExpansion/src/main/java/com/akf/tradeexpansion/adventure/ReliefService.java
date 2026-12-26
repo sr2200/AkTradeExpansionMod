@@ -88,7 +88,7 @@ public final class ReliefService {
 		if (!config.relief) return;
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
 		Market market = registry.nearestWithin(level.dimension(), pos, TradeExpansionConfig.get().market.levelRadius);
-		if (market == null) return;
+		if (market == null || market.isCamp()) return;
 		long now = MarketClock.now(level);
 		Deque<Long> deaths;
 		synchronized (DEATHS) {

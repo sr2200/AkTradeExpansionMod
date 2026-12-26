@@ -38,6 +38,7 @@ const overworld = ['plains_village', 'desert_village', 'savanna_village', 'snowy
 const where = {}; // goods -> {profile: minLevel}
 for (const f of fs.readdirSync(D + 'ak_trade_expansion/market_profile')) {
   const id = f.replace('.json', '');
+  if (id === 'expedition_camp') continue; // AB-24 (v1.74): no place to look for goods; told in the introduction
   const p = JSON.parse(fs.readFileSync(D + 'ak_trade_expansion/market_profile/' + f, 'utf8'));
   const put = (g, lvl) => { const k = g.replace('ak_trade_expansion:', ''); (where[k] ??= {}); where[k][id] = Math.min(where[k][id] ?? 99, lvl); };
   (p.always || []).forEach(g => put(g, 1));
@@ -96,6 +97,7 @@ out += '- **在庫** は平常時の在庫（目標在庫）です。上限は�
 out += '- **消耗品** は在庫と相場が早く戻る商品です（README の「[相場のしくみ](../README.md#相場のしくみ)」）。\n';
 out += '- **並ぶ市場** の「オーバーワールドの全市場」は、どの地域の市場でも抽選の候補になる日用品・高級品です。「（レベルN〜）」はその規模以上の市場だけで並ぶことを表します。地元の特産として、ほかより低いレベルから並ぶ地域は個別に書いています。\n';
 out += '- **遺物** は遺跡で手に入る品で、見つかる土地の近くの市場が買い取るだけです。在庫の上限が3なので、続けて売るとすぐ値が下がります。交易画面の売却タブ・掲示板には、持っている遺物の行だけが出ます。図鑑には入りません。\n';
+out += '- **遠征の野営地**（AK Spare Earth の資源ワールドにできる）は、パン・リンゴ・金のニンジン・松明・矢と遠征の許可証を売り、鉱石・原木・モンスターの落とし物など24種を安く買い取ります。下の表の「並ぶ市場」には書いていません。\n';
 out += '- 値は設定の `goods` や `/aktradeex goods set` で変えられます。ここに載っているのは既定値です。\n\n';
 const seen = new Set();
 for (const cat of categories) {

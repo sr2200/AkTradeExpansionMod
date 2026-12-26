@@ -20,6 +20,10 @@ public final class MarketUpkeep {
 	public static long touch(ServerLevel level, Market market) {
 		long now = MarketClock.now(level);
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
+		if (market.isCamp()) { // AB-24 (v1.74): trade only
+			market.refresh(now);
+			return now;
+		}
 		boolean changed = WeatherService.apply(level.getServer(), market); // U: before prices are used
 		HaulDemand.check(level, market, now, false); // AB-16 (v1.47): a Nether portal near (kept in memory, not saved)
 		changed |= EventService.advance(level, registry, now); // V: also rolled on the server tick

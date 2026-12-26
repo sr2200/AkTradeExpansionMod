@@ -1383,6 +1383,12 @@ public final class TradeExpansionConfig {
 		public boolean expeditionThemeEvents = true;
 		/** AB-23: multiplies {@link #expeditionDiscoveryReward} in a generation with the theme "ruins". */
 		public double expeditionRuinsMultiplier = 2;
+		/** AB-24 (v1.74): a camp with a stall is set up near the first player in each generation of a resource world. */
+		public boolean expeditionCamp = true;
+		/** AB-24: multiplier of the price of the supplies at a camp. */
+		public double campSupplyMultiplier = 1.4;
+		/** AB-24: multiplier of the price of everything else (the finds it buys) at a camp. */
+		public double campFindMultiplier = 0.7;
 
 		public Adventure() {
 		}
@@ -1403,23 +1409,30 @@ public final class TradeExpansionConfig {
 		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Pair.of(Part5.of(a),
 				Pair.of(Part6.of(a), Pair.of(Part7.of(a), Part8.of(a))))))))).codec();
 
-		/** The fields after Part7: the themes of the resource worlds (AB-23, v1.72). */
-		private record Part8(boolean expeditionThemeEvents, double expeditionRuinsMultiplier) {
+		/** The fields after Part7: the themes of the resource worlds (AB-23, v1.72), the camp there (AB-24, v1.74). */
+		private record Part8(boolean expeditionThemeEvents, double expeditionRuinsMultiplier, boolean expeditionCamp, double campSupplyMultiplier,
+				double campFindMultiplier) {
 			static final MapCodec<Part8> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
 						Codec.BOOL.fieldOf("expeditionThemeEvents").orElse(d.expeditionThemeEvents).forGetter(Part8::expeditionThemeEvents),
-						Codec.DOUBLE.fieldOf("expeditionRuinsMultiplier").orElse(d.expeditionRuinsMultiplier).forGetter(Part8::expeditionRuinsMultiplier)
+						Codec.DOUBLE.fieldOf("expeditionRuinsMultiplier").orElse(d.expeditionRuinsMultiplier).forGetter(Part8::expeditionRuinsMultiplier),
+						Codec.BOOL.fieldOf("expeditionCamp").orElse(d.expeditionCamp).forGetter(Part8::expeditionCamp),
+						Codec.DOUBLE.fieldOf("campSupplyMultiplier").orElse(d.campSupplyMultiplier).forGetter(Part8::campSupplyMultiplier),
+						Codec.DOUBLE.fieldOf("campFindMultiplier").orElse(d.campFindMultiplier).forGetter(Part8::campFindMultiplier)
 				).apply(i, Part8::new);
 			});
 
 			static Part8 of(Adventure a) {
-				return new Part8(a.expeditionThemeEvents, a.expeditionRuinsMultiplier);
+				return new Part8(a.expeditionThemeEvents, a.expeditionRuinsMultiplier, a.expeditionCamp, a.campSupplyMultiplier, a.campFindMultiplier);
 			}
 
 			void apply(Adventure a) {
 				a.expeditionThemeEvents = expeditionThemeEvents;
 				a.expeditionRuinsMultiplier = expeditionRuinsMultiplier;
+				a.expeditionCamp = expeditionCamp;
+				a.campSupplyMultiplier = campSupplyMultiplier;
+				a.campFindMultiplier = campFindMultiplier;
 			}
 		}
 

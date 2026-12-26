@@ -155,6 +155,8 @@ public final class ConfigValidator {
 		ad.expeditionDiscoveryReward = clamp("adventure.expeditionDiscoveryReward", ad.expeditionDiscoveryReward, 0, 1_000_000);
 		ad.expeditionPermitMinutes = clamp("adventure.expeditionPermitMinutes", ad.expeditionPermitMinutes, 0, 1440);
 		ad.expeditionRuinsMultiplier = clamp("adventure.expeditionRuinsMultiplier", ad.expeditionRuinsMultiplier, 1, 10);
+		ad.campSupplyMultiplier = clamp("adventure.campSupplyMultiplier", ad.campSupplyMultiplier, 1, 10);
+		ad.campFindMultiplier = clamp("adventure.campFindMultiplier", ad.campFindMultiplier, 0.1, 1);
 		TradeExpansionConfig.Auction au = c.auction; // AE (v1.59)
 		au.minLevel = clamp("auction.minLevel", au.minLevel, 1, 5);
 		au.chancePerDay = clamp("auction.chancePerDay", au.chancePerDay, 0, 1);

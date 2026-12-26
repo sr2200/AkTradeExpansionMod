@@ -82,6 +82,47 @@ final class ClientSpareEarthCases {
 		s.world.getServer().runCommand("akspareearth reload");
 	}
 
+	/** 69-12 and 69-13: the camp near the entry: seen from its front, and its trade screen with both tooltips. */
+	private static void camp(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		check(waitServer(s, server -> camp(server) != null, 1200), "no camp in the resource world");
+		BlockPos back = s.world.getServer().computeOnServer(server -> player(server).blockPosition());
+		BlockPos stall = s.world.getServer().computeOnServer(server -> camp(server).center());
+		var front = s.world.getServer().computeOnServer(server -> player(server).level().getBlockState(stall)
+				.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING));
+		stand(s, stall.relative(front, 8).relative(front.getClockWise(), 3).above(2));
+		context.getInput().lookAt(stall.above());
+		context.waitTicks(40);
+		screenshot(context, result, "69-12_camp");
+		stand(s, stall.relative(front, 3).relative(front.getClockWise(), -1));
+		context.getInput().lookAt(stall);
+		context.waitTicks(10);
+		s.world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			ServerLevel level = player.level();
+			com.akf.tradeexpansion.market.MarketAccess.open(player, level, camp(server),
+					(com.akf.tradeexpansion.block.MarketStallBlockEntity) level.getBlockEntity(stall));
+		});
+		context.waitForScreen(com.akf.tradeexpansion.client.MarketScreen.class);
+		context.waitTicks(20);
+		screenshot(context, result, "69-13_camp_screen");
+		context.setScreen(() -> null);
+		stand(s, back);
+		context.waitTicks(10);
+	}
+
+	private static Market camp(MinecraftServer server) {
+		return MarketRegistry.get(server).all().stream().filter(Market::isCamp).findFirst().orElse(null);
+	}
+
+	private static void stand(Session s, BlockPos at) {
+		s.world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.teleportTo(player.level(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, Set.of(), 0, 0, true);
+		});
+		s.context.waitTicks(5);
+	}
+
 	/**
 	 * 69-1 to 69-5, 69-9 and 69-10: an accepted expedition; the permit used with the use key takes the player to the resource world and is used
 	 * up; a map to real trial chambers comes; standing in them does the request and pays the find; another permit lets them
@@ -125,6 +166,7 @@ final class ClientSpareEarthCases {
 		check(s.world.getServer().computeOnServer(server -> count(player(server), ModItems.EXPEDITION_PERMIT)) == 1, "the permit was not used up");
 		check(waitServer(s, server -> count(player(server), Items.FILLED_MAP) == 1, 1200), "no map to the trial chambers");
 		screenshot(context, result, "69-3_resource_world");
+		camp(s, result);
 
 		long[] stay = s.world.getServer().computeOnServer(server -> {
 			ServerPlayer player = player(server);
@@ -165,5 +207,6 @@ final class ClientSpareEarthCases {
 		check(waitServer(s, server -> !inside(server), 200), "still in the resource world");
 		check(waitServer(s, server -> market(server, stall).feats().stream().anyMatch(f -> f.kind() == Feat.Kind.EXPEDITION && f.amount() == 1), 200),
 				"no news of the find at the market");
+		check(s.world.getServer().computeOnServer(server -> camp(server) != null), "the camp went before its world");
 	}
 }

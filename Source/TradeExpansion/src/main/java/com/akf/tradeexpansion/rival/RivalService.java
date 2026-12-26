@@ -91,8 +91,9 @@ public final class RivalService {
 	private static Campaign roll(MarketRegistry registry, Market fixedCenter, long day, Random random) {
 		TradeExpansionConfig.Rivals c = config();
 		List<Market> markets = new ArrayList<>(fixedCenter != null ? List.of(fixedCenter) : registry.all());
+		if (fixedCenter == null) markets.removeIf(Market::isCamp); // AB-24
 		markets.sort(Comparator.comparingLong(Market::id));
-		List<Market> visited = registry.all().stream().filter(m -> RivalMath.visitedLately(m.lastVisit(), day, RECENT_DAYS)).toList();
+		List<Market> visited = registry.all().stream().filter(m -> !m.isCamp() && RivalMath.visitedLately(m.lastVisit(), day, RECENT_DAYS)).toList();
 		double radius = TradeExpansionConfig.get().board.radius;
 		List<Market> centers = new ArrayList<>();
 		List<List<Identifier>> choices = new ArrayList<>();

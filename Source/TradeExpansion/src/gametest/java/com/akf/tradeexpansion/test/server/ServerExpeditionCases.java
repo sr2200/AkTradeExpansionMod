@@ -18,6 +18,7 @@ import com.akf.tradeexpansion.network.BoardRequestC2S;
 import com.akf.tradeexpansion.network.BoardS2C;
 import com.akf.tradeexpansion.network.QuestAcceptC2S;
 import com.akf.tradeexpansion.network.QuestDeliverC2S;
+import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.quest.QuestService;
 import com.akf.tradeexpansion.quest.Request;
 import com.akf.tradeexpansion.registry.ModItems;
@@ -95,6 +96,7 @@ final class ServerExpeditionCases {
 		Fake fake = new Fake();
 		Expeditions.Bridge before = Expeditions.replaceBridge(fake);
 		ExpeditionData.get(ctx.server()).clear();
+		ctx.config(cfg -> cfg.adventure.expeditionCamp = false); // only where it is looked at
 		ctx.atCleanUp(() -> {
 			Expeditions.replaceBridge(before);
 			ExpeditionData.get(ctx.server()).clear();
@@ -278,6 +280,119 @@ final class ServerExpeditionCases {
 						equal(100L, c.balance(player) - before, "the reward of a find in the veins");
 					});
 				}));
+		cases.add(partial("expedition_camp", List.of("69-12", "69-13", "69-14", "69-15"),
+				"AK Spare Earth の代わりを使って：資源ネザーに見立てたネザーを市場を作らない次元にしたまま、最初に入った人の近くに屋台・商人・焚き火の野営地が1つできて場所をチャットで知らせ（2人目にも1回、設定 OFF では作らない）、"
+						+ "屋台でも商人でも画面が開く。補給品（パン）は 1.4 倍で買え、鉄は買えずに 0.7 倍で売れる。依頼・掘り出し物・品不足は無く、雇えず、価格メモ・取引した市場の数に入らず、市場イベントの中心にならず、壊せず、名前も変えられない。"
+						+ "次の世代になると市場が消えて新しい野営地ができ、世界が閉じた時・AK Spare Earth が無い時も消える（本物の資源ワールドは別のテスト）",
+				ctx -> {
+					Fake fake = fake(ctx);
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						MarketRegistry registry = MarketRegistry.get(c.server());
+						ServerLevel nether = c.dimension(Level.NETHER);
+						c.config(cfg -> cfg.market.excludedDimensions = new ArrayList<>(List.of("minecraft:the_nether")));
+						c.atCleanUp(() -> camps(registry).forEach(m -> registry.remove(m.id())));
+						BlockPos room = new BlockPos(stall.getX(), 80, stall.getZ());
+						c.floor(nether, room);
+						fake.open = true;
+						BlockPos corner = room.offset(-9, 0, 0);
+						player.teleportTo(nether, corner.getX() + 0.5, corner.getY(), corner.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
+						c.later(ServerCases.SETTLE, d -> { // the chunks there have loaded
+							ExpeditionService.tick(c.server());
+							equal(0, camps(registry).size(), "camps with the setting off");
+							c.config(cfg -> cfg.adventure.expeditionCamp = true);
+							ExpeditionService.tick(c.server());
+							ExpeditionService.tick(c.server());
+							equal(1, camps(registry).size(), "camps after the first player came");
+							Market camp = camps(registry).getFirst();
+							equal(1, told(c, player), "times the player was told");
+							ServerPlayer second = c.player(nether, corner);
+							ExpeditionService.tick(c.server());
+							ExpeditionService.tick(c.server());
+							equal(1, told(c, second), "times the second player was told");
+							BlockPos at = camp.center();
+							that(at.distManhattan(corner) >= 6 && at.distManhattan(corner) <= 40, "the camp at %s, the player at %s", at, corner);
+							that(c.isStall(nether, at), "no stall at the camp");
+							var near = new net.minecraft.world.phys.AABB(at).inflate(4);
+							that(BlockPos.betweenClosedStream(near).anyMatch(p -> nether.getBlockState(p).is(net.minecraft.world.level.block.Blocks.CAMPFIRE)), "no campfire");
+							List<com.akf.tradeexpansion.entity.TraderEntity> traders = nether.getEntitiesOfClass(com.akf.tradeexpansion.entity.TraderEntity.class, near);
+							equal(1, traders.size(), "traders at the camp");
+							that(!c.gotMessage(player, "message.ak_trade_expansion.stall_excluded_dimension"), "messages %s", c.messages(player));
+
+							// the trader and the stall both open the screen, though there are no markets here
+							player.teleportTo(nether, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
+							c.emptyHand(player);
+							traders.getFirst().interact(player, net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+							that(player.containerMenu instanceof com.akf.tradeexpansion.menu.MarketMenu, "the trader did not open the screen");
+							player.closeContainer();
+							c.forget(player);
+							that(((com.akf.tradeexpansion.block.MarketStallBlockEntity) nether.getBlockEntity(at)).resolveMarket(nether).market() == camp, "the stall's market");
+							com.akf.tradeexpansion.market.MarketAccess.open(player, nether, camp, (com.akf.tradeexpansion.block.MarketStallBlockEntity) nether.getBlockEntity(at));
+							same(com.akf.tradeexpansion.market.Frontier.CAMP, c.lastSnapshot(player).frontier(), "the snapshot's mark");
+
+							// its prices
+							Identifier bread = TradeExpansion.id("bread"), iron = TradeExpansion.id("iron_ingot"), permit = TradeExpansion.id("expedition_permit");
+							for (Identifier id : List.of(bread, iron)) camp.good(id).setPressure(0);
+							ratio(1.4, camp, bread);
+							ratio(1.4, camp, permit);
+							ratio(0.7, camp, iron);
+							that(camp.good(TradeExpansion.id("emerald_coin")) != null, "no emerald coins");
+							c.giveMoney(player, 1000);
+							c.trade(player, camp, bread, true, 2);
+							same(TradeResult.SUCCESS, c.lastTradeResult(player), "buying bread");
+							c.trade(player, camp, iron, true, 1);
+							that(c.lastTradeResult(player) != TradeResult.SUCCESS, "a camp sold iron");
+							ServerCases.giveItems(player, Items.IRON_INGOT, 2);
+							c.trade(player, camp, iron, false, 2);
+							same(TradeResult.SUCCESS, c.lastTradeResult(player), "selling iron");
+
+							// none of what a village does
+							equal(0, camp.requests().size() + camp.specials().size() + camp.shortages().size() + camp.trends().size(), "requests, specials, shortages and trends");
+							same(TradeResult.NOT_AVAILABLE, ServerChapterCases.staff(c, player, camp, StaffRequestC2S.Action.HIRE_CLERK, 0, iron, 0, 0, 0, 0, 0, false), "hiring");
+							that(!com.akf.tradeexpansion.notebook.LedgerService.knownMarkets(player).contains(camp.id()), "the camp is in the notebook");
+							that(!com.akf.tradeexpansion.market.MarketNames.canRename(player, camp), "the camp can be renamed");
+							registry.events().clear();
+							c.atCleanUp(() -> registry.events().clear());
+							registry.remove(market.id());
+							that(EventService.startNow(c.server().overworld(), registry, TradeExpansion.id("theme_ruins"), null, c.now()) == null
+									|| registry.events().getLast().market() != camp.id(), "an event around the camp");
+							player.closeContainer();
+							that(!player.gameMode.destroyBlock(at) && c.isStall(nether, at), "the camp's stall was broken");
+
+							// gone with its generation; another in the next, not on the first one's place
+							player.teleportTo(nether, corner.getX() + 0.5, corner.getY(), corner.getZ() + 0.5, java.util.Set.of(), 0, 0, true);
+							c.floor(nether, room);
+							fake.generation++;
+							ExpeditionService.tick(c.server());
+							equal(1, camps(registry).size(), "camps in the next generation");
+							that(registry.get(camp.id()) == null, "the old camp is still there");
+							fake.open = false;
+							ExpeditionService.tick(c.server());
+							equal(0, camps(registry).size(), "camps after the world was closed");
+							fake.open = true;
+							fake.generation++;
+							c.floor(nether, room);
+							ExpeditionService.tick(c.server());
+							equal(1, camps(registry).size(), "camps in the third generation");
+							Expeditions.replaceBridge(null);
+							ExpeditionService.tick(c.server());
+							equal(0, camps(registry).size(), "camps without AK Spare Earth");
+						});
+					});
+				}));
 		return cases;
+	}
+
+	private static List<Market> camps(MarketRegistry registry) {
+		return registry.all().stream().filter(Market::isCamp).toList();
+	}
+
+	private static long told(ServerCtx c, ServerPlayer player) {
+		return c.messages(player).stream().filter("message.ak_trade_expansion.expedition.camp"::equals).count();
+	}
+
+	/** The base price of {@code id} at {@code camp} against the goods' own, without the market's jitter. */
+	private static void ratio(double expected, Market camp, Identifier id) {
+		double ratio = camp.params(id).basePrice() / camp.good(id).priceFactor() / com.akf.tradeexpansion.data.GoodsCatalog.get(id).basePrice();
+		that(Math.abs(ratio - expected) < 1e-6, "the price of %s is multiplied by %s, not %s", id, ratio, expected);
 	}
 }

@@ -564,6 +564,11 @@ public final class Market {
 		return settlement != null && !settlement.hasGrown();
 	}
 
+	/** AB-24 (v1.74): the camp of an expedition: trade only, none of what a village does. */
+	public boolean isCamp() {
+		return origin == MarketOrigin.CAMP;
+	}
+
 	public int villagePeople() {
 		return villagePeople;
 	}
@@ -1117,9 +1122,9 @@ public final class Market {
 		return params;
 	}
 
-	/** Whether players can buy {@code goodsId} here: the goods allows it and it is no specialty this market only buys (W-3). */
+	/** Whether players can buy {@code goodsId} here: the goods allows it and it is no specialty this market only buys (W-3), nor a find at a camp (AB-24). */
 	public boolean sells(Identifier goodsId, GoodsDefinition def) {
-		return def.buy() && !SpecialtyPrices.buysOnly(this, goodsId);
+		return def.buy() && !SpecialtyPrices.buysOnly(this, goodsId) && !Frontier.isCampFind(this, def);
 	}
 
 	/** D-5: multiplier of B for today's specials; v0.79: the appraiser's own (no surcharge by default). */

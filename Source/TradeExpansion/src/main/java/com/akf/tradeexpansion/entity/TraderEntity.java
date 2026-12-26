@@ -125,8 +125,11 @@ public class TraderEntity extends PathfinderMob {
 
 	/** The market to trade with, or {@code null} (no market near a free trader, or the stall refuses, A-5). */
 	private @Nullable Market resolveMarket(ServerLevel level, @Nullable ServerPlayer player) {
-		if (MarketRegistry.excluded(level.dimension())) return null; // C-1 (v1.71)
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
+		if (MarketRegistry.excluded(level.dimension())) { // C-1 (v1.71); AB-24: but for the trader of a camp
+			Market camp = stallPos == null ? null : registry.get(marketId);
+			if (camp == null || !camp.isCamp()) return null;
+		}
 		if (stallPos != null) {
 			if (!(level.getBlockEntity(stallPos) instanceof MarketStallBlockEntity stall)) return null;
 			MarketRegistry.Assignment assignment = stall.resolveMarket(level);

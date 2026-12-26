@@ -169,7 +169,7 @@ public final class ResidentService {
 
 	/** Markets whose residents can move: not in the Nether / End (no beds there), nor settlements (AD: new people come there). */
 	private static boolean movable(Market market) {
-		return !market.isSettlement() && !market.dimension().equals(Level.NETHER) && !market.dimension().equals(Level.END);
+		return !market.isSettlement() && !market.isCamp() && !market.dimension().equals(Level.NETHER) && !market.dimension().equals(Level.END);
 	}
 
 	public static double appeal(Market market) {

@@ -24,6 +24,8 @@ import java.util.UUID;
  * was noted of an earlier one is forgotten at the first look at the next.
  */
 public final class ExpeditionData extends SavedData {
+	/** No camp was made yet. */
+	public static final long NO_CAMP = -1;
 	/** Finds waiting to be told at most (a player may never come back). */
 	private static final int MAX_NEWS = 64;
 
@@ -44,13 +46,14 @@ public final class ExpeditionData extends SavedData {
 	}
 
 	/** One resource world as saved. */
-	private record Saved(String dimension, long generation, List<Found> found, List<String> maps, boolean theme) {
+	private record Saved(String dimension, long generation, List<Found> found, List<String> maps, boolean theme, long camp) {
 		static final Codec<Saved> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.STRING.fieldOf("dimension").forGetter(Saved::dimension),
 				Codec.LONG.fieldOf("generation").forGetter(Saved::generation),
 				Found.CODEC.listOf().optionalFieldOf("found", List.of()).forGetter(Saved::found),
 				Codec.STRING.listOf().optionalFieldOf("maps", List.of()).forGetter(Saved::maps),
-				Codec.BOOL.optionalFieldOf("theme", false).forGetter(Saved::theme)
+				Codec.BOOL.optionalFieldOf("theme", false).forGetter(Saved::theme),
+				Codec.LONG.optionalFieldOf("camp", NO_CAMP).forGetter(Saved::camp)
 		).apply(i, Saved::new));
 	}
 
@@ -59,6 +62,9 @@ public final class ExpeditionData extends SavedData {
 		final Map<Identifier, Set<UUID>> found = new LinkedHashMap<>();
 		final Set<String> maps = new LinkedHashSet<>();
 		boolean theme;
+		long camp = NO_CAMP;
+		/** Server tick the next place for the camp may be looked for (not saved). */
+		int nextLook;
 
 		Notes(long generation) {
 			this.generation = generation;
@@ -84,6 +90,7 @@ public final class ExpeditionData extends SavedData {
 			for (Found f : s.found()) notes.found.put(f.structure(), new LinkedHashSet<>(f.players()));
 			notes.maps.addAll(s.maps());
 			notes.theme = s.theme();
+			notes.camp = s.camp();
 			worlds.put(s.dimension(), notes);
 		}
 		this.news.addAll(news);
@@ -92,7 +99,7 @@ public final class ExpeditionData extends SavedData {
 	private List<Saved> save() {
 		List<Saved> out = new ArrayList<>();
 		worlds.forEach((dimension, n) -> out.add(new Saved(dimension, n.generation,
-				n.found.entrySet().stream().map(e -> new Found(e.getKey(), List.copyOf(e.getValue()))).toList(), List.copyOf(n.maps), n.theme)));
+				n.found.entrySet().stream().map(e -> new Found(e.getKey(), List.copyOf(e.getValue()))).toList(), List.copyOf(n.maps), n.theme, n.camp)));
 		return out;
 	}
 
@@ -140,6 +147,24 @@ public final class ExpeditionData extends SavedData {
 		if (notes.theme) return false;
 		notes.theme = true;
 		setDirty();
+		return true;
+	}
+
+	/** AB-24 (v1.74): the market of this generation's camp, or {@link #NO_CAMP}. */
+	public long camp(String dimension, long generation) {
+		return notes(dimension, generation).camp;
+	}
+
+	public void setCamp(String dimension, long generation, long market) {
+		notes(dimension, generation).camp = market;
+		setDirty();
+	}
+
+	/** Whether a place for the camp may be looked for at server tick {@code now}; then not again for {@code pause} ticks. */
+	boolean lookForCamp(String dimension, long generation, int now, int pause) {
+		Notes notes = notes(dimension, generation);
+		if (now < notes.nextLook) return false;
+		notes.nextLook = now + pause;
 		return true;
 	}
 

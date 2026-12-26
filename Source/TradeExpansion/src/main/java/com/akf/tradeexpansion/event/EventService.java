@@ -121,9 +121,10 @@ public final class EventService {
 	private static MarketEvent roll(MarketRegistry registry, Identifier fixedEvent, Market fixedCenter, long startDay, Random random, boolean command) {
 		TradeExpansionConfig.Events c = config();
 		List<Market> markets = new ArrayList<>(fixedCenter != null ? List.of(fixedCenter) : registry.all());
+		if (fixedCenter == null) markets.removeIf(Market::isCamp); // AB-24
 		markets.sort(Comparator.comparingLong(Market::id));
 		List<Market> visited = registry.all().stream()
-				.filter(m -> RivalMath.visitedLately(m.lastVisit(), startDay - 1, RivalService.RECENT_DAYS)).toList();
+				.filter(m -> !m.isCamp() && RivalMath.visitedLately(m.lastVisit(), startDay - 1, RivalService.RECENT_DAYS)).toList();
 		double radius = TradeExpansionConfig.get().board.radius;
 		// Per event: where it may be centered, and the same restricted to markets near a recent visit.
 		List<Identifier> ids = new ArrayList<>();

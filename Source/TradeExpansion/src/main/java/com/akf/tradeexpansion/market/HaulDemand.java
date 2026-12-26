@@ -52,7 +52,7 @@ public final class HaulDemand {
 	/** Why {@code goodsId} fetches more at {@code market}, or {@link Reason#NONE}. */
 	public static Reason reason(Market market, Identifier goodsId) {
 		TradeExpansionConfig.Adventure c = config();
-		if (!c.haul || goodsId == null) return Reason.NONE;
+		if (!c.haul || goodsId == null || market.isCamp()) return Reason.NONE;
 		if (c.haulNetherMultiplier > 1 && nearPortal(market) && GoodsGroups.contains(NETHER, goodsId)) return Reason.PORTAL;
 		if (c.haulRelicMultiplier > 1 && market.hasFacility(FacilityKind.MUSEUM) && GoodsGroups.contains(GoodsGroups.RELICS, goodsId)) return Reason.MUSEUM;
 		if (c.haulMobMultiplier > 1 && market.isFrontier() && c.frontier && GoodsGroups.contains(MOB_DROPS, goodsId)) return Reason.FRONTIER;

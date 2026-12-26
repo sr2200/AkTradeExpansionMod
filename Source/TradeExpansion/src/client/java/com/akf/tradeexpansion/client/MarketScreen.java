@@ -1369,7 +1369,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		view.event().ifPresent(e -> lines.add(Component.translatable("screen.ak_trade_expansion.event.tooltip", // V-5
 				MarketEvents.name(e.event()), multiplier(e.multiplier()), daysLeftText(e.daysLeft()))
 				.withColor(e.multiplier() > 1 ? COLOR_RED : COLOR_GREEN)));
-		if (view.frontierMultiplier() > 1.0) { // AB-11 (v1.40): supplies at a frontier market
+		if (snapshot.frontier().equals(Frontier.CAMP)) { // AB-24 (v1.74): the camp of an expedition
+			if (view.frontierMultiplier() != 1.0) lines.add(Component.translatable("screen.ak_trade_expansion.camp." + (view.buy() ? "supply" : "find"),
+					multiplier(view.frontierMultiplier())).withColor(view.buy() ? COLOR_ORANGE : COLOR_GREEN));
+		} else if (view.frontierMultiplier() > 1.0) { // AB-11 (v1.40): supplies at a frontier market
 			lines.add(Component.translatable("screen.ak_trade_expansion.frontier.supply", multiplier(view.frontierMultiplier()),
 					Frontier.structureName(snapshot.frontier())).withColor(COLOR_ORANGE));
 		}
@@ -1409,7 +1412,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			if (s.minBeds() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.settlement.beds", s.beds(), s.minBeds()));
 			lines.add(Component.translatable(noBedsHere() ? "screen.ak_trade_expansion.settlement.chance.no_beds" : "screen.ak_trade_expansion.settlement.chance", Math.round(s.chance() * 100)).withColor(COLOR_GRAY));
 		});
-		if (!snapshot.frontier().isEmpty()) {
+		if (snapshot.frontier().equals(Frontier.CAMP)) { // AB-24 (v1.74)
+			lines.add(Component.translatable("screen.ak_trade_expansion.camp.title").withColor(COLOR_ORANGE));
+			lines.add(Component.translatable("screen.ak_trade_expansion.camp.desc"));
+		} else if (!snapshot.frontier().isEmpty()) {
 			lines.add(Component.translatable("screen.ak_trade_expansion.frontier.title", Frontier.structureName(snapshot.frontier())).withColor(COLOR_ORANGE));
 			lines.add(Component.translatable("screen.ak_trade_expansion.frontier.desc"));
 		}

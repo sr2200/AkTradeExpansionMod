@@ -54,7 +54,7 @@ public final class Development {
 	}
 
 	public static boolean enabled(Market market) {
-		return enabledIn(market.dimension());
+		return !market.isCamp() && enabledIn(market.dimension());
 	}
 
 	/** Points of {@code market} at {@code now}, decay applied (and stored). */

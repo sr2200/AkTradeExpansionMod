@@ -91,7 +91,7 @@ public final class MapShop {
 	/** Makes today's offers of {@code market} if they were not made yet (the trade screen is opened). */
 	public static synchronized void prepare(ServerLevel level, Market market, long now) {
 		TradeExpansionConfig.Adventure config = config();
-		if (!config.mapShop || config.mapOffers <= 0) return;
+		if (!config.mapShop || config.mapOffers <= 0 || market.isCamp()) return;
 		long today = AdventureService.day(now);
 		Day day = OFFERS.get(market.id());
 		if (day != null && day.day() == today) return;

@@ -339,7 +339,7 @@ public final class AdventureService {
 		ServerLevel level = hero.level();
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
 		Market market = registry.nearestWithin(level.dimension(), center, TradeExpansionConfig.get().market.levelRadius * RAID_RANGE_FACTOR);
-		if (market == null) return;
+		if (market == null || market.isCamp()) return;
 		long now = MarketClock.now(level);
 		long reward = MarketMenu.creativeBlocked(hero) ? 0 : Math.max(0, config.raidReward);
 		Payments.receive(hero, reward, false);
