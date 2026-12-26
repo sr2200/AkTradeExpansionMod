@@ -76,6 +76,18 @@ class StockMathTest {
 		assertEquals(0, StockMath.sharesFor(0, 100, 0.02, 100));
 		assertEquals(97, StockMath.sharesFor(10_000, 101, 0.02, 100)); // 97 × 101 = 9,797 + 196 = 9,993
 	}
+
+	/** Y-6: the purse of a clerk also pays the clerk (rounded down). */
+	@Test
+	void sharesForClerk() {
+		assertEquals(10, StockMath.sharesForClerk(1_040, 100, 0.02, 0.02, 100)); // 1,000 + 20 + 20
+		assertEquals(9, StockMath.sharesForClerk(1_039, 100, 0.02, 0.02, 100));
+		assertEquals(4, StockMath.sharesForClerk(1_040, 100, 0.02, 0.02, 4));
+		assertEquals(1, StockMath.sharesForClerk(12, 11, 0.02, 0.02, 100)); // fee 1 (up), pay 0 (down)
+		assertEquals(0, StockMath.sharesForClerk(11, 11, 0.02, 0.02, 100));
+		assertEquals(0, StockMath.sharesForClerk(1_040, 100, 0.02, 0.02, 0));
+	}
+
 	/** Y-4: half on the forecast day (when told), the rest on the first day; nothing earlier. */
 	@Test
 	void eventFraction() {

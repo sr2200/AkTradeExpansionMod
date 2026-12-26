@@ -4,6 +4,9 @@ import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.api.TradeExpansionEvents;
 import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.data.RivalGuilds;
+import com.akf.tradeexpansion.stocks.StockData;
+import com.akf.tradeexpansion.stocks.StockService;
 import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
@@ -204,6 +207,12 @@ public final class StaffService {
 		return rate * guildWage(home);
 	}
 
+	/** Y-6 (v1.77): a clerk's pay for buying and selling shares, as a share of their price (less with a guild hall at {@code home}). */
+	public static double shareCommission(Market home) {
+		double rate = Math.clamp(config().clerkStockCommission, 0.0, 1.0);
+		return has(home, FacilityKind.GUILD_HALL) ? rate * guildWage(home) : rate;
+	}
+
 	/** v0.79 guild hall at {@code home}: the multiplier of its clerks' wage and pay share (N-11: lower with its level). */
 	private static double guildWage(Market home) {
 		return FacilityEffects.raise(home, FacilityKind.GUILD_HALL, 1, TradeExpansionConfig.get().development.guildHallClerkWageMultiplier);
@@ -222,7 +231,12 @@ public final class StaffService {
 	private static boolean active(Employee e) {
 		if (e.phase == Employee.Phase.QUIT) return false;
 		if (e.role != Employee.Role.CLERK) return !(e.paused && e.phase == Employee.Phase.HOME); // carrier, explorer (v1.61)
-		return !e.paused && (e.stock > 0 || takesOrders(e)); // v1.11: also while an order is open
+		return !e.paused && (e.stock > 0 || takesOrders(e) || takesShares(e)); // v1.11: also while an order is open
+	}
+
+	/** Y-6 (v1.77): a clerk with an open share order, while those are allowed ({@code staff.clerkStockOrders}) and shares are on. */
+	private static boolean takesShares(Employee e) {
+		return e.role == Employee.Role.CLERK && config().clerkStockOrders > 0 && !e.shareOrders.isEmpty() && StockService.available();
 	}
 
 	/** v1.11: a clerk with an open order, and orders allowed ({@code staff.clerkOrders}). */
@@ -295,6 +309,7 @@ public final class StaffService {
 
 	private static void clerkStep(MinecraftServer server, MarketRegistry registry, Employee e, Market home, long now, Changes changes) {
 		Employee.Status ordered = takesOrders(e) ? buyOrders(server, registry, home, e, now, changes) : null; // v1.11
+		if (takesShares(e)) ordered = both(ordered, tradeShares(server, registry, home, e, now)); // Y-6
 		if (e.stock <= 0) { // only orders to look after (it told its owner when its goods sold out)
 			setStatus(server, e, ordered == null ? Employee.Status.SOLD_OUT : ordered, now, changes);
 			e.nextTime = now + CLERK_CHECK_TICKS;
@@ -315,7 +330,8 @@ public final class StaffService {
 		if (e.stock <= 0) {
 			log(e, now, "clerk_sold_out", e.goods, -1);
 			notify(server, e, describe(registry, e, e.log.getLast()));
-			setStatus(server, e, takesOrders(e) ? Employee.Status.WAIT_SPECIAL : Employee.Status.SOLD_OUT, now, changes);
+			setStatus(server, e, takesOrders(e) ? Employee.Status.WAIT_SPECIAL
+					: takesShares(e) ? Employee.Status.WAIT_SHARES : Employee.Status.SOLD_OUT, now, changes);
 		} else {
 			setStatus(server, e, deal.units() > 0 || ordered == Employee.Status.WORKING ? Employee.Status.WORKING : deal.reason(), now, changes);
 		}
@@ -378,6 +394,45 @@ public final class StaffService {
 			result = Employee.Status.WORKING;
 		}
 		e.orders.removeIf(o -> o.remaining <= 0);
+		return result;
+	}
+
+	/** What a clerk with both kinds of orders shows: it did something, or what keeps one of them from being filled. */
+	private static Employee.Status both(Employee.Status goods, Employee.Status shares) {
+		if (goods == null || shares == Employee.Status.WORKING) return shares;
+		return goods == Employee.Status.WAIT_SPECIAL && shares != Employee.Status.WAIT_SHARES ? shares : goods;
+	}
+
+	/**
+	 * Y-6 (v1.77): a clerk buys and sells guild shares for its owner as its share orders say, at today's price. Its purse
+	 * pays and takes the money (with the fee, and its pay {@link #shareCommission}). Its home market needs a bank. Filled
+	 * orders are removed.
+	 *
+	 * @return WORKING when it traded, WAIT_FUNDS when only its purse kept it from buying, otherwise WAIT_SHARES
+	 */
+	private static Employee.Status tradeShares(MinecraftServer server, MarketRegistry registry, Market home, Employee e, long now) {
+		Employee.Status result = Employee.Status.WAIT_SHARES;
+		if (!BankService.hasBank(home)) return result;
+		StockData data = StockData.get(server);
+		double rate = shareCommission(home);
+		for (Employee.ShareOrder o : e.shareOrders) {
+			if (!o.met(StockService.price(data, o.guild))) continue;
+			StockService.ClerkTrade t = o.sell ? StockService.clerkSell(server, e.owner, e.ownerName, home, o.guild, o.remaining, rate)
+					: StockService.clerkBuy(server, e.owner, e.ownerName, home, o.guild, o.remaining, e.purse, rate);
+			if (t.shares() <= 0) {
+				if (t.purseShort() && result == Employee.Status.WAIT_SHARES) result = Employee.Status.WAIT_FUNDS;
+				continue;
+			}
+			e.purse += o.sell ? t.money() : -t.money();
+			e.wages += t.pay();
+			LedgerService.onStaff(server, e.owner, -t.pay()); // T: the shares themselves are not in the ledger (Y-3)
+			o.remaining -= t.shares();
+			if (o.sell) log(e, now, "clerk_shares_sold", o.guild, -1, t.shares(), t.money(), t.gain(), o.remaining);
+			else log(e, now, "clerk_shares_bought", o.guild, -1, t.shares(), t.money(), o.remaining);
+			notify(server, e, describe(registry, e, e.log.getLast()));
+			result = Employee.Status.WORKING;
+		}
+		e.shareOrders.removeIf(o -> o.remaining <= 0);
 		return result;
 	}
 
@@ -1443,6 +1498,9 @@ public final class StaffService {
 			case "clerk_sold" -> Component.translatable(key, item, v.get(0), coins(v.get(1)));
 			case "clerk_bought" -> Component.translatable(key, item, v.get(0), coins(v.get(1)), v.get(2));
 			case "clerk_order_done" -> Component.translatable(key, item, v.get(0), coins(v.get(1)));
+			case "clerk_shares_bought" -> Component.translatable(v.get(2) > 0 ? key : key + ".done", guildName(entry.item()), v.get(0), coins(v.get(1)), v.get(2)); // Y-6
+			case "clerk_shares_sold" -> Component.translatable(v.get(3) > 0 ? key : key + ".done", guildName(entry.item()), v.get(0), coins(v.get(1)),
+					(v.get(2) >= 0 ? "+" : "") + coins(v.get(2)), v.get(3));
 			case "accident" -> Component.translatable(key, item, v.get(0), coins(v.get(1)));
 			case "leftover" -> Component.translatable(key, market, item, v.get(0));
 			case "returned" -> Component.translatable(key, v.get(0), coins(v.get(1)), coins(v.get(2)));
@@ -1463,6 +1521,11 @@ public final class StaffService {
 			case "explore_failed", "explore_empty", "explore_changed", "explore_world_gone" -> Component.translatable(key, item);
 			default -> Component.translatable(key);
 		};
+	}
+
+	private static Component guildName(Optional<Identifier> guild) {
+		if (guild.isEmpty()) return Component.literal("?");
+		return RivalGuilds.get(guild.get()) == null ? Component.literal(guild.get().toString()) : RivalGuilds.name(guild.get());
 	}
 
 	private static String coins(long amount) {
@@ -1517,9 +1580,10 @@ public final class StaffService {
 		boolean orders = action == StaffRequestC2S.Action.ORDER_GOODS;
 		List<StaffS2C.OrderGood> orderGoods = orders ? orderGoods(market, player.getUUID(), now) : List.of();
 		ServerPlayNetworking.send(player, new StaffS2C(market.id(), plain ? -1 : action.ordinal(), Optional.ofNullable(outcome.result()),
-				outcome.amount(), outcome.subject(), info(player, market, now), views(registry, market, player.getUUID()), carrierGoods, clerkGoods,
+				outcome.amount(), outcome.subject(), info(player, market, now), views(server, registry, market, player.getUUID()), carrierGoods, clerkGoods,
 				destinationGoods, destinations, hints, carrierHints, clerkHints, orders, orderGoods, siteViews(player.level().getServer(), market, action == StaffRequestC2S.Action.LIST && request.quantity() > 0)));
 		if (!plain) BankService.sendAccount(player);
+		if (orders) StockService.send(player); // Y-6: today's share prices for the orders pages
 	}
 
 	/** Recommended lowest price of a new clerk: this share of the sell price now (v0.48.1). */
@@ -1791,14 +1855,15 @@ public final class StaffService {
 				c.carrierHireFee, c.clerkHireFee, c.carrierWagePerDay, clerkWage(market), c.carrierCapacity, c.clerkCapacity, c.carrierBlocksPerDay,
 				c.accidentBase, c.accidentPerThousandBlocks, c.accidentMax, c.quitChance, c.carrierMaxWaitDays, c.carrierMaxDistance,
 				c.carrierCommission, c.carrierBackhaul, clerkCommission(market), c.carrierRoamChoices, c.clerkOrders, c.explorerHireFee,
-				c.explorerProvisionsPerDay, c.explorerRestDays, c.explorerMaxFinds, c.explorerMaxFood, c.explorerSkillPerSuccess, c.explorerSkillMax);
+				c.explorerProvisionsPerDay, c.explorerRestDays, c.explorerMaxFinds, c.explorerMaxFood, c.explorerSkillPerSuccess, c.explorerSkillMax,
+				BankService.hasBank(market) && StockService.available() ? c.clerkStockOrders : 0, shareCommission(market));
 	}
 
 	/**
 	 * Every employee of {@code owner} (home market here first, then by id). {@code here} is {@code null} for the merchant's
 	 * notebook (v0.83): nothing can be changed there.
 	 */
-	public static List<StaffS2C.View> views(MarketRegistry registry, Market here, UUID owner) {
+	public static List<StaffS2C.View> views(MinecraftServer server, MarketRegistry registry, Market here, UUID owner) {
 		List<Employee> mine = new ArrayList<>(registry.employees().stream().filter(e -> e.owner.equals(owner)).toList());
 		mine.sort(Comparator.comparing((Employee e) -> here == null || e.home != here.id()).thenComparingInt(e -> e.id));
 		List<StaffS2C.View> views = new ArrayList<>();
@@ -1821,7 +1886,7 @@ public final class StaffService {
 					explorer ? e.finds.size() : e.cargo.size(),
 					(int) lineItems(e.returnCargo), harbor(home, destination), watchtower(home, destination), e.roam, commissionRate(e, home),
 					orderViews(home, e), (int) lineItems(e.bought), e.hidden, Optional.ofNullable(e.stand),
-					e.foodItems(), Explorers.skill(e)));
+					e.foodItems(), Explorers.skill(e), shareOrderViews(server, e)));
 		}
 		return views;
 	}
@@ -1843,6 +1908,16 @@ public final class StaffService {
 			list.add(new StaffS2C.OrderView(o.goods, item, o.maxPrice, o.remaining, price, stock));
 		}
 		return list;
+	}
+
+	/** Y-6 (v1.77): a clerk's share orders, with today's price and the shares its owner holds. */
+	private static List<StaffS2C.ShareOrderView> shareOrderViews(MinecraftServer server, Employee e) {
+		if (e.shareOrders.isEmpty()) return List.of();
+		StockData data = StockData.get(server);
+		return e.shareOrders.stream().map(o -> {
+			StockData.Holding held = data.holding(e.owner, o.guild);
+			return new StaffS2C.ShareOrderView(o.guild, o.sell, o.price, o.remaining, StockService.price(data, o.guild), held == null ? 0 : held.shares());
+		}).toList();
 	}
 
 	/** Money, goods and settings are handled at the home market; anywhere once the home market is gone. */
@@ -1957,6 +2032,9 @@ public final class StaffService {
 			}
 			case ORDER -> {
 				return order(market, e, request, now);
+			}
+			case ORDER_SHARES -> { // Y-6 (v1.77)
+				return orderShares(market, e, request, now);
 			}
 			case HIDE -> { // v1.12 (Q-6)
 				if (e.quit()) return new Outcome(TradeResult.NOT_AVAILABLE);
@@ -2154,6 +2232,38 @@ public final class StaffService {
 			existing.remaining = count;
 		} else {
 			e.orders.add(new Employee.Order(goodsId, maxPrice, count));
+		}
+		if (!e.paused) e.nextTime = Math.min(e.nextTime, now);
+		return new Outcome(TradeResult.SUCCESS, count, e.id);
+	}
+
+	/**
+	 * Y-6 (v1.77): gives a clerk an order of shares of guild {@code request.goods()}: buys ({@code amount} 0) or sells (1)
+	 * {@code quantity} shares while one costs at most / at least {@code buyLimit}. It replaces its order of the same guild
+	 * and side; quantity 0 cancels that order. At most {@code staff.clerkStockOrders} orders, at a market with a bank.
+	 */
+	private static Outcome orderShares(Market market, Employee e, StaffRequestC2S request, long now) {
+		if (e.role != Employee.Role.CLERK || e.quit()) return new Outcome(TradeResult.NOT_AVAILABLE);
+		Identifier guild = request.goods();
+		boolean sell = request.amount() == 1;
+		Employee.ShareOrder existing = null;
+		for (Employee.ShareOrder o : e.shareOrders) if (o.guild.equals(guild) && o.sell == sell) existing = o;
+		if (request.quantity() <= 0) {
+			if (existing == null) return new Outcome(TradeResult.INVALID_REQUEST);
+			e.shareOrders.remove(existing);
+			return new Outcome(TradeResult.SUCCESS, 0, e.id);
+		}
+		if (!StockService.available() || !BankService.hasBank(market) || RivalGuilds.get(guild) == null || config().clerkStockOrders <= 0) {
+			return new Outcome(TradeResult.NOT_AVAILABLE);
+		}
+		if (existing == null && e.shareOrders.size() >= config().clerkStockOrders) return new Outcome(TradeResult.STAFF_LIMIT);
+		int count = Math.clamp(request.quantity(), 1, Math.max(1, TradeExpansionConfig.get().stocks.maxSharesPerGuild));
+		long price = Math.max(1, request.buyLimit());
+		if (existing != null) {
+			existing.price = price;
+			existing.remaining = count;
+		} else {
+			e.shareOrders.add(new Employee.ShareOrder(guild, sell, price, count));
 		}
 		if (!e.paused) e.nextTime = Math.min(e.nextTime, now);
 		return new Outcome(TradeResult.SUCCESS, count, e.id);

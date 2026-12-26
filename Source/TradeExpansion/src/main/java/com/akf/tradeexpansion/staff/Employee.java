@@ -41,7 +41,9 @@ public final class Employee {
 		/** v1.61: an explorer holds {@code staff.explorerMaxFinds} stacks of finds and waits for its owner to take them. */
 		FINDS_FULL,
 		/** v1.68: an explorer whose site is not near its home market, or is no longer in {@code staff.explorerSites}. */
-		NO_SITE
+		NO_SITE,
+		/** Y-6 (v1.77): a clerk with nothing to sell waits for the share prices of its share orders. */
+		WAIT_SHARES
 	}
 
 	/** v0.83: the destination of a carrier choosing it again before every trip (in requests and on the screen). */
@@ -118,6 +120,36 @@ public final class Employee {
 
 		public int remaining() {
 			return remaining;
+		}
+	}
+
+	/**
+	 * Y-6 (v1.77): a clerk's order of guild shares: while a share of {@code guild} costs at most (selling: at least)
+	 * {@code price}, it buys (sells) up to {@code remaining} shares for its owner. Mutable.
+	 */
+	public static final class ShareOrder {
+		static final Codec<ShareOrder> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Identifier.CODEC.fieldOf("guild").forGetter(o -> o.guild),
+				Codec.BOOL.optionalFieldOf("sell", false).forGetter(o -> o.sell),
+				Codec.LONG.optionalFieldOf("price", 1L).forGetter(o -> o.price),
+				Codec.INT.optionalFieldOf("remaining", 0).forGetter(o -> o.remaining)
+		).apply(i, ShareOrder::new));
+
+		final Identifier guild;
+		final boolean sell;
+		long price;
+		int remaining;
+
+		ShareOrder(Identifier guild, boolean sell, long price, int remaining) {
+			this.guild = guild;
+			this.sell = sell;
+			this.price = price;
+			this.remaining = remaining;
+		}
+
+		/** The share price {@code now} is one the order waits for. */
+		boolean met(long now) {
+			return sell ? now >= price : now <= price;
 		}
 	}
 
@@ -198,7 +230,8 @@ public final class Employee {
 			CargoLine.CODEC.listOf().optionalFieldOf("bought", List.of()).forGetter(e -> List.copyOf(e.bought)),
 			net.minecraft.world.item.ItemStack.CODEC.listOf().optionalFieldOf("finds", List.of()).forGetter(e -> List.copyOf(e.finds)),
 			net.minecraft.world.item.ItemStack.CODEC.listOf().optionalFieldOf("food", List.of()).forGetter(e -> List.copyOf(e.food)),
-			Codec.LONG.optionalFieldOf("expedition", 0L).forGetter(e -> e.expedition)
+			Codec.LONG.optionalFieldOf("expedition", 0L).forGetter(e -> e.expedition),
+			ShareOrder.CODEC.listOf().optionalFieldOf("share_orders", List.of()).forGetter(e -> List.copyOf(e.shareOrders))
 	).apply(i, Employee::new));
 
 	final int id;
@@ -260,6 +293,8 @@ public final class Employee {
 	final List<Order> orders = new ArrayList<>();
 	/** v1.11: what a clerk bought for its orders, waiting for its owner (not counted in {@link #stock}). */
 	final List<CargoLine> bought = new ArrayList<>();
+	/** Y-6 (v1.77): a clerk's orders of guild shares, in the order they were given. */
+	final List<ShareOrder> shareOrders = new ArrayList<>();
 	/** v1.61: what an explorer brought back, waiting for its owner. */
 	final List<net.minecraft.world.item.ItemStack> finds = new ArrayList<>();
 	/** v1.68: food its owner left with an explorer, eaten before it buys any. */
@@ -270,7 +305,8 @@ public final class Employee {
 
 	private Employee(int id, UUID owner, String ownerName, Settings settings, State state, Stats stats, List<LogEntry> log, List<CargoLine> cargo,
 			List<CargoLine> returnCargo, List<Order> orders, List<CargoLine> bought, List<net.minecraft.world.item.ItemStack> finds,
-			List<net.minecraft.world.item.ItemStack> food, long expedition) {
+			List<net.minecraft.world.item.ItemStack> food, long expedition, List<ShareOrder> shareOrders) {
+		shareOrders.forEach(o -> this.shareOrders.add(new ShareOrder(o.guild, o.sell, o.price, o.remaining)));
 		this.expedition = expedition;
 		food.forEach(s -> this.food.add(s.copy()));
 		finds.forEach(s -> this.finds.add(s.copy()));
@@ -317,7 +353,7 @@ public final class Employee {
 	static Employee hire(int id, UUID owner, String ownerName, Role role, long home, Identifier goods, long destination, int quantity,
 			long buyLimit, long sellLimit, long now, long day) {
 		Employee e = new Employee(id, owner, ownerName, new Settings(role, home, goods, destination, quantity, buyLimit, sellLimit, false, false, Optional.empty()),
-				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), 0);
+				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), 0, List.of());
 		return e;
 	}
 

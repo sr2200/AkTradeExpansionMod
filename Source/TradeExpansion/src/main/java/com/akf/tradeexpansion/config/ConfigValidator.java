@@ -318,6 +318,8 @@ public final class ConfigValidator {
 		st.marketDailyUnits = clamp("staff.marketDailyUnits", st.marketDailyUnits, 0, 1_000_000);
 		st.noMarginNoticeDays = clamp("staff.noMarginNoticeDays", st.noMarginNoticeDays, 0, 30);
 		st.clerkOrders = clamp("staff.clerkOrders", st.clerkOrders, 0, 10);
+		st.clerkStockOrders = clamp("staff.clerkStockOrders", st.clerkStockOrders, 0, 20); // Y-6 (v1.77)
+		st.clerkStockCommission = clamp("staff.clerkStockCommission", st.clerkStockCommission, 0, 1);
 		st.explorerHireFee = clamp("staff.explorerHireFee", st.explorerHireFee, 0, 100_000_000L); // Q-7 (v1.61)
 		st.explorerFeePerDay = clamp("staff.explorerFeePerDay", st.explorerFeePerDay, 0, 100_000_000L);
 		st.explorerProvisionsPerDay = clamp("staff.explorerProvisionsPerDay", st.explorerProvisionsPerDay, 0, 640);

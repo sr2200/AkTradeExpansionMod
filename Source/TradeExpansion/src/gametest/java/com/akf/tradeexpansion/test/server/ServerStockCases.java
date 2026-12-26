@@ -14,12 +14,16 @@ import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.network.AccountS2C;
 import com.akf.tradeexpansion.network.BankRequestC2S;
+import com.akf.tradeexpansion.network.StaffRequestC2S;
+import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.network.StockRequestC2S;
 import com.akf.tradeexpansion.network.StocksS2C;
 import com.akf.tradeexpansion.rival.Campaign;
 import com.akf.tradeexpansion.rival.RivalService;
+import com.akf.tradeexpansion.staff.Employee;
 import com.akf.tradeexpansion.stocks.StockData;
 import com.akf.tradeexpansion.stocks.StockService;
+import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
@@ -30,6 +34,8 @@ import java.util.List;
 
 import static com.akf.tradeexpansion.test.server.AutotestCheck.that;
 import static com.akf.tradeexpansion.test.server.ServerCase.partial;
+import static com.akf.tradeexpansion.test.server.ServerChapterCases.only;
+import static com.akf.tradeexpansion.test.server.ServerChapterCases.staff;
 
 /** Server cases of chapter 59 (guild shares, design Y). */
 final class ServerStockCases {
@@ -526,7 +532,135 @@ final class ServerStockCases {
 								"something moved without a card: account %d (expected %d), cash %d (expected %d)", account(player), bank, c.balance(player), cash);
 					});
 				}));
+		cases.add(partial("clerk_share_orders", List.of("59-17", "59-18", "59-19"),
+				"番頭に「株価 80c 以下で5株買う」と頼むと、100c の間は「株価待ち」で買わず、80c になると所持金から代金・手数料・給金（各2%）を払って5株買い、持ち主の持ち株に入って注文が消え、ログに出ること。"
+						+ "所持金が足りないと買える分だけ買って残りを待ち「資金不足」、「120c 以上で売る」は 119c では売らず 120c で売って手数料と給金を引いた額が所持金に入り、持っている分だけ売って残りを待つこと。"
+						+ "上限の株数を超えて買わず、同じ商会・同じ向きの注文は置きかわり、数0で取り消せ、件数の上限・知らない商会・銀行の無い市場・株が OFF・件数の設定が 0 の時は断られ、"
+						+ "株が OFF の間は注文が残っていても売り買いせず、持ち主がサーバーにいなくても売り買いできること（チャットは見ていない）",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.bank.minMarketLevel = 1;
+						cfg.stocks.initialPrice = 100;
+						cfg.stocks.tradeFee = 0.02;
+						cfg.stocks.maxSharesPerGuild = 20;
+						cfg.staff.clerkStockOrders = 2;
+						cfg.staff.clerkStockCommission = 0.02;
+						cfg.staff.clerkWagePerDay = 0;
+					});
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						c.openStall(player, stall);
+						c.command(player, "aktradeex reputation set 150");
+						c.giveMoney(player, 20_000);
+						StockData data = StockData.get(c.server());
+						Identifier guild = RivalGuilds.all().keySet().iterator().next();
+						Identifier other = RivalGuilds.all().keySet().stream().skip(1).findFirst().orElseThrow();
+						Identifier third = RivalGuilds.all().keySet().stream().skip(2).findFirst().orElseThrow();
+						price(data, guild, 100);
+						price(data, other, 100);
+						for (Identifier g : List.of(guild, other)) if (data.holding(player.getUUID(), g) != null) trade(player, market, g, false, 0);
+						Identifier good = c.tradableGood(market, 0, 20);
+						that(staff(c, player, market, StaffRequestC2S.Action.HIRE_CLERK, 0, good, 0, 0, 0, 1, 0, false) == TradeResult.SUCCESS, "hiring failed");
+						int id = only(c, player, market).id();
+						staff(c, player, market, StaffRequestC2S.Action.DEPOSIT_MONEY, id, good, 0, 0, 0, 0, 1_000, false);
+
+						// 59-17: buying
+						gave(TradeResult.SUCCESS, order(c, player, market, id, guild, false, 5, 80), "ordering");
+						c.command(player, "aktradeex staff hurry");
+						StaffS2C.View v = only(c, player, market);
+						that(v.shareOrders().size() == 1 && v.purse() == 1_000 && v.status() == Employee.Status.WAIT_SHARES.ordinal() && shares(data, player, guild) == 0,
+								"at 100c: %s, purse %d, status %d", v.shareOrders(), v.purse(), v.status());
+						price(data, guild, 80);
+						c.command(player, "aktradeex staff hurry");
+						v = only(c, player, market);
+						that(v.shareOrders().isEmpty() && shares(data, player, guild) == 5 && v.purse() == 1_000 - 400 - 8 - 8 && v.wages() == 8,
+								"at 80c: %d shares, purse %d, pay %d, orders %s", shares(data, player, guild), v.purse(), v.wages(), v.shareOrders());
+						that(data.holding(player.getUUID(), guild).cost() == 408, "the shares cost %d", data.holding(player.getUUID(), guild).cost());
+						that(v.log().getFirst().getString().contains("×5"), "the log line: %s", v.log().getFirst().getString());
+						// 584c pays for 7 shares (560 + 12 + 11)
+						order(c, player, market, id, guild, false, 10, 80);
+						c.command(player, "aktradeex staff hurry");
+						v = only(c, player, market);
+						that(shares(data, player, guild) == 12 && v.purse() == 1 && v.shareOrders().getFirst().remaining() == 3, "with 584c: %d shares, purse %d, orders %s",
+								shares(data, player, guild), v.purse(), v.shareOrders());
+						c.command(player, "aktradeex staff hurry");
+						that(only(c, player, market).status() == Employee.Status.WAIT_FUNDS.ordinal(), "without money: status %d", only(c, player, market).status());
+						staff(c, player, market, StaffRequestC2S.Action.DEPOSIT_MONEY, id, good, 0, 0, 0, 0, 5_000, false);
+						order(c, player, market, id, guild, false, 20, 80); // replaces; room for 8 only
+						c.command(player, "aktradeex staff hurry");
+						v = only(c, player, market);
+						that(shares(data, player, guild) == 20 && v.shareOrders().size() == 1 && v.shareOrders().getFirst().remaining() == 12, "at the limit: %d shares, orders %s",
+								shares(data, player, guild), v.shareOrders());
+						gave(TradeResult.SUCCESS, order(c, player, market, id, guild, false, 0, 80), "cancelling");
+						that(only(c, player, market).shareOrders().isEmpty(), "an order is left after cancelling");
+						gave(TradeResult.INVALID_REQUEST, order(c, player, market, id, guild, false, 0, 80), "cancelling none");
+
+						// 59-18: selling
+						long purse = only(c, player, market).purse();
+						order(c, player, market, id, guild, true, 15, 120);
+						price(data, guild, 119);
+						c.command(player, "aktradeex staff hurry");
+						that(shares(data, player, guild) == 20, "sold at 119c: %d shares left", shares(data, player, guild));
+						price(data, guild, 120);
+						c.command(player, "aktradeex staff hurry");
+						v = only(c, player, market);
+						that(shares(data, player, guild) == 5 && v.purse() == purse + 1_800 - 36 - 36 && v.shareOrders().isEmpty(), "at 120c: %d shares, purse %d (was %d)",
+								shares(data, player, guild), v.purse(), purse);
+						order(c, player, market, id, guild, true, 9, 120);
+						c.command(player, "aktradeex staff hurry");
+						v = only(c, player, market);
+						that(data.holding(player.getUUID(), guild) == null && v.shareOrders().getFirst().remaining() == 4, "selling more than held: orders %s", v.shareOrders());
+
+						// 59-19: refused
+						gave(TradeResult.SUCCESS, order(c, player, market, id, other, false, 1, 1), "a second order");
+						gave(TradeResult.STAFF_LIMIT, order(c, player, market, id, third, false, 1, 1), "a third order");
+						gave(TradeResult.NOT_AVAILABLE, order(c, player, market, id, Identifier.fromNamespaceAndPath("ak_trade_expansion", "no_such_guild"), false, 1, 1), "an unknown guild");
+						c.config(x -> x.bank.minMarketLevel = 99);
+						gave(TradeResult.NOT_AVAILABLE, order(c, player, market, id, other, false, 1, 100), "without a bank");
+						c.config(x -> {
+							x.bank.minMarketLevel = 1;
+							x.staff.clerkStockOrders = 0;
+						});
+						gave(TradeResult.NOT_AVAILABLE, order(c, player, market, id, other, false, 1, 100), "with staff.clerkStockOrders 0");
+						c.config(x -> x.staff.clerkStockOrders = 2);
+						gave(TradeResult.SUCCESS, order(c, player, market, id, other, false, 1, 100), "changing the second order");
+						c.config(x -> x.stocks.enabled = false);
+						c.command(player, "aktradeex staff hurry");
+						that(shares(data, player, other) == 0, "bought while shares are off");
+						gave(TradeResult.NOT_AVAILABLE, order(c, player, market, id, other, false, 2, 100), "while shares are off");
+						c.config(x -> x.stocks.enabled = true);
+						c.command(player, "aktradeex staff hurry");
+						that(shares(data, player, other) == 1, "not bought when shares are on again");
+						trade(player, market, other, false, 0);
+
+						// the owner is not on the server
+						java.util.UUID away = java.util.UUID.randomUUID();
+						var bought = StockService.clerkBuy(c.server(), away, "Away", market, other, 3, 1_000, 0.02);
+						that(bought.shares() == 3 && bought.money() == 300 + 6 + 6 && data.holding(away, other).shares() == 3, "buying for an absent owner: %s", bought);
+						var sold = StockService.clerkSell(c.server(), away, "Away", market, other, 3, 0.02);
+						that(sold.shares() == 3 && sold.money() == 300 - 6 - 6 && sold.gain() == 288 - 306 && data.holding(away, other) == null, "selling for an absent owner: %s", sold);
+						price(data, guild, 100);
+						staff(c, player, market, StaffRequestC2S.Action.DISMISS, id, good, 0, 0, 0, 0, 0, false);
+					});
+				}));
 		return cases;
+	}
+
+	private static TradeResult order(ServerCtx c, ServerPlayer player, Market market, int id, Identifier guild, boolean sell, int count, long limit) {
+		return staff(c, player, market, StaffRequestC2S.Action.ORDER_SHARES, id, guild, -1, count, limit, 0, sell ? 1 : 0, false);
+	}
+
+	private static void gave(TradeResult expected, TradeResult result, String what) {
+		that(result == expected, "%s gave %s, not %s", what, result, expected);
+	}
+
+	/** Sets the share price of {@code guild} (the initial price is 100c). */
+	private static void price(StockData data, Identifier guild, long price) {
+		data.guild(guild).setLog(Math.log(price / 100.0));
+	}
+
+	private static int shares(StockData data, ServerPlayer player, Identifier guild) {
+		StockData.Holding held = data.holding(player.getUUID(), guild);
+		return held == null ? 0 : held.shares();
 	}
 
 	private static StocksS2C.Row row(ServerCtx c, ServerPlayer player, Identifier guild) {

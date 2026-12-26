@@ -2177,6 +2177,10 @@ public final class TradeExpansionConfig {
 		public double noMarginNoticeDays = 1.0;
 		/** v1.11: orders of today's specials one clerk takes (Q-2; 0 = clerks take none). */
 		public int clerkOrders = 3;
+		/** Y-6 (v1.77): orders of guild shares one clerk takes (0 = clerks take none). */
+		public int clerkStockOrders = 3;
+		/** Y-6: a clerk's pay for buying and selling shares, as a share of their price. */
+		public double clerkStockCommission = 0.02;
 		/** v1.61 (Q-7): hire fee of an explorer. */
 		public long explorerHireFee = 500;
 		/** v1.61: an explorer's pay for each day of an expedition (from its purse when it sets out). */
@@ -2262,12 +2266,15 @@ public final class TradeExpansionConfig {
 			this.explorerSkillMax = accident.later().explorerSkillMax();
 			this.explorerExpeditions = accident.later().explorerExpeditions();
 			this.explorerExpeditionFee = accident.later().explorerExpeditionFee();
+			this.clerkStockOrders = accident.later().clerkStockOrders();
+			this.clerkStockCommission = accident.later().clerkStockCommission();
 		}
 
 		/** v1.61: fields added after the accident part was full (flat in the same JSON object). */
 		private record Later(int clerkOrders, long explorerHireFee, long explorerFeePerDay, int explorerProvisionsPerDay, double explorerRestDays,
 				int explorerMaxFinds, List<String> explorerSites, int explorerMaxFood, boolean explorerNearby, int explorerSearchRadius,
-				double explorerSkillPerSuccess, double explorerSkillMax, boolean explorerExpeditions, double explorerExpeditionFee) {
+				double explorerSkillPerSuccess, double explorerSkillMax, boolean explorerExpeditions, double explorerExpeditionFee,
+				int clerkStockOrders, double clerkStockCommission) {
 			static MapCodec<Later> codec(Staff d) {
 				return RecordCodecBuilder.mapCodec(i -> i.group(
 						Codec.INT.fieldOf("clerkOrders").orElse(d.clerkOrders).forGetter(Later::clerkOrders),
@@ -2283,7 +2290,9 @@ public final class TradeExpansionConfig {
 						Codec.DOUBLE.fieldOf("explorerSkillPerSuccess").orElse(d.explorerSkillPerSuccess).forGetter(Later::explorerSkillPerSuccess),
 						Codec.DOUBLE.fieldOf("explorerSkillMax").orElse(d.explorerSkillMax).forGetter(Later::explorerSkillMax),
 						Codec.BOOL.fieldOf("explorerExpeditions").orElse(d.explorerExpeditions).forGetter(Later::explorerExpeditions),
-						Codec.DOUBLE.fieldOf("explorerExpeditionFee").orElse(d.explorerExpeditionFee).forGetter(Later::explorerExpeditionFee)
+						Codec.DOUBLE.fieldOf("explorerExpeditionFee").orElse(d.explorerExpeditionFee).forGetter(Later::explorerExpeditionFee),
+						Codec.INT.fieldOf("clerkStockOrders").orElse(d.clerkStockOrders).forGetter(Later::clerkStockOrders),
+						Codec.DOUBLE.fieldOf("clerkStockCommission").orElse(d.clerkStockCommission).forGetter(Later::clerkStockCommission)
 				).apply(i, Later::new));
 			}
 		}
@@ -2340,7 +2349,8 @@ public final class TradeExpansionConfig {
 							c.carrierRoamChoices, c.marketDailyUnits, c.showEmployees, c.noMarginNoticeDays,
 							new Later(c.clerkOrders, c.explorerHireFee, c.explorerFeePerDay, c.explorerProvisionsPerDay, c.explorerRestDays,
 									c.explorerMaxFinds, List.copyOf(c.explorerSites), c.explorerMaxFood, c.explorerNearby, c.explorerSearchRadius,
-									c.explorerSkillPerSuccess, c.explorerSkillMax, c.explorerExpeditions, c.explorerExpeditionFee)))
+									c.explorerSkillPerSuccess, c.explorerSkillMax, c.explorerExpeditions, c.explorerExpeditionFee,
+									c.clerkStockOrders, c.clerkStockCommission)))
 			).apply(i, Staff::new);
 		});
 	}

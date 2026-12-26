@@ -675,6 +675,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `staff.marketDailyUnits` | `2048` | 0〜1000000 | 1つの村で、全員の雇い人が1日に売り買いできる数の合計（取引の単位）。超えると次の日まで待つ。0 で上限なし | `"marketDailyUnits": 0` |
 | `staff.noMarginNoticeDays` | `1.0` | 0〜30 | 品を決めた運び屋が、この日数のあいだ儲からないと一度チャットで知らせる。0 で知らせない | `"noMarginNoticeDays": 0` |
 | `staff.clerkOrders` | `3` | 0〜10 | 番頭1人が受けられる、本日の掘り出し物の注文の数。0 で注文できない | `"clerkOrders": 5` |
+| `staff.clerkStockOrders` | `3` | 0〜20 | 番頭1人が受けられる、商会の株の注文（決めた値段になったら買う・売る）の数。0 で注文できない | `"clerkStockOrders": 5` |
+| `staff.clerkStockCommission` | `0.02` | 0〜1 | 番頭が株を売り買いした時に、代金のうち番頭が取る割合（株の手数料とは別）。商人組合の会館があると 0.75 倍 | `"clerkStockCommission": 0.05` |
 | `staff.explorerHireFee` | `500` | 0〜100000000 | 探検家の契約金（c）。戻らない | `"explorerHireFee": 300` |
 | `staff.explorerFeePerDay` | `100` | 0〜100000000 | 探検1日あたりの給金（c）。出かける時に探検家の所持金から払う | `"explorerFeePerDay": 50` |
 | `staff.explorerProvisionsPerDay` | `8` | 0〜640 | 探検1日あたりに使う食料の数。預かった食料で足りない分を雇った村で買う（そのとき1個あたりいちばん安い食べ物）。0 で買わない | `"explorerProvisionsPerDay": 4` |

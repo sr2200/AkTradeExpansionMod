@@ -625,6 +625,9 @@ public final class ConfigScreen {
 				.option(bool("staff.showEmployees", sd.showEmployees, () -> st.showEmployees, v -> st.showEmployees = v))
 				// v1.11
 				.option(intField("staff.clerkOrders", sd.clerkOrders, () -> st.clerkOrders, v -> st.clerkOrders = v, 0, 10))
+				// Y-6 (v1.77)
+				.option(intField("staff.clerkStockOrders", sd.clerkStockOrders, () -> st.clerkStockOrders, v -> st.clerkStockOrders = v, 0, 20))
+				.option(doubleField("staff.clerkStockCommission", sd.clerkStockCommission, () -> st.clerkStockCommission, v -> st.clerkStockCommission = v, 0, 1))
 				// Q-7 (v1.61): the explorer (its sites are edited in the config file)
 				.option(longField("staff.explorerHireFee", sd.explorerHireFee, () -> st.explorerHireFee, v -> st.explorerHireFee = v, 0, 100_000_000L))
 				.option(longField("staff.explorerFeePerDay", sd.explorerFeePerDay, () -> st.explorerFeePerDay, v -> st.explorerFeePerDay = v, 0, 100_000_000L))
