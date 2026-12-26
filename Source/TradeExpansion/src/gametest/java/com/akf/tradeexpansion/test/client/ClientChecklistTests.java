@@ -411,8 +411,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 
 	/** The run with AK Spare Earth (runClientGameTestSpareEarth, checklist 69). */
 	private static List<ClientCase> spareEarthCases() {
-		return List.of(new ClientCase("spare_earth_expedition", List.of("69-3", "69-4", "69-5"), "本物の AK Spare Earth を入れて：遠征の許可証を使うキーで使うと資源ワールドに入って1枚減り、滞在時間が 90+30 分になる、"
-				+ "受けた遠征の依頼（市場に直接入れた）の試練の間の地図がもらえる、もう1枚で30分延びる、本当の試練の間の中に立つと依頼を果たして発見の報酬100c、"
+		return List.of(new ClientCase("spare_earth_expedition", List.of("69-3", "69-4", "69-5", "69-9", "69-10"), "本物の AK Spare Earth を入れて（必ず遺跡の世代になる設定）：遠征の許可証を使うキーで使うと資源ワールドに入って1枚減り、滞在時間が 90+30 分になる、市場イベント「遺跡の世代」が始まる、"
+				+ "受けた遠征の依頼（市場に直接入れた）の試練の間の地図がもらえる、もう1枚で30分延びる、本当の試練の間の中に立つと依頼を果たして発見の報酬200c、"
 				+ "戻ると市場の掲示板のニュースになること（世代が作り直された後・資源ネザー・歩いて行く所は見ていない）", true, ClientSpareEarthCases::expedition));
 	}
 

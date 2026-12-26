@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.test.client;
 
 import com.akf.sparearth.api.ResourceWorldKind;
 import com.akf.sparearth.api.SpareEarthApi;
+import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.adventure.Feat;
 import com.akf.tradeexpansion.compat.sparearth.Expeditions;
 import com.akf.tradeexpansion.config.ConfigManager;
@@ -15,7 +16,11 @@ import com.akf.tradeexpansion.quest.Request;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
@@ -27,6 +32,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +63,26 @@ final class ClientSpareEarthCases {
 	}
 
 	/**
-	 * 69-1 to 69-5: an accepted expedition; the permit used with the use key takes the player to the resource world and is used
+	 * Always a world of the ruins (69-9, 69-10): the theme is drawn, and it changes the pay for a find. Before the first world
+	 * is made, which is when the player enters.
+	 */
+	private static void onlyRuins(Session s) {
+		Path file = FabricLoader.getInstance().getConfigDir().resolve("ak_spare_earth.json");
+		try {
+			JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+			json.addProperty("themeChancePercent", 100);
+			JsonArray themes = new JsonArray();
+			themes.add("ruins");
+			json.add("themes", themes);
+			Files.writeString(file, json.toString());
+		} catch (IOException e) {
+			throw new AssertionError("Could not write " + file, e);
+		}
+		s.world.getServer().runCommand("akspareearth reload");
+	}
+
+	/**
+	 * 69-1 to 69-5, 69-9 and 69-10: an accepted expedition; the permit used with the use key takes the player to the resource world and is used
 	 * up; a map to real trial chambers comes; standing in them does the request and pays the find; another permit lets them
 	 * stay 30 minutes longer; a stall there founds no market; back at the market the find is news.
 	 */
@@ -63,6 +90,7 @@ final class ClientSpareEarthCases {
 		ClientGameTestContext context = s.context;
 		check(Expeditions.available(), "AK Spare Earth is not loaded, or its API was not found");
 		ClientChecklistTests.ensureStall(s);
+		onlyRuins(s);
 		BlockPos stall = s.stall;
 		int id = s.world.getServer().computeOnServer(server -> {
 			TradeExpansionConfig config = ConfigManager.copy(TradeExpansionConfig.get());
@@ -85,6 +113,10 @@ final class ClientSpareEarthCases {
 		check(waitServer(s, ClientSpareEarthCases::inside, 2400), "the permit did not take the player to the resource world");
 		s.world.getServer().runCommand("effect give @a minecraft:resistance infinite 255 true");
 		s.world.getServer().runCommand("effect give @a minecraft:water_breathing infinite 0 true");
+		String theme = s.world.getServer().computeOnServer(server -> SpareEarthApi.info(server, ResourceWorldKind.OVERWORLD).orElseThrow().theme());
+		check(theme.equals("ruins"), "the theme of the world is %s, not ruins", theme);
+		check(waitServer(s, server -> MarketRegistry.get(server).events().stream()
+				.filter(e -> e.event().equals(TradeExpansion.id("theme_ruins"))).count() == 1, 400), "no market event of the ruins");
 		context.waitTicks(20);
 		check(s.world.getServer().computeOnServer(server -> count(player(server), ModItems.EXPEDITION_PERMIT)) == 1, "the permit was not used up");
 		check(waitServer(s, server -> count(player(server), Items.FILLED_MAP) == 1, 1200), "no map to the trial chambers");
@@ -119,7 +151,7 @@ final class ClientSpareEarthCases {
 		});
 		check(waitServer(s, server -> market(server, stall).requests().stream().anyMatch(r -> r.id() == id
 				&& r.adventure().get().done().contains(player(server).getUUID())), 600), "standing in the trial chambers did not do the request");
-		check(serverMoney(s) - money == 100, "the find paid %d, not 100", serverMoney(s) - money);
+		check(serverMoney(s) - money == 200, "the find in the ruins paid %d, not 200", serverMoney(s) - money);
 		context.waitTicks(20);
 		screenshot(context, result, "69-4_found");
 

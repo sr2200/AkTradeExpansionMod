@@ -1,6 +1,6 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4 / Fabric）
 
-- 版：v1.71（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-26
+- 版：v1.72（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-26
 - 対象：Minecraft Java Edition 26.4、Java 25（v1.00 までは 26.3）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4 に移した）：Fabric Loader 0.20.1、Fabric API 0.169.3+26.4、Loom 1.19-SNAPSHOT（実際に解決されたのは 1.19.3、`net.fabricmc.fabric-loom`）、Gradle 9.8.2、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
 - 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、村人と村の生産 AC、開拓地 AD（v1.54））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
@@ -1371,6 +1371,8 @@ MarketRegistry
 | 冒険 | `adventure.expeditionReward` | 500 | 0〜1000000 | 【v1.71】遠征の依頼の報酬（c）。0 で依頼を出さない（AB-22） |
 | 冒険 | `adventure.expeditionDiscoveryReward` | 100 | 0〜1000000 | 【v1.71】世代で初めて見つけた構造物の種類ごとの報酬（c、1人1回）（AB-22） |
 | 冒険 | `adventure.expeditionPermitMinutes` | 30 | 0〜1440 | 【v1.71】遠征の許可証1枚で延びる滞在時間（分）（AB-22） |
+| 冒険 | `adventure.expeditionThemeEvents` | true | bool | 【v1.72】資源ワールドのテーマに合わせて市場イベントを起こす（AB-23） |
+| 冒険 | `adventure.expeditionRuinsMultiplier` | 2 | 1〜10 | 【v1.72】「遺跡の世代」で発見の報酬に掛ける倍率（AB-23） |
 | 競り | `auction.enabled` | true | bool | 【v1.59】市場が珍しい品を掲示板の競りに出す（AE章）。OFF でも始まっている競りは終わりまで続く |
 | 競り | `auction.minLevel` | 2 | 1〜5 | 【v1.59】このレベル以上の市場だけが競りを出す |
 | 競り | `auction.chancePerDay` | 0.15 | 0〜1 | 【v1.59】競りの無い市場が1日に競りを出す確率 |
@@ -3755,7 +3757,27 @@ ideas.md の L章「AK Spare Earth との連携」。AK Spare Earth（資源ワ�
 
 - 世代の寿命と滞在時間の決まりは AK Spare Earth の側にある（既定は1日で作り直し、滞在は 90 分で、外にいる間に回復する）。この Mod は API で滞在時間を延ばすだけ。
 - 資源エンドは構造物が少なく遠いので、依頼と許可証の行き先にしない。
-- 残りの案（世代のテーマと市場イベント・野営地・保険・探検家を送る）は、遊んで確かめてから決める（TODO.todo）。
+- 残りの案（鉱石が増えるテーマ・野営地・保険・探検家を送る）は、遊んで確かめてから決める（TODO.todo）。
+
+#### AB-23. 世代のテーマと相場【v1.72 追加】
+
+AK Spare Earth の世代のテーマ（その Mod の設計書 4.5。資源ワールドを作り直すたびに、半分くらいの確率で付く）に合わせて、市場の値段を数日だけ動かす。「今回はどんな世界か」で、何を掘るか・いつ売るか・何を持って行くかが変わる。
+
+| 項目 | 内容 |
+|---|---|
+| 険しい山（`rugged`） | 市場イベント `theme_rugged`：石炭・鉄インゴット・銅インゴット・丸石の基準価格が ×0.65〜0.8 |
+| 広い大地（`vast`） | 市場イベント `theme_vast`：木材（グループ `wood`）が ×0.65〜0.8 |
+| 遺跡（`ruins`） | 市場イベント `theme_ruins`：パン・松明・矢・鉄の剣・盾が ×1.3〜1.5（探検家が買いに来る）。その世代の発見の報酬（AB-22）が `adventure.expeditionRuinsMultiplier`（2）倍 |
+| 起き方 | 資源ワールドが開いているのを見た時（1秒ごと）、その世代で1回だけ、`theme_<テーマ>` という名前の市場イベント（V章）を今日から始める。中心は、最近プレイヤーが触れた市場の近くからランダム（V-3 と同じ）。期間は 5〜8 日で、始まってから3日かけて強くなる（V-4）。市場がまだ無い・その品を扱う市場が無い時は起きない |
+| 知らせ | ふつうの市場イベントと同じ（チャット・掲示板）。資源ワールドにいる人にもチャットで知らせる |
+| 普段は起きない | 3つとも `weight` が 0 なので、毎日のくじ（V-3）では選ばれない。同時に進む数（`events.maxActive`）は見ないが、進んでいる間はその数に入る |
+| 起きない時 | 平常の世代、`events.enabled` か `adventure.expeditionThemeEvents` が OFF、知らないテーマ。データパックで `market_event/theme_<テーマ>.json` を足せば、新しいテーマにも効く |
+| 保存 | `ak_trade_expansion:expeditions` の世界ごとに省略可能な `theme`（その世代のテーマを見たか）。パケットは変えていない |
+| 設定 | `adventure.expeditionThemeEvents`（true）・`expeditionRuinsMultiplier`（2） |
+| 実装 | `adventure/ExpeditionService`（`theme`）、`event/EventService.startNow` |
+
+- 世代の寿命は1日（実時間、ゲーム内で約 72 日）なので、値段が動くのは世代の始めの 2〜3 時間ほど。ずっと安いままだと「いつ売るか」を選べないため、寿命には合わせない。
+- AK Spare Earth は、API に `theme` のある版が要る（無い版では、遠征の機能ごと使えない。ログに出す）。
 
 ### AC. 村人と村の生産【v1.48 追加】
 
@@ -4717,6 +4739,7 @@ src/main/resources/
 | v1.69 | 2026-12-25 | 測量した地図の買い取りの続き（AB-20、TODO.todo の「測量した地図の買い取りの続き」。AB-5・F-1・F-2・G章・T章）：市場から遠い土地ほど高く買う（1,000 ブロックで +50%、2 倍まで）。ネザーの地図は 3 倍、エンドの地図は 1.5 倍。64 チャンク以上売ると掲示板の冒険のニュースに出る。商人の手帳に、地図が売られた土地を見るページ「地図」を足した。設定 `adventure.surveyDistancePerThousand`・`surveyDistanceMax`・`surveyNetherMultiplier`・`surveyEndMultiplier`。通信の形が変わったので `VersionCheck.PROTOCOL` は 26 |
 | v1.70 | 2026-12-25 | 開拓地におすすめの場所（AD-4 新設。C-1・F-2・AB-20）：開拓の許可状の右クリックと `/aktradeex where suggest` で、市場の間や周りからよさそうな所を3か所まで出し、許可状を持っていれば手帳の「地図」に緑の印を付ける。地上だけ。設定は足していない。`NotebookS2C` の形が変わったので `VersionCheck.PROTOCOL` は 27 |
 | v1.71 | 2026-12-26 | 資源ワールドへの遠征（AB-22 新設、TODO.todo の「AK Spare Earth との連携」。C-1・D-2・F-1・F-2・G章・AB-1）：AK Spare Earth と一緒に入れた時、資源ワールドの構造物を調べる依頼、世代ごとの発見の報酬とニュース、滞在時間を延ばして資源ワールドへ入れる「遠征の許可証」（300c）が加わる。資源ワールドには市場を作らないようにした（`market.excludedDimensions`）。`VersionCheck.PROTOCOL` は 28 |
+| v1.72 | 2026-12-26 | 世代のテーマと相場（AB-23 新設。AB-22・V-3・G章）：AK Spare Earth の資源ワールドに付くテーマ（険しい山・広い大地・遺跡）に合わせて、市場イベントが数日だけ起きる。遺跡の世代では発見の報酬が2倍。設定 `adventure.expeditionThemeEvents`・`expeditionRuinsMultiplier` |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |
 | v1.52 | 2026-12-24 | 村人と村の生産の段階5 村の作業目標（AC-5 新設。F-1・F-2・G章）：村人が3人以上いる市場が作業目標（データパック `work_goal`、同梱6つ：畑・牧場・伐採場・漁場・鍛冶場・石切り場）を1つ出し、発展タブで資材とコインを集めて完成させると作業場のレベル（最大3、減らない）が上がる。作業場の品の目標在庫と入荷が +25%／レベル、村人の仕事に 5 レベル分／レベル（村の特徴にも）、市場の品が1つ増える（上限3）。発展度 300・評判 60（× レベル）を手伝った量で分ける。14日だれも手伝わなければ替わる。建物にはしない・飾りは置かない。保存に `work_sites`・`work_goal`（省略可）。設定 `villager.goals` ほか9つ。`DevelopmentRequestC2S` に `GOAL_ITEMS`・`GOAL_COINS`、`DevelopmentView` に目標と作業場を足したので `VersionCheck.PROTOCOL` を 16 に |
 | v1.35 | 2026-12-21 | 冒険と市場（AB章 新設、ideas.md L章の段階1。F-1・F-2・G章・J章・R章・S-1）：市場の依頼に討伐の懸賞（前哨基地の近くで略奪者を倒す）と探検の依頼（構造物に入る）を足した。受けると目的地の地図がもらえ、果たして依頼を出した市場で「報告する」と報酬。襲撃に勝った村の英雄に近くの市場からお礼（コイン・評判・発展度）。村の屋台を初めて使って市場を作った人を発見者にして報酬と名付けの権利。どれも掲示板のニュースに出る。設定 `adventure`（24項目）、保存に省略可能な `discovery`・`feats`・依頼の `adventure`、結果コード `NOT_DONE_YET`、`QuestResultS2C` の種類 `REPORT`、`BoardS2C` に冒険のニュース（`VersionCheck.PROTOCOL` を 4 に）、API の `RequestKind.ADVENTURE`、進捗5つ（`village_found`・`raid_defended`・`explored`・`bounty_done`）、`AdventureMathTest` |

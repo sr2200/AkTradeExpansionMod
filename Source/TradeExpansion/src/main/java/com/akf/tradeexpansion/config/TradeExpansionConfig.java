@@ -1379,12 +1379,17 @@ public final class TradeExpansionConfig {
 		public double expeditionDiscoveryReward = 100;
 		/** AB-22: minutes an expedition permit lets its holder stay longer. */
 		public int expeditionPermitMinutes = 30;
+		/** AB-23 (v1.72): a resource world made with a theme moves prices around the markets for some days. */
+		public boolean expeditionThemeEvents = true;
+		/** AB-23: multiplies {@link #expeditionDiscoveryReward} in a generation with the theme "ruins". */
+		public double expeditionRuinsMultiplier = 2;
 
 		public Adventure() {
 		}
 
 		static final Codec<Adventure> CODEC = Codec.mapPair(Part1.CODEC, Codec.mapPair(Part2.CODEC, Codec.mapPair(Part3.CODEC,
-				Codec.mapPair(Part4.CODEC, Codec.mapPair(Part5.CODEC, Codec.mapPair(Part6.CODEC, Part7.CODEC)))))).xmap(pair -> {
+				Codec.mapPair(Part4.CODEC, Codec.mapPair(Part5.CODEC, Codec.mapPair(Part6.CODEC,
+				Codec.mapPair(Part7.CODEC, Part8.CODEC))))))).xmap(pair -> {
 			Adventure a = new Adventure();
 			pair.getFirst().apply(a);
 			pair.getSecond().getFirst().apply(a);
@@ -1392,10 +1397,31 @@ public final class TradeExpansionConfig {
 			pair.getSecond().getSecond().getSecond().getFirst().apply(a);
 			pair.getSecond().getSecond().getSecond().getSecond().getFirst().apply(a);
 			pair.getSecond().getSecond().getSecond().getSecond().getSecond().getFirst().apply(a);
-			pair.getSecond().getSecond().getSecond().getSecond().getSecond().getSecond().apply(a);
+			pair.getSecond().getSecond().getSecond().getSecond().getSecond().getSecond().getFirst().apply(a);
+			pair.getSecond().getSecond().getSecond().getSecond().getSecond().getSecond().getSecond().apply(a);
 			return a;
 		}, a -> Pair.of(Part1.of(a), Pair.of(Part2.of(a), Pair.of(Part3.of(a), Pair.of(Part4.of(a), Pair.of(Part5.of(a),
-				Pair.of(Part6.of(a), Part7.of(a)))))))).codec();
+				Pair.of(Part6.of(a), Pair.of(Part7.of(a), Part8.of(a))))))))).codec();
+
+		/** The fields after Part7: the themes of the resource worlds (AB-23, v1.72). */
+		private record Part8(boolean expeditionThemeEvents, double expeditionRuinsMultiplier) {
+			static final MapCodec<Part8> CODEC = RecordCodecBuilder.mapCodec(i -> {
+				Adventure d = new Adventure();
+				return i.group(
+						Codec.BOOL.fieldOf("expeditionThemeEvents").orElse(d.expeditionThemeEvents).forGetter(Part8::expeditionThemeEvents),
+						Codec.DOUBLE.fieldOf("expeditionRuinsMultiplier").orElse(d.expeditionRuinsMultiplier).forGetter(Part8::expeditionRuinsMultiplier)
+				).apply(i, Part8::new);
+			});
+
+			static Part8 of(Adventure a) {
+				return new Part8(a.expeditionThemeEvents, a.expeditionRuinsMultiplier);
+			}
+
+			void apply(Adventure a) {
+				a.expeditionThemeEvents = expeditionThemeEvents;
+				a.expeditionRuinsMultiplier = expeditionRuinsMultiplier;
+			}
+		}
 
 		/** The fields after Part6: the relics found at the request's ruin (v1.63), the appraiser (AB-21, v1.65), the expeditions (AB-22, v1.71). */
 		private record Part7(boolean relicProvenance, double relicProvenanceRadius, boolean antiqueAppraisal, double antiquePriceMultiplier,

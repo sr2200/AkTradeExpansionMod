@@ -23,7 +23,8 @@ final class SpareEarthBridge implements Expeditions.Bridge {
 
 	@Override
 	public Optional<Expeditions.World> world(MinecraftServer server, Expeditions.Kind kind) {
-		return SpareEarthApi.info(server, kind(kind)).map(i -> new Expeditions.World(kind, i.dimension(), i.enabled(), i.exists(), i.generation()));
+		return SpareEarthApi.info(server, kind(kind)).map(i -> new Expeditions.World(kind, i.dimension(), i.enabled(), i.exists(), i.generation(),
+				i.theme()));
 	}
 
 	@Override

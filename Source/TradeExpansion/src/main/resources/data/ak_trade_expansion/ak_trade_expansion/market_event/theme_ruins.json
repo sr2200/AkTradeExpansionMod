@@ -1,0 +1,14 @@
+{
+  "goods": [
+    "ak_trade_expansion:bread",
+    "ak_trade_expansion:torch",
+    "ak_trade_expansion:arrow",
+    "ak_trade_expansion:iron_sword",
+    "ak_trade_expansion:shield"
+  ],
+  "min_multiplier": 1.3,
+  "max_multiplier": 1.5,
+  "min_days": 5,
+  "max_days": 8,
+  "weight": 0
+}

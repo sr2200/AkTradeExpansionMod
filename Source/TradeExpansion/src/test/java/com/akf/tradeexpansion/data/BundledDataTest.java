@@ -148,7 +148,7 @@ class BundledDataTest {
 	}
 
 	/**
-	 * V-1: the eight bundled market events decode, their multipliers are on one side of 1, they move existing goods an
+	 * V-1: the bundled market events decode, their multipliers are on one side of 1, they move existing goods an
 	 * event may move (single items, bought and sold, no auto_add), and each has its name, description and forecast in
 	 * both language files. V-4: on the first day (1/3 strength) no event moves the price as far as the buy / sell gap.
 	 * Y-4 (v1.24): each moves the shares of existing guilds, and the half left after the forecast is less than buying and
@@ -160,13 +160,15 @@ class BundledDataTest {
 		Map<String, GoodsGroups.Group> groups = decodeAll("goods_group", GoodsGroups.Group.CODEC);
 		Map<String, MarketEvents.Definition> events = decodeAll("market_event", MarketEvents.Definition.CODEC);
 		Map<String, RivalGuilds.Guild> guilds = decodeAll("rival_guild", RivalGuilds.Guild.CODEC);
-		assertEquals(8, events.size());
+		assertEquals(11, events.size()); // three of them only for the themes of AK Spare Earth (AB-23)
 		Map<String, String> ja = lang("ja_jp"), en = lang("en_us");
 		int up = 0;
 		for (Map.Entry<String, MarketEvents.Definition> e : events.entrySet()) {
 			MarketEvents.Definition def = e.getValue();
 			assertTrue(def.valid(), e.getKey());
-			assertTrue(def.weight() > 0, e.getKey());
+			// AB-23: the theme events never come up in the draw (weight 0) and leave the shares alone
+			boolean theme = e.getKey().startsWith("theme_");
+			assertEquals(theme, def.weight() == 0, e.getKey());
 			if (def.raises()) up++;
 			java.util.List<net.minecraft.resources.Identifier> moved = new java.util.ArrayList<>(def.goods());
 			for (net.minecraft.resources.Identifier group : def.groups()) {
@@ -183,7 +185,7 @@ class BundledDataTest {
 					EventMath.ramp(0, 0));
 			double gap = (1 + 0.4 / 2) / (1 - 0.4 / 2);
 			assertTrue(firstDay < gap && 1 / firstDay < gap, e.getKey());
-			assertFalse(def.stocks().isEmpty(), e.getKey() + ": no stocks");
+			assertEquals(theme, def.stocks().isEmpty(), e.getKey() + ": stocks");
 			for (MarketEvents.StockEffect effect : def.stocks()) {
 				assertTrue(guilds.containsKey(effect.guild().getPath()), e.getKey() + ": unknown guild " + effect.guild());
 				assertTrue(effect.move() != 0 && Math.abs(effect.move()) / 2 < Math.log(1.02 / 0.98), e.getKey() + ": " + effect);

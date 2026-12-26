@@ -61,8 +61,9 @@ public final class Expeditions {
 	 * @param enabled    AK Spare Earth's setting lets people in
 	 * @param open       it exists now
 	 * @param generation counts up each time it is made anew
+	 * @param theme      AB-23 (v1.72): what this generation is like: {@code normal}, {@code rugged}, {@code vast}, {@code ruins}, or one unknown here
 	 */
-	public record World(Kind kind, ResourceKey<Level> dimension, boolean enabled, boolean open, long generation) {
+	public record World(Kind kind, ResourceKey<Level> dimension, boolean enabled, boolean open, long generation, String theme) {
 	}
 
 	private static Bridge bridge = load();
@@ -74,6 +75,7 @@ public final class Expeditions {
 		if (!FabricLoader.getInstance().isModLoaded(MOD_ID)) return null;
 		try {
 			Class.forName(API_CLASS, false, Expeditions.class.getClassLoader());
+			Class.forName("com.akf.sparearth.api.ResourceWorldInfo", false, Expeditions.class.getClassLoader()).getMethod("theme"); // v1.72
 			return (Bridge) Class.forName("com.akf.tradeexpansion.compat.sparearth.SpareEarthBridge").getDeclaredConstructor().newInstance();
 		} catch (ReflectiveOperationException | LinkageError e) {
 			TradeExpansion.LOGGER.warn("This version of AK Spare Earth cannot be used for expeditions (update it): {}", e.toString());

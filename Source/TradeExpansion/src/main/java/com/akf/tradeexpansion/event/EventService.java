@@ -99,8 +99,8 @@ public final class EventService {
 	}
 
 	/**
-	 * Starts an event today (command {@code events start}) centered on {@code center}: {@code eventId}, or a random one
-	 * that fits. @return the event, or {@code null} when none fits the market
+	 * Starts an event today (command {@code events start}, a resource world's theme AB-23) centered on {@code center},
+	 * or for {@code null} on one near a market visited lately: {@code eventId}, or a random one that fits. @return the event, or {@code null} when none fits the market
 	 */
 	public static MarketEvent startNow(ServerLevel level, MarketRegistry registry, Identifier eventId, Market center, long now) {
 		long today = day(now);

@@ -44,12 +44,13 @@ public final class ExpeditionData extends SavedData {
 	}
 
 	/** One resource world as saved. */
-	private record Saved(String dimension, long generation, List<Found> found, List<String> maps) {
+	private record Saved(String dimension, long generation, List<Found> found, List<String> maps, boolean theme) {
 		static final Codec<Saved> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.STRING.fieldOf("dimension").forGetter(Saved::dimension),
 				Codec.LONG.fieldOf("generation").forGetter(Saved::generation),
 				Found.CODEC.listOf().optionalFieldOf("found", List.of()).forGetter(Saved::found),
-				Codec.STRING.listOf().optionalFieldOf("maps", List.of()).forGetter(Saved::maps)
+				Codec.STRING.listOf().optionalFieldOf("maps", List.of()).forGetter(Saved::maps),
+				Codec.BOOL.optionalFieldOf("theme", false).forGetter(Saved::theme)
 		).apply(i, Saved::new));
 	}
 
@@ -57,6 +58,7 @@ public final class ExpeditionData extends SavedData {
 		final long generation;
 		final Map<Identifier, Set<UUID>> found = new LinkedHashMap<>();
 		final Set<String> maps = new LinkedHashSet<>();
+		boolean theme;
 
 		Notes(long generation) {
 			this.generation = generation;
@@ -81,6 +83,7 @@ public final class ExpeditionData extends SavedData {
 			Notes notes = new Notes(s.generation());
 			for (Found f : s.found()) notes.found.put(f.structure(), new LinkedHashSet<>(f.players()));
 			notes.maps.addAll(s.maps());
+			notes.theme = s.theme();
 			worlds.put(s.dimension(), notes);
 		}
 		this.news.addAll(news);
@@ -89,7 +92,7 @@ public final class ExpeditionData extends SavedData {
 	private List<Saved> save() {
 		List<Saved> out = new ArrayList<>();
 		worlds.forEach((dimension, n) -> out.add(new Saved(dimension, n.generation,
-				n.found.entrySet().stream().map(e -> new Found(e.getKey(), List.copyOf(e.getValue()))).toList(), List.copyOf(n.maps))));
+				n.found.entrySet().stream().map(e -> new Found(e.getKey(), List.copyOf(e.getValue()))).toList(), List.copyOf(n.maps), n.theme)));
 		return out;
 	}
 
@@ -129,6 +132,15 @@ public final class ExpeditionData extends SavedData {
 	/** Whether {@link #addMap} was called for {@code key}. */
 	public boolean hasMap(String dimension, long generation, String key) {
 		return notes(dimension, generation).maps.contains(key);
+	}
+
+	/** AB-23 (v1.72): notes that the theme of this generation was looked at; false when it was before. */
+	public boolean addTheme(String dimension, long generation) {
+		Notes notes = notes(dimension, generation);
+		if (notes.theme) return false;
+		notes.theme = true;
+		setDirty();
+		return true;
 	}
 
 	public void addNews(News find) {
