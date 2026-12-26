@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.staff;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.compat.sparearth.Expeditions;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.AdventureMath;
 import com.akf.tradeexpansion.market.Market;
@@ -46,8 +47,8 @@ public final class ExplorerSites {
 	private record Key(long market, Identifier site) {
 	}
 
-	/** An answer and what it was searched with: another center or radius makes it out of date. */
-	private record Answer(BlockPos center, int radius, Optional<Place> place) {
+	/** An answer and what it was searched with: another center, radius or (AB-26) generation of the resource world makes it out of date. */
+	private record Answer(BlockPos center, int radius, long generation, Optional<Place> place) {
 	}
 
 	private static final Map<Key, Answer> ANSWERS = new HashMap<>();
@@ -80,11 +81,76 @@ public final class ExplorerSites {
 
 	/** Sets the answer for {@code site} without searching (the in-game tests: their worlds have no structures). */
 	public static void set(Market market, Identifier site, Optional<Place> place) {
-		ANSWERS.put(new Key(market.id(), site), new Answer(market.center().immutable(), config().explorerSearchRadius, place));
+		ANSWERS.put(new Key(market.id(), site), new Answer(market.center().immutable(), config().explorerSearchRadius, 0, place));
+	}
+
+	// ---- AB-26 (v1.76): sites in the resource worlds, the same for every market ----
+
+	/** {@link Key#market()} of the sites in the resource worlds. */
+	private static final long EVERY_MARKET = -1;
+
+	/** The resource world {@code site} lies in when explorers can go there now, or {@code null}. */
+	static Expeditions.World world(MinecraftServer server, Identifier site) {
+		Expeditions.Kind kind = Explorers.expeditionKind(site);
+		Expeditions.Bridge bridge = Expeditions.bridge();
+		if (kind == null || bridge == null || !config().explorerExpeditions) return null;
+		return bridge.world(server, kind).filter(w -> w.enabled() && w.open()).orElse(null);
+	}
+
+	/**
+	 * The present generation of the resource world {@code site} lies in: 0 when there is none (or no expeditions any more),
+	 * -1 while that is not known (the server starts).
+	 */
+	static long generation(MinecraftServer server, Identifier site) {
+		Expeditions.Bridge bridge = Expeditions.bridge();
+		return bridge == null ? 0 : bridge.world(server, Explorers.expeditionKind(site)).map(w -> w.open() ? w.generation() : 0L).orElse(-1L);
+	}
+
+	private static Answer answer(Expeditions.World world, Identifier site) {
+		Answer a = ANSWERS.get(new Key(EVERY_MARKET, site));
+		return a == null || a.radius() != config().explorerSearchRadius || a.generation() != world.generation() ? null : a;
+	}
+
+	/** Like {@link #set(Market, Identifier, Optional)}, for a site in the resource world {@code world}. */
+	public static void set(Expeditions.World world, Identifier site, Optional<Place> place) {
+		ANSWERS.put(new Key(EVERY_MARKET, site), new Answer(BlockPos.ZERO, config().explorerSearchRadius, world.generation(), place));
+	}
+
+	/** The nearest {@code site} to the entry of the present resource world, searched for now when it was not looked for yet. */
+	public static Optional<Place> findExpedition(MinecraftServer server, Identifier site) {
+		Expeditions.World world = world(server, site);
+		if (world == null) return Optional.empty();
+		Answer a = answer(world, site);
+		if (a != null) return a.place();
+		ServerLevel level = server.getLevel(world.dimension());
+		if (level == null) return Optional.empty();
+		long start = System.nanoTime();
+		BlockPos entry = BlockPos.containing(level.getWorldBorder().getCenterX(), 0, level.getWorldBorder().getCenterZ());
+		Holder<Structure> structure = structure(level, Explorers.structure(site));
+		Optional<Place> place = structure == null ? Optional.empty() : nearest(level, structure, entry, config().explorerSearchRadius)
+				.filter(p -> level.getWorldBorder().isWithinBounds(p.pos()));
+		TradeExpansion.LOGGER.info("Explorer site {} {} in generation {} ({} ms)", site, place.map(p -> "found " + p.distance() + " blocks from the entry").orElse("not found"),
+				world.generation(), (System.nanoTime() - start) / 1_000_000);
+		set(world, site, place);
+		return place;
+	}
+
+	/** Whether {@code site} can be in the resource world {@code world} at all. */
+	static boolean generates(MinecraftServer server, Expeditions.World world, Identifier site) {
+		ServerLevel level = server.getLevel(world.dimension());
+		Holder<Structure> structure = level == null ? null : structure(level, Explorers.structure(site));
+		return structure != null && !level.getChunkSource().getGeneratorState().getPlacementsForStructure(structure).isEmpty();
 	}
 
 	/** {@link StaffS2C.Site#distance()} of {@code site}; {@code search}: look for it soon when it was not looked for yet. */
-	static int distance(Market market, Identifier site, boolean search) {
+	static int distance(MinecraftServer server, Market market, Identifier site, boolean search) {
+		if (Explorers.expeditionKind(site) != null) {
+			Expeditions.World world = world(server, site);
+			if (world == null) return StaffS2C.Site.NOT_NEAR;
+			Answer a = answer(world, site);
+			if (a == null && search) QUEUE.add(new Key(EVERY_MARKET, site));
+			return a == null ? StaffS2C.Site.SEARCHING : a.place().map(Place::distance).orElse(StaffS2C.Site.NOT_NEAR);
+		}
 		if (!config().explorerNearby) return StaffS2C.Site.ANYWHERE;
 		Answer a = answer(market, site);
 		if (a == null) {
@@ -96,11 +162,13 @@ public final class ExplorerSites {
 
 	/** Explorers of {@code market} can go to {@code site} (searches for it now when it was not looked for yet). */
 	static boolean reachable(MinecraftServer server, Market market, Identifier site) {
+		if (Explorers.expeditionKind(site) != null) return findExpedition(server, site).isPresent();
 		return !config().explorerNearby || find(server, market, site).isPresent();
 	}
 
 	/** Where the finds of {@code site} come from, or {@code null} when it does not matter ({@code staff.explorerNearby} off). */
 	static Place place(MinecraftServer server, Market market, Identifier site) {
+		if (Explorers.expeditionKind(site) != null) return findExpedition(server, site).orElse(null);
 		return config().explorerNearby ? find(server, market, site).orElse(null) : null;
 	}
 
@@ -120,6 +188,10 @@ public final class ExplorerSites {
 		Iterator<Key> it = QUEUE.iterator();
 		Key key = it.next();
 		it.remove();
+		if (key.market() == EVERY_MARKET) {
+			findExpedition(server, key.site());
+			return;
+		}
 		Market market = MarketRegistry.get(server).get(key.market());
 		if (market != null && config().explorerNearby) find(server, market, key.site());
 	}
@@ -131,7 +203,7 @@ public final class ExplorerSites {
 	private static Optional<Place> search(MinecraftServer server, Market market, Identifier site) {
 		ServerLevel home = server.getLevel(market.dimension());
 		if (home == null) return Optional.empty();
-		Holder<Structure> structure = home.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(ResourceKey.create(Registries.STRUCTURE, site)).orElse(null);
+		Holder<Structure> structure = structure(home, site);
 		if (structure == null) return Optional.empty();
 		Set<ResourceKey<Level>> dimensions = new LinkedHashSet<>();
 		dimensions.add(market.dimension());
@@ -143,26 +215,34 @@ public final class ExplorerSites {
 		for (ResourceKey<Level> dimension : dimensions) {
 			ServerLevel level = server.getLevel(dimension);
 			if (level == null) continue;
-			var placements = level.getChunkSource().getGeneratorState().getPlacementsForStructure(structure);
-			if (placements.isEmpty()) continue; // not generated in this dimension
+			if (level.getChunkSource().getGeneratorState().getPlacementsForStructure(structure).isEmpty()) continue; // not generated in this dimension
 			double scale = DimensionType.getTeleportationScale(home.dimensionType(), level.dimensionType());
 			BlockPos center = BlockPos.containing(market.center().getX() * scale, market.center().getY(), market.center().getZ() * scale);
-			int rings = 1; // only as far as the radius reaches
-			for (StructurePlacement placement : placements) {
-				if (placement instanceof RandomSpreadStructurePlacement spread) rings = Math.max(rings, AdventureMath.searchRings(radius, spread.spacing()));
-			}
-			Pair<BlockPos, Holder<Structure>> found;
-			try {
-				found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure), center, rings, false);
-			} catch (RuntimeException e) {
-				TradeExpansion.LOGGER.warn("Explorer site search for market #{} failed: {}", market.id(), e.toString());
-				return Optional.empty();
-			}
-			if (found == null) return Optional.empty();
-			double dx = found.getFirst().getX() - center.getX(), dz = found.getFirst().getZ() - center.getZ();
-			int distance = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
-			return distance > radius ? Optional.empty() : Optional.of(new Place(dimension, found.getFirst(), distance));
+			return nearest(level, structure, center, radius);
 		}
 		return Optional.empty();
+	}
+
+	private static Holder<Structure> structure(ServerLevel level, Identifier id) {
+		return level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(ResourceKey.create(Registries.STRUCTURE, id)).orElse(null);
+	}
+
+	/** The nearest {@code structure} in {@code level} within {@code radius} blocks of {@code center}. */
+	private static Optional<Place> nearest(ServerLevel level, Holder<Structure> structure, BlockPos center, int radius) {
+		int rings = 1; // only as far as the radius reaches
+		for (StructurePlacement placement : level.getChunkSource().getGeneratorState().getPlacementsForStructure(structure)) {
+			if (placement instanceof RandomSpreadStructurePlacement spread) rings = Math.max(rings, AdventureMath.searchRings(radius, spread.spacing()));
+		}
+		Pair<BlockPos, Holder<Structure>> found;
+		try {
+			found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure), center, rings, false);
+		} catch (RuntimeException e) {
+			TradeExpansion.LOGGER.warn("Explorer site search in {} failed: {}", level.dimension().identifier(), e.toString());
+			return Optional.empty();
+		}
+		if (found == null) return Optional.empty();
+		double dx = found.getFirst().getX() - center.getX(), dz = found.getFirst().getZ() - center.getZ();
+		int distance = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
+		return distance > radius ? Optional.empty() : Optional.of(new Place(level.dimension(), found.getFirst(), distance));
 	}
 }

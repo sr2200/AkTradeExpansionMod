@@ -1125,7 +1125,7 @@ final class StaffTab {
 	}
 
 	private static Component siteName(Identifier site) {
-		return Component.translatableWithFallback("adventure.ak_trade_expansion.structure." + site.getNamespace() + "." + site.getPath(), site.getPath());
+		return Explorers.name(site);
 	}
 
 	private static boolean shift() {
@@ -1251,7 +1251,8 @@ final class StaffTab {
 		ItemStack stack = stack(v.item());
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.title", role(v.role()), goodsName(v, stack)));
 		String status = STATUSES[Math.clamp(v.status(), 0, STATUSES.length - 1)];
-		lines.add(Component.translatable("screen.ak_trade_expansion.staff.hint." + status).withStyle(ChatFormatting.GRAY));
+		boolean expedition = status.equals("no_site") && Explorers.expeditionKind(v.goods()) != null; // AB-26 (v1.76)
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.hint." + status + (expedition ? ".expedition" : "")).withStyle(ChatFormatting.GRAY));
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.home", v.homeName()));
 		if (v.role() == EXPLORER) { // v1.61: what it did and spent; what its finds are worth is not known
 			lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.explorer", v.trips(), v.lost(), v.sold(), v.stock()));
@@ -1769,14 +1770,24 @@ final class StaffTab {
 				tip.add(siteName(s.site()));
 				tip.add(Component.translatable("screen.ak_trade_expansion.staff.site.tooltip", days(s.days()), percent(success), s.rolls(),
 						CoinItem.formatCopper(s.fee()), s.provisions()).withStyle(ChatFormatting.GRAY));
-				if (s.distance() >= 0) tip.add(Component.translatable("screen.ak_trade_expansion.staff.site.distance", String.format("%,d", s.distance())).withStyle(ChatFormatting.GRAY)); // v1.68
+				if (s.distance() >= 0) tip.add(Component.translatable(distanceKey(s), String.format("%,d", s.distance())).withStyle(ChatFormatting.GRAY)); // v1.68
 				else if (!s.reachable()) {
 					tip.add(Component.translatable(s.distance() == StaffS2C.Site.SEARCHING ? "screen.ak_trade_expansion.staff.site.searching.tooltip" : "screen.ak_trade_expansion.staff.site.not_near.tooltip")
 							.withStyle(ChatFormatting.RED));
 				}
+				if (s.minutesLeft() > 0) tip.add(worldEnds(s).withStyle(ChatFormatting.YELLOW)); // AB-26 (v1.76)
 				g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, screen.width, tip), Optional.empty(), mouseX, mouseY);
 			}
 		}
+	}
+
+	private static String distanceKey(StaffS2C.Site s) {
+		return Explorers.expeditionKind(s.site()) != null ? "screen.ak_trade_expansion.staff.site.distance.expedition" : "screen.ak_trade_expansion.staff.site.distance";
+	}
+
+	/** AB-26 (v1.76): "the resource world is made anew in 5 h 20 min" (real time). */
+	private static net.minecraft.network.chat.MutableComponent worldEnds(StaffS2C.Site s) {
+		return Component.translatable("screen.ak_trade_expansion.staff.site.world_ends", s.minutesLeft() / 60, s.minutesLeft() % 60);
 	}
 
 	/** v1.68: the chance of success at {@code s} for {@code explorer} (its experience counts), or for a new one ({@code null}). */
@@ -1800,7 +1811,11 @@ final class StaffTab {
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer", name).withColor(COLOR_GOLD));
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.trip", days(s.days()),
 				minutes(Math.round(s.days() * PriceModel.TICKS_PER_DAY)), percent(successOf(s, changedView()))));
-		if (s.distance() >= 0) lines.add(Component.translatable("screen.ak_trade_expansion.staff.site.distance", String.format("%,d", s.distance()))); // v1.68
+		if (s.distance() >= 0) lines.add(Component.translatable(distanceKey(s), String.format("%,d", s.distance()))); // v1.68
+		if (Explorers.expeditionKind(s.site()) != null) { // AB-26 (v1.76)
+			if (s.minutesLeft() > 0) lines.add(worldEnds(s));
+			lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.expedition").withStyle(ChatFormatting.YELLOW));
+		}
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.cost", CoinItem.formatCopper(s.fee()), s.provisions()));
 		if (info.explorerMaxFood() > 0 && s.provisions() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.food")); // v1.68
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.explorer.found", name, s.rolls()));

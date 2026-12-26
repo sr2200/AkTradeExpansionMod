@@ -15,8 +15,10 @@ import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
+import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.quest.Request;
 import com.akf.tradeexpansion.registry.ModItems;
+import com.akf.tradeexpansion.staff.Explorers;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import com.google.gson.JsonArray;
@@ -230,6 +232,96 @@ final class ClientSpareEarthCases {
 				"no news of the find at the market");
 		check(s.world.getServer().computeOnServer(server -> camp(server) != null), "the camp went before its world");
 		recovery(s, result);
+		explorer(s, result);
+	}
+
+	/**
+	 * 69-22 (AB-26): the explorer's sites in the present resource world are searched for and listed after the normal ones,
+	 * what is found is really there, and one can be chosen and hired for. List and explanation fit at every size.
+	 */
+	private static void explorer(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		s.world.getServer().runOnServer(server -> {
+			TradeExpansionConfig config = ConfigManager.copy(TradeExpansionConfig.get());
+			TradeExpansionConfig.Staff st = config.staff;
+			st.explorerNearby = true;
+			st.explorerSearchRadius = 10_000;
+			st.explorerSites = new ArrayList<>(List.of("minecraft:trial_chambers|minecraft:chests/trial_chambers/reward|2|3.0|0.7|minecraft:trial_key",
+					"minecraft:ancient_city|minecraft:chests/ancient_city|2|4.0|0.5|minecraft:sculk"));
+			ConfigManager.apply(config);
+			ServerPlayer player = player(server); // well known enough to hire
+			market(server, s.stall).setStanding(new Market.Standing(player.getUUID(), 300, MarketClock.now(server.overworld())));
+			com.akf.tradeexpansion.currency.WalletService.give(player, 5_000);
+			com.akf.tradeexpansion.staff.ExplorerSites.clear();
+		});
+		List<String> problems = new ArrayList<>();
+		try {
+			resize(context, new int[] {854, 480, 0});
+			Object staff = ClientStaffCases.openTab(s);
+			MarketScreen screen = screen(context);
+			ClientStaffCases.select(context, staff, -1);
+			clickWidget(context, text(ClientStaffCases.K + "hire.explorer"));
+			mouseAway(context);
+			check(waitClient(context, c -> sites(staff).stream().noneMatch(x -> x.distance() == StaffS2C.Site.SEARCHING), 1200), "the sites were not searched for");
+			List<StaffS2C.Site> sites = context.computeOnClient(c -> sites(staff));
+			int row = 0;
+			while (row < sites.size() && Explorers.expeditionKind(sites.get(row).site()) == null) row++;
+			check(row < sites.size(), "no site in the resource world: %s", sites);
+			StaffS2C.Site there = sites.get(row);
+			check(there.rolls() == 3 && there.fee() == Math.round(100 * there.days() * 1.5) && there.minutesLeft() > 0, "the site there: %s", there);
+			s.world.getServer().runOnServer(server -> {
+				var place = com.akf.tradeexpansion.staff.ExplorerSites.findExpedition(server, there.site()).orElseThrow();
+				ServerLevel level = server.getLevel(place.dimension());
+				check(SpareEarthApi.isResourceLevel(place.dimension()), "the site is in %s", place.dimension());
+				var structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(Explorers.structure(there.site()));
+				var start = level.getChunk(place.pos().getX() >> 4, place.pos().getZ() >> 4, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS)
+						.getStartForStructure(structure);
+				check(start != null && !start.getPieces().isEmpty(), "no such structure at %s", place);
+			});
+			String tip = ClientStaffCases.rowTooltip(context, screen, staff, row);
+			check(tip.contains(ClientStaffCases.squeeze(Explorers.name(there.site()).getString())), "the tooltip is %s", tip);
+			screenshot(context, result, "69-22_explorer_sites");
+			mouseAway(context);
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				for (int[] size : ClientSurveyCases.SIZES) {
+					resize(context, size);
+					String where = String.format("%s %dx%d GUI %s expedition explorer", language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
+					Object tab = ClientStaffCases.openTab(s);
+					ClientStaffCases.select(context, tab, -1);
+					clickWidget(context, text(ClientStaffCases.K + "hire.explorer"));
+					mouseAway(context);
+					context.waitTicks(5);
+					ClientChecklistTests.checkLayout(context, result, where + " sites", size == ClientSurveyCases.SIZES[0], problems, null);
+					ClientStaffCases.clickRow(context, screen(context), tab, row);
+					check(ClientStaffCases.mode(context, tab).equals("SETUP"), "%s: the site opened %s", where, ClientStaffCases.mode(context, tab));
+					ClientChecklistTests.checkLayout(context, result, where + " explanation", size == ClientSurveyCases.SIZES[0], problems, null);
+					if (language.equals("en_us") && size == ClientSurveyCases.SIZES[2]) {
+						clickWidget(context, text(ClientStaffCases.K + "confirm", com.akf.tradeexpansion.item.CoinItem.formatCopper(500)));
+						mouseAway(context);
+						check(waitClient(context, c -> ((StaffS2C) get(tab, "data")).staff().stream().anyMatch(v -> v.goods().equals(there.site())), 60), "nobody was hired");
+						context.waitTicks(3);
+					}
+					context.setScreen(() -> null);
+				}
+			}
+			resize(context, new int[] {854, 480, 0});
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			Object tab = ClientStaffCases.openTab(s);
+			int id = context.computeOnClient(c -> ((StaffS2C) get(tab, "data")).staff().getFirst().id());
+			ClientStaffCases.select(context, tab, id);
+			screenshot(context, result, "69-22_explorer_hired");
+		} finally {
+			resize(context, new int[] {854, 480, 0});
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			mouseAway(context);
+			context.setScreen(() -> null);
+		}
+		check(problems.isEmpty(), "%d layout problems: %s", problems.size(), String.join(" / ", problems));
+	}
+
+	private static List<StaffS2C.Site> sites(Object staff) {
+		return ((StaffS2C) get(staff, "data")).sites();
 	}
 
 	/**

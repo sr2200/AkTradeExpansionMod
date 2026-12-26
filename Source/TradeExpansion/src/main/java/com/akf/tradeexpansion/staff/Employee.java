@@ -197,7 +197,8 @@ public final class Employee {
 			Order.CODEC.listOf().optionalFieldOf("orders", List.of()).forGetter(e -> List.copyOf(e.orders)),
 			CargoLine.CODEC.listOf().optionalFieldOf("bought", List.of()).forGetter(e -> List.copyOf(e.bought)),
 			net.minecraft.world.item.ItemStack.CODEC.listOf().optionalFieldOf("finds", List.of()).forGetter(e -> List.copyOf(e.finds)),
-			net.minecraft.world.item.ItemStack.CODEC.listOf().optionalFieldOf("food", List.of()).forGetter(e -> List.copyOf(e.food))
+			net.minecraft.world.item.ItemStack.CODEC.listOf().optionalFieldOf("food", List.of()).forGetter(e -> List.copyOf(e.food)),
+			Codec.LONG.optionalFieldOf("expedition", 0L).forGetter(e -> e.expedition)
 	).apply(i, Employee::new));
 
 	final int id;
@@ -264,9 +265,13 @@ public final class Employee {
 	/** v1.68: food its owner left with an explorer, eaten before it buys any. */
 	final List<net.minecraft.world.item.ItemStack> food = new ArrayList<>();
 
+	/** AB-26 (v1.76): the generation of the resource world an explorer set out for (0: another site). */
+	long expedition;
+
 	private Employee(int id, UUID owner, String ownerName, Settings settings, State state, Stats stats, List<LogEntry> log, List<CargoLine> cargo,
 			List<CargoLine> returnCargo, List<Order> orders, List<CargoLine> bought, List<net.minecraft.world.item.ItemStack> finds,
-			List<net.minecraft.world.item.ItemStack> food) {
+			List<net.minecraft.world.item.ItemStack> food, long expedition) {
+		this.expedition = expedition;
 		food.forEach(s -> this.food.add(s.copy()));
 		finds.forEach(s -> this.finds.add(s.copy()));
 		this.cargo.addAll(cargo);
@@ -312,7 +317,7 @@ public final class Employee {
 	static Employee hire(int id, UUID owner, String ownerName, Role role, long home, Identifier goods, long destination, int quantity,
 			long buyLimit, long sellLimit, long now, long day) {
 		Employee e = new Employee(id, owner, ownerName, new Settings(role, home, goods, destination, quantity, buyLimit, sellLimit, false, false, Optional.empty()),
-				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), 0);
 		return e;
 	}
 

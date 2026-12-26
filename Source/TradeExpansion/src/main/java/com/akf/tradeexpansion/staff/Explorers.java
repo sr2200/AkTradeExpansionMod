@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.staff;
 import com.akf.tradeexpansion.adventure.AdventureNames;
 import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.adventure.Provenance;
+import com.akf.tradeexpansion.compat.sparearth.Expeditions;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.ExplorerMath;
 import com.akf.tradeexpansion.data.GoodsGroups;
@@ -27,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
 
@@ -55,16 +57,56 @@ public final class Explorers {
 		return list;
 	}
 
-	/** The site {@code id} explorers may go to, or {@code null}. */
+	// ---- AB-26 (v1.76): the same sites in the resource worlds of AK Spare Earth ----
+
+	/** Namespace of the site ids that lie in a resource world: {@code ak_spare_earth:<kind>/<namespace>/<structure>}. */
+	private static final String EXPEDITION = "ak_spare_earth";
+
+	/** The site {@code structure} of the resource world {@code kind}. */
+	public static Identifier expedition(Expeditions.Kind kind, Identifier structure) {
+		return Identifier.fromNamespaceAndPath(EXPEDITION, kind.name().toLowerCase(Locale.ROOT) + "/" + structure.getNamespace() + "/" + structure.getPath());
+	}
+
+	/** The resource world {@code site} lies in, or {@code null} for a site of the normal dimensions. */
+	public static Expeditions.Kind expeditionKind(Identifier site) {
+		if (site == null || !site.getNamespace().equals(EXPEDITION)) return null;
+		String[] parts = site.getPath().split("/", 3);
+		if (parts.length < 3) return null;
+		for (Expeditions.Kind kind : Expeditions.Kind.values()) if (kind.name().toLowerCase(Locale.ROOT).equals(parts[0])) return kind;
+		return null;
+	}
+
+	/** The structure at {@code site}: the site itself in the normal dimensions. */
+	public static Identifier structure(Identifier site) {
+		if (expeditionKind(site) == null) return site;
+		String[] parts = site.getPath().split("/", 3);
+		return Identifier.fromNamespaceAndPath(parts[1], parts[2]);
+	}
+
+	/** The explorer's pay for one expedition to {@code id} ({@code site}): more in a resource world. */
+	static long fee(Identifier id, ExplorerMath.Site site) {
+		TradeExpansionConfig.Staff c = TradeExpansionConfig.get().staff;
+		long fee = ExplorerMath.fee(c.explorerFeePerDay, site.days());
+		return expeditionKind(id) == null ? fee : Math.round(fee * c.explorerExpeditionFee);
+	}
+
+	/** Times the loot table of {@code site} is rolled: once more in a world of the ruins ({@code world}: or {@code null}). */
+	static int rolls(ExplorerMath.Site site, Expeditions.World world) {
+		return site.rolls() + (world != null && "ruins".equals(world.theme()) ? 1 : 0);
+	}
+
+	/** The site {@code id} explorers may go to, or {@code null} (in a resource world: its entry of the normal dimensions). */
 	public static ExplorerMath.Site site(Identifier id) {
 		if (id == null) return null;
-		String key = id.toString();
+		String key = structure(id).toString();
 		for (ExplorerMath.Site s : sites()) if (s.site().equals(key)) return s;
 		return null;
 	}
 
 	/** The site's name ("砂漠のピラミッド"). */
 	public static Component name(Identifier site) {
+		Expeditions.Kind kind = expeditionKind(site);
+		if (kind != null) return Component.translatable("adventure.ak_trade_expansion.expedition_site." + kind.name().toLowerCase(Locale.ROOT), AdventureNames.structure(structure(site)));
 		return AdventureNames.structure(site);
 	}
 
@@ -127,11 +169,11 @@ public final class Explorers {
 	}
 
 	/**
-	 * Rolls the site's loot table {@code site.rolls()} times. Relics (the item tag {@code relics}) get their provenance
+	 * Rolls the site's loot table {@code rolls} times. Relics (the item tag {@code relics}) get their provenance
 	 * (AB-19): the site, {@code findDay} and the {@code place} found near the market (v1.68), or without
 	 * one a place {@code distance} blocks from the home market in a random direction.
 	 */
-	static List<ItemStack> roll(ServerLevel level, Market home, ExplorerMath.Site site, Random random, long findDay, double distance,
+	static List<ItemStack> roll(ServerLevel level, Market home, ExplorerMath.Site site, int rolls, Random random, long findDay, double distance,
 			ExplorerSites.Place place) {
 		Identifier tableId = Identifier.tryParse(site.lootTable());
 		Identifier siteId = Identifier.tryParse(site.site());
@@ -141,7 +183,7 @@ public final class Explorers {
 		LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(home.center()))
 				.create(LootContextParamSets.CHEST);
 		List<ItemStack> found = new ArrayList<>();
-		for (int i = 0; i < site.rolls(); i++) {
+		for (int i = 0; i < rolls; i++) {
 			for (ItemStack stack : table.getRandomItems(params, random.nextLong())) if (!stack.isEmpty()) found.add(stack);
 		}
 		double angle = random.nextDouble() * Math.PI * 2;

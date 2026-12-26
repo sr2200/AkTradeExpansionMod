@@ -68,8 +68,9 @@ public final class Expeditions {
 	 * @param open       it exists now
 	 * @param generation counts up each time it is made anew
 	 * @param theme      AB-23 (v1.72): what this generation is like: {@code normal}, {@code rugged}, {@code vast}, {@code ruins}, or one unknown here
+	 * @param expiresAt  AB-26 (v1.76): when it is to be made anew (epoch milliseconds), 0 when that is not known
 	 */
-	public record World(Kind kind, ResourceKey<Level> dimension, boolean enabled, boolean open, long generation, String theme) {
+	public record World(Kind kind, ResourceKey<Level> dimension, boolean enabled, boolean open, long generation, String theme, long expiresAt) {
 	}
 
 	private static Bridge bridge = load();

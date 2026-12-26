@@ -2197,6 +2197,10 @@ public final class TradeExpansionConfig {
 		public double explorerSkillPerSuccess = 0.03;
 		/** v1.68: the most that can add up to (0 = explorers do not improve). */
 		public double explorerSkillMax = 0.45;
+		/** AB-26 (v1.76): explorers may also go to the sites in the present resource worlds of AK Spare Earth. */
+		public boolean explorerExpeditions = true;
+		/** AB-26: an explorer's pay there, as a multiple of the usual one. */
+		public double explorerExpeditionFee = 1.5;
 		/** v1.61: where explorers go: {@code site|loot_table|rolls|days|success|icon} (core/ExplorerMath.parse). */
 		public List<String> explorerSites = new ArrayList<>(List.of(
 				"minecraft:desert_pyramid|minecraft:chests/desert_pyramid|2|2.0|0.85|minecraft:sandstone",
@@ -2256,12 +2260,14 @@ public final class TradeExpansionConfig {
 			this.explorerSearchRadius = accident.later().explorerSearchRadius();
 			this.explorerSkillPerSuccess = accident.later().explorerSkillPerSuccess();
 			this.explorerSkillMax = accident.later().explorerSkillMax();
+			this.explorerExpeditions = accident.later().explorerExpeditions();
+			this.explorerExpeditionFee = accident.later().explorerExpeditionFee();
 		}
 
 		/** v1.61: fields added after the accident part was full (flat in the same JSON object). */
 		private record Later(int clerkOrders, long explorerHireFee, long explorerFeePerDay, int explorerProvisionsPerDay, double explorerRestDays,
 				int explorerMaxFinds, List<String> explorerSites, int explorerMaxFood, boolean explorerNearby, int explorerSearchRadius,
-				double explorerSkillPerSuccess, double explorerSkillMax) {
+				double explorerSkillPerSuccess, double explorerSkillMax, boolean explorerExpeditions, double explorerExpeditionFee) {
 			static MapCodec<Later> codec(Staff d) {
 				return RecordCodecBuilder.mapCodec(i -> i.group(
 						Codec.INT.fieldOf("clerkOrders").orElse(d.clerkOrders).forGetter(Later::clerkOrders),
@@ -2275,7 +2281,9 @@ public final class TradeExpansionConfig {
 						Codec.BOOL.fieldOf("explorerNearby").orElse(d.explorerNearby).forGetter(Later::explorerNearby),
 						Codec.INT.fieldOf("explorerSearchRadius").orElse(d.explorerSearchRadius).forGetter(Later::explorerSearchRadius),
 						Codec.DOUBLE.fieldOf("explorerSkillPerSuccess").orElse(d.explorerSkillPerSuccess).forGetter(Later::explorerSkillPerSuccess),
-						Codec.DOUBLE.fieldOf("explorerSkillMax").orElse(d.explorerSkillMax).forGetter(Later::explorerSkillMax)
+						Codec.DOUBLE.fieldOf("explorerSkillMax").orElse(d.explorerSkillMax).forGetter(Later::explorerSkillMax),
+						Codec.BOOL.fieldOf("explorerExpeditions").orElse(d.explorerExpeditions).forGetter(Later::explorerExpeditions),
+						Codec.DOUBLE.fieldOf("explorerExpeditionFee").orElse(d.explorerExpeditionFee).forGetter(Later::explorerExpeditionFee)
 				).apply(i, Later::new));
 			}
 		}
@@ -2332,7 +2340,7 @@ public final class TradeExpansionConfig {
 							c.carrierRoamChoices, c.marketDailyUnits, c.showEmployees, c.noMarginNoticeDays,
 							new Later(c.clerkOrders, c.explorerHireFee, c.explorerFeePerDay, c.explorerProvisionsPerDay, c.explorerRestDays,
 									c.explorerMaxFinds, List.copyOf(c.explorerSites), c.explorerMaxFood, c.explorerNearby, c.explorerSearchRadius,
-									c.explorerSkillPerSuccess, c.explorerSkillMax)))
+									c.explorerSkillPerSuccess, c.explorerSkillMax, c.explorerExpeditions, c.explorerExpeditionFee)))
 			).apply(i, Staff::new);
 		});
 	}

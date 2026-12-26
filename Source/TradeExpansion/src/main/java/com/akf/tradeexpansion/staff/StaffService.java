@@ -1212,7 +1212,12 @@ public final class StaffService {
 			return;
 		}
 		if (e.phase != Employee.Phase.HOME) return;
-		// The site was taken off staff.explorerSites, or (v1.68) there is none near this market
+		boolean expedition = Explorers.expeditionKind(e.goods) != null; // AB-26 (v1.76)
+		if (expedition && ExplorerSites.generation(server, e.goods) < 0) { // the server starts: not known yet
+			e.nextTime = now + RETRY_TICKS;
+			return;
+		}
+		// The site was taken off staff.explorerSites, or (v1.68) there is none near this market (in this generation)
 		if (site == null || !ExplorerSites.reachable(server, home, e.goods)) {
 			setStatus(server, e, Employee.Status.NO_SITE, now, changes);
 			e.nextTime = now + RETRY_TICKS;
@@ -1224,7 +1229,7 @@ public final class StaffService {
 			e.nextTime = now + RETRY_TICKS;
 			return;
 		}
-		long fee = com.akf.tradeexpansion.core.ExplorerMath.fee(c.explorerFeePerDay, site.days());
+		long fee = Explorers.fee(e.goods, site);
 		int need = com.akf.tradeexpansion.core.ExplorerMath.provisions(c.explorerProvisionsPerDay, site.days());
 		int own = Math.min(need, e.foodItems()); // v1.68: the food its owner left with it goes first
 		Provisions p = e.purse < fee ? Provisions.none(Employee.Status.WAIT_FUNDS) : provisions(home, need - own, e.purse - fee, now);
@@ -1241,6 +1246,7 @@ public final class StaffService {
 		LedgerService.onStaff(server, e.owner, -(fee + p.total())); // T
 		if (own > 0) log(e, now, "explore_departed_own", e.goods, -1, own, p.items(), p.total(), fee);
 		else log(e, now, "explore_departed", e.goods, -1, p.items(), p.total(), fee);
+		e.expedition = expedition ? ExplorerSites.generation(server, e.goods) : 0;
 		e.phase = Employee.Phase.OUTBOUND;
 		e.phaseStart = now;
 		e.nextTime = now + com.akf.tradeexpansion.core.ExplorerMath.tripTicks(site.days(), PriceModel.TICKS_PER_DAY);
@@ -1250,7 +1256,8 @@ public final class StaffService {
 	/**
 	 * An explorer back from an expedition: it succeeds with the site's chance (v1.68: better with its experience) and brings what the site's loot table gives
 	 * ({@code rolls} times), or comes back hurt and empty-handed (rests {@code staff.explorerRestDays}; may quit,
-	 * {@code staff.quitChance}).
+	 * {@code staff.quitChance}). AB-26 (v1.76): when the resource world it went to was made anew meanwhile it comes back
+	 * empty-handed, unhurt.
 	 */
 	private static void explorerReturn(MinecraftServer server, MarketRegistry registry, Employee e, Market home,
 			com.akf.tradeexpansion.core.ExplorerMath.Site site, long now, Changes changes) {
@@ -1262,6 +1269,16 @@ public final class StaffService {
 		e.phaseStart = now;
 		e.nextTime = now;
 		changes.dirty = true;
+		if (Explorers.expeditionKind(e.goods) != null) {
+			long generation = ExplorerSites.generation(server, e.goods);
+			if (generation >= 0 && generation != e.expedition) {
+				e.lost++;
+				log(e, now, "explore_world_gone", e.goods, -1);
+				notify(server, e, describe(registry, e, e.log.getLast()));
+				setStatus(server, e, Employee.Status.WORKING, now, changes);
+				return;
+			}
+		}
 		ServerLevel level = server.getLevel(home.dimension());
 		if (site == null || level == null || !com.akf.tradeexpansion.core.ExplorerMath.succeeds(
 				com.akf.tradeexpansion.core.ExplorerMath.skilledSuccess(site.success(), skill), random.nextDouble())) {
@@ -1280,7 +1297,7 @@ public final class StaffService {
 			setStatus(server, e, Employee.Status.RESTING, now, changes);
 			return;
 		}
-		List<ItemStack> found = Explorers.roll(level, home, site, random, Explorers.day(middle),
+		List<ItemStack> found = Explorers.roll(level, home, site, Explorers.rolls(site, ExplorerSites.world(server, e.goods)), random, Explorers.day(middle),
 				com.akf.tradeexpansion.core.ExplorerMath.siteDistance(site.days(), EXPLORER_BLOCKS_PER_DAY),
 				ExplorerSites.place(server, home, e.goods));
 		int kinds = (int) found.stream().map(ItemStack::getItem).distinct().count();
@@ -1347,16 +1364,30 @@ public final class StaffService {
 	 *
 	 * @param search v1.68: the list is looked at: sites not looked for yet are searched for
 	 */
-	private static List<StaffS2C.Site> siteViews(Market market, boolean search) {
+	private static List<StaffS2C.Site> siteViews(MinecraftServer server, Market market, boolean search) {
 		TradeExpansionConfig.Staff c = config();
 		List<StaffS2C.Site> list = new ArrayList<>();
 		for (com.akf.tradeexpansion.core.ExplorerMath.Site s : Explorers.sites()) {
 			Identifier id = Identifier.tryParse(s.site());
 			if (id == null) continue;
 			list.add(new StaffS2C.Site(id, Explorers.icon(s), s.rolls(), s.days(), s.success(),
-					com.akf.tradeexpansion.core.ExplorerMath.fee(c.explorerFeePerDay, s.days()),
-					com.akf.tradeexpansion.core.ExplorerMath.provisions(c.explorerProvisionsPerDay, s.days()),
-					ExplorerSites.distance(market, id, search)));
+					Explorers.fee(id, s), com.akf.tradeexpansion.core.ExplorerMath.provisions(c.explorerProvisionsPerDay, s.days()),
+					ExplorerSites.distance(server, market, id, search), 0));
+		}
+		// AB-26 (v1.76): then those of the present resource worlds of AK Spare Earth (what is not there is not listed)
+		for (com.akf.tradeexpansion.compat.sparearth.Expeditions.Kind kind : com.akf.tradeexpansion.compat.sparearth.Expeditions.Kind.values()) {
+			for (com.akf.tradeexpansion.core.ExplorerMath.Site s : Explorers.sites()) {
+				Identifier structure = Identifier.tryParse(s.site());
+				if (structure == null) continue;
+				Identifier id = Explorers.expedition(kind, structure);
+				com.akf.tradeexpansion.compat.sparearth.Expeditions.World world = ExplorerSites.world(server, id);
+				if (world == null) break;
+				int distance = ExplorerSites.distance(server, market, id, search);
+				if (distance == StaffS2C.Site.NOT_NEAR || distance == StaffS2C.Site.SEARCHING && !ExplorerSites.generates(server, world, id)) continue;
+				list.add(new StaffS2C.Site(id, Explorers.icon(s), Explorers.rolls(s, world), s.days(), s.success(), Explorers.fee(id, s),
+						com.akf.tradeexpansion.core.ExplorerMath.provisions(c.explorerProvisionsPerDay, s.days()), distance,
+						world.expiresAt() <= 0 ? 0 : (int) Math.clamp((world.expiresAt() - System.currentTimeMillis()) / 60_000, 1, Integer.MAX_VALUE)));
+			}
 		}
 		return list;
 	}
@@ -1429,7 +1460,7 @@ public final class StaffService {
 			case "explore_departed" -> Component.translatable(key, item, v.get(0), coins(v.get(1)), coins(v.get(2))); // v1.61
 			case "explore_departed_own" -> Component.translatable(key, item, v.get(0), v.get(1), coins(v.get(2)), coins(v.get(3))); // v1.68
 			case "explore_found" -> Component.translatable(key, item, v.get(0), v.get(1));
-			case "explore_failed", "explore_empty", "explore_changed" -> Component.translatable(key, item);
+			case "explore_failed", "explore_empty", "explore_changed", "explore_world_gone" -> Component.translatable(key, item);
 			default -> Component.translatable(key);
 		};
 	}
@@ -1487,7 +1518,7 @@ public final class StaffService {
 		List<StaffS2C.OrderGood> orderGoods = orders ? orderGoods(market, player.getUUID(), now) : List.of();
 		ServerPlayNetworking.send(player, new StaffS2C(market.id(), plain ? -1 : action.ordinal(), Optional.ofNullable(outcome.result()),
 				outcome.amount(), outcome.subject(), info(player, market, now), views(registry, market, player.getUUID()), carrierGoods, clerkGoods,
-				destinationGoods, destinations, hints, carrierHints, clerkHints, orders, orderGoods, siteViews(market, action == StaffRequestC2S.Action.LIST && request.quantity() > 0)));
+				destinationGoods, destinations, hints, carrierHints, clerkHints, orders, orderGoods, siteViews(player.level().getServer(), market, action == StaffRequestC2S.Action.LIST && request.quantity() > 0)));
 		if (!plain) BankService.sendAccount(player);
 	}
 

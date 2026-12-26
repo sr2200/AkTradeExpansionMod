@@ -113,6 +113,20 @@ class ConfigTest {
 		assertEquals(500, a.expeditionReward);
 	}
 
+	/** AB-26 (v1.76): explorers in the resource worlds. */
+	@Test
+	void explorerExpeditions() throws IOException {
+		Path file = dir.resolve("ak_trade_expansion.json");
+		Files.writeString(file, "{\"staff\": {\"explorerExpeditions\": false, \"explorerExpeditionFee\": 99}}");
+		TradeExpansionConfig.Staff staff = ConfigManager.read(file).staff;
+		assertEquals(false, staff.explorerExpeditions);
+		assertEquals(10, staff.explorerExpeditionFee);
+		Files.writeString(file, "{}");
+		staff = ConfigManager.read(file).staff;
+		assertEquals(true, staff.explorerExpeditions);
+		assertEquals(1.5, staff.explorerExpeditionFee);
+	}
+
 	@Test
 	void outOfRangeValuesAreCorrected() throws IOException {
 		Path file = dir.resolve("ak_trade_expansion.json");

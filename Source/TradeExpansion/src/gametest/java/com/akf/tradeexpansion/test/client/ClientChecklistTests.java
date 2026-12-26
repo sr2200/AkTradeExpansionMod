@@ -411,9 +411,9 @@ public class ClientChecklistTests implements FabricClientGameTest {
 
 	/** The run with AK Spare Earth (runClientGameTestSpareEarth, checklist 69). */
 	private static List<ClientCase> spareEarthCases() {
-		return List.of(new ClientCase("spare_earth_expedition", List.of("69-3", "69-4", "69-5", "69-9", "69-10", "69-12", "69-13", "69-17", "69-18"), "本物の AK Spare Earth を入れて（必ず遺跡の世代になる設定）：入った所の近くに野営地ができて交易画面が開く、遠征の許可証を使うキーで使うと資源ワールドに入って1枚減り、滞在時間が 90+30 分になる、市場イベント「遺跡の世代」が始まる、"
+		return List.of(new ClientCase("spare_earth_expedition", List.of("69-3", "69-4", "69-5", "69-9", "69-10", "69-12", "69-13", "69-17", "69-18", "69-22"), "本物の AK Spare Earth を入れて（必ず遺跡の世代になる設定）：入った所の近くに野営地ができて交易画面が開く、遠征の許可証を使うキーで使うと資源ワールドに入って1枚減り、滞在時間が 90+30 分になる、市場イベント「遺跡の世代」が始まる、"
 				+ "受けた遠征の依頼（市場に直接入れた）の試練の間の地図がもらえる、もう1枚で30分延びる、本当の試練の間の中に立つと依頼を果たして発見の報酬200c、"
-				+ "戻ると市場の掲示板のニュースになること。もう一度入って保険証を持って死ぬと、市場の依頼タブで無料で全部受け取れ、持たずに死ぬと、離れて読み込まれていない所から回収され、手数料を払って受け取れる（行と右の欄は日本語・英語×3つの大きさではみ出さない）こと（世代が作り直された後・資源ネザー・歩いて行く所は見ていない）", true, ClientSpareEarthCases::expedition));
+				+ "戻ると市場の掲示板のニュースになること。もう一度入って保険証を持って死ぬと、市場の依頼タブで無料で全部受け取れ、持たずに死ぬと、離れて読み込まれていない所から回収され、手数料を払って受け取れる（行と右の欄は日本語・英語×3つの大きさではみ出さない）。探検家の行き先に、本当にその世代にある遺跡が「資源ワールドの○○」として出て、選んで雇えること（世代が作り直された後・資源ネザー・歩いて行く所は見ていない）", true, ClientSpareEarthCases::expedition));
 	}
 
 	private static List<ClientCase> minimalCases() {
