@@ -14,14 +14,15 @@ const root = path.resolve(process.argv[2] || '.');
 const out = path.resolve(process.argv[3] || 'wiki');
 
 // Documents: file, wiki page name of the top page, short name used in chapter page names,
+// what it is about (Home), whether its chapters are folded in the sidebar (the full list has over 100 links),
 // and which heading levels become pages (a heading of level split[i] is split only inside the
 // "## " section whose title starts with the given prefix; '*' = every "## " section).
 const DOCS = [
-  { file: 'README.md', top: '使い方', prefix: '使い方', subsplit: ['遊び方'] },
-  { file: 'docs/goods-list.md', top: '商品一覧', prefix: '商品一覧', subsplit: [] },
-  { file: 'docs/config.md', top: '設定値一覧', prefix: '設定値一覧', subsplit: [] },
-  { file: 'docs/trade-mod-design.md', top: '設計書', prefix: '設計書', subsplit: ['2.'] },
-  { file: 'docs/goods-design.md', top: '商品設計書', prefix: '商品設計書', subsplit: [] },
+  { file: 'README.md', top: '使い方', prefix: '使い方', about: '導入、遊び方、コマンド、設定の書き方', folded: false, subsplit: ['遊び方'] },
+  { file: 'docs/goods-list.md', top: '商品一覧', prefix: '商品一覧', about: '売り買いできる品の値段・在庫・並ぶ市場', folded: true, subsplit: [] },
+  { file: 'docs/config.md', top: '設定値一覧', prefix: '設定値一覧', about: '設定ファイルの全部の項目と既定値・範囲', folded: true, subsplit: [] },
+  { file: 'docs/trade-mod-design.md', top: '設計書', prefix: '設計書', about: '仕様と計算式（開発する人向け）', folded: true, subsplit: ['2.'] },
+  { file: 'docs/goods-design.md', top: '商品設計書', prefix: '商品設計書', about: '商品と品揃えの決め方（開発する人向け）', folded: true, subsplit: [] },
 ];
 
 // Links between the documents point to their top pages.
@@ -194,7 +195,11 @@ const home = [
   '',
   'Minecraft Java Edition 26.4 向けの Fabric Mod「AK Trade Expansion」の使い方と設計書です。',
   '',
-  ...toc.map((t) => '- ' + wikiLink(t.title, t.doc.top)),
+  ...toc.map((t) => '- **' + wikiLink(t.doc.top, t.doc.top) + '**：' + t.doc.about),
+  '',
+  'はじめての人は ' + wikiLink('導入', '使い方-導入') + ' と ' + wikiLink('はじめ方', '使い方-はじめ方') + ' から読んでください。',
+  '',
+  '> 開発中の内容も入っています。公開している版にまだ無い機能は、[更新内容](' + REPO_URL + '/blob/' + BRANCH + '/docs/release/CHANGES.md)の「未リリース」にあります。',
   '',
   '> 使い方の正本はリポジトリの README（商品一覧・設定値一覧は `docs/`）、設計書の正本は `docs/` にあり、この Wiki はそこから自動で作っています。',
   '',
@@ -203,11 +208,14 @@ const home = [
 const sidebar = [
   '**' + wikiLink('Home', 'Home') + '**',
   '',
+  // The blank lines around the list keep it markdown inside <details>.
   ...toc.flatMap((t) => [
-    '**' + wikiLink(t.doc.top, t.doc.top) + '**',
-    '',
+    ...(t.doc.folded
+      ? ['<details><summary><b>' + t.doc.top + '</b></summary>', '', '- ' + wikiLink('目次', t.doc.top)]
+      : ['**' + wikiLink(t.doc.top, t.doc.top) + '**', '']),
     ...t.entries.map((e) => '  '.repeat(e.depth) + '- ' + wikiLink(e.title.replace(/【[^】]*】/g, '').trim(), e.page)),
     '',
+    ...(t.doc.folded ? ['</details>', ''] : []),
   ]),
 ].join('\n');
 
