@@ -110,8 +110,9 @@ def autotestLooks = providers.gradleProperty("autotest.looks").orElse("")
 def autotestLooksLevel = providers.gradleProperty("autotest.looksLevel").orElse("1")
 // -Pautotest.graphics=opengl (the default), vulkan or default: the graphics backend of the client game tests
 // (Minecraft's launch argument --graphicsBackend, which overrides the in-game setting; options.txt does not help, the
-// game tests reset the options). OpenGL by default: with Vulkan on a laptop's NVIDIA GPU (RTX 5070 Laptop, driver
-// 621.01) Minecraft 26.4 crashes with VK_ERROR_DEVICE_LOST when the tests resize the window (2026-12-09).
+// game tests reset the options). OpenGL by default: with Vulkan the game crashes with VK_ERROR_DEVICE_LOST when
+// a test enlarges the window in a world. A bug of Fabric's client game test API (fabric-api issue 5733), not of the
+// game or the driver: fixed in Fabric API 0.170.1+26.4.1, and a normal client does not crash.
 def autotestGraphics = providers.gradleProperty("autotest.graphics").orElse("opengl")
 loom {
 	runs {
