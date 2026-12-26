@@ -463,7 +463,7 @@
   "config.ak_trade_expansion.worldgen.spawnTraderNpc": "Spawn traders",
   "config.ak_trade_expansion.worldgen.spawnTraderNpc.desc": "Place a trader NPC in front of stalls",
   "config.ak_trade_expansion.log.trades": "Trade log",
-  "config.ak_trade_expansion.log.trades.desc": "Write every trade to the server log",
+  "config.ak_trade_expansion.log.trades.desc": "Write who traded what for how much, and events such as staff trips, ruin loot and market events, to the server log",
   "config.ak_trade_expansion.command.permissionLevel": "Command permission level",
   "config.ak_trade_expansion.command.permissionLevel.desc": "Permission needed for /aktradeex admin subcommands (2 = op)",
   "config.ak_trade_expansion.vanilla.disableVillagerTrades": "Disable villager trades",
