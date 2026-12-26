@@ -1,5 +1,6 @@
 // Reads the logs and the saved data of a game that was really played and writes what happened in it, feature by feature
-// (docs/release/playlog.md). It only reads the game's files.
+// (docs/release/playlog.md). It only reads the game's files,
+// and keeps copies of its logs in playlogs/ (the game deletes them, see keepLogs).
 //   node tools/playlog/playlog.js [game folder] [--since 2026-12-20] [--world name]
 // Without a folder: the Prism Launcher instance with this mod that was played last. Without --since: from the log file
 // in which the world's first market was made (older logs may be of another world).
@@ -9,6 +10,7 @@ const path = require('path');
 const zlib = require('zlib');
 
 const MOD = 'ak_trade_expansion';
+const KEPT = path.join(__dirname, '..', '..', 'playlogs');
 const args = process.argv.slice(2);
 const option = name => {
 	const i = args.indexOf(name);
@@ -74,14 +76,46 @@ function readNbt(file) {
 	return read(type).data ?? {};
 }
 
-/** The log files, oldest first: dated ones (2026-12-26-5.log.gz), then latest.log. */
-function readLogs(game) {
-	const dir = path.join(game, 'logs');
-	const key = f => f.match(/^(\d+-\d+-\d+)-(\d+)\.log\.gz$/);
-	const files = list(dir).filter(key).sort((a, b) => key(a)[1].localeCompare(key(b)[1]) || key(a)[2] - key(b)[2]);
-	const logs = files.map(f => ({name: f.replace('.log.gz', ''), date: key(f)[1], text: zlib.gunzipSync(fs.readFileSync(path.join(dir, f)), {finishFlush: zlib.constants.Z_SYNC_FLUSH}).toString('utf8')}));
-	const last = path.join(dir, 'latest.log');
-	if (fs.existsSync(last) && fs.statSync(last).size) logs.push({name: 'latest', date: '9999', text: fs.readFileSync(last, 'utf8')});
+/**
+ * The game keeps only 7 logs a day: starting it once more deletes the oldest of that day and renumbers the rest. So every
+ * finished log is copied to playlogs/<game>/ (not in the repository), named by its day and the time it was finished
+ * (the file time, which renumbering keeps).
+ */
+function keepLogs(game) {
+	const from = path.join(game, 'logs');
+	const to = path.join(KEPT, path.resolve(game).replace(/[^\p{L}\p{N}]+/gu, '_'));
+	fs.mkdirSync(to, {recursive: true});
+	let added = 0;
+	for (const f of list(from)) {
+		const m = f.match(/^(\d+-\d+-\d+)-\d+\.log\.gz$/);
+		if (!m) continue;
+		const source = path.join(from, f);
+		const target = path.join(to, `${m[1]}_${Math.floor(time(source) / 1000)}.log.gz`);
+		if (time(target) && fs.statSync(target).size === fs.statSync(source).size) continue;
+		fs.copyFileSync(source, target + '.part');
+		fs.renameSync(target + '.part', target); // never a half-written copy
+		added++;
+	}
+	return {dir: to, added};
+}
+
+/** The kept logs, oldest first, then latest.log. */
+function readLogs(game, dir) {
+	const key = f => f.match(/^(\d+-\d+-\d+)_(\d+)\.log\.gz$/);
+	const files = list(dir).filter(key).sort((a, b) => key(a)[2] - key(b)[2]);
+	const seen = new Set(); // the same log twice when the game folder was copied and the file times changed
+	const logs = [];
+	for (const f of files) {
+		const text = zlib.gunzipSync(fs.readFileSync(path.join(dir, f)), {finishFlush: zlib.constants.Z_SYNC_FLUSH}).toString('utf8');
+		if (seen.has(text)) continue;
+		seen.add(text);
+		logs.push({name: `${key(f)[1]} ${text.match(/^\[(\d+:\d+)/)?.[1] ?? ''}`.trim(), date: key(f)[1], text});
+	}
+	const last = path.join(game, 'logs', 'latest.log');
+	if (fs.existsSync(last) && fs.statSync(last).size) {
+		const text = fs.readFileSync(last, 'utf8');
+		if (!seen.has(text)) logs.push({name: 'latest', date: '9999', text});
+	}
 	const logged = logs.filter(l => l.text.includes(MOD));
 	if (sinceOption) return logged.filter(l => l.date >= sinceOption);
 	const first = logged.findLastIndex(l => /Created market #1 /.test(l.text));
@@ -104,7 +138,8 @@ const count = a => {
 
 const game = gameFolder();
 const world = worldFolder(game);
-const logs = readLogs(game);
+const kept = keepLogs(game);
+const logs = readLogs(game, kept.dir);
 if (!logs.length) throw new Error(`No logs with ${MOD} in ${game}`);
 const lines = logs.flatMap(l => l.text.split(/\r?\n/).map(t => t.match(/^\[[^\]]*\] \[(.*?)\/(\w+)\](?::| \([^)]*\)) (.*)$/)).filter(Boolean)
 	.map(m => ({log: l.name, thread: m[1], level: m[2], text: m[3]})));
@@ -158,6 +193,7 @@ L.push('# 遊んだ記録', '', '`tools/playlog/playlog.js` が作る生成物�
 p(`ゲーム：${game}`);
 p(`ワールド：${world ? path.basename(world) : 'なし'}`);
 p(`ログ：${logs[0].name} 〜 ${logs.at(-1).name}（${logs.length}本）、市場の日 ${days[0] ?? '?'} 〜 ${days.at(-1) ?? '?'}（記録のある日 ${days.length}）`);
+p(`写したログ：今回 ${kept.added}本、全部で ${list(kept.dir).length}本（${path.basename(KEPT)}/）`);
 p(`Mod の版：${versions[0] ?? '?'} 〜 ${versions.at(-1) ?? '?'}（途中で数値が変わった機能は、新しい版の分だけを見る。--since で絞れる）`);
 
 h('問題（エラー・重さ）');
