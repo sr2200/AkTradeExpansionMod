@@ -148,7 +148,8 @@ public final class LedgerService {
 		}
 		// W: the lifetime figures of the rank, and the encyclopedia
 		book.volume += trade.total();
-		book.markets.add(trade.marketId());
+		com.akf.tradeexpansion.market.Market at = com.akf.tradeexpansion.market.MarketRegistry.get(server).get(trade.marketId());
+		if (at == null || !at.isCamp()) book.markets.add(trade.marketId()); // AB-24: a camp is no market to count
 		mergeMarkets(trade.player(), book);
 		Encyclopedia.record(trade.player(), book, trade.goods());
 		if (!trade.buy()) specialtySold(trade.player(), server, trade.marketId(), trade.goods());

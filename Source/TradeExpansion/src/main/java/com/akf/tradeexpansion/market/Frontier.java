@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.AdventureMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.registry.ModItems;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -39,11 +40,29 @@ public final class Frontier {
 	/** The supplies a frontier market pays more for. */
 	public static final TagKey<Item> SUPPLIES = TagKey.create(Registries.ITEM, TradeExpansion.id("frontier_supplies"));
 
+	/** AB-24 (v1.74): what the snapshot's {@code frontier} says of the camp of an expedition (no structure has this id). */
+	public static final String CAMP = "camp";
+
 	private Frontier() {
 	}
 
-	/** Multiplier of B of a goods at {@code market}: {@code adventure.frontierMultiplier} for the supplies at a frontier market. */
+	/** AB-24: what a camp sells dear: the supplies, and the permit that lets one stay longer. */
+	private static boolean isCampSupply(GoodsDefinition def) {
+		return isSupply(def) || def.item().equals(BuiltInRegistries.ITEM.getKey(ModItems.EXPEDITION_PERMIT));
+	}
+
+	/** AB-24: whether {@code def} is one of the finds a camp only buys (all but its supplies and the coins). */
+	public static boolean isCampFind(Market market, GoodsDefinition def) {
+		return market.isCamp() && def != null && def.unit() == 1 && !isCampSupply(def);
+	}
+
+	/** Multiplier of B of a goods at {@code market}: {@code adventure.frontierMultiplier} for the supplies at a frontier market; AB-24: those of a camp. */
 	public static double multiplier(Market market, GoodsDefinition def) {
+		if (market.isCamp()) { // AB-24
+			if (def == null || def.unit() != 1) return 1.0;
+			TradeExpansionConfig.Adventure a = TradeExpansionConfig.get().adventure;
+			return isCampSupply(def) ? a.campSupplyMultiplier : a.campFindMultiplier;
+		}
 		if (!market.isFrontier()) return 1.0;
 		TradeExpansionConfig.Adventure c = TradeExpansionConfig.get().adventure;
 		if (!c.frontier || !isSupply(def)) return 1.0;
@@ -59,7 +78,7 @@ public final class Frontier {
 
 	/** Whether {@code goodsId} is a supply that fetches more at {@code market} (for the screen and the advancement). */
 	public static boolean raised(Market market, Identifier goodsId) {
-		return multiplier(market, GoodsCatalog.get(goodsId)) > 1.0;
+		return !market.isCamp() && multiplier(market, GoodsCatalog.get(goodsId)) > 1.0;
 	}
 
 	/** Goods {@code adventure.frontierExtraGoods} adds at a frontier market (0 elsewhere or when the frontier is off). */

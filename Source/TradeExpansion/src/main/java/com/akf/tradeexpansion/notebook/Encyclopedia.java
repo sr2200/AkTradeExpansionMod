@@ -39,6 +39,9 @@ public final class Encyclopedia {
 	/** Market profiles named in a hint at most (then "and others"). */
 	private static final int HINT_PROFILES = 3;
 
+	/** AB-24 (v1.74): the camp of an expedition, no place to look for goods. */
+	private static final Identifier CAMP_PROFILE = com.akf.tradeexpansion.TradeExpansion.id("expedition_camp");
+
 	private Encyclopedia() {
 	}
 
@@ -152,6 +155,7 @@ public final class Encyclopedia {
 	public static Map<Identifier, List<Component>> hints() {
 		Map<Identifier, List<Identifier>> profiles = new LinkedHashMap<>();
 		MarketProfiles.all().forEach((profileId, profile) -> {
+			if (profileId.equals(CAMP_PROFILE)) return;
 			for (Identifier g : profile.always()) add(profiles, g, profileId);
 			for (MarketProfile.Pool pool : profile.pools()) {
 				for (MarketProfile.Entry e : pool.entries()) add(profiles, e.goods(), profileId);

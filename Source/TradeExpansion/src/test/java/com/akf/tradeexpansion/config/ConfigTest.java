@@ -93,7 +93,8 @@ class ConfigTest {
 	void expeditions() throws IOException {
 		Path file = dir.resolve("ak_trade_expansion.json");
 		Files.writeString(file, "{\"adventure\": {\"expeditions\": false, \"expeditionShare\": 3, \"expeditionStructures\": [\"igloo\", \"No Id\"], "
-				+ "\"expeditionPermitMinutes\": -5, \"expeditionThemeEvents\": false, \"expeditionRuinsMultiplier\": 0}}");
+				+ "\"expeditionPermitMinutes\": -5, \"expeditionThemeEvents\": false, \"expeditionRuinsMultiplier\": 0, "
+				+ "\"expeditionCamp\": false, \"campSupplyMultiplier\": 0.5, \"campFindMultiplier\": 2}}");
 		TradeExpansionConfig.Adventure a = ConfigManager.read(file).adventure;
 		assertEquals(false, a.expeditions);
 		assertEquals(1, a.expeditionShare);
@@ -101,6 +102,9 @@ class ConfigTest {
 		assertEquals(0, a.expeditionPermitMinutes);
 		assertEquals(false, a.expeditionThemeEvents);
 		assertEquals(1, a.expeditionRuinsMultiplier);
+		assertEquals(false, a.expeditionCamp);
+		assertEquals(1, a.campSupplyMultiplier);
+		assertEquals(1, a.campFindMultiplier);
 		assertEquals(500, a.expeditionReward);
 	}
 

@@ -520,7 +520,7 @@ class BundledDataTest {
 	void profilesDecodeAndReferenceKnownGoods() throws IOException {
 		Map<String, GoodsDefinition> goods = decodeAll("goods", GoodsDefinition.CODEC);
 		Map<String, MarketProfile> profiles = decodeAll("market_profile", MarketProfile.CODEC);
-		assertEquals(13, profiles.size());
+		assertEquals(14, profiles.size());
 		profiles.forEach((name, p) -> {
 			Stream.concat(p.always().stream(), p.pools().stream().flatMap(pool -> pool.entries().stream()).map(MarketProfile.Entry::goods))
 					.forEach(id -> assertTrue(goods.containsKey(id.getPath()), name + ": unknown goods " + id));
@@ -530,6 +530,11 @@ class BundledDataTest {
 		});
 		assertEquals(List.of(), profiles.get("default_overworld").conditions());
 		assertEquals(10, profiles.get("plains_village").priority());
+		// AB-24: a camp always deals in the same goods, and no other market gets its profile
+		MarketProfile camp = profiles.get("expedition_camp");
+		assertEquals(List.of(), camp.pools());
+		assertEquals(1, camp.conditions().size());
+		assertTrue(profiles.entrySet().stream().allMatch(e -> e.getValue() == camp || e.getValue().priority() < camp.priority()));
 	}
 
 	/**

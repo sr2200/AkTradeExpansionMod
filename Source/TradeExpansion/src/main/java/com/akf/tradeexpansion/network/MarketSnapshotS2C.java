@@ -70,7 +70,7 @@ import java.util.List;
  * @param staffTab     Q (v0.48.2): show the staff tab: staff is on, or the player still has employees (to take their money and goods back)
  * @param mint         N-4: minting at the market's mint (exchange tab)
  * @param outlook      v0.79: with a school, how long the shortages and trends of the market still last
- * @param frontier     AB-11 (v1.40): the dangerous structure near a frontier market, "" for other markets
+ * @param frontier     AB-11 (v1.40): the dangerous structure near a frontier market, {@code Frontier.CAMP} for the camp of an expedition (AB-24), "" for other markets
  * @param maps         AB-14 (v1.44): the maps the market's map shop sells today
  * @param villageTrait AC-2 (v1.48): the village's trait ({@code VillageWorkMath.TRAITS} key), "" for none
  * @param cart         AC-4 (v1.51): the last cart trip of the market within the last week
@@ -203,7 +203,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 	 * @param shortageLeft  K-2 (v0.78): units still to sell to fulfill the shortage (0 = not short or cannot be fulfilled)
 	 * @param rainMultiplier U (v0.82): multiplier of B of a rainy spell (1 = none)
 	 * @param event         V: the market event felt most on this good here
-	 * @param frontierMultiplier AB-11 (v1.40): multiplier of B of a supply at a frontier market (1 = none)
+	 * @param frontierMultiplier AB-11 (v1.40): multiplier of B of a supply at a frontier market, or of a good at a camp (AB-24) (1 = none)
 	 * @param haulMultiplier AB-16 (v1.47): multiplier of B of what adventurers bring back here (1 = none)
 	 * @param haulReason AB-16: why ({@link com.akf.tradeexpansion.market.HaulDemand.Reason} ordinal, 0 = none)
 	 * @param workMultiplier AC-1 (v1.48): multiplier of the restock r from the village's villagers (1 = none)
@@ -777,8 +777,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				rc.hardQuestLevel, rc.specialBonusLevel);
 		return new MarketSnapshotS2C(market.id(), market.center(), gameTime, market.level(), views, requests,
 				TradeExpansionConfig.get().trade.bulkDiscount(), reputation, developmentView(market, player, gameTime), TrendView.of(market),
-				TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid)), MintView.of(market),
-				OutlookView.of(player.level(), market, gameTime), market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime),
+				!market.isCamp() && (TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid))), MintView.of(market),
+				OutlookView.of(player.level(), market, gameTime), market.isCamp() ? Frontier.CAMP : market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime),
 				com.akf.tradeexpansion.market.VillageWork.trait(market), CartView.of(registry, market, gameTime),
 				SettlementView.of(market, player), SurveyView.of(market), AntiqueView.of(market));
 	}

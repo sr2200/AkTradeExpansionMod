@@ -1846,6 +1846,7 @@ public final class StaffService {
 	}
 
 	private static Outcome hire(ServerPlayer player, MarketRegistry registry, Market market, MarketMenu menu, StaffRequestC2S request, long now) {
+		if (market.isCamp()) return new Outcome(TradeResult.NOT_AVAILABLE); // AB-24
 		TradeExpansionConfig.Staff c = config();
 		boolean carrier = request.action() == StaffRequestC2S.Action.HIRE_CARRIER;
 		if (TradeExpansionConfig.get().reputation.enabled && Reputation.level(market, player.getUUID(), now) < c.minReputationLevel) {

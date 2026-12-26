@@ -365,6 +365,10 @@ public final class ConfigScreen {
 				.option(intField("adventure.expeditionPermitMinutes", add.expeditionPermitMinutes, () -> ad.expeditionPermitMinutes, v -> ad.expeditionPermitMinutes = v, 0, 1440))
 				.option(bool("adventure.expeditionThemeEvents", add.expeditionThemeEvents, () -> ad.expeditionThemeEvents, v -> ad.expeditionThemeEvents = v))
 				.option(doubleField("adventure.expeditionRuinsMultiplier", add.expeditionRuinsMultiplier, () -> ad.expeditionRuinsMultiplier, v -> ad.expeditionRuinsMultiplier = v, 1, 10))
+				// AB-24 (v1.74): the camp there
+				.option(bool("adventure.expeditionCamp", add.expeditionCamp, () -> ad.expeditionCamp, v -> ad.expeditionCamp = v))
+				.option(doubleField("adventure.campSupplyMultiplier", add.campSupplyMultiplier, () -> ad.campSupplyMultiplier, v -> ad.campSupplyMultiplier = v, 1, 10))
+				.option(doubleField("adventure.campFindMultiplier", add.campFindMultiplier, () -> ad.campFindMultiplier, v -> ad.campFindMultiplier = v, 0.1, 1))
 				// AB-21 (v1.65): the appraiser
 				.option(bool("adventure.antiqueAppraisal", add.antiqueAppraisal, () -> ad.antiqueAppraisal, v -> ad.antiqueAppraisal = v))
 				.option(doubleField("adventure.antiquePriceMultiplier", add.antiquePriceMultiplier, () -> ad.antiquePriceMultiplier, v -> ad.antiquePriceMultiplier = v, 0, 10))

@@ -41,6 +41,21 @@ class ExpeditionDataTest {
 	}
 
 	@Test
+	void campOfAGeneration() {
+		ExpeditionData data = new ExpeditionData();
+		assertEquals(ExpeditionData.NO_CAMP, data.camp(WORLD, 3));
+		data.setCamp(WORLD, 3, 12);
+		data = roundTrip(data);
+		assertEquals(12, data.camp(WORLD, 3));
+		assertEquals(ExpeditionData.NO_CAMP, data.camp("ak_spare_earth:resource_nether", 3));
+		assertEquals(ExpeditionData.NO_CAMP, data.camp(WORLD, 4));
+		// after a search the next one waits
+		assertTrue(data.lookForCamp(WORLD, 4, 100, 200));
+		assertFalse(data.lookForCamp(WORLD, 4, 299, 200));
+		assertTrue(data.lookForCamp(WORLD, 4, 300, 200));
+	}
+
+	@Test
 	void newsWaitForTheirFinder() {
 		ExpeditionData data = new ExpeditionData();
 		data.addNews(new ExpeditionData.News(A, CITY, 3));

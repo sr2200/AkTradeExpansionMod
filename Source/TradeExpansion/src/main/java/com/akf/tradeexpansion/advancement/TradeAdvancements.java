@@ -67,7 +67,7 @@ public final class TradeAdvancements implements AdvancementEvents {
 		if (market.dimension().equals(Level.NETHER)) event(player, TRADE_NETHER);
 		if (market.dimension().equals(Level.END)) event(player, TRADE_END);
 		List<Long> traded = player.getAttachedOrElse(TRADED_MARKETS, List.of());
-		if (!traded.contains(market.id())) {
+		if (!market.isCamp() && !traded.contains(market.id())) { // AB-24: a camp is no market to count
 			List<Long> updated = new ArrayList<>(traded);
 			updated.add(market.id());
 			traded = List.copyOf(updated);

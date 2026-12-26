@@ -55,6 +55,7 @@ public final class SpecialtyPrices {
 
 	/** Whether {@code goodsId} is a specialty that {@code market} only buys. */
 	public static boolean buysOnly(Market market, Identifier goodsId) {
+		if (market.isCamp()) return false; // AB-24: its own prices
 		Specialties s = Specialties.get(goodsId);
 		return s != null && !s.isOrigin(market.profileId());
 	}
@@ -105,9 +106,9 @@ public final class SpecialtyPrices {
 		return s != null && s.fromOtherDimension(market.dimension().identifier());
 	}
 
-	/** The params of a specialty at a market that only buys it: no stock of its own (T = r = 0); others unchanged. */
+	/** The params of a specialty (or a find at a camp, AB-24) at a market that only buys it: no stock of its own (T = r = 0); others unchanged. */
 	public static GoodParams apply(Market market, Identifier goodsId, GoodParams p) {
-		if (!buysOnly(market, goodsId)) return p;
+		if (!buysOnly(market, goodsId) && !Frontier.isCampFind(market, com.akf.tradeexpansion.data.GoodsCatalog.get(goodsId))) return p;
 		return new GoodParams(p.basePrice(), p.elasticity(), p.spread(), 0, p.maxStock(), 0, p.minMultiplier(), p.maxMultiplier(),
 				p.consumePerDay(), p.halfLifeDays());
 	}

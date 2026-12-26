@@ -458,6 +458,14 @@ public final class MarketRegistry extends SavedData {
 		return market;
 	}
 
+	/** AB-24 (v1.74): the market of an expedition's camp, whose stall is at {@code pos}; also where there are no other markets. */
+	public Market foundCamp(ServerLevel level, BlockPos pos) {
+		Market market = createMarket(level, pos, MarketOrigin.CAMP, List.of(), null);
+		market.stalls().add(pos.immutable());
+		setDirty();
+		return market;
+	}
+
 	/**
 	 * What placing a stall at {@code pos} would do, without changing anything (C-1): join the nearest market within
 	 * {@code mergeRadius}, found a new one, or be refused (too close to a market, or {@code market.newMarketRequires}).
@@ -478,7 +486,7 @@ public final class MarketRegistry extends SavedData {
 
 	public Preview preview(ServerLevel level, BlockPos pos, MarketOrigin origin) {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
-		if (excluded(level.dimension())) {
+		if (excluded(level.dimension()) || origin == MarketOrigin.CAMP) { // AB-24: a camp is not founded again by its stall
 			return new Preview(Preview.Kind.REFUSED, null, Double.POSITIVE_INFINITY, Rejection.EXCLUDED_DIMENSION, excludedReason());
 		}
 		Market nearest = nearestWithin(level.dimension(), pos, Double.MAX_VALUE);

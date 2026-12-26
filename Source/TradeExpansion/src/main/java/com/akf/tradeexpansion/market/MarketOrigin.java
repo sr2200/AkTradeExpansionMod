@@ -6,7 +6,9 @@ import net.minecraft.util.StringRepresentable;
 /** How a market was created (D-1 condition {@code ak_trade_expansion:origin}). */
 public enum MarketOrigin implements StringRepresentable {
 	NATURAL("natural"),
-	CRAFTED("crafted");
+	CRAFTED("crafted"),
+	/** AB-24 (v1.74): the camp of an expedition, gone with its resource world. */
+	CAMP("camp");
 
 	public static final Codec<MarketOrigin> CODEC = StringRepresentable.fromEnum(MarketOrigin::values);
 

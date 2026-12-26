@@ -43,11 +43,13 @@ public final class MarketNames {
 
 	/** Screen title / board line: "name (level)". */
 	public static Component title(Market market) {
+		if (market.isCamp()) return name(market); // AB-24
 		return Component.translatable("container.ak_trade_expansion.market_title", name(market), levelName(market));
 	}
 
 	/** "Hamlet" .. "City" (D-4), or "Being settled" (AD, v1.54). */
 	public static Component levelName(Market market) {
+		if (market.isCamp()) return Component.translatable("market_level.ak_trade_expansion.camp"); // AB-24
 		return market.isSettlement() ? Component.translatable("market_level.ak_trade_expansion.settlement") : MarketStallBlockEntity.levelName(market.level());
 	}
 
@@ -57,6 +59,7 @@ public final class MarketNames {
 	 * the market has no namer yet.
 	 */
 	public static boolean canRename(ServerPlayer player, Market market) {
+		if (market.isCamp()) return false; // AB-24
 		if (player.level().getServer().isSingleplayerOwner(player.nameAndId())) return true;
 		boolean op = Commands.<net.minecraft.commands.CommandSourceStack>hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS).test(player.createCommandSourceStack());
 		return switch (TradeExpansionConfig.get().market.renamePermission) {

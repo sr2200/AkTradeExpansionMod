@@ -1,0 +1,45 @@
+{
+  "display_name": {
+    "translate": "ak_trade_expansion.profile.expedition_camp"
+  },
+  "priority": 1000,
+  "weight": 1,
+  "conditions": [
+    {
+      "type": "ak_trade_expansion:origin",
+      "origin": "camp"
+    }
+  ],
+  "always": [
+    "ak_trade_expansion:bread",
+    "ak_trade_expansion:apple",
+    "ak_trade_expansion:golden_carrot",
+    "ak_trade_expansion:torch",
+    "ak_trade_expansion:arrow",
+    "ak_trade_expansion:coal",
+    "ak_trade_expansion:iron_ingot",
+    "ak_trade_expansion:copper_ingot",
+    "ak_trade_expansion:gold_ingot",
+    "ak_trade_expansion:redstone",
+    "ak_trade_expansion:lapis_lazuli",
+    "ak_trade_expansion:diamond",
+    "ak_trade_expansion:oak_log",
+    "ak_trade_expansion:spruce_log",
+    "ak_trade_expansion:flint",
+    "ak_trade_expansion:leather",
+    "ak_trade_expansion:bone",
+    "ak_trade_expansion:string",
+    "ak_trade_expansion:gunpowder",
+    "ak_trade_expansion:spider_eye",
+    "ak_trade_expansion:rotten_flesh",
+    "ak_trade_expansion:ender_pearl",
+    "ak_trade_expansion:obsidian",
+    "ak_trade_expansion:quartz",
+    "ak_trade_expansion:glowstone_dust",
+    "ak_trade_expansion:blaze_rod",
+    "ak_trade_expansion:magma_cream",
+    "ak_trade_expansion:ghast_tear",
+    "ak_trade_expansion:nether_wart"
+  ],
+  "pools": []
+}

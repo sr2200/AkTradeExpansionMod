@@ -43,8 +43,12 @@ public final class VillageStalls {
 		// Pools are read when chunks generate; the server's registries exist from SERVER_STARTING on.
 		ServerLifecycleEvents.SERVER_STARTING.register(VillageStalls::addToPools);
 		PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
-			if (!TradeExpansionConfig.get().worldgen.protectNaturalStalls || player.isCreative()) return true;
-			if (blockEntity instanceof MarketStallBlockEntity stall && stall.origin() == MarketOrigin.NATURAL) {
+			if (player.isCreative() || !(blockEntity instanceof MarketStallBlockEntity stall)) return true;
+			if (stall.origin() == MarketOrigin.CAMP) { // AB-24: there is only one in a generation, for everybody
+				player.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.camp_protected").withStyle(ChatFormatting.RED));
+				return false;
+			}
+			if (TradeExpansionConfig.get().worldgen.protectNaturalStalls && stall.origin() == MarketOrigin.NATURAL) {
 				player.sendOverlayMessage(Component.translatable("message.ak_trade_expansion.stall_protected").withStyle(ChatFormatting.RED));
 				return false;
 			}

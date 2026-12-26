@@ -50,7 +50,7 @@ public final class MarketAccess {
 		}
 		com.akf.tradeexpansion.adventure.MapShop.prepare(level, market, now); // AB-14 (v1.44): the map shop's offers of the day
 		ServerPlayNetworking.send(player, MarketSnapshotS2C.of(market, player, now));
-		LedgerService.notePrices(player, market, now); // T: price notes of the notebook
+		if (!market.isCamp()) LedgerService.notePrices(player, market, now); // T: price notes of the notebook
 		BankService.sendAccount(player);
 		LotteryService.send(player); // X: the bank tab's lottery
 		StockService.send(player); // Y: the bank tab's shares

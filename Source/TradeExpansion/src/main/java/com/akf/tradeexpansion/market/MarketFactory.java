@@ -41,6 +41,9 @@ public final class MarketFactory {
 	/** Villagers are counted within this height above / below the market center (D-4). */
 	static final int VILLAGER_HEIGHT = 32;
 
+	/** AB-24 (v1.74): the goods outside N a camp deals in too. */
+	private static final Set<Identifier> CAMP_AUTO_GOODS = Set.of(TradeExpansion.id("emerald_coin"), TradeExpansion.id("expedition_permit"));
+
 	private MarketFactory() {
 	}
 
@@ -94,17 +97,19 @@ public final class MarketFactory {
 		MarketContext context = new MarketContext(level, market.center(), market.origin());
 
 		int measured = measureLevel(level, market.center());
-		if (market.isSettlement()) measured = MarketLevel.MIN_LEVEL; // AD (v1.54)
+		if (market.isSettlement() || market.isCamp()) measured = MarketLevel.MIN_LEVEL; // AD (v1.54), AB-24
 		market.setMeasuredLevel(measured);
 		market.setLevel(Math.max(minLevel, DevelopmentMath.effectiveLevel(measured, levelBonus(market)))); // N-3
 		market.setLastLevelCheckGameTime(now);
 		market.setProfileId(MarketProfiles.choose(context, random));
 		SpecialtyPrices.invalidate(); // W-3: the profile decides the specialties it stocks
+		if (market.isCamp()) market.setFrontier(""); // AB-24: none is looked for
 		Frontier.check(level, market); // AB-11 (v1.40): a frontier market lists supplies first
 
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		int target = goodsTarget(market, market.level());
 		MarketProfile profile = MarketProfiles.get(market.profileId());
+		if (market.isCamp() && profile != null) target = profile.always().size(); // AB-24: always the same goods
 		List<String> selected;
 		// AB-11 (v1.40): a frontier market's extra goods are supplies, listed first (so they are the last to be shelved)
 		List<Identifier> supplies = Frontier.supplies(market);
@@ -132,6 +137,7 @@ public final class MarketFactory {
 		boolean added = false;
 		for (Map.Entry<Identifier, GoodsDefinition> e : GoodsCatalog.all().entrySet()) {
 			List<MarketCondition> conditions = e.getValue().autoAdd().orElse(null);
+			if (market.isCamp() && !CAMP_AUTO_GOODS.contains(e.getKey())) continue;
 			if (conditions != null && market.good(e.getKey()) == null && MarketCondition.all(conditions, context)) {
 				addGood(market, e.getKey(), random, neighbors, now);
 				added = true;
@@ -160,6 +166,7 @@ public final class MarketFactory {
 	 * @return {@code 1} if the market grew, {@code -1} if it shrank, {@code 0} otherwise
 	 */
 	public static int resizeIfDue(ServerLevel level, Market market, List<Market> neighbors) {
+		if (market.isCamp()) return 0; // AB-24
 		long now = MarketClock.now(level);
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		double interval = config.market.levelCheckIntervalDays * PriceModel.TICKS_PER_DAY;
@@ -180,6 +187,7 @@ public final class MarketFactory {
 	 * @return {@code 1} if the market grew, {@code -1} if it shrank, {@code 0} otherwise
 	 */
 	public static int resize(ServerLevel level, Market market, List<Market> neighbors) {
+		if (market.isCamp()) return 0; // AB-24
 		long now = MarketClock.now(level);
 		TradeExpansionConfig config = TradeExpansionConfig.get();
 		market.setLastLevelCheckGameTime(now);
