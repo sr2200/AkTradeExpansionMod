@@ -1206,8 +1206,6 @@ final class StaffTab {
 		}
 		lines.add(Component.translatable(shareSell ? "screen.ak_trade_expansion.staff.shares.summary.sell_note" : "screen.ak_trade_expansion.staff.shares.summary.buy_note")
 				.withStyle(ChatFormatting.GRAY));
-		// plain text: with arguments in it a line breaks at the argument instead of at the edge
-		lines.replaceAll(l -> Component.literal(l.getString()).withStyle(l.getStyle()));
 		return lines;
 	}
 
@@ -1225,8 +1223,7 @@ final class StaffTab {
 		Component text = mode == Mode.PICK_SHARE
 				? Component.translatable(shareSell ? "screen.ak_trade_expansion.staff.shares.pick.sell" : "screen.ak_trade_expansion.staff.shares.pick.buy")
 				: mode == Mode.PICK_ORDER ? Component.translatable("screen.ak_trade_expansion.staff.orders.pick")
-				: shares ? Component.literal(Component.translatable("screen.ak_trade_expansion.staff.orders.hint.shares", percent(data.info().clerkCommission()),
-						percent(data.info().shareCommission())).getString())
+				: shares ? Component.translatable("screen.ak_trade_expansion.staff.orders.hint.shares", percent(data.info().clerkCommission()), percent(data.info().shareCommission()))
 				: Component.translatable("screen.ak_trade_expansion.staff.orders.hint", percent(data.info().clerkCommission()));
 		// Up to the back button (y + 137).
 		wrapped(g, font, text, px, y + 58, PANEL_W, 77, COLOR_DARK);

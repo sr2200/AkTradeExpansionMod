@@ -3,7 +3,7 @@
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
 - サーバー：バージョン 1.0.1-dev.126+26.4、2026-12-26 13:25、322 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.126+26.4、2026-12-26 13:30、190 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.127+26.4、2026-12-26 13:32、190 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:45、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:45、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 1.0.1-dev.108+26.4、2026-12-25 15:45、2 件中 0 件失敗
@@ -522,13 +522,13 @@
 | 65-15・65-16 | `notebook_spots` | クライアント | ✔ | 許可状を持って開いた手帳の「地図」に緑の印と凡例が出て、印のツールチップに座標と理由が出ること、`adventure.surveyMaps` が OFF でも印の地図が出て、許可状が無ければ説明だけになること、文字が重ならず凡例が切れないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。書見台から開いた時は見ていない |
 | 1-3 | `config_screen_tabs` | クライアント | ✔ | 設定画面が開き、各タブに切り替えられることのみ（表示は画像で確認） |
 | 1-3 | `layout_config_screen` | クライアント | ✔ | タイトル画面から開いた設定画面の各タブの文字が重ならず、画面からはみ出さず、翻訳キーがそのまま出ないこと（日本語と英語、854×480 と 1920×1080）。タイトル画面では「追加の商品と消耗品」が押せないこと |
-| 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
 | 13-1 | `config_save_applies` | クライアント | ✔ | 全部 |
-| 59-16 | `staff_share_orders` | クライアント | ✔ | 番頭の「注文」に「＋ 株を買う注文を足す」「＋ 株を売る注文を足す」が出て、商会を選ぶと株数・値段・手数料と給金こみの額の説明が出て、「注文する」で注文が一覧に出ること（クリックして変える所・雇い人の一覧のツールチップも）。注文の一覧・商会の一覧・説明・右の欄が3つの大きさ×日本語・英語で重ならないこと（画面のボタンで取り消す所は見ていない） |
 | 26-13 | `staff_clerk` | クライアント | ✔ | 全部 |
 | 26-11 | `staff_clerk` | クライアント | ✔ | 番頭の品の一覧（手持ちのある品が先・「1日 約○c・手持ち○」・おすすめのツールチップ）、下限の初期値がおすすめ（売値の85%）、雇うと品が預けられること（少しずつ売れ続けるのは見ていない） |
 | 26-24・26-12 | `staff_clerk_change` | クライアント | ✔ | 全部 |
 | 26-16 | `staff_clerk_change` | クライアント | ✔ | 番頭を画面の「解雇する」で解雇すると所持金が戻り、一覧から消えること（運び屋の売れ残りは staff_carrier_change で見る） |
+| 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
+| 59-16 | `staff_share_orders` | クライアント | ✔ | 番頭の「注文」に「＋ 株を買う注文を足す」「＋ 株を売る注文を足す」が出て、商会を選ぶと株数・値段・手数料と給金こみの額の説明が出て、「注文する」で注文が一覧に出ること（クリックして変える所・雇い人の一覧のツールチップも）。注文の一覧・商会の一覧・説明・右の欄が3つの大きさ×日本語・英語で重ならないこと（画面のボタンで取り消す所は見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -958,10 +958,14 @@
 - 1-3 `config_screen_tabs`：[1-3_config_14.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_14.png)
 - 1-3 `config_screen_tabs`：[1-3_config_15.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_15.png)
 - 1-3 `config_screen_tabs`：[1-3_config_16.png](../../Source/TradeExpansion/build/autotest/screenshots/1-3_config_16.png)
+- 13-1 `config_save_applies`：[13-1_max_per_transaction_48.png](../../Source/TradeExpansion/build/autotest/screenshots/13-1_max_per_transaction_48.png)
+- 26-13 `staff_clerk`：[26-11_clerk_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/26-11_clerk_goods.png)
+- 26-13 `staff_clerk`：[26-13_unpaid.png](../../Source/TradeExpansion/build/autotest/screenshots/26-13_unpaid.png)
+- 26-24・26-12 `staff_clerk_change`：[26-24_change_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-24_change_setup.png)
+- 26-24・26-12 `staff_clerk_change`：[26-12_sold_out.png](../../Source/TradeExpansion/build/autotest/screenshots/26-12_sold_out.png)
 - 2-2 `placement_hint`：[2-2_hint_join.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_join.png)
 - 2-2 `placement_hint`：[2-2_hint_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_refused.png)
 - 2-2 `placement_hint`：[2-2_hint_new.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_new.png)
-- 13-1 `config_save_applies`：[13-1_max_per_transaction_48.png](../../Source/TradeExpansion/build/autotest/screenshots/13-1_max_per_transaction_48.png)
 - 59-16 `staff_share_orders`：[59-16_share_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/59-16_share_setup.png)
 - 59-16 `staff_share_orders`：[layout_ja_jp_854x480_GUI_0_share_orders_panel.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_share_orders_panel.png)
 - 59-16 `staff_share_orders`：[layout_ja_jp_854x480_GUI_0_share_orders_list.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_share_orders_list.png)
@@ -973,10 +977,6 @@
 - 59-16 `staff_share_orders`：[layout_en_us_854x480_GUI_0_share_orders_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_share_orders_setup.png)
 - 59-16 `staff_share_orders`：[layout_en_us_854x480_GUI_0_share_orders_guilds_to_buy.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_share_orders_guilds_to_buy.png)
 - 59-16 `staff_share_orders`：[layout_en_us_854x480_GUI_0_share_orders_guilds_to_sell.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_share_orders_guilds_to_sell.png)
-- 26-13 `staff_clerk`：[26-11_clerk_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/26-11_clerk_goods.png)
-- 26-13 `staff_clerk`：[26-13_unpaid.png](../../Source/TradeExpansion/build/autotest/screenshots/26-13_unpaid.png)
-- 26-24・26-12 `staff_clerk_change`：[26-24_change_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-24_change_setup.png)
-- 26-24・26-12 `staff_clerk_change`：[26-12_sold_out.png](../../Source/TradeExpansion/build/autotest/screenshots/26-12_sold_out.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)
