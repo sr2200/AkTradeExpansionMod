@@ -149,6 +149,11 @@ public final class ConfigValidator {
 		ad.antiquePriceMultiplier = clamp("adventure.antiquePriceMultiplier", ad.antiquePriceMultiplier, 0, 10);
 		ad.antiqueSetMultiplier = clamp("adventure.antiqueSetMultiplier", ad.antiqueSetMultiplier, 1, 10);
 		ad.antiquesPerDay = clamp("adventure.antiquesPerDay", ad.antiquesPerDay, 0, 1000);
+		ad.expeditionShare = clamp("adventure.expeditionShare", ad.expeditionShare, 0, 1);
+		ad.expeditionStructures = itemIds("adventure.expeditionStructures", ad.expeditionStructures);
+		ad.expeditionReward = clamp("adventure.expeditionReward", ad.expeditionReward, 0, 1_000_000);
+		ad.expeditionDiscoveryReward = clamp("adventure.expeditionDiscoveryReward", ad.expeditionDiscoveryReward, 0, 1_000_000);
+		ad.expeditionPermitMinutes = clamp("adventure.expeditionPermitMinutes", ad.expeditionPermitMinutes, 0, 1440);
 		TradeExpansionConfig.Auction au = c.auction; // AE (v1.59)
 		au.minLevel = clamp("auction.minLevel", au.minLevel, 1, 5);
 		au.chancePerDay = clamp("auction.chancePerDay", au.chancePerDay, 0, 1);
@@ -332,6 +337,7 @@ public final class ConfigValidator {
 		tr.unpopularMax = clamp("trend.unpopularMax", tr.unpopularMax, tr.unpopularMin, 1);
 		tr.minGoods = clamp("trend.minGoods", tr.minGoods, 1, 20);
 
+		c.market.excludedDimensions = itemIds("market.excludedDimensions", c.market.excludedDimensions);
 		c.market.newMarketMinBeds = clamp("market.newMarketMinBeds", c.market.newMarketMinBeds, 0, 1000);
 		c.market.newMarketMinVillagers = clamp("market.newMarketMinVillagers", c.market.newMarketMinVillagers, 0, 1000);
 		c.market.newMarketEnoughBeds = clamp("market.newMarketEnoughBeds", c.market.newMarketEnoughBeds, 0, 1000);
@@ -484,7 +490,7 @@ public final class ConfigValidator {
 		java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
 		for (String value : values) {
 			net.minecraft.resources.Identifier id = value == null ? null : net.minecraft.resources.Identifier.tryParse(value.trim());
-			if (id == null) TradeExpansionConfig.warn("{}: '{}' is not an item id, ignored", key, value);
+			if (id == null) TradeExpansionConfig.warn("{}: '{}' is not an id, ignored", key, value);
 			else ids.add(id.toString());
 		}
 		return new java.util.ArrayList<>(ids);

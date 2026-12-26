@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.adventure;
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.bank.Payments;
+import com.akf.tradeexpansion.compat.sparearth.Expeditions;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.AdventureMath;
 import com.akf.tradeexpansion.core.PriceModel;
@@ -87,6 +88,7 @@ public final class AdventureService {
 				checkExplorers(server);
 				EscortService.tick(server); // AB-17 (v1.58)
 				CaravanService.tick(server); // AB-18 (v1.58)
+				ExpeditionService.tick(server); // AB-22 (v1.71)
 			}
 		});
 	}
@@ -128,6 +130,11 @@ public final class AdventureService {
 		if (config.escort && random.nextDouble() < config.escortShare) {
 			Request escort = EscortService.create(level, market, random, now);
 			if (escort != null) return escort;
+		}
+		// AB-22 (v1.71): an expedition to a resource world of AK Spare Earth
+		if (Expeditions.available() && random.nextDouble() < config.expeditionShare) {
+			Request expedition = ExpeditionService.create(level, market, random, now);
+			if (expedition != null) return expedition;
 		}
 		if (pool.isEmpty() || !takeSearch(now)) return null;
 		Holder<Structure> structure = pool.get(random.nextInt(pool.size()));
@@ -185,7 +192,7 @@ public final class AdventureService {
 	}
 
 	/** AB-2: uses one structure search of the day; false when none is left. */
-	private static synchronized boolean takeSearch(long now) {
+	static synchronized boolean takeSearch(long now) {
 		long today = day(now);
 		if (today != searchDay) {
 			searchDay = today;
@@ -202,6 +209,11 @@ public final class AdventureService {
 	 */
 	public static void giveMap(ServerPlayer player, Market market, Request request) {
 		Request.Adventure adventure = request.adventure().orElseThrow();
+		if (adventure.kind() == Request.Adventure.Kind.EXPEDITION) { // AB-22: the map comes in the resource world
+			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.expedition.accepted",
+					AdventureNames.dimension(adventure.dimension().orElseThrow()), AdventureNames.structure(request.goods())));
+			return;
+		}
 		ServerLevel level = player.level().getServer().getLevel(market.dimension());
 		if (level == null) return;
 		boolean bounty = adventure.kind() == Request.Adventure.Kind.BOUNTY;

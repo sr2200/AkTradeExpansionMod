@@ -13,6 +13,7 @@
 # Package Files #
 *.jar
 !Source/TradeExpansion/gradle/wrapper/gradle-wrapper.jar
+!Source/TradeExpansion/libs/*.jar
 *.war
 *.nar
 *.ear

@@ -130,6 +130,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `market.newMarketMinBeds` | `3` | 0〜1000 | 新しい市場に必要なベッドの数（規模を測る半径の中） | `"newMarketMinBeds": 5` |
 | `market.newMarketMinVillagers` | `3` | 0〜1000 | 新しい市場に必要な村人の数（規模を測る半径の中） | `"newMarketMinVillagers": 1` |
 | `market.newMarketEnoughBeds` | `5` | 0〜1000 | 条件が `BEDS_AND_VILLAGERS` の時、ベッドがこの数以上あれば村人の方が多くても新しい市場を作れる。0 にすると常に「ベッド≧村人」が必要 | `"newMarketEnoughBeds": 8` |
+| `market.excludedDimensions` | `["ak_spare_earth:resource", "ak_spare_earth:resource_nether", "ak_spare_earth:resource_end"]` | 次元の ID のリスト | 市場を作らない次元（設定ファイルだけで直せます）。既定は AK Spare Earth の作り直される世界。ここの交易所と商人は取引しません | `"excludedDimensions": []` |
 | `market.renamePermission` | `"NAMER_OR_OP"` | "ANYONE" / "NAMER_OR_OP" / "OP_ONLY" | 市場名を変えられる人。NAMER_OR_OP＝名付けた人と管理者（名前の無い市場は誰でも） | `"renamePermission": "OP_ONLY"` |
 
 ## 財布（wallet）
@@ -315,7 +316,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 ## 冒険（adventure）
 
-タブ：掲示板・依頼・需要（依頼の設定の後）。構造物のリスト（`exploreStructures`・`bountyStructures`・`frontierStructures`）は設定ファイルで直す。設計書 AB章
+タブ：掲示板・依頼・需要（依頼の設定の後）。構造物のリスト（`exploreStructures`・`bountyStructures`・`frontierStructures`・`expeditionStructures`）は設定ファイルで直す。設計書 AB章
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
@@ -409,6 +410,12 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.antiquePriceMultiplier` | `1.5` | 0〜10 | 目利きの買い取り値（骨董品の基準価格の何倍か） | `"antiquePriceMultiplier": 1.2` |
 | `adventure.antiqueSetMultiplier` | `1.5` | 1〜10 | 同じ時代の3品をそろえて売った時に、さらに掛かる倍率 | `"antiqueSetMultiplier": 2.0` |
 | `adventure.antiquesPerDay` | `6` | 0〜1000 | 1つの市場の目利きが1日に買い取る骨董品の数（全員の合計） | `"antiquesPerDay": 12` |
+| `adventure.expeditions` | `true` | true / false | AK Spare Earth の資源ワールドへの遠征（依頼・発見の報酬・許可証）。その Mod が入っていなければ何も起きない | `"expeditions": false` |
+| `adventure.expeditionShare` | `0.25` | 0〜1 | 冒険の依頼のうち、遠征の依頼になる割合 | `"expeditionShare": 0.5` |
+| `adventure.expeditionStructures` | 砂漠のピラミッドなど11種類 | 構造物の ID のリスト | 遠征の依頼と発見の報酬の対象にする構造物。既定：`desert_pyramid`・`jungle_pyramid`・`igloo`・`swamp_hut`・`pillager_outpost`・`trial_chambers`・`ancient_city`・`monument`・`mansion`（資源ワールド）・`fortress`・`bastion_remnant`（資源ネザー） | `"expeditionStructures": ["minecraft:ancient_city"]` |
+| `adventure.expeditionReward` | `500` | 0〜1000000 | 遠征の依頼の報酬（c）。0 で依頼を出さない | `"expeditionReward": 800` |
+| `adventure.expeditionDiscoveryReward` | `100` | 0〜1000000 | その世代で、その種類の構造物を初めて見つけた時の報酬（c、1人1回） | `"expeditionDiscoveryReward": 200` |
+| `adventure.expeditionPermitMinutes` | `30` | 0〜1440 | 遠征の許可証1枚で延びる滞在時間（分） | `"expeditionPermitMinutes": 60` |
 
 ## 競り（auction）
 

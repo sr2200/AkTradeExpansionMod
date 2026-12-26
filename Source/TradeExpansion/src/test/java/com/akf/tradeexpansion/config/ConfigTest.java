@@ -77,6 +77,31 @@ class ConfigTest {
 		assertEquals(3, config.market.newMarketMinVillagers);
 	}
 
+	/** C-1 (v1.71): dimensions without markets; ids are normalized, broken ones dropped, and an empty list is kept. */
+	@Test
+	void excludedDimensions() throws IOException {
+		assertTrue(TradeExpansionConfig.defaults().market.excludedDimensions.contains("ak_spare_earth:resource"));
+		Path file = dir.resolve("ak_trade_expansion.json");
+		Files.writeString(file, "{\"market\": {\"excludedDimensions\": [\"the_end\", \"Not An Id\"]}}");
+		assertEquals(List.of("minecraft:the_end"), ConfigManager.read(file).market.excludedDimensions);
+		Files.writeString(file, "{\"market\": {\"excludedDimensions\": []}}");
+		assertEquals(List.of(), ConfigManager.read(file).market.excludedDimensions);
+	}
+
+	/** AB-22 (v1.71): the expeditions' settings. */
+	@Test
+	void expeditions() throws IOException {
+		Path file = dir.resolve("ak_trade_expansion.json");
+		Files.writeString(file, "{\"adventure\": {\"expeditions\": false, \"expeditionShare\": 3, \"expeditionStructures\": [\"igloo\", \"No Id\"], "
+				+ "\"expeditionPermitMinutes\": -5}}");
+		TradeExpansionConfig.Adventure a = ConfigManager.read(file).adventure;
+		assertEquals(false, a.expeditions);
+		assertEquals(1, a.expeditionShare);
+		assertEquals(List.of("minecraft:igloo"), a.expeditionStructures);
+		assertEquals(0, a.expeditionPermitMinutes);
+		assertEquals(500, a.expeditionReward);
+	}
+
 	@Test
 	void outOfRangeValuesAreCorrected() throws IOException {
 		Path file = dir.resolve("ak_trade_expansion.json");

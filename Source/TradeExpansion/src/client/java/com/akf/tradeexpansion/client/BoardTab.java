@@ -430,8 +430,8 @@ final class BoardTab {
 			net.minecraft.world.item.Items.CROSSBOW, net.minecraft.world.item.Items.FILLED_MAP, net.minecraft.world.item.Items.HAY_BLOCK,
 			net.minecraft.world.item.Items.BELL, net.minecraft.world.item.Items.PAPER, com.akf.tradeexpansion.registry.ModItems.ANCIENT_COIN,
 			net.minecraft.world.item.Items.IRON_HOE, net.minecraft.world.item.Items.LEAD,
-			net.minecraft.world.item.Items.SPYGLASS};
-	private static final String[] FEAT_KEYS = {"discovery", "raid", "bounty", "explore", "relief", "appeal", "rumor", "collector", "work_goal", "escort", "survey"};
+			net.minecraft.world.item.Items.SPYGLASS, com.akf.tradeexpansion.registry.ModItems.EXPEDITION_PERMIT};
+	private static final String[] FEAT_KEYS = {"discovery", "raid", "bounty", "explore", "relief", "appeal", "rumor", "collector", "work_goal", "escort", "survey", "expedition"};
 	/** Index of FEAT_KEYS of a call for relief and a rumour. */
 	private static final int FEAT_APPEAL = 5;
 	private static final int FEAT_RUMOR = 6;
@@ -446,6 +446,9 @@ final class BoardTab {
 	/** AB-20 (v1.69): maps of new land were sold ({@code Feat.Kind.SURVEY}). */
 	private static final int FEAT_SURVEY = 10;
 	private static final int KIND_SURVEY = 7;
+	/** AB-22 (v1.71): a find in a resource world of AK Spare Earth ({@code Feat.Kind.EXPEDITION}). */
+	private static final int FEAT_EXPEDITION = 11;
+	private static final int KIND_EXPEDITION = 8;
 	private static final int COLOR_COLLECTOR = 0xFFE8C860;
 	private static final int COLOR_APPEAL = 0xFFFFA060;
 	private static final int COLOR_RUMOR = 0xFFC0C0C0;
@@ -454,7 +457,8 @@ final class BoardTab {
 	private void extractFeatNews(GuiGraphicsExtractor g, BoardS2C.FeatNews n, int bx, int rowY, boolean over, int mouseX, int mouseY) {
 		int kind = n.kind() == BoardS2C.FeatNews.APPEAL ? FEAT_APPEAL : n.kind() == BoardS2C.FeatNews.RUMOR ? FEAT_RUMOR
 				: n.kind() == BoardS2C.FeatNews.COLLECTOR ? FEAT_COLLECTOR : n.kind() == KIND_WORK_GOAL ? FEAT_WORK_GOAL
-				: n.kind() == KIND_ESCORT ? FEAT_ESCORT : n.kind() == KIND_SURVEY ? FEAT_SURVEY : Math.clamp(n.kind(), 0, FEAT_APPEAL - 1);
+				: n.kind() == KIND_ESCORT ? FEAT_ESCORT : n.kind() == KIND_SURVEY ? FEAT_SURVEY
+				: n.kind() == KIND_EXPEDITION ? FEAT_EXPEDITION : Math.clamp(n.kind(), 0, FEAT_APPEAL - 1);
 		g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
 		g.item(new ItemStack(FEAT_ICONS[kind]), bx + 2, rowY + 1);
 		int y = rowY + 5;

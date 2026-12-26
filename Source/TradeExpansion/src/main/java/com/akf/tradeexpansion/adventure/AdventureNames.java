@@ -49,6 +49,9 @@ public final class AdventureNames {
 					request.quantity());
 		}
 		if (kind == Request.Adventure.Kind.ESCORT) return Component.translatable("screen.ak_trade_expansion.quest.adventure.escort"); // AB-17
+		if (kind == Request.Adventure.Kind.EXPEDITION && adventure.dimension().isPresent()) { // AB-22
+			return Component.translatable("screen.ak_trade_expansion.quest.adventure.expedition", dimension(adventure.dimension().get()), structure(request.goods()));
+		}
 		return Component.translatable(kind == Request.Adventure.Kind.BOUNTY ? "screen.ak_trade_expansion.quest.adventure.bounty"
 				: "screen.ak_trade_expansion.quest.adventure.explore", structure(request.goods()));
 	}

@@ -412,6 +412,7 @@ public final class ServerCases {
 		cases.addAll(ServerShopCases.all()); // AA (v1.28): player shops
 		cases.addAll(ServerSettlementCases.all()); // AD (v1.54): settlements
 		cases.addAll(ServerAdventureCases.all()); // AB (v1.35): adventures
+		cases.addAll(ServerExpeditionCases.all()); // AB-22 (v1.71): expeditions
 		cases.addAll(ServerAuctionCases.all()); // AE (v1.59): auctions on the board
 		cases.addAll(ServerExplorerCases.all()); // Q-7 (v1.61): explorers
 		cases.addAll(ServerNotebookCases.all());

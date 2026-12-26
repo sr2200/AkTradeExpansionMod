@@ -98,6 +98,12 @@ final class ClientAdventureCases {
 						now + 5 * PriceModel.TICKS_PER_DAY, 3, Request.Adventure.relic(stall.offset(-1500, 0, 800),
 								Identifier.withDefaultNamespace("vex_armor_trim_smithing_template"))).accept(me);
 				market.requests().addFirst(relic);
+				// AB-22 (v1.71): an expedition the player accepted, and the news of a find
+				Request expedition = Request.adventure(market.takeRequestId(), Identifier.withDefaultNamespace("bastion_remnant"), 1, 500,
+						now + 5 * PriceModel.TICKS_PER_DAY, 2, Request.Adventure.expedition(market.center(),
+								Identifier.parse("ak_spare_earth:resource_nether"))).accept(me);
+				market.requests().addFirst(expedition);
+				market.feats().add(new Feat(Feat.Kind.EXPEDITION, HERO, AdventureService.day(now), Optional.of(Identifier.withDefaultNamespace("trial_chambers")), 12));
 				market.requests().addFirst(bounty);
 				market.requests().addFirst(explore);
 				// AB-8: a rumour of the other market (400 blocks east) when there is one (the case placement_hint founds it)
@@ -116,7 +122,7 @@ final class ClientAdventureCases {
 				market.feats().add(new Feat(Feat.Kind.EXPLORE, HERO, today - 2, Optional.of(PYRAMID)));
 				market.feats().add(new Feat(Feat.Kind.SURVEY, HERO, today, Optional.of(Identifier.withDefaultNamespace("the_nether")), 1_234));
 				MarketRegistry.get(server).setDirty();
-				return new int[] {explore.id(), bounty.id(), relief.id(), collector.id(), relic.id()};
+				return new int[] {explore.id(), bounty.id(), relief.id(), collector.id(), relic.id(), expedition.id()};
 			});
 			MarketScreen screen = openTab(s, "tab.quest");
 			for (int id : new int[] {ids[0], ids[1]}) {
@@ -169,6 +175,12 @@ final class ClientAdventureCases {
 			panel = squeeze(ClientBankQuestCases.panel(context, screen));
 			check(panel.contains(squeeze(text(S + "quest.adventure.relics", 0, 1))), "the relic panel does not say 0 / 1: %s", panel);
 			screenshot(context, result, "63-17_relic_selected");
+			// AB-22: the expedition tells the resource world instead of a direction
+			ClientBankQuestCases.selectRequest(context, screen, ids[5]);
+			panel = squeeze(ClientBankQuestCases.panel(context, screen));
+			String where22 = squeeze(text(S + "quest.adventure.expedition.where", AdventureNames.dimension(Identifier.parse("ak_spare_earth:resource_nether")).getString()));
+			check(panel.contains(where22), "the expedition panel does not say %s: %s", where22, panel);
+			screenshot(context, result, "69-7_expedition_selected");
 			context.setScreen(() -> null);
 
 			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
@@ -192,7 +204,7 @@ final class ClientAdventureCases {
 				MarketScreen board = openTab(s, "tab.board");
 				BoardS2C b = ClientDisplayCases.board(context, board);
 				long mine = b.feats().stream().filter(f -> f.player().equals(HERO)).count();
-				check(mine == 5, "the board has %d feats of the case, not 5: %s", mine, b.feats());
+				check(mine == 6, "the board has %d feats of the case, not 6: %s", mine, b.feats());
 				check(b.feats().stream().anyMatch(f -> f.kind() == BoardS2C.FeatNews.APPEAL), "no call for relief on the board: %s", b.feats());
 				int first = b.events().size() + b.moves().size();
 				for (int[] size : SIZES) {

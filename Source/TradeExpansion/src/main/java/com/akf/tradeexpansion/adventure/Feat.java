@@ -13,9 +13,9 @@ import java.util.Optional;
  * @param kind      what was done
  * @param player    the player's name (as it was then)
  * @param day       the day of the market clock ({@code AdventureService.day})
- * @param structure BOUNTY / EXPLORE: the structure; RELIEF: the goods' id; WORK_GOAL: the work goal's id;
+ * @param structure BOUNTY / EXPLORE / EXPEDITION: the structure; RELIEF: the goods' id; WORK_GOAL: the work goal's id;
  *                  SURVEY: the dimension of the land
- * @param amount    SURVEY (v1.69): the chunks of new land; else 0
+ * @param amount    SURVEY (v1.69): the chunks of new land; EXPEDITION (v1.71): the resource world's generation; else 0
  */
 public record Feat(Kind kind, String player, long day, Optional<Identifier> structure, int amount) {
 	public Feat(Kind kind, String player, long day, Optional<Identifier> structure) {
@@ -38,7 +38,9 @@ public record Feat(Kind kind, String player, long day, Optional<Identifier> stru
 		/** AB-17 (v1.58): a wandering trader was escorted here (the feat is the destination's); {@code player} escorted it. */
 		ESCORT("escort"),
 		/** AB-20 (v1.69): {@code player} sold maps of {@code amount} chunks of new land here. */
-		SURVEY("survey");
+		SURVEY("survey"),
+		/** AB-22 (v1.71): {@code player} first found a {@code structure} in the resource world of generation {@code amount}. */
+		EXPEDITION("expedition");
 
 		public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 		private final String name;

@@ -1,0 +1,16 @@
+{
+  "item": "ak_trade_expansion:expedition_permit",
+  "base_price": 300,
+  "elasticity": 8,
+  "target_stock": 4,
+  "max_stock": 8,
+  "restock_per_day": 2,
+  "grade": 2,
+  "buy": true,
+  "sell": false,
+  "auto_add": [
+    {
+      "type": "ak_trade_expansion:expeditions"
+    }
+  ]
+}

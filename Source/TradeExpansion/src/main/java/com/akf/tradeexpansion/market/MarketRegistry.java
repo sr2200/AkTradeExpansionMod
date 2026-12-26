@@ -96,7 +96,9 @@ public final class MarketRegistry extends SavedData {
 		/** C-1: a crafted stall may only found a new market far enough from existing ones. */
 		TOO_CLOSE_TO_MARKET,
 		/** C-1: the place does not meet {@code market.newMarketRequires} (village / beds / villagers). */
-		NOT_A_SETTLEMENT
+		NOT_A_SETTLEMENT,
+		/** C-1 (v1.71): the dimension has no markets ({@code market.excludedDimensions}). */
+		EXCLUDED_DIMENSION
 	}
 
 	/** @param created a new market was founded for the stall */
@@ -464,8 +466,21 @@ public final class MarketRegistry extends SavedData {
 		public enum Kind { JOIN, NEW, REFUSED }
 	}
 
+	/** C-1 (v1.71): whether {@code dimension} has no markets ({@code market.excludedDimensions}). */
+	public static boolean excluded(ResourceKey<Level> dimension) {
+		return TradeExpansionConfig.get().market.excludedDimensions.contains(dimension.identifier().toString());
+	}
+
+	/** C-1 (v1.71): the refusal of a stall in a dimension without markets. */
+	public static Component excludedReason() {
+		return Component.translatable("message.ak_trade_expansion.stall_excluded_dimension");
+	}
+
 	public Preview preview(ServerLevel level, BlockPos pos, MarketOrigin origin) {
 		TradeExpansionConfig config = TradeExpansionConfig.get();
+		if (excluded(level.dimension())) {
+			return new Preview(Preview.Kind.REFUSED, null, Double.POSITIVE_INFINITY, Rejection.EXCLUDED_DIMENSION, excludedReason());
+		}
 		Market nearest = nearestWithin(level.dimension(), pos, Double.MAX_VALUE);
 		double nearestDistance = nearest == null ? Double.POSITIVE_INFINITY : nearest.horizontalDistanceTo(pos);
 		if (nearest != null && nearestDistance <= config.distance.mergeRadius) return new Preview(Preview.Kind.JOIN, nearest, nearestDistance, null, null);

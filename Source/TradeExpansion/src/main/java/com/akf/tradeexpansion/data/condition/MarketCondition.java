@@ -39,6 +39,7 @@ public interface MarketCondition {
 				TradeExpansion.id("villager_type"), VillagerTypeIs.CODEC,
 				TradeExpansion.id("origin"), Origin.CODEC,
 				TradeExpansion.id("distance_from_spawn"), DistanceFromSpawn.CODEC,
+				TradeExpansion.id("expeditions"), MapCodec.unit(new ExpeditionsPossible()),
 				TradeExpansion.id("all_of"), list.fieldOf("terms").xmap(AllOf::new, AllOf::terms),
 				TradeExpansion.id("any_of"), list.fieldOf("terms").xmap(AnyOf::new, AnyOf::terms),
 				TradeExpansion.id("not"), self.fieldOf("term").xmap(Not::new, Not::term));
@@ -158,6 +159,17 @@ public interface MarketCondition {
 
 		public Identifier type() {
 			return TradeExpansion.id("distance_from_spawn");
+		}
+	}
+
+	/** AB-22 (v1.71): AK Spare Earth is installed and {@code adventure.expeditions} is on. */
+	record ExpeditionsPossible() implements MarketCondition {
+		public boolean test(MarketContext c) {
+			return com.akf.tradeexpansion.compat.sparearth.Expeditions.available();
+		}
+
+		public Identifier type() {
+			return TradeExpansion.id("expeditions");
 		}
 	}
 

@@ -44,8 +44,8 @@ import static com.akf.tradeexpansion.test.client.ClientUtil.*;
  * other mods left out: {@code minimal} (without Mod Menu and YACL, runClientGameTestMinimal: the startup and trade
  * cases), {@code modmenu-only} (runClientGameTestModMenuOnly) and {@code yacl-only} (runClientGameTestYaclOnly), each
  * with results in client-<variant>-results.json; and for the runs with one more mod: {@code jei}, {@code rei}
- * (runClientGameTestJei / Rei: the recipe viewer pages), {@code journeymap} (runClientGameTestJourneyMap) and {@code xaero}
- * (runClientGameTestXaero: Xaero's Minimap and World Map); {@code looks}
+ * (runClientGameTestJei / Rei: the recipe viewer pages), {@code journeymap} (runClientGameTestJourneyMap) {@code xaero}
+ * (runClientGameTestXaero: Xaero's Minimap and World Map) and {@code spareearth} (runClientGameTestSpareEarth); {@code looks}
  * (runClientGameTestLooks) takes the pictures of the buildings.
  */
 public class ClientChecklistTests implements FabricClientGameTest {
@@ -409,6 +409,13 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientXaeroCases::shareLine));
 	}
 
+	/** The run with AK Spare Earth (runClientGameTestSpareEarth, checklist 69). */
+	private static List<ClientCase> spareEarthCases() {
+		return List.of(new ClientCase("spare_earth_expedition", List.of("69-3", "69-4", "69-5"), "本物の AK Spare Earth を入れて：遠征の許可証を使うキーで使うと資源ワールドに入って1枚減り、滞在時間が 90+30 分になる、"
+				+ "受けた遠征の依頼（市場に直接入れた）の試練の間の地図がもらえる、もう1枚で30分延びる、本当の試練の間の中に立つと依頼を果たして発見の報酬100c、"
+				+ "戻ると市場の掲示板のニュースになること（世代が作り直された後・資源ネザー・歩いて行く所は見ていない）", true, ClientSpareEarthCases::expedition));
+	}
+
 	private static List<ClientCase> minimalCases() {
 		return List.of(new ClientCase("startup_without_modmenu_yacl", List.of("1-1"), null, false, ClientChecklistTests::startupMinimal),
 				new ClientCase("trade_without_modmenu_yacl", List.of("15-3"),
@@ -436,6 +443,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 			case "rei" -> viewerCases("REI");
 			case "journeymap" -> journeyMapCases();
 			case "xaero" -> xaeroCases();
+			case "spareearth" -> spareEarthCases();
 			case "looks" -> looksCases();
 			default -> filter(cases());
 		};
@@ -505,7 +513,11 @@ public class ClientChecklistTests implements FabricClientGameTest {
 
 	private static void openWorld(Session s) {
 		ClientGameTestContext context = s.context;
-		s.world = context.worldBuilder().create();
+		// The expeditions need structures: the resource worlds of AK Spare Earth take that setting from the world.
+		boolean structures = "spareearth".equals(System.getProperty("ak.autotest.variant", ""));
+		s.world = context.worldBuilder().adjustSettings(creator -> {
+			if (structures) creator.setGenerateStructures(true);
+		}).create();
 		s.world.getConnection().waitForChunksRender();
 		s.world.getServer().runCommand("gamemode survival @a");
 		applyTestConfig(s.world.getServer());

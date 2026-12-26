@@ -47,7 +47,8 @@
 		"journeymap": "*",
 		"jei": "*",
 		"roughlyenoughitems": "*",
-		"xaerominimap": "*"
+		"xaerominimap": "*",
+		"ak_spare_earth": "*"
 	},
 	"mixins": [
 		"ak_trade_expansion.mixins.json",
