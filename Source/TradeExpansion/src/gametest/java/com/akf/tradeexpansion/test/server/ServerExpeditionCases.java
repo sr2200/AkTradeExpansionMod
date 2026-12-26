@@ -7,7 +7,11 @@ import com.akf.tradeexpansion.adventure.Feat;
 import com.akf.tradeexpansion.board.BoardService;
 import com.akf.tradeexpansion.compat.sparearth.Expeditions;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.data.MarketEvents;
+import com.akf.tradeexpansion.event.EventService;
+import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.network.BoardRequestC2S;
 import com.akf.tradeexpansion.network.BoardS2C;
 import com.akf.tradeexpansion.network.QuestAcceptC2S;
@@ -53,11 +57,12 @@ final class ServerExpeditionCases {
 		boolean lets = true;
 		boolean limited = true;
 		long generation = 3;
+		String theme = "normal";
 		final List<Duration> extended = new ArrayList<>();
 		final List<Expeditions.Kind> entered = new ArrayList<>();
 
 		Expeditions.World world() {
-			return new Expeditions.World(Expeditions.Kind.NETHER, Level.NETHER, enabled, open, generation);
+			return new Expeditions.World(Expeditions.Kind.NETHER, Level.NETHER, enabled, open, generation, theme);
 		}
 
 		@Override
@@ -207,6 +212,52 @@ final class ServerExpeditionCases {
 						com.akf.tradeexpansion.market.MarketFactory.ensureAutoGoods(c.level(), market, List.of());
 						that(market.good(permit) == null, "permits for sale with the setting off");
 						same(true, new TradeExpansionConfig.Adventure().expeditions, "the default");
+					});
+				}));
+		cases.add(partial("expedition_theme", List.of("69-9", "69-10"),
+				"AK Spare Earth の代わりを使って：遺跡の世代が開くと、市場イベント「遺跡の世代」が1回だけ始まってパン・松明・矢などの基準価格が上がり（1日目は一部、3日目に全部）、資源ワールドにいる人にも知らせ、"
+						+ "発見の報酬が 200c になる。平常の世代・知らないテーマ・設定 OFF では始まらない。ふつうの日にテーマのイベントは選ばれない（本物の資源ワールドは別のテスト）",
+				ctx -> {
+					Fake fake = fake(ctx);
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						MarketRegistry registry = MarketRegistry.get(c.server());
+						registry.events().clear();
+						c.atCleanUp(() -> registry.events().clear());
+						for (String name : List.of("theme_rugged", "theme_vast", "theme_ruins")) {
+							equal(0, MarketEvents.get(TradeExpansion.id(name)).weight(), "the daily weight of " + name);
+						}
+						ExpeditionService.tick(c.server());
+						equal(0, registry.events().size(), "events before a world is made");
+						fake.open = true;
+						ExpeditionService.tick(c.server());
+						fake.generation++;
+						fake.theme = "no_such_theme";
+						ExpeditionService.tick(c.server());
+						fake.generation++;
+						fake.theme = "ruins";
+						c.config(cfg -> cfg.adventure.expeditionThemeEvents = false);
+						ExpeditionService.tick(c.server());
+						equal(0, registry.events().size(), "events of an ordinary world, an unknown theme and with the setting off");
+						c.config(cfg -> cfg.adventure.expeditionThemeEvents = true);
+
+						fake.generation++;
+						player.teleportTo(c.dimension(Level.NETHER), 0.5, 80, 0.5, java.util.Set.of(), 0, 0, true);
+						ExpeditionService.tick(c.server());
+						ExpeditionService.tick(c.server());
+						equal(1, registry.events().size(), "events of the ruins");
+						MarketEvent event = registry.events().getFirst();
+						same(TradeExpansion.id("theme_ruins"), event.event(), "the event");
+						that(event.multiplier() >= 1.3 && event.multiplier() <= 1.5 && event.days() >= 5 && event.days() <= 8, "the event %s", event);
+						equal(1, c.messages(player).stream().filter("message.ak_trade_expansion.event.start"::equals).count(), "times the player there was told");
+						Market center = registry.get(event.market());
+						Identifier good = event.goods().getFirst();
+						double first = EventService.multiplier(registry, center, event, good, event.startDay());
+						double full = EventService.multiplier(registry, center, event, good, event.startDay() + 2);
+						that(first > 1 && first < full && Math.abs(full - event.multiplier()) < 1e-9, "the multipliers %s and %s of %s", first, full, event);
+
+						long before = c.balance(player);
+						ExpeditionService.entered(player, fake.world(), FORTRESS, ExpeditionData.get(c.server()));
+						equal(200L, c.balance(player) - before, "the reward of a find in the ruins");
 					});
 				}));
 		return cases;

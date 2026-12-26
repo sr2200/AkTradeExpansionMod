@@ -6,6 +6,9 @@ import com.akf.tradeexpansion.compat.sparearth.Expeditions;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.AdventureMath;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.data.MarketEvents;
+import com.akf.tradeexpansion.event.EventService;
+import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
@@ -133,6 +136,9 @@ public final class ExpeditionService {
 	public static void tick(MinecraftServer server) {
 		if (!Expeditions.available()) return;
 		ExpeditionData data = ExpeditionData.get(server);
+		for (Expeditions.Kind kind : Expeditions.Kind.values()) {
+			Expeditions.bridge().world(server, kind).filter(Expeditions.World::open).ifPresent(world -> theme(server, world, data));
+		}
 		boolean searched = false;
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			if (player.isSpectator()) continue;
@@ -144,6 +150,27 @@ public final class ExpeditionService {
 			look(player, world, data);
 			if (!searched) searched = giveMap(player, world, data); // one search a second at most
 		}
+	}
+
+	/**
+	 * AB-23 (v1.72): a generation with a theme starts its market event ({@code theme_<name>}, V-1) once, around a market the
+	 * players visited lately. Those in the resource world are told too; the others hear of it as of any event.
+	 */
+	private static void theme(MinecraftServer server, Expeditions.World world, ExpeditionData data) {
+		if (!data.addTheme(world.dimension().identifier().toString(), world.generation())) return;
+		if (!config().expeditionThemeEvents || !TradeExpansionConfig.get().events.enabled) return;
+		Identifier id = Identifier.tryBuild(TradeExpansion.MOD_ID, "theme_" + world.theme());
+		if (id == null || MarketEvents.get(id) == null) return; // "normal", or a theme unknown here
+		MarketRegistry registry = MarketRegistry.get(server);
+		MarketEvent event = EventService.startNow(server.overworld(), registry, id, null, MarketClock.now(server.overworld()));
+		if (event == null) return; // no market deals in its goods yet
+		TradeExpansion.LOGGER.info("The theme {} of {} generation {} starts a market event at #{}", world.theme(), world.dimension().identifier(),
+				world.generation(), event.market());
+		EventService.announce(server, registry, event, false);
+		Market center = registry.get(event.market());
+		ServerLevel level = server.getLevel(world.dimension());
+		if (level == null || center == null || !TradeExpansionConfig.get().events.notifyChat) return;
+		for (ServerPlayer player : level.players()) player.sendSystemMessage(EventService.message(event, center, false));
 	}
 
 	/** The structures {@code player} stands in: finds, and requests done. */
@@ -202,7 +229,8 @@ public final class ExpeditionService {
 		if (!config().expeditionStructures.contains(structure.toString()) || data.found(dimension, world.generation(), structure, player.getUUID())) return;
 		boolean first = data.addFound(dimension, world.generation(), structure, player.getUUID());
 		if (first) data.addNews(new ExpeditionData.News(player.getUUID(), structure, world.generation()));
-		long reward = MarketMenu.creativeBlocked(player) ? 0 : (long) Math.ceil(config().expeditionDiscoveryReward);
+		long reward = MarketMenu.creativeBlocked(player) ? 0 : (long) Math.ceil(config().expeditionDiscoveryReward
+				* ("ruins".equals(world.theme()) ? config().expeditionRuinsMultiplier : 1));
 		if (reward > 0) Payments.receive(player, reward, false);
 		player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.expedition.found", AdventureNames.dimension(world.dimension().identifier()),
 				world.generation(), AdventureNames.structure(structure), CoinItem.formatCopper(reward)).withStyle(ChatFormatting.GOLD));

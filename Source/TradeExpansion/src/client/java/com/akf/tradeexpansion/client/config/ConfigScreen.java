@@ -363,6 +363,8 @@ public final class ConfigScreen {
 				.option(doubleField("adventure.expeditionReward", add.expeditionReward, () -> ad.expeditionReward, v -> ad.expeditionReward = v, 0, 1_000_000))
 				.option(doubleField("adventure.expeditionDiscoveryReward", add.expeditionDiscoveryReward, () -> ad.expeditionDiscoveryReward, v -> ad.expeditionDiscoveryReward = v, 0, 1_000_000))
 				.option(intField("adventure.expeditionPermitMinutes", add.expeditionPermitMinutes, () -> ad.expeditionPermitMinutes, v -> ad.expeditionPermitMinutes = v, 0, 1440))
+				.option(bool("adventure.expeditionThemeEvents", add.expeditionThemeEvents, () -> ad.expeditionThemeEvents, v -> ad.expeditionThemeEvents = v))
+				.option(doubleField("adventure.expeditionRuinsMultiplier", add.expeditionRuinsMultiplier, () -> ad.expeditionRuinsMultiplier, v -> ad.expeditionRuinsMultiplier = v, 1, 10))
 				// AB-21 (v1.65): the appraiser
 				.option(bool("adventure.antiqueAppraisal", add.antiqueAppraisal, () -> ad.antiqueAppraisal, v -> ad.antiqueAppraisal = v))
 				.option(doubleField("adventure.antiquePriceMultiplier", add.antiquePriceMultiplier, () -> ad.antiquePriceMultiplier, v -> ad.antiquePriceMultiplier = v, 0, 10))
