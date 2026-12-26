@@ -1159,9 +1159,11 @@ final class ServerChapterCases {
 
 	/** What a real client reports once its world is shown (ServerboundPlayerLoadedPacket); until then a player cannot be hurt. */
 	static void clientLoaded(ServerPlayer player) throws ReflectiveOperationException {
-		var method = player.connection.getClass().getDeclaredMethod("markClientLoaded");
-		method.setAccessible(true);
-		method.invoke(player.connection);
+		for (String name : List.of("restartClientLoadTimerAfterRespawn", "markClientLoaded")) { // the first: also after a death
+			var method = player.connection.getClass().getDeclaredMethod(name);
+			method.setAccessible(true);
+			method.invoke(player.connection);
+		}
 	}
 
 	static long walletBalance(ServerPlayer player) {

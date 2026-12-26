@@ -1,6 +1,6 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4 / Fabric）
 
-- 版：v1.74（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-26
+- 版：v1.75（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q66 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-26
 - 対象：Minecraft Java Edition 26.4、Java 25（v1.00 までは 26.3）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4 に移した）：Fabric Loader 0.20.1、Fabric API 0.169.3+26.4、Loom 1.19-SNAPSHOT（実際に解決されたのは 1.19.3、`net.fabricmc.fabric-loom`）、Gradle 9.8.2、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
 - 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、村人と村の生産 AC、開拓地 AD（v1.54））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
@@ -683,6 +683,7 @@ w(d) = 1                                  (d ≤ Rnear)
 | `ak_trade_expansion:origin` | `natural` / `crafted` / `camp`（【v1.74】遠征の野営地、AB-24） | 生成元 |
 | `ak_trade_expansion:distance_from_spawn` | `min`/`max` | スポーンからの距離（遠いほど高級品、等） |
 | `ak_trade_expansion:expeditions` | — | 【v1.71】AK Spare Earth への遠征ができる時（その Mod があり、`adventure.expeditions` が ON）。遠征の許可証の `auto_add` に使う（AB-22） |
+| `ak_trade_expansion:expedition_recovery` | — | 【v1.75】遠征の落とし物を預かる・回収する時（遠征ができて、`adventure.recovery` が ON）。遠征の保険証の `auto_add` に使う（AB-25） |
 | `ak_trade_expansion:all_of` / `any_of` / `not` | 子条件 | 論理演算 |
 
 - **ディメンションごとに扱う商品を変える**（Q10）：プロファイルは原則 `ak_trade_expansion:dimension` 条件で対象の次元を指定する。何も合致しない場合は、次元ごとの既定プロファイル `ak_trade_expansion:default_overworld` / `default_the_nether` / `default_the_end` を使う（他Modの次元は `ak_trade_expansion:default`）。いずれも `priority: 0`、条件なし。
@@ -992,6 +993,7 @@ MarketRegistry
 - 【v0.81】商人の手帳の帳簿は別の SavedData `ak_trade_expansion:ledger`（サーバー全体に1つ）：プレイヤーごとの仕入れ値・日ごとの記録・日報を出した日・日報を止めたか・価格メモ（項目は T-5）。【v1.09】図鑑の `seen_goods`、商人の位の `volume`・`requests`・`markets`・`rank`（W-1・W-2。どれも省略可能で、無い時は残っている記録から始める）。【v1.31】店の棚の `shop_takings`・`shop_customer_items`（AA-5。省略可能、無い時は 0）。
 - 【v1.62】測量した地図の買い取り（AB-20）で売った土地は別の SavedData `ak_trade_expansion:surveys`（サーバー全体に1つ）：`regions`（次元 `dimension`、32 × 32 チャンクの区画の `x`・`z`、売ったチャンクのビット `bits`（long 16個））。無い時は空。
 - 【v1.71】遠征（AB-22）の記録は別の SavedData `ak_trade_expansion:expeditions`（サーバー全体に1つ）：資源ワールドの次元ごとに今の世代の番号・見つけた構造物と人・地図を渡した依頼、まだ市場に知らせていない発見。【v1.74】その世代の野営地の市場の ID（省略可能な `camp`、AB-24）。世代の番号が変わったら、その次元の前の記録は捨てる。依頼の `adventure` には省略可能な `dimension`（行き先の次元）。
+- 【v1.75】資源ワールドの落とし物（AB-25）は別の SavedData `ak_trade_expansion:recoveries`（サーバー全体に1つ）：次の番号 `next_id` と、死んだ1回分ごとの `claims`（`id`・`player`・`dimension`・`generation`・`pos`・`kept`（回収屋が預かっているか）・`entities`（落ちているアイテムの UUID）・`items`・`fee`）。預かっている物はここにしか無い。
 - 【v1.65】市場の `antique_day`（目利きが最後に骨董品を買った日）と `antiques_sold`（その日に買った数）。どちらも省略可能（AB-21）。
 - 【v1.17】宝くじは別の SavedData `ak_trade_expansion:lottery`（サーバー全体に1つ）：今の回・次の抽選の日・1等の積み立て・今の回に売れた枚数と番号ごとの枚数・抽選した回の記録（項目は X-4）。
 - 【v1.18】商会の株は別の SavedData `ak_trade_expansion:stocks`（サーバー全体に1つ）：株価を動かした最後の日・商会ごとの株価と14日の記録・見ている商会の動きの成績・株価に効かせた市場イベント（v1.24）・商会ごとの取引高（v1.24）・プレイヤーごとの持ち株（項目は Y-3）。
@@ -1034,6 +1036,7 @@ MarketRegistry
 | `MapSellC2S`（v1.62） | C→S | 市場ID, 売るか（false は見積もり）, 画面に出ていた合計, カードで受け取るか | 依頼タブの「測量した地図の買い取り」（AB-20）。見積もりは `MapAppraisalS2C` で答える。売る時、合計が変わっていれば `PRICE_CHANGED`、製図家がいない・売れる地図が無い時は `NOT_AVAILABLE`。結果は `QuestResultS2C`（種類 `SELL_MAP`、金額は受け取った額、数は枚数）と、もう一度の見積もり。スナップショットに `survey` を足したのと合わせて `VersionCheck.PROTOCOL` を 22 にした | 実装済 |
 | `MapAppraisalS2C`（v1.62） | S→C | 市場ID, 地図の枚数, 新しい土地のチャンク, 合計, 【v1.69】遠さと次元の倍率（チャンクで平均した値、合計に入っている） | 持っている地図の見積もり（AB-20） | 実装済 |
 | `AntiqueSellC2S`（v1.65） | C→S | 市場ID, 売るか（false は鑑定）, 画面に出ていた合計, カードで受け取るか | 依頼タブの「骨董品の鑑定」（AB-21）。鑑定は `AntiqueAppraisalS2C`、売った結果は `QuestResultS2C`（種類 `SELL_ANTIQUES`）で答える | 実装済 |
+| `RecoverC2S`（v1.75） | C→S | 市場ID, 預かっている物か（false は落ちている物の回収を頼む）, 画面に出ていた手数料, カード払いか | 依頼タブの「落とし物」（AB-25）。手数料か状態が変わっていれば `PRICE_CHANGED`、何も無い・探している間は `NOT_AVAILABLE`。結果は `QuestResultS2C`（種類 `RECOVER`、金額は払った手数料、数は受け取った個数。回収を頼んだ時は 0）。スナップショットに `recovery`（預かり中か・探しているか・個数・手数料・始めの4種）を足したのと合わせて `VersionCheck.PROTOCOL` を 29 にした | 実装済 |
 | `AntiqueAppraisalS2C`（v1.65） | S→C | 市場ID, 買い取る数, そろいの数, 合計, 今日あと何個買うか | 持っている骨董品の鑑定（AB-21） | 実装済 |
 | `AuctionBidC2S`（v1.59） | C→S | 市場ID, 競りの市場, 画面に出ていた最高値, 入札額, カード払いか | 掲示板の競りの「入札」「上乗せ」（AE章）。入札額は次の最低額〜その2倍。値が変わっていれば `PRICE_CHANGED`、自分がいちばん高ければ `AUCTION_LEADING`、半径の外・終わった競りは `NOT_AVAILABLE`。結果は `QuestResultS2C`（種類 `BID`）と新しい `BoardS2C`（`lots` を足した）。`VersionCheck.PROTOCOL` を 20 にした | 実装済 |
 | `CargoDeliverC2S` | C→S | 市場ID, カード払いか | 依頼タブの「荷箱を届ける」（v0.35、J-2）。インベントリにあるこの市場あての荷箱をすべて届ける。結果は `QuestResultS2C` | 実装済 |
@@ -1377,6 +1380,10 @@ MarketRegistry
 | 冒険 | `adventure.expeditionCamp` | true | bool | 【v1.74】資源ワールドの世代ごとに1回、野営地を作る（AB-24） |
 | 冒険 | `adventure.campSupplyMultiplier` | 1.4 | 1〜10 | 【v1.74】野営地の補給品の基準価格に掛ける倍率（AB-24） |
 | 冒険 | `adventure.campFindMultiplier` | 0.7 | 0.1〜1 | 【v1.74】野営地が買い取る物の基準価格に掛ける倍率（AB-24） |
+| 冒険 | `adventure.recovery` | true | bool | 【v1.75】資源ワールドの落とし物の回収と保険（AB-25）。OFF でも、預かっている物は受け取れる |
+| 冒険 | `adventure.recoveryBaseFee` | 50 | 0〜1000000 | 【v1.75】回収の手数料の基本料（AB-25） |
+| 冒険 | `adventure.recoveryFeeRate` | 0.2 | 0〜10 | 【v1.75】回収した物の基準価格の合計のうち、手数料に足す割合（AB-25） |
+| 冒険 | `adventure.recoveryMaxFee` | 1000 | 0〜1000000 | 【v1.75】1回分の手数料の上限（AB-25） |
 | 競り | `auction.enabled` | true | bool | 【v1.59】市場が珍しい品を掲示板の競りに出す（AE章）。OFF でも始まっている競りは終わりまで続く |
 | 競り | `auction.minLevel` | 2 | 1〜5 | 【v1.59】このレベル以上の市場だけが競りを出す |
 | 競り | `auction.chancePerDay` | 0.15 | 0〜1 | 【v1.59】競りの無い市場が1日に競りを出す確率 |
@@ -3382,6 +3389,7 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 | 【v1.65】骨董品の鑑定（AB-21） | 骨董の好きな村（博物館のある村・学びの村）の目利きが骨董品を高く買い取る。同じ時代の3品をそろえるとさらに高い |
 | 【v1.71】資源ワールドへの遠征（AB-22） | AK Spare Earth を一緒に入れた時だけ、資源ワールドの構造物を調べる依頼、世代ごとの発見の報酬、コインで買う許可証が加わる |
 | 【v1.74】遠征の野営地（AB-24） | 資源ワールドの中に、補給品を売り拾った物を買い取る屋台が、世代ごとに1つできる。世代と一緒に消える |
+| 【v1.75】落とし物の回収と保険（AB-25） | 資源ワールドで死んだ時、「遠征の保険証」があれば持ち物を全部預かってもらえ、無ければ市場でお金を払って拾ってきてもらえる |
 | 【v1.40】前線の市場（AB-11） | ネザー要塞・砦の遺跡・古代都市・森の洋館の近くの市場は前線の市場になり、食料・松明・矢などの補給品を高く買い取る |
 | 実装 | `adventure/AdventureService`（依頼を作る・地図・進み具合・襲撃・発見）、`adventure/AdventureNames`（構造物の名前・依頼の題・アイコン）、`adventure/Feat`（ニュース）、`core/AdventureMath`（報酬の計算）、`mixin/RaidMixin`（襲撃の勝ち）、`quest/Request.Adventure`、【v1.36】`adventure/ReliefService`（救援）・`adventure/RumorService`（うわさ）・`quest/Request.Relief`、【v1.37】`loot/AncientCoins`（古い金貨の戦利品）・`adventure/CollectorRequests`（収集家の依頼） |
 
@@ -3762,7 +3770,7 @@ ideas.md の L章「AK Spare Earth との連携」。AK Spare Earth（資源ワ�
 
 - 世代の寿命と滞在時間の決まりは AK Spare Earth の側にある（既定は1日で作り直し、滞在は 90 分で、外にいる間に回復する）。この Mod は API で滞在時間を延ばすだけ。
 - 資源エンドは構造物が少なく遠いので、依頼と許可証の行き先にしない。
-- 残りの案（保険・探検家を送る。野営地は AB-24 で作った）は、遊んで確かめてから決める（TODO.todo）。
+- 残りの案（探検家を送る。野営地は AB-24、保険は AB-25 で作った）は、遊んで確かめてから決める（TODO.todo）。
 
 #### AB-23. 世代のテーマと相場【v1.72 追加、v1.73 で鉱脈・宝石】
 
@@ -3798,7 +3806,7 @@ AK Spare Earth の世代のテーマ（その Mod の設計書 4.5。資源ワ�
 | 建つ物 | 屋台（来た人の方を向く）、商人（`trader.spawnOnOpen` が ON の時）、赤と白の羊毛の天幕、ランタン2つ、作業台、樽（空）、火のついた焚き火 |
 | 知らせ | その世界にいる人・後から入った人に、1世代に1回ずつ、場所（X・Y・Z）をチャットで知らせる |
 | 市場 | 生成元 `camp` の市場（`MarketOrigin.CAMP`）。`market.excludedDimensions` の次元でも、野営地の屋台と商人だけは取引できる。屋台は、設定 `worldgen.protectNaturalStalls` に関係なくサバイバルでは壊せない（世代に1つしか無く、壊せると屋台がただで手に入るため）。名前は「遠征の野営地 #番号」で変えられない |
-| 売る物（補給品） | パン・リンゴ・金のニンジン・松明・矢（タグ `frontier_supplies`）と遠征の許可証。基準価格が `adventure.campSupplyMultiplier`（1.4）倍。許可証のほかは、持って来た物を買い取りもする |
+| 売る物（補給品） | パン・リンゴ・金のニンジン・松明・矢（タグ `frontier_supplies`）・遠征の許可証・遠征の保険証（v1.75）。基準価格が `adventure.campSupplyMultiplier`（1.4）倍。許可証と保険証のほかは、持って来た物を買い取りもする |
 | 買い取るだけの物 | 石炭・鉄・銅・金・レッドストーン・ラピスラズリ・ダイヤモンド・オークとトウヒの原木・火打石・革・骨・糸・火薬・クモの目・腐った肉・エンダーパール・黒曜石・クォーツ・グロウストーンダスト・ブレイズロッド・マグマクリーム・ガストの涙・ネザーウォート。基準価格が `adventure.campFindMultiplier`（0.7）倍で、在庫は置かない。エメラルド貨はふつうの値段 |
 | 動かさない物 | 規模の見直し・依頼・掘り出し物・品不足・流行・天気・村人の荷車・商会・市場イベント・競り・地図屋・建物・雇い人・住民。商人の手帳の価格メモ、「取引した市場の数」（進捗・商人の位）にも入れない。両替・銀行・まとめて売るは使える |
 | 消える時 | 世界が閉じた・世代の番号が変わった・AK Spare Earth を外した時に、市場を消す（1秒ごとに確かめる）。`adventure.expeditions` が OFF の間はそのまま残す。コマンドで消した野営地は、その世代では作り直さない |
@@ -3809,6 +3817,26 @@ AK Spare Earth の世代のテーマ（その Mod の設計書 4.5。資源ワ�
 
 - 拾った物を売らないのは、安い材料（石炭）を買って補給品（松明）に作りかえ、その場で高く売る往復で儲からないようにするため。同じ理由で、鉄の道具と盾は扱わない。
 - 補給品を持ち込んで売ると、買値と売値の差（B-1）があるので、もとの世界で買った物をそのまま売っても儲からない（パン：24c で買って 22c で売る）。自分で作った松明などは高く売れる。
+
+#### AB-25. 落とし物の回収と保険【v1.75 追加】
+
+資源ワールドは遠く、しばらくすると消えるので、死んで落とした物を取りに戻るのが難しい。先にお金を払って安心を買うか（保険）、後から払って取り戻すか（回収）を選べるようにする。どちらも本物の持ち物を動かすだけで、物は増えない。
+
+| 項目 | 内容 |
+|---|---|
+| 対象 | AK Spare Earth の資源ワールド・資源ネザー・資源エンドで死んだ時。ゲームルール keepInventory が ON の時と、ふつうの次元では何もしない。経験値は対象にしない（今までどおり落ちる） |
+| 保険証 | 「遠征の保険証」（`expedition_insurance`、基準 250c、買うだけ、16個まで重なる）。遠征ができて `adventure.recovery` が ON なら、すべての市場と野営地が扱う（商品数とは別枠） |
+| 保険 | 保険証をインベントリに入れて死ぬと、1枚使われ、残りの持ち物（防具・左手も）は落ちずに全部、回収屋が預かる。受け取りは無料。消滅の呪いの付いた物はふつうどおり消える。ほかに持ち物が無い時は使わない |
+| 回収 | 保険証が無い時は、ふつうどおり落ちる。復活した時に、個数とおよその手数料をチャットで知らせる。市場の依頼タブで「回収を頼む」と、落とした所のチャンク（3×3）を一時的に読み込み、まだ残っているアイテムだけを拾って預かる（15秒まで待つ。だめなら頼み直せる）。手数料は受け取る時に払う。1つも残っていなければ手数料は無い |
+| 手数料 | `ceil(recoveryBaseFee + recoveryFeeRate × 値打ち)`、上限 `recoveryMaxFee`。値打ちは基準価格の合計で、コインと商品でない物は 0。頼む時に出るのは落とした物全部の額で、受け取る時は見つかった物だけの額 |
+| 消える時 | 自分や他の人が全部拾った・燃えた・時間で消えた時は、請求も消える。世代が変わると「世界と一緒に消えた」と知らせて請求を消す。落ちている物の請求は1人3回分まで（古い順に忘れる。物はその場に残る）。預かっている物は、世代が変わっても・設定を OFF にしても・AK Spare Earth を外しても消えず、受け取れる |
+| 画面 | 依頼タブのいちばん下の行「落とし物 N 個」（ある時だけ）。預かっている物を先に出し、右の欄に始めの4種・状態・手数料・「受け取る」か「回収を頼む」。何回分かあれば、まとめて扱う |
+| 保存 | SavedData `ak_trade_expansion:recoveries`（F-1） |
+| 通信 | `RecoverC2S`、`QuestResultS2C` の種類 `RECOVER`、スナップショットの `recovery`。`VersionCheck.PROTOCOL` を 29 にした（F-2） |
+| 設定 | `adventure.recovery`（true）・`recoveryBaseFee`（50）・`recoveryFeeRate`（0.2）・`recoveryMaxFee`（1000） |
+| 実装 | `adventure/RecoveryService`・`RecoveryData`、`mixin/PlayerMixin`（持ち物を落とす直前と直後）、`core/AdventureMath.recoveryFee`、`client/QuestTab` |
+
+- 高い装備を持って行くほど保険証（約 300c）が得で、安い装備なら落とした時だけ払うほうが得になる。
 
 ### AC. 村人と村の生産【v1.48 追加】
 
@@ -4772,6 +4800,7 @@ src/main/resources/
 | v1.71 | 2026-12-26 | 資源ワールドへの遠征（AB-22 新設、TODO.todo の「AK Spare Earth との連携」。C-1・D-2・F-1・F-2・G章・AB-1）：AK Spare Earth と一緒に入れた時、資源ワールドの構造物を調べる依頼、世代ごとの発見の報酬とニュース、滞在時間を延ばして資源ワールドへ入れる「遠征の許可証」（300c）が加わる。資源ワールドには市場を作らないようにした（`market.excludedDimensions`）。`VersionCheck.PROTOCOL` は 28 |
 | v1.72 | 2026-12-26 | 世代のテーマと相場（AB-23 新設。AB-22・V-3・G章）：AK Spare Earth の資源ワールドに付くテーマ（険しい山・広い大地・遺跡）に合わせて、市場イベントが数日だけ起きる。遺跡の世代では発見の報酬が2倍。設定 `adventure.expeditionThemeEvents`・`expeditionRuinsMultiplier` |
 | v1.73 | 2026-12-26 | 鉱脈の世代・宝石の世代（AB-23）：AK Spare Earth に足した2つのテーマ（対象の鉱石が約2倍）に合わせて、鉄・銅・金・石炭／ダイヤモンド・ラピスラズリ・レッドストーンが数日だけ安くなる市場イベントを足した |
+| v1.75 | 2026-12-26 | 落とし物の回収と保険（AB-25 新設。AB-22・D-2・F-1・F-2・G章）：AK Spare Earth の資源ワールドで死んだ時、「遠征の保険証」があれば持ち物を落とさず預かってもらえ、無ければ市場で手数料を払って、残っている物を拾ってきてもらえる。保存に `recoveries`、`RecoverC2S`、`VersionCheck.PROTOCOL` 29 |
 | v1.74 | 2026-12-26 | 遠征の野営地（AB-24 新設。AB-22・D-1・D-3・F-1・G章・付録）：AK Spare Earth の資源ワールド・資源ネザーの世代ごとに1回、最初に入った人の近くに、補給品を高めに売り、見つけた物を安めに買い取る屋台と商人の野営地ができる。世代と一緒に消える |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |
 | v1.52 | 2026-12-24 | 村人と村の生産の段階5 村の作業目標（AC-5 新設。F-1・F-2・G章）：村人が3人以上いる市場が作業目標（データパック `work_goal`、同梱6つ：畑・牧場・伐採場・漁場・鍛冶場・石切り場）を1つ出し、発展タブで資材とコインを集めて完成させると作業場のレベル（最大3、減らない）が上がる。作業場の品の目標在庫と入荷が +25%／レベル、村人の仕事に 5 レベル分／レベル（村の特徴にも）、市場の品が1つ増える（上限3）。発展度 300・評判 60（× レベル）を手伝った量で分ける。14日だれも手伝わなければ替わる。建物にはしない・飾りは置かない。保存に `work_sites`・`work_goal`（省略可）。設定 `villager.goals` ほか9つ。`DevelopmentRequestC2S` に `GOAL_ITEMS`・`GOAL_COINS`、`DevelopmentView` に目標と作業場を足したので `VersionCheck.PROTOCOL` を 16 に |

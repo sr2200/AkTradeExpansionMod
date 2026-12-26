@@ -39,6 +39,7 @@ public final class ModCreativeTab {
 					output.accept(ModItems.WAYBILL);
 					output.accept(ModItems.SETTLEMENT_PERMIT); // AD (v1.54)
 					if (Expeditions.installed()) output.accept(ModItems.EXPEDITION_PERMIT); // AB-22 (v1.71)
+					if (Expeditions.installed()) output.accept(ModItems.EXPEDITION_INSURANCE); // AB-25 (v1.75)
 					output.accept(ModItems.SCRATCH_CARD);
 					SpecialtyItem.ALL.forEach(output::accept); // W-3
 					output.accept(ModEntities.TRADER_SPAWN_EGG);

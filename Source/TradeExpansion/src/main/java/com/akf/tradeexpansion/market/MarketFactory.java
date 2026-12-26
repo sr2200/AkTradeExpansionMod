@@ -42,7 +42,8 @@ public final class MarketFactory {
 	static final int VILLAGER_HEIGHT = 32;
 
 	/** AB-24 (v1.74): the goods outside N a camp deals in too. */
-	private static final Set<Identifier> CAMP_AUTO_GOODS = Set.of(TradeExpansion.id("emerald_coin"), TradeExpansion.id("expedition_permit"));
+	private static final Set<Identifier> CAMP_AUTO_GOODS = Set.of(TradeExpansion.id("emerald_coin"), TradeExpansion.id("expedition_permit"),
+			TradeExpansion.id("expedition_insurance"));
 
 	private MarketFactory() {
 	}

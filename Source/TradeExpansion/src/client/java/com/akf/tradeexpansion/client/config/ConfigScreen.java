@@ -369,6 +369,11 @@ public final class ConfigScreen {
 				.option(bool("adventure.expeditionCamp", add.expeditionCamp, () -> ad.expeditionCamp, v -> ad.expeditionCamp = v))
 				.option(doubleField("adventure.campSupplyMultiplier", add.campSupplyMultiplier, () -> ad.campSupplyMultiplier, v -> ad.campSupplyMultiplier = v, 1, 10))
 				.option(doubleField("adventure.campFindMultiplier", add.campFindMultiplier, () -> ad.campFindMultiplier, v -> ad.campFindMultiplier = v, 0.1, 1))
+				// AB-25 (v1.75): things lost there
+				.option(bool("adventure.recovery", add.recovery, () -> ad.recovery, v -> ad.recovery = v))
+				.option(doubleField("adventure.recoveryBaseFee", add.recoveryBaseFee, () -> ad.recoveryBaseFee, v -> ad.recoveryBaseFee = v, 0, 1_000_000))
+				.option(doubleField("adventure.recoveryFeeRate", add.recoveryFeeRate, () -> ad.recoveryFeeRate, v -> ad.recoveryFeeRate = v, 0, 10))
+				.option(doubleField("adventure.recoveryMaxFee", add.recoveryMaxFee, () -> ad.recoveryMaxFee, v -> ad.recoveryMaxFee = v, 0, 1_000_000))
 				// AB-21 (v1.65): the appraiser
 				.option(bool("adventure.antiqueAppraisal", add.antiqueAppraisal, () -> ad.antiqueAppraisal, v -> ad.antiqueAppraisal = v))
 				.option(doubleField("adventure.antiquePriceMultiplier", add.antiquePriceMultiplier, () -> ad.antiquePriceMultiplier, v -> ad.antiquePriceMultiplier = v, 0, 10))

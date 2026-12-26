@@ -27,7 +27,9 @@ public record QuestResultS2C(TradeResult result, Kind kind, long amount, int cou
 		/** AB-20 (v1.62): surveyed maps sold ({@code amount}: the price, {@code count}: maps). */
 		SELL_MAP,
 		/** AB-21 (v1.65): antiques sold to the appraiser ({@code amount}: the price, {@code count}: antiques). */
-		SELL_ANTIQUES
+		SELL_ANTIQUES,
+		/** AB-25 (v1.75): lost things received ({@code amount}: the fee, {@code count}: items; 0 items: they are searched for). */
+		RECOVER
 	}
 
 	public static final Type<QuestResultS2C> TYPE = new Type<>(TradeExpansion.id("quest_result"));

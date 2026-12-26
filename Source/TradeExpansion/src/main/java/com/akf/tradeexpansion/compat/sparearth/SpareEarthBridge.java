@@ -28,6 +28,11 @@ final class SpareEarthBridge implements Expeditions.Bridge {
 	}
 
 	@Override
+	public long generation(MinecraftServer server, ResourceKey<Level> dimension) {
+		return SpareEarthApi.info(server, dimension).map(i -> i.exists() ? i.generation() : 0L).orElse(-1L);
+	}
+
+	@Override
 	public boolean isResourceLevel(ResourceKey<Level> dimension) {
 		return SpareEarthApi.isResourceLevel(dimension);
 	}

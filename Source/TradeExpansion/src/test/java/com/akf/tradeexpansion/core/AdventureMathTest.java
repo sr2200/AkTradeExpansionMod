@@ -80,6 +80,15 @@ class AdventureMathTest {
 	}
 
 	@Test
+	void recoveryFeeIsABaseAndAShareUpToTheMaximum() {
+		assertEquals(50, AdventureMath.recoveryFee(0, 50, 0.2, 1000));
+		assertEquals(71, AdventureMath.recoveryFee(101, 50, 0.2, 1000)); // 70.2
+		assertEquals(70, AdventureMath.recoveryFee(100, 50, 0.2, 1000));
+		assertEquals(1000, AdventureMath.recoveryFee(100_000, 50, 0.2, 1000));
+		assertEquals(0, AdventureMath.recoveryFee(100, 50, 0.2, 0));
+	}
+
+	@Test
 	void museumFameGrowsWithExhibitsUpToTheCap() {
 		assertEquals(0.0, AdventureMath.museumFame(0, 0.01, 0.5), 1e-9);
 		assertEquals(0.2, AdventureMath.museumFame(20, 0.01, 0.5), 1e-9);

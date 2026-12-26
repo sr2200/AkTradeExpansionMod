@@ -46,9 +46,10 @@ public final class Frontier {
 	private Frontier() {
 	}
 
-	/** AB-24: what a camp sells dear: the supplies, and the permit that lets one stay longer. */
+	/** AB-24: what a camp sells dear: the supplies, and the permit that lets one stay longer, the insurance (AB-25). */
 	private static boolean isCampSupply(GoodsDefinition def) {
-		return isSupply(def) || def.item().equals(BuiltInRegistries.ITEM.getKey(ModItems.EXPEDITION_PERMIT));
+		return isSupply(def) || def.item().equals(BuiltInRegistries.ITEM.getKey(ModItems.EXPEDITION_PERMIT))
+				|| def.item().equals(BuiltInRegistries.ITEM.getKey(ModItems.EXPEDITION_INSURANCE));
 	}
 
 	/** AB-24: whether {@code def} is one of the finds a camp only buys (all but its supplies and the coins). */

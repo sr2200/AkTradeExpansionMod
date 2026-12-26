@@ -81,6 +81,8 @@ public final class ModItems {
 
 	/** AB-22 (v1.71): expedition permit, sold where AK Spare Earth is installed; takes its holder to the resource world. */
 	public static final Item EXPEDITION_PERMIT = register("expedition_permit", p -> new com.akf.tradeexpansion.item.ExpeditionPermitItem(p.rarity(Rarity.UNCOMMON)), 16);
+	/** AB-25 (v1.75): kept in the inventory: things lost by dying in a resource world are kept safe (uses one). */
+	public static final Item EXPEDITION_INSURANCE = register("expedition_insurance", p -> new Item(p.rarity(Rarity.UNCOMMON)), 16);
 
 	/** C-7: waybill (put in a chest minecart: delivers cargo crates and sells goods at stations). */
 	public static final WaybillItem WAYBILL = register("waybill", WaybillItem::new, 16);

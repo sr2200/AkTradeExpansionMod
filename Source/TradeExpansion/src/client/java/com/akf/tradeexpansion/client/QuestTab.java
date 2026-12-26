@@ -69,6 +69,10 @@ final class QuestTab {
 	private AntiqueAppraisalS2C antiqueAppraisal;
 	/** AB-21: sells the antiques (in the deliver button's place). */
 	private Button sellAntiquesButton;
+	/** AB-25 (v1.75): the row of the things lost in a resource world is selected. */
+	private boolean selectedRecovery;
+	/** AB-25: receives them, or has them fetched (in the deliver button's place). */
+	private Button recoverButton;
 
 	QuestTab(MarketScreen screen) {
 		this.screen = screen;
@@ -92,6 +96,8 @@ final class QuestTab {
 		sellAntiquesButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.quest.antiques.sell"), b -> sellAntiques())
 				.bounds(x + panelX, y + 122, PANEL_W, 16)
 				.tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.quest.antiques.hint"))).build());
+		recoverButton = add.apply(Button.builder(Component.empty(), b -> recover())
+				.bounds(x + panelX, y + 122, PANEL_W, 16).build());
 	}
 
 	/** Another tab was chosen: no request selected. */
@@ -100,6 +106,7 @@ final class QuestTab {
 		selectedMap = null;
 		selectedSurvey = false;
 		selectedAntiques = false;
+		selectedRecovery = false;
 	}
 
 	/** Shows and enables the buttons; {@code visible}: the tab is open. */
@@ -148,15 +155,42 @@ final class QuestTab {
 	sellAntiquesButton.setVisible(visible && antiques);
 	sellAntiquesButton.active = !screen.pending && antiques && antiqueAppraisal != null && antiqueAppraisal.items() > 0;
 	if (antiques) deliverButton.setVisible(false);
+	com.akf.tradeexpansion.network.MarketSnapshotS2C.RecoveryView recovery = recoverySelected(); // AB-25 (v1.75)
+	recoverButton.setVisible(visible && recovery != null);
+	recoverButton.active = !screen.pending && recovery != null && !recovery.searching();
+	if (recovery != null) {
+		deliverButton.setVisible(false);
+		recoverButton.setMessage(Component.translatable(recovery.kept() ? "screen.ak_trade_expansion.quest.recovery.receive" : "screen.ak_trade_expansion.quest.recovery.fetch"));
+		recoverButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(recovery.kept() ? "screen.ak_trade_expansion.quest.recovery.receive.hint" : "screen.ak_trade_expansion.quest.recovery.fetch.hint")));
+	}
 	}
 
 	/** AB-20 (v1.62): rows of the list: the requests, the map shop, the surveyed maps row when the market buys maps and (AB-21, v1.65) the appraiser's row. */
 	int rowCount() {
 		if (screen.snapshot() == null) return 0;
+		return recoveryRow() + (screen.snapshot().recovery().isPresent() ? 1 : 0);
+	}
+
+	/** AB-25 (v1.75): the index of the row of the player's lost things (the last one, when there are any). */
+	private int recoveryRow() {
 		return antiqueRow() + (screen.snapshot().antiques().isPresent() ? 1 : 0);
 	}
 
-	/** AB-21 (v1.65): the index of the appraiser's row (the last one, when the village has an appraiser). */
+	/** AB-25: the player's lost things while their row is selected, or null. */
+	private com.akf.tradeexpansion.network.MarketSnapshotS2C.RecoveryView recoverySelected() {
+		return selectedRecovery && screen.snapshot() != null ? screen.snapshot().recovery().orElse(null) : null;
+	}
+
+	/** AB-25: receives the kept things for the fee shown, or has the others fetched. */
+	private void recover() {
+		var view = recoverySelected();
+		if (view == null || view.searching() || screen.pending) return;
+		screen.pending = true;
+		ClientPlayNetworking.send(new com.akf.tradeexpansion.network.RecoverC2S(screen.marketId(), view.kept(), view.fee(), screen.payingByCard()));
+		screen.refreshButtons();
+	}
+
+	/** AB-21 (v1.65): the index of the appraiser's row (when the village has an appraiser). */
 	private int antiqueRow() {
 		return screen.snapshot().requests().size() + screen.snapshot().maps().size() + (screen.snapshot().survey().isPresent() ? 1 : 0);
 	}
@@ -207,7 +241,10 @@ final class QuestTab {
 	void clickRow(int index) {
 		if (screen.snapshot() == null) return;
 		int requests = screen.snapshot().requests().size();
-		if (index < rowCount()) selectedAntiques = false;
+		if (index < rowCount()) {
+			selectedAntiques = false;
+			selectedRecovery = false;
+		}
 		if (index < requests) {
 			selectedRequest = screen.snapshot().requests().get(index).request().id();
 			selectedMap = null;
@@ -228,6 +265,11 @@ final class QuestTab {
 			selectedRequest = -1;
 			antiqueAppraisal = null;
 			ClientPlayNetworking.send(new AntiqueSellC2S(screen.marketId(), false, 0, screen.payingByCard()));
+		} else if (index == recoveryRow() && screen.snapshot().recovery().isPresent()) { // AB-25 (v1.75)
+			selectedRecovery = true;
+			selectedSurvey = false;
+			selectedMap = null;
+			selectedRequest = -1;
 		}
 	}
 
@@ -251,6 +293,8 @@ final class QuestTab {
 				case BID -> Component.translatable("screen.ak_trade_expansion.board.auction.bid_done", amount); // AE (v1.59)
 				case SELL_MAP -> Component.translatable("screen.ak_trade_expansion.quest.survey.sold", result.count(), amount); // AB-20 (v1.62)
 				case SELL_ANTIQUES -> Component.translatable("screen.ak_trade_expansion.quest.antiques.sold", result.count(), amount); // AB-21 (v1.65)
+				case RECOVER -> result.count() == 0 ? Component.translatable("screen.ak_trade_expansion.quest.recovery.sent") // AB-25 (v1.75)
+						: Component.translatable("screen.ak_trade_expansion.quest.recovery.received", result.count(), amount);
 			}, true);
 			if (result.kind() == QuestResultS2C.Kind.DELIVER || result.kind() == QuestResultS2C.Kind.REPORT) selectedRequest = -1;
 			if (result.kind() == QuestResultS2C.Kind.BUY_MAP) selectedMap = null;
@@ -335,6 +379,7 @@ final class QuestTab {
 		extractMapRows(g, rx, ry, requests.size());
 		extractSurveyRow(g, rx, ry, requests.size() + screen.snapshot().maps().size());
 		extractAntiqueRow(g, rx, ry, antiqueRow());
+		extractRecoveryRow(g, rx, ry, recoveryRow());
 		for (int row = 0; row < screen.rows && screen.scroll + row < requests.size(); row++) {
 			RequestView r = requests.get(screen.scroll + row);
 			int y = ry + row * ROW_H;
@@ -488,6 +533,33 @@ final class QuestTab {
 				px, y + 99, PANEL_W, COLOR_GOLD, false);
 	}
 
+	/** AB-25 (v1.75): the row of the player's lost things, at row {@code index}. */
+	private void extractRecoveryRow(GuiGraphicsExtractor g, int rx, int ry, int index) {
+		var view = screen.snapshot().recovery().orElse(null);
+		int row = index - screen.scroll;
+		if (view == null || row < 0 || row >= screen.rows) return;
+		int y = ry + row * ROW_H;
+		if (selectedRecovery) g.fill(rx, y, rx + screen.listW, y + ROW_H, 0xFF6F6F9F);
+		g.item(new ItemStack(net.minecraft.world.item.Items.BUNDLE.asItem()), rx + 2, y + 1);
+		String fee = CoinItem.formatCopper(view.fee());
+		int right = rx + screen.listW - 8 - screen.screenFont().width(fee);
+		g.text(screen.screenFont(), fee, right, y + 5, COLOR_GOLD);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.recovery", view.items()).getString(), rx + 20, y + 5, right - 8 - (rx + 20), COLOR_MAP, true);
+	}
+
+	/** AB-25: where the lost things are, the fee and the first few of them. */
+	private void extractRecoveryPanel(GuiGraphicsExtractor g, int px, int y, com.akf.tradeexpansion.network.MarketSnapshotS2C.RecoveryView view) {
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.recovery", view.items()).getString(), px, y + 38, PANEL_W, COLOR_TEXT, false);
+		for (int i = 0; i < view.preview().size() && i * 16 + 16 <= PANEL_W; i++) g.item(view.preview().get(i), px + i * 16, y + 49);
+		Component state = Component.translatable(view.kept() ? "screen.ak_trade_expansion.quest.recovery.kept" : view.searching() ? "screen.ak_trade_expansion.quest.recovery.searching" : "screen.ak_trade_expansion.quest.recovery.lying");
+		int line = y + 69;
+		for (var part : screen.screenFont().split(state, PANEL_W)) {
+			g.text(screen.screenFont(), part, px, line, COLOR_TEXT, false);
+			line += 9;
+		}
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.recovery.fee", CoinItem.formatCopper(view.fee())).getString(), px, y + 110, PANEL_W, COLOR_TEXT, false);
+	}
+
 	/** "1.5", "2": a multiplier without needless zeros. */
 	private static String multiplier(double value) {
 		return java.math.BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
@@ -549,6 +621,11 @@ final class QuestTab {
 		}
 		if (antiquesSelected()) { // AB-21 (v1.65)
 			extractAntiquePanel(g, px, y);
+			return;
+		}
+		var recovery = recoverySelected(); // AB-25 (v1.75)
+		if (recovery != null) {
+			extractRecoveryPanel(g, px, y, recovery);
 			return;
 		}
 		RequestView r = selectedRequestView();

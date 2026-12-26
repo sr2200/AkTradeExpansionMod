@@ -255,7 +255,7 @@
 
 開拓の許可状（`ak_trade_expansion:settlement_permit`、設計書 AD章、v1.54）は買うだけの品（基準 1,250c・τ=4・在庫2・入荷 0.5/日）で、すべての市場が自動で扱う（商品数とは別枠）。155種には数えない。
 
-【v1.71】遠征の許可証（`ak_trade_expansion:expedition_permit`、設計書 AB-22）も買うだけの品（基準 300c・τ=8・在庫4・入荷 2/日）で、AK Spare Earth が入っていて遠征が ON の時だけ、すべての市場が自動で扱う（商品数とは別枠）。155種には数えない。
+【v1.71】遠征の許可証（`ak_trade_expansion:expedition_permit`、設計書 AB-22）も買うだけの品（基準 300c・τ=8・在庫4・入荷 2/日）で、AK Spare Earth が入っていて遠征が ON の時だけ、すべての市場が自動で扱う（商品数とは別枠）。155種には数えない。【v1.75】遠征の保険証（`ak_trade_expansion:expedition_insurance`、設計書 AB-25、基準 250c・τ=8・在庫4・入荷 2/日）も同じで、`adventure.recovery` も ON の時だけ扱う。
 
 【v1.37】古い金貨（`ak_trade_expansion:ancient_coin`）は本体 AB-9 のとおり。遺跡のチェストと怪しげな砂・砂利から出る。基準 60c・売のみ・すべての市場が自動で扱う（エメラルド貨と同じ別枠）。在庫の上限 16・1日 4 回復で、続けて売ると値が下がる。155種には数えない。収集家の依頼ではもっと高く引き取られる。
 

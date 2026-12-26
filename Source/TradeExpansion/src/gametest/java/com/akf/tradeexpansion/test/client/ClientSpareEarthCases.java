@@ -5,6 +5,8 @@ import com.akf.sparearth.api.ResourceWorldKind;
 import com.akf.sparearth.api.SpareEarthApi;
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.adventure.Feat;
+import com.akf.tradeexpansion.adventure.RecoveryData;
+import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.compat.sparearth.Expeditions;
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
@@ -42,11 +44,17 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 
+import static com.akf.tradeexpansion.test.client.ClientSurveyCases.openQuest;
+import static com.akf.tradeexpansion.test.client.ClientSurveyCases.resize;
+import static com.akf.tradeexpansion.test.client.ClientSurveyCases.showRow;
+import static com.akf.tradeexpansion.test.client.ClientSurveyCases.text;
 import static com.akf.tradeexpansion.test.client.ClientUtil.*;
 
 /** Client case with AK Spare Earth installed (checklist 69; runClientGameTestSpareEarth): one expedition with the real mod. */
 final class ClientSpareEarthCases {
 	private static final Identifier CHAMBERS = Identifier.withDefaultNamespace("trial_chambers");
+
+	private static final String R = "screen.ak_trade_expansion.quest.recovery";
 
 	private ClientSpareEarthCases() {
 	}
@@ -85,8 +93,21 @@ final class ClientSpareEarthCases {
 	/** 69-12 and 69-13: the camp near the entry: seen from its front, and its trade screen with both tooltips. */
 	private static void camp(Session s, CaseResult.Builder result) {
 		ClientGameTestContext context = s.context;
-		check(waitServer(s, server -> camp(server) != null, 1200), "no camp in the resource world");
 		BlockPos back = s.world.getServer().computeOnServer(server -> player(server).blockPosition());
+		if (!waitServer(s, server -> camp(server) != null, 300)) { // the entry may be at sea: a camp comes where the player goes
+			s.world.getServer().runOnServer(server -> {
+				ServerPlayer player = player(server);
+				ServerLevel level = player.level();
+				var plains = level.findClosestBiome3d(b -> b.is(net.minecraft.world.level.biome.Biomes.PLAINS) || b.is(net.minecraft.world.level.biome.Biomes.DESERT)
+						|| b.is(net.minecraft.world.level.biome.Biomes.SNOWY_PLAINS) || b.is(net.minecraft.world.level.biome.Biomes.SAVANNA), player.blockPosition(), 6400, 32, 64);
+				check(plains != null, "no flat land around the entry");
+				BlockPos at = plains.getFirst();
+				level.getChunk(at);
+				player.teleportTo(level, at.getX() + 0.5, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ()),
+						at.getZ() + 0.5, Set.of(), 0, 0, true);
+			});
+			check(waitServer(s, server -> camp(server) != null, 1200), "no camp in the resource world");
+		}
 		BlockPos stall = s.world.getServer().computeOnServer(server -> camp(server).center());
 		var front = s.world.getServer().computeOnServer(server -> player(server).level().getBlockState(stall)
 				.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING));
@@ -208,5 +229,119 @@ final class ClientSpareEarthCases {
 		check(waitServer(s, server -> market(server, stall).feats().stream().anyMatch(f -> f.kind() == Feat.Kind.EXPEDITION && f.amount() == 1), 200),
 				"no news of the find at the market");
 		check(s.world.getServer().computeOnServer(server -> camp(server) != null), "the camp went before its world");
+		recovery(s, result);
+	}
+
+	/**
+	 * 69-17 to 69-19 (AB-25): the player goes there again and dies, once insured and once not. The request tab gives the
+	 * things back for nothing, or has them fetched from where nobody is any more, for a fee. The row and the panel fit at
+	 * every size in both languages.
+	 */
+	private static void recovery(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		BlockPos home = s.world.getServer().computeOnServer(server -> player(server).blockPosition());
+		List<String> problems = new ArrayList<>();
+		try {
+			dieThere(s, home, true);
+			MarketScreen screen = recoveryRow(s, 0);
+			screenshot(context, result, "69-17_insured");
+			clickWidget(context, text(R + ".receive"));
+			check(waitClient(context, c -> lost(screen).isEmpty(), 100), "the row is still there");
+			check(diamonds(s) == 12, "%d of 12 diamonds received", diamonds(s));
+			context.setScreen(() -> null);
+
+			dieThere(s, home, false);
+			MarketScreen lost = recoveryRow(s, 0);
+			screenshot(context, result, "69-18_lost");
+			layout(s, result, problems, "lying");
+			MarketScreen asked = recoveryRow(s, 0);
+			s.world.getServer().runOnServer(server -> com.akf.tradeexpansion.currency.WalletService.give(player(server), 2_000));
+			context.waitTicks(5);
+			clickWidget(context, text(R + ".fetch"));
+			check(waitServer(s, server -> RecoveryData.get(server).all().stream().allMatch(RecoveryData.Claim::kept), 600), "nothing was fetched");
+			check(waitClient(context, c -> lost(asked).map(v -> v.kept()).orElse(false), 100), "the screen does not show what was fetched");
+			context.waitTicks(2);
+			screenshot(context, result, "69-18_fetched");
+			layout(s, result, problems, "fetched");
+			MarketScreen last = recoveryRow(s, 0);
+			long money = serverMoney(s);
+			long fee = context.computeOnClient(c -> lost(last).orElseThrow().fee());
+			clickWidget(context, text(R + ".receive"));
+			check(waitClient(context, c -> lost(last).isEmpty(), 100), "the row is still there after paying");
+			check(diamonds(s) == 12, "%d of 12 diamonds fetched", diamonds(s));
+			check(fee > 50 && money - serverMoney(s) == fee, "paid %d, the fee was %d", money - serverMoney(s), fee);
+		} finally {
+			resize(context, new int[] {854, 480, 0});
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			mouseAway(context);
+			context.setScreen(() -> null);
+		}
+		check(problems.isEmpty(), "%d layout problems: %s", problems.size(), String.join(" / ", problems));
+	}
+
+	private static java.util.Optional<com.akf.tradeexpansion.network.MarketSnapshotS2C.RecoveryView> lost(MarketScreen screen) {
+		return ((com.akf.tradeexpansion.network.MarketSnapshotS2C) call(screen, "snapshot")).recovery();
+	}
+
+	private static int diamonds(Session s) {
+		return s.world.getServer().computeOnServer(server -> count(player(server), Items.DIAMOND));
+	}
+
+	/** Goes to the resource world, dies there with 12 diamonds and three other things, and comes back to {@code home}. */
+	private static void dieThere(Session s, BlockPos home, boolean insured) {
+		ClientGameTestContext context = s.context;
+		s.world.getServer().runOnServer(server -> Expeditions.bridge().enter(player(server), Expeditions.Kind.OVERWORLD, Duration.ZERO));
+		check(waitServer(s, ClientSpareEarthCases::inside, 1200), "could not enter the resource world again");
+		context.waitTicks(20);
+		s.world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			var inventory = player.getInventory();
+			inventory.clearContent();
+			inventory.setItem(9, new ItemStack(Items.DIAMOND, 12));
+			inventory.setItem(10, new ItemStack(Items.IRON_PICKAXE));
+			inventory.setItem(11, new ItemStack(Items.BREAD, 30));
+			inventory.setItem(12, new ItemStack(Items.OAK_LOG, 64));
+			inventory.setItem(13, new ItemStack(Items.TORCH, 40));
+			if (insured) inventory.setItem(14, new ItemStack(ModItems.EXPEDITION_INSURANCE));
+			player.kill(player.level());
+		});
+		check(waitClient(context, c -> c.gui.screen() instanceof net.minecraft.client.gui.screens.DeathScreen, 100), "the player did not die");
+		check(s.world.getServer().computeOnServer(server -> RecoveryData.get(server).of(player(server).getUUID(), insured).size()) == 1, "no claim");
+		context.runOnClient(c -> c.player.respawn());
+		check(waitClient(context, c -> c.player != null && c.player.isAlive() && !(c.gui.screen() instanceof net.minecraft.client.gui.screens.DeathScreen), 200),
+				"the player did not respawn");
+		context.setScreen(() -> null);
+		s.world.getServer().runOnServer(server -> player(server).teleportTo(server.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, Set.of(), 0, 0, true));
+		context.waitTicks(40); // the chunks there are left
+		s.world.getConnection().waitForChunksRender();
+	}
+
+	/** Opens the request tab and selects the row of the lost things, the last one. */
+	private static MarketScreen recoveryRow(Session s, int wait) {
+		ClientGameTestContext context = s.context;
+		MarketScreen screen = openQuest(s);
+		check(snapshot(context, screen).recovery().isPresent(), "the snapshot has nothing lost");
+		int y = showRow(context, screen, context.computeOnClient(c -> (Integer) call(screen, "rowCount")) - 1);
+		clickAt(context, listX(context, screen) + 60, y + 8);
+		mouseAway(context);
+		context.waitTicks(2 + wait);
+		return screen;
+	}
+
+	private static void layout(Session s, CaseResult.Builder result, List<String> problems, String what) {
+		ClientGameTestContext context = s.context;
+		context.setScreen(() -> null);
+		for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+			ClientChecklistTests.setLanguage(context, language);
+			for (int[] size : ClientSurveyCases.SIZES) {
+				resize(context, size);
+				recoveryRow(s, 0);
+				String where = String.format("%s %dx%d GUI %s %s", language, size[0], size[1], size[2] == 0 ? "auto" : size[2], what);
+				ClientChecklistTests.checkLayout(context, result, where, size == ClientSurveyCases.SIZES[0], problems, null);
+				context.setScreen(() -> null);
+			}
+		}
+		resize(context, new int[] {854, 480, 0});
+		ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
 	}
 }

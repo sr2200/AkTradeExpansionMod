@@ -50,6 +50,8 @@ public final class ItemTooltips {
 						extra.add(Component.translatable("tooltip.ak_trade_expansion.settlement_permit").withStyle(net.minecraft.ChatFormatting.GRAY));
 					} else if (stack.is(com.akf.tradeexpansion.registry.ModItems.EXPEDITION_PERMIT)) { // AB-22 (v1.71)
 						extra.add(Component.translatable("tooltip.ak_trade_expansion.expedition_permit").withStyle(net.minecraft.ChatFormatting.GRAY));
+					} else if (stack.is(com.akf.tradeexpansion.registry.ModItems.EXPEDITION_INSURANCE)) { // AB-25 (v1.75)
+						extra.add(Component.translatable("tooltip.ak_trade_expansion.expedition_insurance").withStyle(net.minecraft.ChatFormatting.GRAY));
 					} else if (com.akf.tradeexpansion.registry.ModItems.ANTIQUES.contains(stack.getItem())) {
 						// AB-15 (v1.45): the old people it is from, then where it sells
 						String path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();

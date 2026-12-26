@@ -237,6 +237,7 @@ public final class ServerCtx {
 	/** A dead {@code player} respawns (the respawn button); returns the new player object. */
 	public ServerPlayer respawn(ServerPlayer player) {
 		ServerPlayer fresh = server().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+		fresh.connection.player = fresh; // as the respawn packet does
 		players.set(players.indexOf(player), fresh);
 		EmbeddedChannel channel = channels.remove(player);
 		if (channel != null) channels.put(fresh, channel);

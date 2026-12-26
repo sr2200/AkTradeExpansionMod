@@ -81,7 +81,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		List<RequestView> requests, BulkDiscount bulkDiscount, ReputationView reputation, DevelopmentView development,
 		List<TrendView> trends, boolean staffTab, MintView mint, OutlookView outlook, String frontier, List<MapOfferView> maps,
 		String villageTrait, Optional<CartView> cart, Optional<SettlementView> settlement, Optional<SurveyView> survey,
-		Optional<AntiqueView> antiques) implements CustomPacketPayload {
+		Optional<AntiqueView> antiques, Optional<RecoveryView> recovery) implements CustomPacketPayload {
 	public static final Type<MarketSnapshotS2C> TYPE = new Type<>(TradeExpansion.id("market_snapshot"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, MarketSnapshotS2C> CODEC = StreamCodec.ofMember(MarketSnapshotS2C::write, MarketSnapshotS2C::read);
 
@@ -166,6 +166,23 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 			TradeExpansionConfig.Adventure a = TradeExpansionConfig.get().adventure;
 			return Optional.of(new AntiqueView(a.antiquePriceMultiplier, a.antiqueSetMultiplier));
 		}
+	}
+
+	/**
+	 * AB-25 (v1.75): what the viewing player lost in a resource world.
+	 *
+	 * @param kept      the recovery man has them ({@code fee} is paid to receive them); else they lie there
+	 * @param searching he is looking for them now
+	 * @param preview   the first few of them
+	 */
+	public record RecoveryView(boolean kept, boolean searching, int items, long fee, List<net.minecraft.world.item.ItemStack> preview) {
+		public static final StreamCodec<RegistryFriendlyByteBuf, RecoveryView> CODEC = StreamCodec.composite(
+				ByteBufCodecs.BOOL, RecoveryView::kept,
+				ByteBufCodecs.BOOL, RecoveryView::searching,
+				ByteBufCodecs.VAR_INT, RecoveryView::items,
+				ByteBufCodecs.VAR_LONG, RecoveryView::fee,
+				net.minecraft.world.item.ItemStack.STREAM_CODEC.apply(ByteBufCodecs.list()), RecoveryView::preview,
+				RecoveryView::new);
 	}
 
 	public record MapOfferView(Identifier structure, int dx, int dz, int distance, long price) {
@@ -780,7 +797,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				!market.isCamp() && (TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid))), MintView.of(market),
 				OutlookView.of(player.level(), market, gameTime), market.isCamp() ? Frontier.CAMP : market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime),
 				com.akf.tradeexpansion.market.VillageWork.trait(market), CartView.of(registry, market, gameTime),
-				SettlementView.of(market, player), SurveyView.of(market), AntiqueView.of(market));
+				SettlementView.of(market, player), SurveyView.of(market), AntiqueView.of(market),
+				Optional.ofNullable(com.akf.tradeexpansion.adventure.RecoveryService.view(player)));
 	}
 
 	/**
@@ -1000,6 +1018,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		ByteBufCodecs.optional(SettlementView.CODEC).encode(buf, settlement);
 		ByteBufCodecs.optional(SurveyView.CODEC).encode(buf, survey);
 		ByteBufCodecs.optional(AntiqueView.CODEC).encode(buf, antiques);
+		ByteBufCodecs.optional(RecoveryView.CODEC).encode(buf, recovery);
 	}
 
 	private static MarketSnapshotS2C read(RegistryFriendlyByteBuf buf) {
@@ -1021,7 +1040,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		return new MarketSnapshotS2C(marketId, center, gameTime, level, goods, requests, new BulkDiscount(tiers), reputation, development, trends,
 				staffTab, MintView.CODEC.decode(buf), OutlookView.CODEC.decode(buf), buf.readUtf(), MapOfferView.CODEC.apply(ByteBufCodecs.list()).decode(buf),
 				buf.readUtf(), ByteBufCodecs.optional(CartView.CODEC).decode(buf), ByteBufCodecs.optional(SettlementView.CODEC).decode(buf),
-				ByteBufCodecs.optional(SurveyView.CODEC).decode(buf), ByteBufCodecs.optional(AntiqueView.CODEC).decode(buf));
+				ByteBufCodecs.optional(SurveyView.CODEC).decode(buf), ByteBufCodecs.optional(AntiqueView.CODEC).decode(buf),
+				ByteBufCodecs.optional(RecoveryView.CODEC).decode(buf));
 	}
 
 	@Override
