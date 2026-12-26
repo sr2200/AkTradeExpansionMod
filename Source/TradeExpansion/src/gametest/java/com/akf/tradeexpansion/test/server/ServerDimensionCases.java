@@ -329,7 +329,7 @@ final class ServerDimensionCases {
 	}
 
 	/** Runs {@code then} once the entities around {@code pos} are loaded (checking every tick, at most {@code ticks}). */
-	private static void whenLoaded(ServerCtx c, ServerLevel level, BlockPos pos, int ticks, ServerCase.Body then) throws Exception {
+	static void whenLoaded(ServerCtx c, ServerLevel level, BlockPos pos, int ticks, ServerCase.Body then) throws Exception {
 		int r = ServerCtx.FLOOR;
 		boolean loaded = java.util.stream.Stream.of(pos, pos.offset(-r, 0, -r), pos.offset(r, 0, -r), pos.offset(-r, 0, r), pos.offset(r, 0, r))
 				.allMatch(level::isPositionEntityTicking);

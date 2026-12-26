@@ -1,10 +1,12 @@
 package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.adventure.Provenance;
+import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.data.GoodsGroups;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
@@ -67,7 +69,7 @@ final class ServerExplorerCases {
 						Market a = m.get(0);
 						c.command(player, "aktradeex reputation set 150");
 						c.giveMoney(player, 30_000);
-						List<Identifier> foods = foods(a);
+						List<Identifier> foods = foods(c, a);
 						that(!foods.isEmpty(), "the test market sells no food (%s)", a.goods().keySet());
 						for (Identifier g : foods) a.good(g).setStock(a.params(g).maxStock());
 						// the sites come with the list
@@ -178,7 +180,7 @@ final class ServerExplorerCases {
 						Market a = m.get(0);
 						c.command(player, "aktradeex reputation set 150");
 						c.giveMoney(player, 30_000);
-						List<Identifier> foods = foods(a);
+						List<Identifier> foods = foods(c, a);
 						for (Identifier g : foods) a.good(g).setStock(a.params(g).maxStock());
 						ExplorerSites.clear();
 						// not looked at yet, then searched for: this world has none; one set by hand is near
@@ -285,8 +287,15 @@ final class ServerExplorerCases {
 		return c.payloads(player, StaffS2C.class).getLast().sites();
 	}
 
-	/** Food the market sells (what an explorer may buy). */
-	private static List<Identifier> foods(Market market) {
+	/**
+	 * Food the market sells (what an explorer may buy). The goods of a test market depend on its random place: it may
+	 * have no food, or only raw chicken, which an explorer does not take along. So some are added first.
+	 */
+	private static List<Identifier> foods(ServerCtx c, Market market) {
+		for (String id : List.of("bread", "carrot", "apple")) {
+			Identifier g = Identifier.parse("ak_trade_expansion:" + id);
+			if (market.good(g) == null) market.addGood(g, new GoodState(1.0, 0, GoodsCatalog.get(g).targetStock(), MarketClock.now(c.server().overworld())));
+		}
 		List<Identifier> list = new ArrayList<>();
 		for (Identifier g : market.goods().keySet()) {
 			GoodsDefinition def = GoodsCatalog.get(g);
