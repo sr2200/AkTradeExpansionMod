@@ -296,6 +296,8 @@ section('雇い人', markets.employees ?? [], es => {
 	}
 });
 section('運び屋の往復・探検家の帰り（ログ）', all(/ TRIP \d+ market#| BACK from /), () => {
+	const keeps = all(/ \(carrier #(\d+)\) KEEPS (\d+) items of return cargo/);
+	if (keeps.length) p(`売れずに預かった帰り荷：${keeps.length}回、${sum(keeps.map(m => num(m[2])))}個`);
 	const trips = all(/ \(carrier #(\d+)\) TRIP \d+ market#(-?\d+) -> market#(-?\d+) profit=(-?\d+) commission=(\d+)/);
 	if (trips.length) p(`運び屋の往復：${trips.length}回、儲けの平均 ${c(avg(trips.map(m => Number(m[4]))))}、儲けなし ${trips.filter(m => Number(m[4]) <= 0).length}回`);
 	const back = all(/ \(explorer #\d+\) BACK from (\S+): (.*)/);

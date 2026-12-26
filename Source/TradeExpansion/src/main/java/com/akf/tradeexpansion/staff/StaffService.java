@@ -1084,13 +1084,42 @@ public final class StaffService {
 
 	/**
 	 * v0.54: the return cargo is sold at the home market while the price is above what it cost; the rest waits there, and
-	 * goes at any price once it has been left for {@code staff.carrierMaxWaitDays} (v1.81).
+	 * goes at any price once it has been left for {@code staff.carrierMaxWaitDays} (v1.81). What the market has no room for
+	 * even then is kept for its owner (v1.83).
 	 */
 	private static void sellReturnCargo(MinecraftServer server, MarketRegistry registry, Market home, Employee e, long now, Changes changes) {
 		if (e.returnCargo.isEmpty()) return;
-		sellReturnCargo(server, registry, home, e, returnWaitedOut(e, now), now, changes);
+		boolean clear = returnWaitedOut(e, now);
+		sellReturnCargo(server, registry, home, e, clear, now, changes);
+		if (clear) keepReturnCargo(server, registry, home, e, now, changes);
 		if (e.returnCargo.isEmpty()) e.returnSince = 0;
 		else if (e.returnSince == 0) e.returnSince = now;
+	}
+
+	/**
+	 * v1.83: return cargo left too long that {@code home} has no room for (or no longer deals in) goes to the goods waiting
+	 * for the owner ({@link Employee#bought}), so that the carrier takes return cargo and makes trips for it again.
+	 */
+	private static void keepReturnCargo(MinecraftServer server, MarketRegistry registry, Market home, Employee e, long now, Changes changes) {
+		List<Employee.CargoLine> kept = new ArrayList<>();
+		for (Employee.CargoLine line : e.returnCargo) {
+			if (!regular(home, line.goods) || PriceModel.sellCapacity(home.params(line.goods), home.good(line.goods)) <= 0) kept.add(line);
+		}
+		if (kept.isEmpty()) return;
+		long items = lineItems(kept);
+		long cost = 0;
+		for (Employee.CargoLine line : kept) {
+			addLine(e.bought, line.goods, line.units, line.cost);
+			cost += line.cost;
+		}
+		e.returnCargo.removeAll(kept);
+		changes.dirty = true;
+		log(e, now, "kept_return", null, home.id(), kept.size(), items);
+		notify(server, e, describe(registry, e, e.log.getLast()));
+		if (TradeExpansionConfig.get().log.trades) {
+			TradeExpansion.LOGGER.info("{} (carrier #{}) KEEPS {} items of return cargo for its owner @market#{} cost={}", e.ownerName, e.id, items, home.id(),
+					CoinItem.formatCopper(cost));
+		}
 	}
 
 	private static boolean returnWaitedOut(Employee e, long now) {
@@ -1546,6 +1575,7 @@ public final class StaffService {
 			case "bought_return" -> Component.translatable(key, market, v.get(0), v.get(1), coins(v.get(2)));
 			case "sold_mix" -> Component.translatable(key, market, v.get(0), v.get(1), coins(v.get(2)), coins(v.get(2) - v.get(3)));
 			case "accident_mix" -> Component.translatable(key, v.get(0), coins(v.get(1)));
+			case "kept_return" -> Component.translatable(key, market, v.get(0), v.get(1));
 			case "leftover_mix" -> Component.translatable(key, market, v.get(0));
 			case "clerk_sold_out", "destination_gone" -> Component.translatable(key, item);
 			case "departed_empty", "roam_chose" -> Component.translatable(key, market);
@@ -2321,7 +2351,7 @@ public final class StaffService {
 			e.cargoCost = 0;
 		}
 		items += giveLines(player, e.returnCargo);
-		items += giveLines(player, e.bought); // v1.11: a clerk's bought goods
+		items += giveLines(player, e.bought); // v1.11: a clerk's bought goods, v1.83: a carrier's unsold return cargo
 		items += giveFinds(player, e); // v1.61: an explorer's finds
 		items += giveStacks(player, e.food); // v1.68: and its food
 		return items;

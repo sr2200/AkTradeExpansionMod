@@ -1490,6 +1490,7 @@ final class StaffTab {
 					v.quantity() * v.unit(), CoinItem.formatCopper(v.buyLimit()), CoinItem.formatCopper(v.sellLimit())));
 			lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.carrier_totals", v.trips(), CoinItem.formatCopper(v.earned()),
 					CoinItem.formatCopper(v.spent()), CoinItem.formatCopper(v.lost())));
+			if (v.boughtItems() > 0) lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.kept", v.boughtItems())); // v1.83
 		} else {
 			lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.clerk", CoinItem.formatCopper(v.sellLimit()), v.sold() * v.unit(),
 					CoinItem.formatCopper(v.earned())));
@@ -1578,7 +1579,9 @@ final class StaffTab {
 				: Component.translatable("screen.ak_trade_expansion.staff.finds", v.stock())).getString()
 				: v.role() == CARRIER && v.returnItems() > 0 // v0.54: with return cargo
 				? Component.translatable("screen.ak_trade_expansion.staff.cargo.return", v.stock() * v.unit(), v.returnItems()).getString()
-				: v.role() != CARRIER && v.boughtItems() > 0 // v1.11: with goods bought for its orders
+				: v.role() == CARRIER && v.boughtItems() > 0 // v1.83: with return cargo kept for its owner
+				? Component.translatable("screen.ak_trade_expansion.staff.cargo.kept", v.stock() * v.unit(), v.boughtItems()).getString()
+				: v.boughtItems() > 0 // v1.11: with goods bought for its orders
 				? Component.translatable("screen.ak_trade_expansion.staff.stock.bought", v.stock() * v.unit(), v.boughtItems()).getString()
 				: Component.translatable(v.role() == CARRIER ? "screen.ak_trade_expansion.staff.cargo" : "screen.ak_trade_expansion.staff.stock",
 				v.stock() * v.unit()).getString();
