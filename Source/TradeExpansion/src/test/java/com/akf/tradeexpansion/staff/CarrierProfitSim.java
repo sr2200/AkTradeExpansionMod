@@ -26,7 +26,8 @@ import java.util.stream.Stream;
  * default settings: price jitter ±15%, trends (1 popular ×1.15–1.30 and 1 unpopular ×0.80–0.90 every 5 days), shortages
  * (2 goods ×1.5–2.0 every 3 days), lazy recovery and propagation between all markets (C-2). Destination i lies at
  * distance × (1 + 0.5 i), the destinations spread around the home market. The carrier follows StaffService: wholesale
- * prices ({@link Params}), the automatic plan, selling above cost, waiting up to 1 day, accidents, the commission.
+ * prices ({@link Params}), the automatic plan (no more than the destination has room for, v1.81), selling above cost,
+ * waiting up to 1 day and then selling at any price (v1.81, the return cargo at home too), accidents, the commission.
  * Nobody else trades. Consumables use the default recovery (the item tags are not loaded here).
  */
 final class CarrierProfitSim {
@@ -203,7 +204,7 @@ final class CarrierProfitSim {
 	}
 
 	StaffMath.BuyPlan plan(Mkt home, Mkt to, int g, int max, long funds) {
-		int units = Math.min(max, (int) Math.floor(home.states[g].stock()));
+		int units = Math.min(Math.min(max, (int) Math.floor(home.states[g].stock())), PriceModel.sellCapacity(to.params(g), to.states[g]));
 		if (units <= 0) return StaffMath.BuyPlan.NONE;
 		return StaffMath.planBuy(wholesale(home, g), home.states[g].pressure(), wholesale(to, g), to.states[g].pressure(), units, Long.MAX_VALUE, funds,
 				params.impact(), keep());
@@ -285,7 +286,7 @@ final class CarrierProfitSim {
 	}
 
 	/** @return {revenue, cost} */
-	long[] sell(int mi, List<Line> lines, double now) {
+	long[] sell(int mi, List<Line> lines, boolean clear, double now) {
 		Mkt m = markets[mi];
 		m.touch(now);
 		long revenue = 0;
@@ -295,7 +296,7 @@ final class CarrierProfitSim {
 			GoodState s = m.states[line.good];
 			int max = Math.min(line.units, PriceModel.sellCapacity(p, s));
 			if (max <= 0) continue;
-			long min = Math.floorDiv(line.cost, line.units) + 1;
+			long min = StaffMath.leastPrice(1, line.cost, line.units, clear);
 			StaffMath.SellPlan plan = StaffMath.planSell(wholesale(m, line.good), s.pressure(), max, min, params.impact());
 			if (plan.units() <= 0) continue;
 			move(mi, line.good, plan.units() * params.impact(), plan.units(), now);
@@ -350,6 +351,7 @@ final class CarrierProfitSim {
 		double now = 0;
 		int phase = 0; // 0 home, 1 outbound, 2 away, 3 returning
 		double awaySince = 0;
+		double backSince = -1; // the return cargo was first left unsold at home
 		Mkt home = markets[0];
 		while (now < DAYS) {
 			if (now >= DAYS / 2 && !halfSeen) {
@@ -371,11 +373,13 @@ final class CarrierProfitSim {
 			switch (phase) {
 				case 0 -> {
 					if (!back.isEmpty()) {
-						long[] s = sell(0, back, now);
+						long[] s = sell(0, back, backSince >= 0 && now - backSince >= MAX_WAIT, now);
 						net += s[0] - s[1];
 						backhaulProfit += s[0] - s[1];
 						tripRevenue += s[0];
 						tripCost += s[1];
+						if (back.isEmpty()) backSince = -1;
+						else if (backSince < 0) backSince = now;
 					}
 					int room = CAPACITY - units(back);
 					if (roam && cargo.isEmpty() && room > 0) {
@@ -410,13 +414,21 @@ final class CarrierProfitSim {
 				}
 				case 2 -> {
 					if (!cargo.isEmpty()) {
-						long[] s = sell(dest, cargo, now);
+						long[] s = sell(dest, cargo, now - awaySince >= MAX_WAIT, now);
 						net += s[0] - s[1];
 						tripRevenue += s[0];
 						tripCost += s[1];
 					}
 					if (cargo.isEmpty() || now - awaySince >= MAX_WAIT) {
+						if (!back.isEmpty() && backSince >= 0 && now - backSince >= MAX_WAIT) {
+							long[] s = sell(dest, back, true, now);
+							net += s[0] - s[1];
+							backhaulProfit += s[0] - s[1];
+							tripRevenue += s[0];
+							tripCost += s[1];
+						}
 						if (backhaul && back.isEmpty()) {
+							backSince = -1;
 							Plan p = autoPlan(markets[dest], home, CAPACITY - units(cargo));
 							if (p.units() > 0) take(dest, p, back, now);
 						}
@@ -431,11 +443,13 @@ final class CarrierProfitSim {
 						backhaulProfit -= lost; // counted against the return trip
 					}
 					if (!back.isEmpty()) {
-						long[] s = sell(0, back, now);
+						long[] s = sell(0, back, backSince >= 0 && now - backSince >= MAX_WAIT, now);
 						net += s[0] - s[1];
 						backhaulProfit += s[0] - s[1];
 						tripRevenue += s[0];
 						tripCost += s[1];
+						if (back.isEmpty()) backSince = -1;
+						else if (backSince < 0) backSince = now;
 					}
 					trips++;
 					long commission = StaffMath.commission(tripRevenue - tripCost, COMMISSION);

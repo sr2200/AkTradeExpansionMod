@@ -522,7 +522,10 @@ public final class StaffService {
 					depart(e, Employee.Phase.RETURNING, home, null, now);
 					return;
 				}
-				Deal deal = e.auto() ? autoSell(server, registry, destination, e, now, changes) : carrierSell(server, registry, destination, e, now, changes);
+				// v1.81: what did not sell above its cost while it waited goes at any price, so the next trip can take new goods
+				boolean clear = StaffMath.waitedOut(e.phaseStart, now, config().carrierMaxWaitDays);
+				Deal deal = e.auto() ? sellLines(server, registry, destination, e, e.cargo, clear, now, changes)
+						: carrierSell(server, registry, destination, e, clear, now, changes);
 				if (deal.units() > 0) {
 					long cost = e.auto() ? deal.cost() : StaffMath.shareOf(e.cargoCost, deal.units(), e.stock);
 					e.cargoCost -= cost;
@@ -538,12 +541,14 @@ public final class StaffService {
 				}
 				double distance = MarketRegistry.linkedDistance(home, destination);
 				if (e.stock <= 0) {
+					clearReturnCargo(server, registry, destination, e, now, changes);
 					buyReturnCargo(server, registry, destination, home, e, now, changes);
 					depart(e, Employee.Phase.RETURNING, home, destination, now);
 					setStatus(server, e, Employee.Status.WORKING, now, changes);
 				} else if (now - e.phaseStart >= Math.round(config().carrierMaxWaitDays * PriceModel.TICKS_PER_DAY)) {
 					if (e.auto()) log(e, now, "leftover_mix", null, destination.id(), cargoItems(e));
 					else log(e, now, "leftover", e.goods, destination.id(), (long) e.stock * unit(e));
+					clearReturnCargo(server, registry, destination, e, now, changes);
 					buyReturnCargo(server, registry, destination, home, e, now, changes);
 					depart(e, Employee.Phase.RETURNING, home, destination, now);
 					setStatus(server, e, Employee.Status.WORKING, now, changes);
@@ -864,14 +869,15 @@ public final class StaffService {
 	/**
 	 * What a carrier would buy at {@code home} for {@code destination} now: one unit after another while the price is at
 	 * most {@code maxPrice}, within {@code funds}, and the unit should sell for more at the destination (its state now,
-	 * the units before it sold, the accident risk counted). {@code null} when the good cannot go this way.
+	 * the units before it sold, the accident risk counted), no more than the destination has room for now (v1.81).
+	 * {@code null} when the good cannot go this way.
 	 */
 	private static StaffMath.BuyPlan plan(Market home, Market destination, Identifier goodsId, int maxUnits, long maxPrice, long funds) {
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		if (def == null || !def.buy() || !def.sell() || !regular(home, goodsId) || !regular(destination, goodsId)) return null;
 		GoodState a = home.good(goodsId);
 		GoodState b = destination.good(goodsId);
-		int max = Math.min(maxUnits, (int) Math.floor(a.stock()));
+		int max = Math.min(Math.min(maxUnits, (int) Math.floor(a.stock())), PriceModel.sellCapacity(destination.params(goodsId), b));
 		if (max <= 0) return StaffMath.BuyPlan.NONE;
 		double keep = 1 - accidentChance(home, destination) * lostShare();
 		return StaffMath.planBuy(carrierParams(home, goodsId), a.pressure(), carrierParams(destination, goodsId), b.pressure(), max, maxPrice, funds,
@@ -890,6 +896,7 @@ public final class StaffService {
 		GoodState state = home.good(e.goods);
 		if (plan.units() <= 0) {
 			if (Math.floor(state.stock()) < 1) return Deal.none(Employee.Status.WAIT_STOCK);
+			if (PriceModel.sellCapacity(destination.params(e.goods), destination.good(e.goods)) <= 0) return Deal.none(Employee.Status.WAIT_SELL);
 			long price = PriceModel.buyPrice(carrierParams(home, e.goods), state.pressure());
 			return Deal.none(price > e.buyLimit ? Employee.Status.WAIT_PRICE : price > e.purse ? Employee.Status.WAIT_FUNDS : Employee.Status.NO_MARGIN);
 		}
@@ -904,8 +911,11 @@ public final class StaffService {
 		return Deal.of(plan.units(), plan.total(), def.unit());
 	}
 
-	/** v0.48.1: the carrier sells at wholesale prices while the price is at least its limit and above what the goods cost. */
-	private static Deal carrierSell(MinecraftServer server, MarketRegistry registry, Market market, Employee e, long now, Changes changes) {
+	/**
+	 * v0.48.1: the carrier sells at wholesale prices while the price is at least its limit and above what the goods cost
+	 * ({@code clear}, v1.81: also below the cost).
+	 */
+	private static Deal carrierSell(MinecraftServer server, MarketRegistry registry, Market market, Employee e, boolean clear, long now, Changes changes) {
 		GoodsDefinition def = GoodsCatalog.get(e.goods);
 		if (def == null || e.stock <= 0 || !touch(server, market)) return Deal.none(Employee.Status.NOT_DEALT);
 		if (!def.sell() || !regular(market, e.goods)) return Deal.none(Employee.Status.NOT_DEALT);
@@ -915,7 +925,7 @@ public final class StaffService {
 		if (room <= 0) return Deal.none(Employee.Status.MARKET_BUSY);
 		int max = Math.min(Math.min(e.stock, room), PriceModel.sellCapacity(p, state));
 		if (max <= 0) return Deal.none(Employee.Status.WAIT_SELL);
-		long minPrice = Math.max(e.sellLimit, Math.floorDiv(e.cargoCost, e.stock) + 1); // never below the cost
+		long minPrice = StaffMath.leastPrice(e.sellLimit, e.cargoCost, e.stock, clear);
 		double step = config().carrierPriceImpact;
 		StaffMath.SellPlan plan = StaffMath.planSell(carrierParams(market, e.goods), state.pressure(), max, minPrice, step);
 		if (plan.units() <= 0) return Deal.none(Employee.Status.WAIT_SELL);
@@ -1066,15 +1076,35 @@ public final class StaffService {
 		AutoPlan plan = returnPlan(market, home, Math.min(e.quantity - e.stock, dailyRoom(market, now)), e.purse); // v0.83: daily limit
 		if (plan.units() <= 0) return;
 		take(server, registry, market, plan, e.returnCargo, e, now, changes);
+		e.returnSince = 0;
 		e.purse -= plan.total();
 		e.spent += plan.total();
 		log(e, now, "bought_return", null, market.id(), plan.kinds(), plan.items(), plan.total());
 	}
 
-	/** v0.54: the return cargo is sold at the home market while the price is above what it cost; the rest waits there. */
+	/**
+	 * v0.54: the return cargo is sold at the home market while the price is above what it cost; the rest waits there, and
+	 * goes at any price once it has been left for {@code staff.carrierMaxWaitDays} (v1.81).
+	 */
 	private static void sellReturnCargo(MinecraftServer server, MarketRegistry registry, Market home, Employee e, long now, Changes changes) {
 		if (e.returnCargo.isEmpty()) return;
-		Deal deal = sellLines(server, registry, home, e, e.returnCargo, now, changes);
+		sellReturnCargo(server, registry, home, e, returnWaitedOut(e, now), now, changes);
+		if (e.returnCargo.isEmpty()) e.returnSince = 0;
+		else if (e.returnSince == 0) e.returnSince = now;
+	}
+
+	private static boolean returnWaitedOut(Employee e, long now) {
+		return e.returnSince > 0 && StaffMath.waitedOut(e.returnSince, now, config().carrierMaxWaitDays);
+	}
+
+	/** v1.81: return cargo left too long at home (which may have no room for it) is sold at the destination if it deals in it. */
+	private static void clearReturnCargo(MinecraftServer server, MarketRegistry registry, Market market, Employee e, long now, Changes changes) {
+		if (!e.returnCargo.isEmpty() && returnWaitedOut(e, now)) sellReturnCargo(server, registry, market, e, true, now, changes);
+	}
+
+	private static void sellReturnCargo(MinecraftServer server, MarketRegistry registry, Market market, Employee e, boolean clear, long now,
+			Changes changes) {
+		Deal deal = sellLines(server, registry, market, e, e.returnCargo, clear, now, changes);
 		if (deal.units() <= 0) return;
 		e.purse += deal.total();
 		e.earned += deal.total();
@@ -1082,7 +1112,7 @@ public final class StaffService {
 		e.tripCost += deal.cost();
 		e.sold += deal.units();
 		LedgerService.onStaff(server, e.owner, deal.total() - deal.cost()); // T
-		log(e, now, "sold_mix", null, home.id(), deal.kinds(), deal.items(), deal.total(), deal.cost());
+		log(e, now, "sold_mix", null, market.id(), deal.kinds(), deal.items(), deal.total(), deal.cost());
 	}
 
 	/** v0.54: an empty trip is worth it when the return cargo should pay (and none is carried yet). */
@@ -1091,14 +1121,12 @@ public final class StaffService {
 		return returnPlan(destination, home, e.quantity, e.purse).profit() > 0;
 	}
 
-	/** v0.48.1: an automatic carrier sells each good while the price is above what it cost (and the market takes it). */
-	private static Deal autoSell(MinecraftServer server, MarketRegistry registry, Market market, Employee e, long now, Changes changes) {
-		return sellLines(server, registry, market, e, e.cargo, now, changes);
-	}
-
-	/** Sells every good of {@code lines} at {@code market} while the price is above what it cost; drops sold-out lines. */
-	private static Deal sellLines(MinecraftServer server, MarketRegistry registry, Market market, Employee e, List<Employee.CargoLine> lines, long now,
-			Changes changes) {
+	/**
+	 * Sells every good of {@code lines} at {@code market} while the price is above what it cost ({@code clear}, v1.81: at any
+	 * price) and the market takes it; drops sold-out lines.
+	 */
+	private static Deal sellLines(MinecraftServer server, MarketRegistry registry, Market market, Employee e, List<Employee.CargoLine> lines,
+			boolean clear, long now, Changes changes) {
 		if (!touch(server, market)) return Deal.none(Employee.Status.NOT_DEALT);
 		int room = dailyRoom(market, now); // v0.83
 		if (room <= 0) return Deal.none(Employee.Status.MARKET_BUSY);
@@ -1116,7 +1144,7 @@ public final class StaffService {
 			GoodParams p = market.params(line.goods);
 			int max = Math.min(Math.min(line.units, room - units), PriceModel.sellCapacity(p, state));
 			if (max <= 0) continue;
-			long minPrice = Math.floorDiv(line.cost, line.units) + 1; // never below the cost
+			long minPrice = StaffMath.leastPrice(1, line.cost, line.units, clear);
 			StaffMath.SellPlan plan = StaffMath.planSell(carrierParams(market, line.goods), state.pressure(), max, minPrice, step);
 			if (plan.units() <= 0) continue;
 			state.setPressure(p.clampPressure(state.pressure() + plan.units() * step));

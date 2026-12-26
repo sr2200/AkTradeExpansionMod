@@ -662,7 +662,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `staff.clerkCapacity` | `640` | 1〜100000 | 番頭に預けられる数（取引の単位で数える） | `"clerkCapacity": 1280` |
 | `staff.carrierBlocksPerDay` | `2000` | 10〜1000000 | 運び屋がゲーム内1日に進むブロック数（1000 ブロック先まで片道約10分） | `"carrierBlocksPerDay": 4000` |
 | `staff.carrierMaxDistance` | `2000` | 0〜1000000 | 運び屋の行き先にできる村までの距離（ブロック。ネザーは座標を8倍して測る） | `"carrierMaxDistance": 5000` |
-| `staff.carrierMaxWaitDays` | `1.0` | 0〜30 | 行き先で値段が下限に届かない時に待つ日数（過ぎたら売れ残りを持ち帰る） | `"carrierMaxWaitDays": 2.0` |
+| `staff.carrierMaxWaitDays` | `1.0` | 0〜30 | 行き先で仕入れ値より高く売れない時に待つ日数。過ぎたら仕入れ値を割っても売って戻る（帰り荷も同じ。品を決めた運び屋の売値の下限は守る）。`0` なら待たずに持ち帰り、仕入れ値を割っては売らない | `"carrierMaxWaitDays": 2.0` |
 | `staff.accidentBase` / `staff.accidentPerThousandBlocks` / `staff.accidentMax` | `0.01` / `0` / `0.20` | 0〜1 | 荷を運ぶ片道ごとの事故の確率 ＝ 基本 ＋ 1000ブロックごとの分 × 距離 ÷ 1000（上限まで） | `"accidentBase": 0`（事故なし） |
 | `staff.accidentLossMin` / `staff.accidentLossMax` | `0.1` / `0.3` | 0〜1 | 事故で失う荷の割合の範囲 | `"accidentLossMax": 0.5` |
 | `staff.accidentRestDays` | `0.5` | 0〜30 | 事故のあと休む日数 | `"accidentRestDays": 1.0` |

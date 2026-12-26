@@ -184,7 +184,7 @@ public final class Employee {
 	}
 
 	private record State(long purse, int stock, long cargoCost, long tripCost, long tripRevenue, Phase phase, boolean paused, Status status,
-			long nextTime, long phaseStart, long wageDue, boolean marginWarned) {
+			long nextTime, long phaseStart, long wageDue, boolean marginWarned, long returnSince) {
 		static final Codec<State> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.LONG.optionalFieldOf("purse", 0L).forGetter(State::purse),
 				Codec.INT.optionalFieldOf("stock", 0).forGetter(State::stock),
@@ -197,7 +197,8 @@ public final class Employee {
 				Codec.LONG.optionalFieldOf("next_time", 0L).forGetter(State::nextTime),
 				Codec.LONG.optionalFieldOf("phase_start", 0L).forGetter(State::phaseStart),
 				Codec.LONG.optionalFieldOf("wage_due", 0L).forGetter(State::wageDue),
-				Codec.BOOL.optionalFieldOf("margin_warned", false).forGetter(State::marginWarned)
+				Codec.BOOL.optionalFieldOf("margin_warned", false).forGetter(State::marginWarned),
+				Codec.LONG.optionalFieldOf("return_since", 0L).forGetter(State::returnSince)
 		).apply(i, State::new));
 	}
 
@@ -220,7 +221,7 @@ public final class Employee {
 			Settings.CODEC.fieldOf("settings").forGetter(e -> new Settings(e.role, e.home, e.goods, e.destination, e.quantity, e.buyLimit, e.sellLimit, e.roam,
 					e.hidden, Optional.ofNullable(e.stand))),
 			State.CODEC.fieldOf("state").forGetter(e -> new State(e.purse, e.stock, e.cargoCost, e.tripCost, e.tripRevenue, e.phase, e.paused,
-					e.status, e.nextTime, e.phaseStart, e.wageDue, e.marginWarned)),
+					e.status, e.nextTime, e.phaseStart, e.wageDue, e.marginWarned, e.returnSince)),
 			Stats.CODEC.optionalFieldOf("stats", new Stats(0, 0, 0, 0, 0, 0, 0)).forGetter(e -> new Stats(e.earned, e.spent, e.wages, e.lost,
 					e.trips, e.sold, e.hired)),
 			LogEntry.CODEC.listOf().optionalFieldOf("log", List.of()).forGetter(e -> List.copyOf(e.log)),
@@ -289,6 +290,8 @@ public final class Employee {
 	 * chosen like an automatic carrier's goods. Not counted in {@link #stock} / {@link #cargoCost}.
 	 */
 	final List<CargoLine> returnCargo = new ArrayList<>();
+	/** v1.81: market-clock time the {@link #returnCargo} was first left unsold at home (0: not yet). */
+	long returnSince;
 	/** v1.11: a clerk's orders of today's specials, in the order they were given. */
 	final List<Order> orders = new ArrayList<>();
 	/** v1.11: what a clerk bought for its orders, waiting for its owner (not counted in {@link #stock}). */
@@ -339,6 +342,7 @@ public final class Employee {
 		this.phaseStart = state.phaseStart();
 		this.wageDue = state.wageDue();
 		this.marginWarned = state.marginWarned();
+		this.returnSince = state.returnSince();
 		this.earned = stats.earned();
 		this.spent = stats.spent();
 		this.wages = stats.wages();
@@ -353,7 +357,7 @@ public final class Employee {
 	static Employee hire(int id, UUID owner, String ownerName, Role role, long home, Identifier goods, long destination, int quantity,
 			long buyLimit, long sellLimit, long now, long day) {
 		Employee e = new Employee(id, owner, ownerName, new Settings(role, home, goods, destination, quantity, buyLimit, sellLimit, false, false, Optional.empty()),
-				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), 0, List.of());
+				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false, 0), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), 0, List.of());
 		return e;
 	}
 
