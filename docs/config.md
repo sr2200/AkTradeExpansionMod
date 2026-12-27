@@ -351,6 +351,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.reliefGoods` | `2` | 1〜5 | 1回の救援で求める品の数（品ごとに救援の依頼が1つ） | `"reliefGoods": 1` |
 | `adventure.reliefValue` | `1500` | 10〜1,000,000 | 救援の依頼1つの量。基準価格でこの値打ち（c）になる数にする（8〜128個） | `"reliefValue": 3000`（多めに求める） |
 | `adventure.reliefDays` | `3.0` | 0.25〜100 | 救援を求める日数（ゲーム内日） | `"reliefDays": 5.0` |
+| `adventure.reliefCooldownDays` | `7.0` | 0〜1000 | 救援を届けた後、同じ市場がまた救援を求めるまでの日数（ゲーム内日）。`0` で待たない | `"reliefCooldownDays": 3.0` |
 | `adventure.reliefRewardRatio` | `1.2` | 0〜10 | 届けた1個の報酬 ＝ その品の基準価格 × この値 | `"reliefRewardRatio": 1.0` |
 | `adventure.reliefReputationMultiplier` | `3.0` | 0〜100 | 届けた時に上がる評判を、同じ額を売った時のこの倍にする | `"reliefReputationMultiplier": 5.0` |
 | `adventure.reliefDevelopmentRatio` | `1.0` | 0〜100 | 救援の依頼が集まった時の発展度 ＝ 品の値打ち × この値（届けた人に、届けた数の割合で分ける） | `"reliefDevelopmentRatio": 2.0` |

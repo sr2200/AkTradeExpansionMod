@@ -73,6 +73,14 @@ public final class AdventureMath {
 	}
 
 	/**
+	 * AB-7 (v1.89): whether a market may call for relief again: {@code cooldownDays} since somebody last brought it relief
+	 * ({@code last}, {@link Long#MIN_VALUE} = never). A clock that was set back does not make it wait longer.
+	 */
+	public static boolean reliefRested(long last, long now, long day, double cooldownDays) {
+		return last == Long.MIN_VALUE || last > now || now - last >= Math.round(Math.max(0, cooldownDays) * day);
+	}
+
+	/**
 	 * AB-8 (v1.36): the distance a rumour tells, rounded to 100 blocks (a rumour is not exact): at least 100.
 	 */
 	public static int rumorDistance(double distance) {

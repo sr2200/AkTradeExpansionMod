@@ -179,7 +179,7 @@ public final class Market {
 
 	private record Village(Map<String, Integer> work, Map<String, Integer> skilled, int people, long cartDay, Optional<Cart> cart,
 			Map<String, Integer> sites, Optional<Goal> goal, Optional<Settlement> settlement, Optional<AuctionLot> auction,
-			long antiqueDay, int antiquesSold) {
+			long antiqueDay, int antiquesSold, long lastRelief) {
 		static final MapCodec<Village> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_work", Map.of()).forGetter(Village::work),
 				Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("village_skilled", Map.of()).forGetter(Village::skilled),
@@ -191,7 +191,8 @@ public final class Market {
 				Settlement.CODEC.optionalFieldOf("settlement").forGetter(Village::settlement),
 				AuctionLot.CODEC.optionalFieldOf("auction").forGetter(Village::auction),
 				Codec.LONG.optionalFieldOf("antique_day", Long.MIN_VALUE).forGetter(Village::antiqueDay),
-				Codec.INT.optionalFieldOf("antiques_sold", 0).forGetter(Village::antiquesSold)
+				Codec.INT.optionalFieldOf("antiques_sold", 0).forGetter(Village::antiquesSold),
+				Codec.LONG.optionalFieldOf("last_relief", Long.MIN_VALUE).forGetter(Village::lastRelief)
 		).apply(i, Village::new));
 	}
 
@@ -328,6 +329,7 @@ public final class Market {
 		m.auction = pair.getSecond().getSecond().getSecond().auction().orElse(null);
 		m.antiqueDay = pair.getSecond().getSecond().getSecond().antiqueDay();
 		m.antiquesSold = Math.max(0, pair.getSecond().getSecond().getSecond().antiquesSold());
+		m.lastRelief = pair.getSecond().getSecond().getSecond().lastRelief();
 		m.vigor = Math.clamp(growth.vigor(), 0, DemandMath.VIGOR_MAX);
 		m.shortagesFulfilled = Math.max(0, growth.fulfilled());
 		m.lastVisit = growth.lastVisit();
@@ -368,7 +370,7 @@ public final class Market {
 			List.copyOf(m.contributors.values()), List.copyOf(m.facilities.values()), Map.copyOf(m.donations), List.copyOf(m.markers),
 			m.measuredLevel, m.rivalDay, m.trendEntries(), m.trendPeriod, m.rerolls), Pair.of(new Growth(m.vigor, m.shortagesFulfilled, m.lastVisit, m.rainMultiplier, m.vigorTime, m.eventEntries(), List.copyOf(m.stationBlocks), List.copyOf(m.residents), List.copyOf(m.departed), List.copyOf(m.arrivals), List.copyOf(m.moves), m.freeBeds, Optional.ofNullable(m.discovery), List.copyOf(m.feats), Optional.ofNullable(m.frontier), List.copyOf(m.museum)),
 			new Village(Map.copyOf(m.villageWork), Map.copyOf(m.villageSkilled), m.villagePeople, m.cartDay, Optional.ofNullable(m.cart),
-			m.siteEntries(), Optional.ofNullable(m.goal), Optional.ofNullable(m.settlement), Optional.ofNullable(m.auction), m.antiqueDay, m.antiquesSold))))).codec();
+			m.siteEntries(), Optional.ofNullable(m.goal), Optional.ofNullable(m.settlement), Optional.ofNullable(m.auction), m.antiqueDay, m.antiquesSold, m.lastRelief))))).codec();
 
 	private final long id;
 	private final ResourceKey<Level> dimension;
@@ -431,6 +433,8 @@ public final class Market {
 	/** AB-21 (v1.65): the last day the appraiser bought antiques, and how many that day. */
 	private long antiqueDay = Long.MIN_VALUE;
 	private int antiquesSold;
+	/** AB-7 (v1.89): market-clock time somebody last delivered relief here; {@link Long#MIN_VALUE} = never. */
+	private long lastRelief = Long.MIN_VALUE;
 	/** AC-5: work site → its level. */
 	private final Map<Identifier, Integer> workSites = new LinkedHashMap<>();
 	/** AC-5: the current work goal, or null. */
@@ -734,6 +738,15 @@ public final class Market {
 
 	public void setVigorTime(long time) {
 		this.vigorTime = time;
+	}
+
+	/** AB-7 (v1.89): when somebody last delivered relief here ({@link Long#MIN_VALUE} = never). */
+	public long lastRelief() {
+		return lastRelief;
+	}
+
+	public void setLastRelief(long time) {
+		this.lastRelief = time;
 	}
 
 	/** K-2: shortages fulfilled at this market so far. */

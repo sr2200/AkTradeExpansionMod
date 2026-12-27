@@ -56,6 +56,17 @@ class AdventureMathTest {
 	}
 
 	@Test
+	void reliefIsNotCalledForAgainBeforeTheCooldown() {
+		long day = 24_000;
+		assertTrue(AdventureMath.reliefRested(Long.MIN_VALUE, 0, day, 7)); // never helped
+		assertFalse(AdventureMath.reliefRested(100_000, 100_000, day, 7));
+		assertFalse(AdventureMath.reliefRested(100_000, 100_000 + 7 * day - 1, day, 7));
+		assertTrue(AdventureMath.reliefRested(100_000, 100_000 + 7 * day, day, 7));
+		assertTrue(AdventureMath.reliefRested(100_000, 100_000, day, 0)); // no cooldown
+		assertTrue(AdventureMath.reliefRested(100_000, 50_000, day, 7)); // the clock was set back
+	}
+
+	@Test
 	void reliefIsDueWhenEnoughVillagersDiedWithinADay() {
 		long day = 24000;
 		assertFalse(AdventureMath.reliefDue(new long[] {100_000}, 100_000, day, 2));

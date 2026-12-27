@@ -771,6 +771,8 @@
   "config.ak_trade_expansion.adventure.reliefValue.desc": "Worth of one relief request at base prices (c); sets its quantity",
   "config.ak_trade_expansion.adventure.reliefDays": "Relief days",
   "config.ak_trade_expansion.adventure.reliefDays.desc": "In-game days a call for relief lasts",
+  "config.ak_trade_expansion.adventure.reliefCooldownDays": "Relief cooldown",
+  "config.ak_trade_expansion.adventure.reliefCooldownDays.desc": "In-game days after relief was last delivered before the same market calls for it again. 0 = no wait",
   "config.ak_trade_expansion.adventure.reliefRewardRatio": "Relief reward",
   "config.ak_trade_expansion.adventure.reliefRewardRatio.desc": "Reward of one unit brought, × its base price",
   "config.ak_trade_expansion.adventure.reliefReputationMultiplier": "Relief reputation",

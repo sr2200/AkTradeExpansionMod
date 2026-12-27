@@ -98,6 +98,12 @@ public final class ReliefService {
 			if (!AdventureMath.reliefDue(deaths.stream().mapToLong(Long::longValue).toArray(), now, PriceModel.TICKS_PER_DAY, config.reliefDeaths)) return;
 			if (!requests(market).isEmpty()) return; // already calling for relief
 			deaths.clear();
+			// v1.89: turning villagers into zombies again and again (to cure them) is no way to earn
+			if (!AdventureMath.reliefRested(market.lastRelief(), now, PriceModel.TICKS_PER_DAY, config.reliefCooldownDays)) {
+				TradeExpansion.LOGGER.info("Market #{} does not call for relief again yet (relief came {} days ago)", market.id(),
+						String.format(java.util.Locale.ROOT, "%.1f", (now - market.lastRelief()) / (double) PriceModel.TICKS_PER_DAY));
+				return;
+			}
 		}
 		if (post(level, market, now)) registry.setDirty();
 	}
@@ -164,6 +170,7 @@ public final class ReliefService {
 		int units = Math.min(InventoryUtil.count(player, match, sellSlot), target.left());
 		if (units <= 0) return null;
 		InventoryUtil.remove(player, match, sellSlot, units);
+		market.setLastRelief(now);
 		TradeExpansionConfig.Adventure config = config();
 		// The reward is for the whole quantity; a delivery gets its share (rounded up), with the reputation bonus (M).
 		long share = (long) Math.ceil(target.reward() * (double) units / target.quantity() - 1e-9);
