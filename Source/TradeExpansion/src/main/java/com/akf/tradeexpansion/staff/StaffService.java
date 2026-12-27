@@ -618,8 +618,8 @@ public final class StaffService {
 	 * travel, the best per day first. Only those with a profit.
 	 */
 	private static List<RoamOption> roamOptions(MinecraftServer server, MarketRegistry registry, Market home, Identifier goodsId, int quantity,
-			long buyLimit, long funds, long now) {
-		return roamOptions(home, nearest(candidates(server, registry, home)), goodsId, quantity, buyLimit, funds, now);
+			long buyLimit, long funds, Forecast when) {
+		return roamOptions(home, nearest(candidates(server, registry, home)), goodsId, quantity, buyLimit, funds, when);
 	}
 
 	/** The {@code staff.carrierRoamChoices} nearest of {@code candidates} (nearest first). */
@@ -629,17 +629,17 @@ public final class StaffService {
 	}
 
 	private static List<RoamOption> roamOptions(Market home, List<Market> near, Identifier goodsId, int quantity, long buyLimit, long funds,
-			long now) {
+			Forecast when) {
 		List<RoamOption> options = new ArrayList<>();
 		for (Market m : near) {
 			long out;
 			if (Employee.AUTO.equals(goodsId)) {
-				out = autoPlan(home, m, quantity, funds, now).profit();
+				out = autoPlan(home, m, quantity, funds, when).profit();
 			} else {
-				StaffMath.BuyPlan plan = plan(home, m, goodsId, quantity, buyLimit, funds, now);
+				StaffMath.BuyPlan plan = plan(home, m, goodsId, quantity, buyLimit, funds, when);
 				out = plan == null || plan.units() <= 0 ? 0 : Math.max(0, expectedProfit(home, m, plan));
 			}
-			long back = Math.max(0, returnPlan(m, home, quantity, funds, now + travel(home, m)).profit());
+			long back = Math.max(0, returnPlan(m, home, quantity, funds, when.after(travel(home, m))).profit());
 			long profit = out + back;
 			if (profit <= 0) continue;
 			double days = 2.0 * travel(home, m) / PriceModel.TICKS_PER_DAY;
@@ -654,7 +654,8 @@ public final class StaffService {
 		if (!touch(server, home)) return null;
 		int room = e.quantity - e.returnUnits();
 		if (room <= 0) return null;
-		List<RoamOption> options = roamOptions(server, registry, home, e.goods, room, e.buyLimit, e.purse, now);
+		List<RoamOption> options = roamOptions(server, registry, home, e.goods, room, e.buyLimit, e.purse,
+				forecast(registry, e.owner, e.id, now));
 		return options.isEmpty() ? null : options.getFirst().market();
 	}
 
@@ -827,9 +828,41 @@ public final class StaffService {
 		return p == null ? null : StaffMath.withSpread(p, config().carrierSpreadMultiplier);
 	}
 
-	/** v1.87: {@link #carrierParams(Market, Identifier)} at the later time {@code time}, without what ends before then. */
-	private static GoodParams carrierParams(Market market, Identifier goodsId, long time) {
-		GoodParams p = market.paramsAt(goodsId, time);
+	/**
+	 * v1.88: when a carrier buys, and what its owner's other carriers are taking to each market (market id → goods → units):
+	 * those goods are sold there too, so what they do to the price counts as done.
+	 */
+	private record Forecast(long time, Map<Long, Map<Identifier, Integer>> coming) {
+		/** The same, {@code ticks} later. */
+		Forecast after(long ticks) {
+			return new Forecast(time + ticks, coming);
+		}
+
+		int units(Market market, Identifier goodsId) {
+			return coming.getOrDefault(market.id(), Map.of()).getOrDefault(goodsId, 0);
+		}
+	}
+
+	/** The forecast for a carrier of {@code owner}; {@code self}: its id, whose own cargo does not count (-1: a new one). */
+	private static Forecast forecast(MarketRegistry registry, UUID owner, int self, long now) {
+		Map<Long, Map<Identifier, Integer>> coming = new HashMap<>();
+		for (Employee o : registry.employees()) {
+			if (o.id == self || o.role != Employee.Role.CARRIER || o.quit() || !o.owner.equals(owner)) continue;
+			if (o.paused && o.phase == Employee.Phase.HOME) continue; // its cargo goes nowhere
+			if (o.auto()) for (Employee.CargoLine line : o.cargo) coming(coming, o.destination, line.goods, line.units);
+			else coming(coming, o.destination, o.goods, o.stock);
+			for (Employee.CargoLine line : o.returnCargo) coming(coming, o.home, line.goods, line.units);
+		}
+		return new Forecast(now, coming);
+	}
+
+	private static void coming(Map<Long, Map<Identifier, Integer>> coming, long market, Identifier goodsId, int units) {
+		if (units > 0) coming.computeIfAbsent(market, k -> new HashMap<>()).merge(goodsId, units, Integer::sum);
+	}
+
+	/** v1.87: {@link #carrierParams(Market, Identifier)} at the later time {@code time}, without what ends before then ({@code coming}: v1.88). */
+	private static GoodParams carrierParams(Market market, Identifier goodsId, long time, int coming) {
+		GoodParams p = market.paramsAt(goodsId, time, coming);
 		return p == null ? null : StaffMath.withSpread(p, config().carrierSpreadMultiplier);
 	}
 
@@ -882,19 +915,23 @@ public final class StaffService {
 	 * most {@code maxPrice}, within {@code funds}, and the unit should sell for more at the destination (its state now,
 	 * the units before it sold, the accident risk counted), no more than the destination has room for now (v1.81).
 	 * {@code null} when the good cannot go this way. It buys at {@code time} and sells when it arrives: a shortage, trend or
-	 * market event that ends before then does not count (v1.87).
+	 * market event that ends before then does not count (v1.87), and what the owner's other carriers bring there counts as
+	 * sold (v1.88).
 	 */
-	private static StaffMath.BuyPlan plan(Market home, Market destination, Identifier goodsId, int maxUnits, long maxPrice, long funds, long time) {
+	private static StaffMath.BuyPlan plan(Market home, Market destination, Identifier goodsId, int maxUnits, long maxPrice, long funds,
+			Forecast when) {
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		if (def == null || !def.buy() || !def.sell() || !regular(home, goodsId) || !regular(destination, goodsId)) return null;
 		GoodState a = home.good(goodsId);
 		GoodState b = destination.good(goodsId);
-		int max = Math.min(Math.min(maxUnits, (int) Math.floor(a.stock())), PriceModel.sellCapacity(destination.params(goodsId), b));
+		int coming = when.units(destination, goodsId);
+		int max = Math.min(Math.min(maxUnits, (int) Math.floor(a.stock())), PriceModel.sellCapacity(destination.params(goodsId), b) - coming);
 		if (max <= 0) return StaffMath.BuyPlan.NONE;
 		double keep = 1 - accidentChance(home, destination) * lostShare();
-		return StaffMath.planBuy(carrierParams(home, goodsId, time), a.pressure(), carrierParams(destination, goodsId, time + travel(home, destination)),
-				b.pressure(), max, maxPrice, funds,
-				config().carrierPriceImpact, keep);
+		double step = config().carrierPriceImpact;
+		GoodParams there = carrierParams(destination, goodsId, when.time() + travel(home, destination), coming);
+		return StaffMath.planBuy(carrierParams(home, goodsId, when.time(), 0), a.pressure(), there, there.clampPressure(b.pressure() + coming * step), max,
+				maxPrice, funds, step, keep);
 	}
 
 	/** v0.48.1: the carrier buys only what should sell for more at its destination (and within its limit and purse). */
@@ -904,7 +941,8 @@ public final class StaffService {
 		if (def == null || !touch(server, home, destination)) return Deal.none(Employee.Status.NOT_DEALT);
 		int room = dailyRoom(home, now); // v0.83
 		if (room <= 0) return Deal.none(Employee.Status.MARKET_BUSY);
-		StaffMath.BuyPlan plan = plan(home, destination, e.goods, Math.min(capacity, room), e.buyLimit, e.purse, now);
+		StaffMath.BuyPlan plan = plan(home, destination, e.goods, Math.min(capacity, room), e.buyLimit, e.purse,
+				forecast(registry, e.owner, e.id, now));
 		if (plan == null) return Deal.none(Employee.Status.NOT_DEALT);
 		GoodState state = home.good(e.goods);
 		if (plan.units() <= 0) {
@@ -1002,13 +1040,13 @@ public final class StaffService {
 	 * there (expected profit &gt; 0), the best first, sharing {@code capacity} units and {@code funds}. Goods are
 	 * independent, so planning one after another on the states now is the same as buying them one after another.
 	 */
-	private static AutoPlan autoPlan(Market home, Market destination, int capacity, long funds, long time) {
+	private static AutoPlan autoPlan(Market home, Market destination, int capacity, long funds, Forecast when) {
 		record Option(Identifier goods, long profit) {
 		}
 		List<Option> options = new ArrayList<>();
 		for (Identifier goodsId : home.goods().keySet()) {
 			if (home.bonusSpecials().contains(goodsId)) continue; // shown only to some players
-			StaffMath.BuyPlan plan = plan(home, destination, goodsId, capacity, Long.MAX_VALUE, Long.MAX_VALUE, time);
+			StaffMath.BuyPlan plan = plan(home, destination, goodsId, capacity, Long.MAX_VALUE, Long.MAX_VALUE, when);
 			if (plan == null || plan.units() <= 0) continue;
 			long profit = expectedProfit(home, destination, plan);
 			if (profit > 0) options.add(new Option(goodsId, profit));
@@ -1024,7 +1062,7 @@ public final class StaffService {
 		long profit = 0;
 		for (Option o : options) {
 			if (room <= 0) break;
-			StaffMath.BuyPlan plan = plan(home, destination, o.goods(), room, Long.MAX_VALUE, left, time);
+			StaffMath.BuyPlan plan = plan(home, destination, o.goods(), room, Long.MAX_VALUE, left, when);
 			if (plan == null || plan.units() <= 0) continue;
 			goods.add(o.goods());
 			plans.add(plan);
@@ -1045,9 +1083,10 @@ public final class StaffService {
 		int room = dailyRoom(home, now); // v0.83
 		if (room <= 0) return Deal.none(Employee.Status.MARKET_BUSY);
 		capacity = Math.min(capacity, room);
-		AutoPlan plan = autoPlan(home, destination, capacity, e.purse, now);
+		Forecast when = forecast(registry, e.owner, e.id, now);
+		AutoPlan plan = autoPlan(home, destination, capacity, e.purse, when);
 		if (plan.units() <= 0) {
-			boolean someProfit = autoPlan(home, destination, capacity, Long.MAX_VALUE, now).units() > 0;
+			boolean someProfit = autoPlan(home, destination, capacity, Long.MAX_VALUE, when).units() > 0;
 			return Deal.none(someProfit ? Employee.Status.WAIT_FUNDS : Employee.Status.NO_MARGIN);
 		}
 		take(server, registry, home, plan, e.cargo, e, now, changes);
@@ -1074,9 +1113,9 @@ public final class StaffService {
 		changes.dirty = true;
 	}
 
-	/** v0.54: what a carrier at {@code market} at {@code time} would bring back to {@code home} (chosen like an automatic carrier's goods). */
-	private static AutoPlan returnPlan(Market market, Market home, int capacity, long funds, long time) {
-		return config().carrierBackhaul && capacity > 0 ? autoPlan(market, home, capacity, funds, time) : AutoPlan.NONE;
+	/** v0.54: what a carrier at {@code market} at the time of {@code when} would bring back to {@code home} (chosen like an automatic carrier's goods). */
+	private static AutoPlan returnPlan(Market market, Market home, int capacity, long funds, Forecast when) {
+		return config().carrierBackhaul && capacity > 0 ? autoPlan(market, home, capacity, funds, when) : AutoPlan.NONE;
 	}
 
 	/**
@@ -1086,7 +1125,8 @@ public final class StaffService {
 	private static void buyReturnCargo(MinecraftServer server, MarketRegistry registry, Market market, Market home, Employee e, long now,
 			Changes changes) {
 		if (!config().carrierBackhaul || !e.returnCargo.isEmpty() || !touch(server, market, home)) return;
-		AutoPlan plan = returnPlan(market, home, Math.min(e.quantity - e.stock, dailyRoom(market, now)), e.purse, now); // v0.83: daily limit
+		AutoPlan plan = returnPlan(market, home, Math.min(e.quantity - e.stock, dailyRoom(market, now)), e.purse, // v0.83: daily limit
+				forecast(registry, e.owner, e.id, now));
 		if (plan.units() <= 0) return;
 		take(server, registry, market, plan, e.returnCargo, e, now, changes);
 		e.returnSince = 0;
@@ -1160,7 +1200,8 @@ public final class StaffService {
 	/** v0.54: an empty trip is worth it when the return cargo should pay (and none is carried yet). */
 	private static boolean returnTripPays(MinecraftServer server, Market home, Market destination, Employee e, long now) {
 		if (!config().carrierBackhaul || !e.returnCargo.isEmpty() || !touch(server, home, destination)) return false;
-		return returnPlan(destination, home, e.quantity, e.purse, now + travel(home, destination)).profit() > 0;
+		return returnPlan(destination, home, e.quantity, e.purse,
+				forecast(MarketRegistry.get(server), e.owner, e.id, now).after(travel(home, destination))).profit() > 0;
 	}
 
 	/**
@@ -1630,7 +1671,8 @@ public final class StaffService {
 		List<StaffS2C.Destination> destinations = List.of();
 		Optional<Identifier> destinationGoods = Optional.empty();
 		if (action == StaffRequestC2S.Action.DESTINATIONS) {
-			destinations = destinations(market, candidates(server, registry, market), request.goods(), now);
+			destinations = destinations(market, candidates(server, registry, market), request.goods(),
+					forecast(registry, player.getUUID(), -1, now));
 			destinationGoods = Optional.of(request.goods());
 			if (market.hasFacility(FacilityKind.SCHOOL) && !Employee.AUTO.equals(request.goods())) { // v0.79: the school's outlook
 				ServerLevel level = server.getLevel(market.dimension());
@@ -1648,10 +1690,11 @@ public final class StaffService {
 		boolean hints = action == StaffRequestC2S.Action.GOODS;
 		if (hints) {
 			List<Market> candidates = candidates(server, registry, market);
-			Map<Long, AutoPlan> returns = returnPlans(market, candidates, now);
+			Forecast when = forecast(registry, player.getUUID(), -1, now);
+			Map<Long, AutoPlan> returns = returnPlans(market, candidates, when);
 			List<StaffS2C.CarrierHint> list = new ArrayList<>();
-			list.add(autoHint(market, candidates, returns, now)); // the automatic carrier first
-			carrierGoods.forEach(g -> list.add(carrierHint(market, candidates, returns, g, now)));
+			list.add(autoHint(market, candidates, returns, when)); // the automatic carrier first
+			carrierGoods.forEach(g -> list.add(carrierHint(market, candidates, returns, g, when)));
 			carrierHints = list;
 			clerkHints = clerkGoods.stream().map(g -> clerkHint(market, g)).toList();
 		}
@@ -1687,16 +1730,16 @@ public final class StaffService {
 	}
 
 	/** What a carrier would buy now for a trip to {@code destination}, with enough money and no price limit. */
-	private static StaffMath.BuyPlan freePlan(Market here, Market destination, Identifier goodsId, long now) {
-		return plan(here, destination, goodsId, config().carrierCapacity, Long.MAX_VALUE, Long.MAX_VALUE, now);
+	private static StaffMath.BuyPlan freePlan(Market here, Market destination, Identifier goodsId, Forecast when) {
+		return plan(here, destination, goodsId, config().carrierCapacity, Long.MAX_VALUE, Long.MAX_VALUE, when);
 	}
 
 	/**
 	 * Markets a carrier hired here could take {@code goodsId} to (dealing in it and buying it from players), with the
 	 * wholesale prices now and what a round trip there would bring now. Nearest first; the client sorts by profit.
 	 */
-	private static List<StaffS2C.Destination> destinations(Market here, List<Market> candidates, Identifier goodsId, long now) {
-		return withRoam(here, candidates, goodsId, listDestinations(here, candidates, goodsId, now), now);
+	private static List<StaffS2C.Destination> destinations(Market here, List<Market> candidates, Identifier goodsId, Forecast when) {
+		return withRoam(here, candidates, goodsId, listDestinations(here, candidates, goodsId, when), when);
 	}
 
 	/**
@@ -1704,9 +1747,9 @@ public final class StaffService {
 	 * destination it would choose now (the best profit per day of the {@code staff.carrierRoamChoices} nearest).
 	 */
 	private static List<StaffS2C.Destination> withRoam(Market here, List<Market> candidates, Identifier goodsId, List<StaffS2C.Destination> list,
-			long now) {
+			Forecast when) {
 		if (list.size() < 2) return list;
-		List<RoamOption> options = roamOptions(here, nearest(candidates), goodsId, config().carrierCapacity, Long.MAX_VALUE, Long.MAX_VALUE, now);
+		List<RoamOption> options = roamOptions(here, nearest(candidates), goodsId, config().carrierCapacity, Long.MAX_VALUE, Long.MAX_VALUE, when);
 		long bestId = options.isEmpty() ? -1 : options.getFirst().market().id();
 		StaffS2C.Destination best = list.stream().filter(d -> d.id() == bestId).findFirst().orElse(null);
 		StaffS2C.Destination row;
@@ -1727,21 +1770,21 @@ public final class StaffService {
 	 * when none pays now. -1 when there is none within reach.
 	 */
 	private static long roamStart(MinecraftServer server, MarketRegistry registry, Market market, Identifier goodsId, StaffRequestC2S request,
-			long now) {
+			Forecast when) {
 		List<Market> near = nearest(candidates(server, registry, market));
 		if (near.isEmpty()) return -1;
 		if (!Employee.AUTO.equals(goodsId) && near.stream().noneMatch(m -> regular(m, goodsId))) return -1;
 		List<RoamOption> options = roamOptions(market, near, goodsId, Math.clamp(request.quantity(), 1, config().carrierCapacity),
-				Math.max(1, request.buyLimit()), Long.MAX_VALUE, now);
+				Math.max(1, request.buyLimit()), Long.MAX_VALUE, when);
 		return options.isEmpty() ? near.getFirst().id() : options.getFirst().market().id();
 	}
 
-	private static List<StaffS2C.Destination> listDestinations(Market here, List<Market> candidates, Identifier goodsId, long now) {
-		if (Employee.AUTO.equals(goodsId)) return autoDestinations(here, candidates, now);
+	private static List<StaffS2C.Destination> listDestinations(Market here, List<Market> candidates, Identifier goodsId, Forecast when) {
+		if (Employee.AUTO.equals(goodsId)) return autoDestinations(here, candidates, when);
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		if (def == null || !def.sell()) return List.of();
 		List<StaffS2C.Destination> list = new ArrayList<>();
-		Map<Long, AutoPlan> returns = returnPlans(here, candidates, now);
+		Map<Long, AutoPlan> returns = returnPlans(here, candidates, when);
 		GoodParams home = regular(here, goodsId) ? carrierParams(here, goodsId) : null;
 		long buyPrice = home == null ? -1 : PriceModel.buyPrice(home, here.good(goodsId).pressure());
 		for (Market m : candidates) {
@@ -1750,7 +1793,7 @@ public final class StaffService {
 			GoodState state = m.good(goodsId);
 			GoodParams p = carrierParams(m, goodsId);
 			long price = PriceModel.sellCapacity(p, state) >= 1 ? PriceModel.sellPrice(p, state.pressure()) : -1;
-			StaffMath.BuyPlan plan = freePlan(here, m, goodsId, now);
+			StaffMath.BuyPlan plan = freePlan(here, m, goodsId, when);
 			int units = plan == null ? 0 : plan.units();
 			long profit = units > 0 ? expectedProfit(here, m, plan) : 0;
 			long sellLimit = units > 0 ? (long) Math.ceil(plan.total() / (double) units) : Math.max(1, buyPrice);
@@ -1788,12 +1831,12 @@ public final class StaffService {
 	}
 
 	/** v0.48.1: what an automatic carrier would take to each destination now (all goods together). */
-	private static List<StaffS2C.Destination> autoDestinations(Market here, List<Market> candidates, long now) {
+	private static List<StaffS2C.Destination> autoDestinations(Market here, List<Market> candidates, Forecast when) {
 		List<StaffS2C.Destination> list = new ArrayList<>();
-		Map<Long, AutoPlan> returns = returnPlans(here, candidates, now);
+		Map<Long, AutoPlan> returns = returnPlans(here, candidates, when);
 		for (Market m : candidates) {
 			if (list.size() >= MAX_DESTINATIONS) break;
-			AutoPlan plan = autoPlan(here, m, config().carrierCapacity, Long.MAX_VALUE, now);
+			AutoPlan plan = autoPlan(here, m, config().carrierCapacity, Long.MAX_VALUE, when);
 			AutoPlan back = returns.getOrDefault(m.id(), AutoPlan.NONE);
 			double sh = here.dimension().equals(Level.NETHER) && !m.dimension().equals(here.dimension()) ? 8 : 1;
 			double sm = m.dimension().equals(Level.NETHER) && !m.dimension().equals(here.dimension()) ? 8 : 1;
@@ -1810,18 +1853,18 @@ public final class StaffService {
 	 * v0.54: the return cargo a carrier hired here would bring back from each candidate now (a full load: what it took
 	 * there is sold). Empty with {@code staff.carrierBackhaul} off.
 	 */
-	private static Map<Long, AutoPlan> returnPlans(Market here, List<Market> candidates, long now) {
+	private static Map<Long, AutoPlan> returnPlans(Market here, List<Market> candidates, Forecast when) {
 		Map<Long, AutoPlan> plans = new HashMap<>();
 		if (!config().carrierBackhaul) return plans;
-		for (Market m : candidates) plans.put(m.id(), returnPlan(m, here, config().carrierCapacity, Long.MAX_VALUE, now + travel(here, m)));
+		for (Market m : candidates) plans.put(m.id(), returnPlan(m, here, config().carrierCapacity, Long.MAX_VALUE, when.after(travel(here, m))));
 		return plans;
 	}
 
 	/** v0.48.1: the destination where an automatic carrier would make the most now (v0.54: return cargo included). */
-	private static StaffS2C.CarrierHint autoHint(Market here, List<Market> candidates, Map<Long, AutoPlan> returns, long now) {
+	private static StaffS2C.CarrierHint autoHint(Market here, List<Market> candidates, Map<Long, AutoPlan> returns, Forecast when) {
 		StaffS2C.CarrierHint best = new StaffS2C.CarrierHint(Employee.AUTO, -1, Component.empty(), 0, 0);
 		for (Market m : candidates) {
-			AutoPlan plan = autoPlan(here, m, config().carrierCapacity, Long.MAX_VALUE, now);
+			AutoPlan plan = autoPlan(here, m, config().carrierCapacity, Long.MAX_VALUE, when);
 			AutoPlan back = returns.getOrDefault(m.id(), AutoPlan.NONE);
 			long profit = plan.profit() + back.profit();
 			if (profit > best.profit()) {
@@ -1833,10 +1876,10 @@ public final class StaffService {
 
 	/** v0.48.1: the destination where a carrier of {@code goodsId} would make the most now (v0.54: return cargo included). */
 	private static StaffS2C.CarrierHint carrierHint(Market here, List<Market> candidates, Map<Long, AutoPlan> returns, Identifier goodsId,
-			long now) {
+			Forecast when) {
 		StaffS2C.CarrierHint best = new StaffS2C.CarrierHint(goodsId, -1, Component.empty(), 0, 0);
 		for (Market m : candidates) {
-			StaffMath.BuyPlan plan = freePlan(here, m, goodsId, now);
+			StaffMath.BuyPlan plan = freePlan(here, m, goodsId, when);
 			if (plan == null || plan.units() <= 0) continue;
 			long profit = expectedProfit(here, m, plan) + returns.getOrDefault(m.id(), AutoPlan.NONE).profit();
 			if (profit > best.profit()) best = new StaffS2C.CarrierHint(goodsId, m.id(), MarketNames.name(m), plan.units(), profit);
@@ -2055,7 +2098,8 @@ public final class StaffService {
 		long destinationId = -1;
 		boolean roam = carrier && request.destination() == Employee.ROAM; // v0.83: a new destination every trip
 		if (roam) {
-			destinationId = roamStart(player.level().getServer(), registry, market, goodsId, request, now);
+			destinationId = roamStart(player.level().getServer(), registry, market, goodsId, request,
+					forecast(registry, player.getUUID(), -1, now));
 			if (destinationId < 0) return new Outcome(TradeResult.NOT_AVAILABLE);
 		} else if (carrier) {
 			Market destination = registry.get(request.destination());
@@ -2241,7 +2285,8 @@ public final class StaffService {
 		long destinationId = -1;
 		boolean roam = carrier && request.destination() == Employee.ROAM; // v0.83
 		if (roam) {
-			destinationId = roamStart(player.level().getServer(), registry, market, goodsId, request, now);
+			destinationId = roamStart(player.level().getServer(), registry, market, goodsId, request,
+					forecast(registry, player.getUUID(), e.id, now));
 			if (destinationId < 0) return new Outcome(TradeResult.NOT_AVAILABLE);
 		} else if (carrier) {
 			Market destination = registry.get(request.destination());

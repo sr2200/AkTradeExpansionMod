@@ -858,6 +858,65 @@ final class ServerChapterCases {
 				}
 			});
 		}));
+		cases.add(full("carriers_share_a_shortage", List.of("26-36"), ctx -> {
+			ctx.config(cfg -> {
+				cfg.staff.accidentBase = 0;
+				cfg.staff.carrierBackhaul = false;
+				cfg.staff.maxPerPlayer = Math.max(2, cfg.staff.maxPerPlayer);
+				cfg.events.enabled = false;
+				cfg.rivals.enabled = false;
+				cfg.demand.fulfillCount = 8;
+			});
+			markets(ctx, new int[] {0, 600}, (c, player, m) -> {
+				Market a = m.get(0), b = m.get(1);
+				c.command(player, "aktradeex reputation set 150");
+				c.giveMoney(player, 20_000);
+				Identifier good = shared(c, a, 20, 20, b);
+				long now = MarketUpkeep.touch(c.levelOf(a), a);
+				for (Market x : m) {
+					x.trends().clear();
+					x.setShortagePeriod(0);
+					x.clearShortages();
+				}
+				c.config(cfg -> cfg.demand.durationDays = now / (double) PriceModel.TICKS_PER_DAY + 10); // the shortage lasts
+				a.good(good).setPressure(0);
+				b.good(good).setPressure(b.params(good).elasticity() * Math.log(b.params(good).basePrice() / a.params(good).basePrice()));
+				b.good(good).setStock(0);
+				b.shortages().put(good, 2.0); // only the shortage pays
+				that(destination(c, player, a, good, b).units() > 0, "nothing worth carrying to the shortage");
+
+				// The first carrier takes enough to fulfill it.
+				staff(c, player, a, StaffRequestC2S.Action.HIRE_CARRIER, 0, good, b.id(), 8, 1_000_000, 1, 0, false);
+				int first = only(c, player, a).id();
+				staff(c, player, a, StaffRequestC2S.Action.DEPOSIT_MONEY, first, good, 0, 0, 0, 0, 5_000, false);
+				c.command(player, "aktradeex staff hurry");
+				StaffS2C.View e = only(c, player, a);
+				equal(Employee.Phase.OUTBOUND.ordinal(), e.phase(), "phase of the first carrier");
+				equal(8, e.stock(), "goods of the first carrier");
+				a.good(good).setPressure(0);
+				a.good(good).setStock(a.params(good).targetStock());
+
+				// The second one sees it on the way: no goods for a shortage that will be over.
+				equal(0, destination(c, player, a, good, b).units(), "goods worth carrying after the first carrier's");
+				staff(c, player, a, StaffRequestC2S.Action.HIRE_CARRIER, 0, good, b.id(), 8, 1_000_000, 1, 0, false);
+				int second = list(c, player, a).stream().mapToInt(StaffS2C.View::id).filter(i -> i != first).findFirst().orElseThrow();
+				staff(c, player, a, StaffRequestC2S.Action.DEPOSIT_MONEY, second, good, 0, 0, 0, 0, 5_000, false);
+
+				// Another player's carriers are not known.
+				ServerPlayer other = c.player(STALLS.get(c).get(0).south(2));
+				c.openStall(other, STALLS.get(c).get(0));
+				that(destination(c, other, a, good, b).units() > 0, "another player's carrier counts too");
+				c.later(60, cc -> { // the second carrier has tried to buy; the first is still on the way
+					List<StaffS2C.View> now2 = list(cc, player, a);
+					StaffS2C.View one = now2.stream().filter(v -> v.id() == first).findFirst().orElseThrow();
+					StaffS2C.View two = now2.stream().filter(v -> v.id() == second).findFirst().orElseThrow();
+					equal(Employee.Phase.OUTBOUND.ordinal(), one.phase(), "phase of the first carrier later");
+					equal(Employee.Status.NO_MARGIN.ordinal(), two.status(), "status of the second carrier");
+					equal(Employee.Phase.HOME.ordinal(), two.phase(), "phase of the second carrier");
+					equal(0, two.stock(), "goods of the second carrier");
+				});
+			});
+		}));
 		cases.add(full("carrier_leftovers", List.of("26-31"), ctx -> {
 			ctx.config(cfg -> {
 				cfg.staff.accidentBase = 0;
