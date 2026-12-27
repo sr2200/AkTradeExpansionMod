@@ -731,6 +731,8 @@
   "config.ak_trade_expansion.adventure.searchRadiusChunks.desc": "How far a structure is searched for (in steps of the structure's spacing, not chunks)",
   "config.ak_trade_expansion.adventure.minDistance": "Minimum distance",
   "config.ak_trade_expansion.adventure.minDistance.desc": "The target lies at least this far from the market (blocks)",
+  "config.ak_trade_expansion.adventure.maxDistance": "Maximum distance",
+  "config.ak_trade_expansion.adventure.maxDistance.desc": "Targets of adventure requests and maps for sale lie at most this far from the market (blocks)",
   "config.ak_trade_expansion.adventure.bountyKills": "Bounty kills",
   "config.ak_trade_expansion.adventure.bountyKills.desc": "Raiders to defeat near the target for a bounty",
   "config.ak_trade_expansion.adventure.bountyRadius": "Bounty radius",

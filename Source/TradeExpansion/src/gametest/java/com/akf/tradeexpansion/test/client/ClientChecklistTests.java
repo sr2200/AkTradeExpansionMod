@@ -302,6 +302,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		cases.add(new ClientCase("staff_backhaul_hint", List.of("26-26"), null, true, ClientBackhaulCases::hint,
 				List.of("26-30"), "staff.carrierBackhaul を OFF にすると、雇う画面の行き先の見込みに帰り荷の分が入らず、ツールチップと設定の画面に帰り荷の説明が出ないこと（帰り荷を仕入れない・空荷で出かけないはサーバーのテストで見ている）"));
 		cases.add(new ClientCase("staff_empty_trip", List.of("26-29"), null, true, ClientBackhaulCases::emptyTrip));
+		cases.add(new ClientCase("staff_kept_cargo", List.of("26-34"), null, true, ClientBackhaulCases::kept));
 		cases.add(new ClientCase("staff_carrier_moves_price", List.of("26-22"), null, true, ClientBackhaulCases::carrierMovesPrice));
 		cases.add(new ClientCase("staff_roam_and_auto", List.of("43-1"), "行き先が2か所の品の運び屋を雇う時、行き先の一覧の先頭が「毎回選ぶ（今なら○○）」で、ツールチップに「出かけるたびに、近くの4 か所の市場から…」が出て、それを選んで雇うと雇い人タブに「毎回選ぶ（今は○○）」と出ること（往復ごとに行き先を変えること・ログはサーバーのテストで見ている）",
 				true, ClientScreenMoreCases::staffScreens, List.of("43-3", "43-7", "43-9"), "品を決めた運び屋の右パネルに「おまかせ」が文字が切れずに出て、マウスで説明が出て、押すとおまかせになりボタンが消えること（番頭に出ないこと・出かけている時は見ていない）。市場の近くに立つ雇い人に話しかけると交易画面がその雇い人を選んだ「雇い人」タブで開くこと（見た目・ほかの人は見ていない）。商人の手帳の「雇い人」タブにその運び屋が2段（役・品・行き先／＠長い名前の雇った村は「…」で切れる・所持金）で出て、ツールチップに所持金と「お金や品の出し入れ・設定は…」が出て、日本語と英語、854×480 と 1920×1080 の GUI 1〜4 で文字が重ならないこと"));
@@ -347,7 +348,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				"専用サーバー（このプロセスの中で起動）に、通信の版を1つ上にして答えるクライアントで接続すると、入る前に切断され、切断の画面にサーバーの版とクライアントの版が出ること（本当に別の版の jar で入るところ・Mod が入っていないクライアントは見ていない）", false,
 				ClientVersionCases::mismatch));
 		// Worlds of their own: after the cases sharing one (which would be closed)
-		cases.add(new ClientCase("explorer_real_sites", List.of("68-9"), "普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること（遊びながら探した時の重さは見ていない）",
+		cases.add(new ClientCase("explorer_real_sites", List.of("68-9", "63-68"), "普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること、冒険の依頼と地図屋の目的地がどれも市場から 3,000 ブロック以内であること（遊びながら探した時の重さは見ていない）",
 				false, ClientExplorerCases::realSites));
 		cases.add(new ClientCase("where_show_natural_village", List.of("11-2"),
 				"決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認）",

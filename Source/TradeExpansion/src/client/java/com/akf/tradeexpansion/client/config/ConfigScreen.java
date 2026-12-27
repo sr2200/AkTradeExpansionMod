@@ -277,6 +277,7 @@ public final class ConfigScreen {
 				.option(intField("adventure.searchesPerDay", add.searchesPerDay, () -> ad.searchesPerDay, v -> ad.searchesPerDay = v, 0, 1000))
 				.option(intField("adventure.searchRadiusChunks", add.searchRadiusChunks, () -> ad.searchRadiusChunks, v -> ad.searchRadiusChunks = v, 4, 200))
 				.option(doubleField("adventure.minDistance", add.minDistance, () -> ad.minDistance, v -> ad.minDistance = v, 0, 3000))
+				.option(intField("adventure.maxDistance", add.maxDistance, () -> ad.maxDistance, v -> ad.maxDistance = v, 500, 30_000))
 				.option(intField("adventure.bountyKills", add.bountyKills, () -> ad.bountyKills, v -> ad.bountyKills = v, 1, 100))
 				.option(doubleField("adventure.bountyRadius", add.bountyRadius, () -> ad.bountyRadius, v -> ad.bountyRadius = v, 16, 512))
 				.option(doubleField("adventure.exploreReward", add.exploreReward, () -> ad.exploreReward, v -> ad.exploreReward = v, 0, 1_000_000))

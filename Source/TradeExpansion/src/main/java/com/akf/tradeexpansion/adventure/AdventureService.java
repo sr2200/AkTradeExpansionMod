@@ -38,6 +38,8 @@ import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 import net.minecraft.world.level.saveddata.maps.MapDecorationType;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
@@ -140,9 +142,7 @@ public final class AdventureService {
 		Holder<Structure> structure = pool.get(random.nextInt(pool.size()));
 		Pair<BlockPos, Holder<Structure>> found;
 		try {
-			// Like an explorer map: a structure no map pointed to yet (each structure is the target of one map only).
-			found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure), market.center(),
-					config.searchRadiusChunks, true);
+			found = findTarget(level, market, structure);
 		} catch (RuntimeException e) {
 			TradeExpansion.LOGGER.warn("Structure search for market #{} failed: {}", market.id(), e.toString());
 			return null;
@@ -175,6 +175,22 @@ public final class AdventureService {
 		}
 		return Request.adventure(market.takeRequestId(), id, config.bountyKills, reward, deadline, difficulty,
 				new Request.Adventure(kind, target));
+	}
+
+	/**
+	 * AB-2 / AB-14: the target of a request or a map: a {@code structure} no map pointed to yet, like an explorer map (each
+	 * one is the target of one map only), or {@code null} when none is within {@code adventure.maxDistance} (v1.85).
+	 */
+	public static Pair<BlockPos, Holder<Structure>> findTarget(ServerLevel level, Market market, Holder<Structure> structure) {
+		TradeExpansionConfig.Adventure config = config();
+		// Only as far as the distance reaches: the search counts cells of the structure's spacing, so 50 can be 25,000 blocks.
+		int rings = 1;
+		for (StructurePlacement placement : level.getChunkSource().getGeneratorState().getPlacementsForStructure(structure)) {
+			if (placement instanceof RandomSpreadStructurePlacement spread) rings = Math.max(rings, AdventureMath.searchRings(config.maxDistance, spread.spacing()));
+		}
+		Pair<BlockPos, Holder<Structure>> found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure),
+				market.center(), Math.min(rings, config.searchRadiusChunks), true);
+		return found == null || market.horizontalDistanceTo(found.getFirst()) > config.maxDistance ? null : found;
 	}
 
 	/** The structures of {@code ids} that the level's generator places (an unknown id is skipped). */

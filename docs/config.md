@@ -328,6 +328,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.searchesPerDay` | `8` | 0〜1000 | サーバー全体で1日（市場の時計）に構造物を探す回数の上限。探す処理は重いので回数を抑える。0 で冒険の依頼を出さない | `"searchesPerDay": 4` |
 | `adventure.searchRadiusChunks` | `50` | 4〜200 | 構造物を探す広さ。チャンク数ではなく、その構造物の配置間隔（種類により約20〜80チャンク）いくつ分まで探すか（見つかった所でやめる） | `"searchRadiusChunks": 80` |
 | `adventure.minDistance` | `150` | 0〜3000 | これより市場に近い構造物は目的地にしない（ブロック） | `"minDistance": 300` |
+| `adventure.maxDistance` | `3000` | 500〜30000 | これより市場から遠い構造物は、冒険の依頼と地図屋の地図の目的地にしない（ブロック） | `"maxDistance": 5000` |
 | `adventure.exploreStructures` | 砂漠のピラミッドなど14種類 | 構造物の ID のリスト | 探検の依頼の目的地にする構造物。市場と同じ次元で生成されるものだけを使う。既定：`desert_pyramid`・`jungle_pyramid`・`igloo`・`swamp_hut`・`shipwreck`・`ocean_ruin_cold`・`ocean_ruin_warm`・`trail_ruins`・`trial_chambers`・`ancient_city`・`monument`・`mansion`（以上オーバーワールド）・`fortress`・`bastion_remnant`（ネザー）。名前空間を省くと `minecraft` | `"exploreStructures": ["minecraft:ancient_city"]` |
 | `adventure.bountyStructures` | `["minecraft:pillager_outpost"]` | 構造物の ID のリスト | 討伐の懸賞の目的地にする構造物 | `"bountyStructures": []`（懸賞を出さない） |
 | `adventure.bountyKills` | `5` | 1〜100 | 懸賞を果たすのに、目的地の近くで倒す略奪者（襲撃者の仲間：ピリジャー・ヴィンディケーター・エヴォーカー・ラヴェジャー・ウィッチなど）の数 | `"bountyKills": 10` |

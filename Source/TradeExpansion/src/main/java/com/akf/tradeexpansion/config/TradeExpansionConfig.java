@@ -1208,6 +1208,8 @@ public final class TradeExpansionConfig {
 		public int searchRadiusChunks = 50;
 		/** AB-2: the target lies at least this far from the market (blocks). */
 		public double minDistance = 150;
+		/** AB-2 (v1.85): the targets of the requests and the maps of the map shop lie at most this far from the market (blocks). */
+		public int maxDistance = 3000;
 		/** AB-2: structures an exploration request may send players to (those of the market's dimension are used). */
 		public List<String> exploreStructures = new ArrayList<>(List.of("minecraft:desert_pyramid", "minecraft:jungle_pyramid",
 				"minecraft:igloo", "minecraft:swamp_hut", "minecraft:shipwreck", "minecraft:ocean_ruin_cold", "minecraft:ocean_ruin_warm",
@@ -1568,10 +1570,10 @@ public final class TradeExpansionConfig {
 			}
 		}
 
-		/** The fields after Part4's 16: the extras of the explorations (AB-2, v1.42), the map shop (AB-14, v1.44), the antiques (AB-15, v1.45), the museum's fame (AB-12, v1.46), the hauls (AB-16, v1.47). */
+		/** The fields after Part4's 16: the extras of the explorations (AB-2, v1.42), the map shop (AB-14, v1.44), the antiques (AB-15, v1.45), the museum's fame (AB-12, v1.46), the hauls (AB-16, v1.47), the farthest target (AB-2, v1.85). */
 		private record Part5(double exploreBonusShare, boolean mapShop, int mapOffers, double mapPrice, int mapSearchesPerDay, double antiques,
 				double museumFamePerExhibit, double museumFameMax, boolean haul, int haulPortalRadius, double haulNetherMultiplier,
-				double haulRelicMultiplier, double haulMobMultiplier) {
+				double haulRelicMultiplier, double haulMobMultiplier, int maxDistance) {
 			static final MapCodec<Part5> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1587,13 +1589,14 @@ public final class TradeExpansionConfig {
 						Codec.INT.fieldOf("haulPortalRadius").orElse(d.haulPortalRadius).forGetter(Part5::haulPortalRadius),
 						Codec.DOUBLE.fieldOf("haulNetherMultiplier").orElse(d.haulNetherMultiplier).forGetter(Part5::haulNetherMultiplier),
 						Codec.DOUBLE.fieldOf("haulRelicMultiplier").orElse(d.haulRelicMultiplier).forGetter(Part5::haulRelicMultiplier),
-						Codec.DOUBLE.fieldOf("haulMobMultiplier").orElse(d.haulMobMultiplier).forGetter(Part5::haulMobMultiplier)
+						Codec.DOUBLE.fieldOf("haulMobMultiplier").orElse(d.haulMobMultiplier).forGetter(Part5::haulMobMultiplier),
+						Codec.INT.fieldOf("maxDistance").orElse(d.maxDistance).forGetter(Part5::maxDistance)
 				).apply(i, Part5::new);
 			});
 
 			static Part5 of(Adventure a) {
 				return new Part5(a.exploreBonusShare, a.mapShop, a.mapOffers, a.mapPrice, a.mapSearchesPerDay, a.antiques, a.museumFamePerExhibit, a.museumFameMax,
-					a.haul, a.haulPortalRadius, a.haulNetherMultiplier, a.haulRelicMultiplier, a.haulMobMultiplier);
+					a.haul, a.haulPortalRadius, a.haulNetherMultiplier, a.haulRelicMultiplier, a.haulMobMultiplier, a.maxDistance);
 			}
 
 			void apply(Adventure a) {
@@ -1610,6 +1613,7 @@ public final class TradeExpansionConfig {
 				a.haulNetherMultiplier = haulNetherMultiplier;
 				a.haulRelicMultiplier = haulRelicMultiplier;
 				a.haulMobMultiplier = haulMobMultiplier;
+				a.maxDistance = maxDistance;
 			}
 		}
 

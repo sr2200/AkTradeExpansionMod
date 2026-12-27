@@ -19,7 +19,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderSet;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -114,9 +113,7 @@ public final class MapShop {
 		if (id == null) return null;
 		Pair<BlockPos, Holder<Structure>> found;
 		try {
-			// Like an explorer map: a structure no map pointed to yet (finding it marks it, so the next map goes elsewhere).
-			found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure), market.center(),
-					config.searchRadiusChunks, true);
+			found = AdventureService.findTarget(level, market, structure); // finding it marks it, so the next map goes elsewhere
 		} catch (RuntimeException e) {
 			TradeExpansion.LOGGER.warn("Map shop search for market #{} failed: {}", market.id(), e.toString());
 			return null;

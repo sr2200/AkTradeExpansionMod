@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.test.client;
 
+import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.ExplorerMath;
@@ -269,6 +270,23 @@ final class ClientExplorerCases {
 			check(bad.isEmpty(), "no such structure where it was found: %s", bad);
 			check(found > 0, "none of the default sites was found near %s", market.center());
 			AutotestReport.LOGGER.info("{} of the default explorer sites found near {}", found, market.center());
+			// AB-2 (v1.85): the targets of adventure requests and maps for sale are never farther than adventure.maxDistance
+			int limit = 3000;
+			int targets = 0;
+			for (String id : TradeExpansionConfig.get().adventure.exploreStructures) {
+				Double distance = world.getServer().computeOnServer(server -> {
+					TradeExpansionConfig.get().adventure.maxDistance = limit;
+					ServerLevel level = server.overworld();
+					var structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(Identifier.parse(id)).orElse(null);
+					if (structure == null || level.getChunkSource().getGeneratorState().getPlacementsForStructure(structure).isEmpty()) return null;
+					var target = AdventureService.findTarget(level, market, structure);
+					return target == null ? null : market.horizontalDistanceTo(target.getFirst());
+				});
+				if (distance == null) continue;
+				targets++;
+				check(distance <= limit, "%s is a target %s blocks away", id, distance);
+			}
+			check(targets > 0, "no target for adventure requests within %s blocks of %s", limit, market.center());
 		} finally {
 			world.getServer().runOnServer(server -> ExplorerSites.clear());
 			world.close();
