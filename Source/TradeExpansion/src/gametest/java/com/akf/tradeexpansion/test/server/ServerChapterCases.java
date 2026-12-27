@@ -9,7 +9,10 @@ import com.akf.tradeexpansion.core.StaffMath;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.data.GoodsGroups;
 import com.akf.tradeexpansion.development.Development;
+import com.akf.tradeexpansion.event.EventService;
+import com.akf.tradeexpansion.event.MarketEvent;
 import com.akf.tradeexpansion.item.WalletItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketFactory;
@@ -776,6 +779,85 @@ final class ServerChapterCases {
 						equal((long) Math.floor(profit * TradeExpansionConfig.get().staff.carrierCommission), e.wages(), "commission with the return cargo");
 					});
 				}));
+		cases.add(full("carrier_ending_prices", List.of("26-35"), ctx -> {
+			ctx.config(cfg -> {
+				cfg.staff.accidentBase = 0;
+				cfg.staff.carrierBackhaul = false;
+				cfg.events.enabled = false;
+				cfg.rivals.enabled = false;
+			});
+			markets(ctx, new int[] {0, 600}, (c, player, m) -> {
+				Market a = m.get(0), b = m.get(1);
+				c.command(player, "aktradeex reputation set 150");
+				c.giveMoney(player, 20_000);
+				Identifier good = shared(c, a, 8, 8, b);
+				long now = MarketUpkeep.touch(c.levelOf(a), a);
+				long travel = StaffMath.travelTicks(MarketRegistry.linkedDistance(a, b), TradeExpansionConfig.get().staff.carrierBlocksPerDay);
+				for (Market x : m) {
+					x.trends().clear();
+					x.setShortagePeriod(0);
+					x.clearShortages();
+				}
+				// The same price at both without the shortage: only the shortage at B pays.
+				a.good(good).setPressure(0);
+				b.good(good).setPressure(b.params(good).elasticity() * Math.log(b.params(good).basePrice() / a.params(good).basePrice()));
+				b.good(good).setStock(0);
+				b.shortages().put(good, 2.0);
+
+				// The shortage (period 0) ends halfway: nothing is bought for it.
+				c.config(cfg -> cfg.demand.durationDays = (now + travel / 2) / (double) PriceModel.TICKS_PER_DAY);
+				StaffS2C.Destination d = destination(c, player, a, good, b);
+				that(b.shortages().containsKey(good), "the shortage was rolled again");
+				equal(0, d.units(), "goods worth carrying to a shortage that ends on the way");
+				var hired = staff(c, player, a, StaffRequestC2S.Action.HIRE_CARRIER, 0, good, b.id(), 8, 1_000_000, 1, 0, false);
+				that(hired == TradeResult.SUCCESS, "hiring gave %s", hired);
+				int id = only(c, player, a).id();
+				staff(c, player, a, StaffRequestC2S.Action.DEPOSIT_MONEY, id, good, 0, 0, 0, 0, 10_000, false);
+				c.command(player, "aktradeex staff hurry");
+				StaffS2C.View e = only(c, player, a);
+				equal(Employee.Phase.HOME.ordinal(), e.phase(), "phase with a shortage that ends on the way");
+				equal(Employee.Status.NO_MARGIN.ordinal(), e.status(), "status with a shortage that ends on the way");
+
+				// It lasts longer than the trip: worth it.
+				c.config(cfg -> cfg.demand.durationDays = (now + travel * 20) / (double) PriceModel.TICKS_PER_DAY);
+				d = destination(c, player, a, good, b);
+				that(d.units() > 0 && d.profit() > 0, "nothing worth carrying to a shortage that lasts: %s", d);
+				c.command(player, "aktradeex staff hurry");
+				e = only(c, player, a);
+				equal(Employee.Phase.OUTBOUND.ordinal(), e.phase(), "phase with a shortage that lasts");
+				that(e.stock() > 0, "the carrier left with nothing");
+
+				// Trends and market events end too (Market.paramsAt).
+				Identifier group = GoodsGroups.groupsOf(good).stream().findFirst().orElse(null);
+				if (group != null) {
+					double plain = b.params(good).basePrice();
+					b.trends().put(group, 1.25);
+					double later = now + TradeExpansionConfig.get().trend.durationDays * PriceModel.TICKS_PER_DAY;
+					that(b.params(good).basePrice() > plain * 1.05, "the trend does not raise the price");
+					that(b.paramsAt(good, now).basePrice() > plain * 1.05, "the trend does not count now");
+					// the shortage has ended by then as well or not: compare with the same time without the trend
+					double withTrend = b.paramsAt(good, (long) later).basePrice();
+					b.trends().clear();
+					equal(Math.round(b.paramsAt(good, (long) later).basePrice() * 1000), Math.round(withTrend * 1000), "price after the trend's end (×1000)");
+				}
+				MarketRegistry registry = MarketRegistry.get(c.levelOf(b).getServer());
+				List<MarketEvent> before = List.copyOf(registry.events());
+				c.config(cfg -> cfg.events.enabled = true);
+				try {
+					long day = EventService.day(now);
+					registry.events().clear();
+					registry.events().add(new MarketEvent(999_999, Identifier.parse("ak_trade_expansion:forest_fire"), b.id(), List.of(good), day, day + 1, 1.5));
+					EventService.apply(registry, b, now);
+					that(b.eventMultiplierFor(good) > 1.1, "the event does not count (%s)", b.eventMultiplierFor(good));
+					long end = (day + 1) * PriceModel.TICKS_PER_DAY;
+					that(b.paramsAt(good, end - 1).basePrice() > b.paramsAt(good, end).basePrice() * 1.1, "the event still counts after its end");
+				} finally {
+					registry.events().clear();
+					registry.events().addAll(before);
+					EventService.apply(registry, b, now);
+				}
+			});
+		}));
 		cases.add(full("carrier_leftovers", List.of("26-31"), ctx -> {
 			ctx.config(cfg -> {
 				cfg.staff.accidentBase = 0;
@@ -835,6 +917,8 @@ final class ServerChapterCases {
 				that(e.phase() == Employee.Phase.RETURNING.ordinal() && e.returnItems() > 0, "no return cargo on the way back (phase %d)", e.phase());
 				long cost = e.spent(), earned = e.earned();
 				staff(c, player, a, StaffRequestC2S.Action.WITHDRAW_MONEY, id, Employee.AUTO, 0, 0, 0, 0, 0, false); // so that it buys nothing new
+				a.clearShortages(); // a good short at A (leather, which every market has) would still sell above its cost
+				a.trends().clear();
 				for (Identifier g : a.goods().keySet()) a.good(g).setPressure(a.params(g).maxPressure()); // the prices at A fall
 				c.command(player, "aktradeex staff hurry");
 				e = only(c, player, a);
@@ -1130,6 +1214,14 @@ final class ServerChapterCases {
 		List<StaffS2C> answers = c.payloads(player, StaffS2C.class);
 		that(!answers.isEmpty(), "no staff list was sent");
 		return answers.getLast().staff();
+	}
+
+	/** The row of {@code to} when the player at {@code market} chooses where a carrier of {@code goods} goes. */
+	static StaffS2C.Destination destination(ServerCtx c, ServerPlayer player, Market market, Identifier goods, Market to) {
+		c.forget(player);
+		StaffService.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.DESTINATIONS, 0, goods, 0, 0, 0, 0, 0, false));
+		return c.payloads(player, StaffS2C.class).getLast().destinations().stream().filter(d -> d.id() == to.id()).findFirst()
+				.orElseThrow(() -> new AssertionError("market #" + to.id() + " is not among the destinations"));
 	}
 
 	static StaffS2C.View only(ServerCtx c, ServerPlayer player, Market market) {

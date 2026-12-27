@@ -290,6 +290,7 @@ public final class EventService {
 	 */
 	public static boolean apply(MarketRegistry registry, Market market, long now) {
 		Map<Identifier, Double> next = new LinkedHashMap<>();
+		List<Market.EventSpan> spans = new ArrayList<>();
 		if (config().enabled) {
 			long today = day(now);
 			for (MarketEvent e : registry.events()) {
@@ -297,10 +298,13 @@ public final class EventService {
 				for (Identifier goodsId : e.goods()) {
 					if (market.good(goodsId) == null || market.isSpecial(goodsId)) continue;
 					double m = multiplier(registry, market, e, goodsId, today);
-					if (m != 1.0) next.merge(goodsId, m, (a, b) -> a * b);
+					if (m == 1.0) continue;
+					next.merge(goodsId, m, (a, b) -> a * b);
+					spans.add(new Market.EventSpan(goodsId, m, e.endDay() * PriceModel.TICKS_PER_DAY));
 				}
 			}
 		}
+		market.setEventSpans(spans);
 		if (next.equals(market.eventMultipliers())) return false;
 		market.eventMultipliers().clear();
 		market.eventMultipliers().putAll(next);

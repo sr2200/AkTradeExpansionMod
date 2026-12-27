@@ -791,6 +791,27 @@ public final class Market {
 		return eventMultipliers.getOrDefault(goodsId, 1.0);
 	}
 
+	/** v1.87: one running event's multiplier of one good and the market-clock time it ends. */
+	public record EventSpan(Identifier goods, double multiplier, long end) {
+	}
+
+	// v1.87: when what moves the prices today ends (market clock). Not saved: every MarketUpkeep.touch sets them.
+	private long shortageEnd = Long.MAX_VALUE;
+	private long trendEnd = Long.MAX_VALUE;
+	private List<EventSpan> eventSpans = List.of();
+
+	public void setShortageEnd(long time) {
+		shortageEnd = time;
+	}
+
+	public void setTrendEnd(long time) {
+		trendEnd = time;
+	}
+
+	public void setEventSpans(List<EventSpan> spans) {
+		eventSpans = List.copyOf(spans);
+	}
+
 	private List<EventEffect> eventEntries() {
 		List<EventEffect> list = new ArrayList<>();
 		eventMultipliers.forEach((goodsId, m) -> list.add(new EventEffect(goodsId, m)));
@@ -1081,13 +1102,30 @@ public final class Market {
 
 	/** Effective params of one good, or {@code null} if it has no definition any more. */
 	public GoodParams params(Identifier goodsId) {
+		return params(goodsId, shortages.getOrDefault(goodsId, 1.0) // K: shortage raises B
+				* trendMultiplier(goodsId) // P: trends
+				* rainMultiplierFor(goodsId) // U (v0.82): a rainy spell makes the crops cheaper
+				* eventMultiplierFor(goodsId)); // V: market events
+	}
+
+	/**
+	 * v1.87: {@link #params(Identifier)} at the later market-clock time {@code time}, as far as it is known now: the shortage,
+	 * the trends and the market events that end before then no longer count (what comes after them is not known). The rain has
+	 * no known end and counts as now.
+	 */
+	public GoodParams paramsAt(Identifier goodsId, long time) {
+		double events = rainMultiplierFor(goodsId);
+		if (time < shortageEnd) events *= shortages.getOrDefault(goodsId, 1.0);
+		if (time < trendEnd) events *= trendMultiplier(goodsId);
+		for (EventSpan e : eventSpans) if (e.goods().equals(goodsId) && time < e.end()) events *= e.multiplier();
+		return params(goodsId, events);
+	}
+
+	/** {@code events}: what happens at the market now (shortage, trends, rain, market events), multiplied. */
+	private GoodParams params(Identifier goodsId, double events) {
 		GoodState state = goods.get(goodsId);
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		if (state == null || def == null) return null;
-		double events = shortages.getOrDefault(goodsId, 1.0); // K: shortage raises B
-		events *= trendMultiplier(goodsId); // P: trends
-		events *= rainMultiplierFor(goodsId); // U (v0.82): a rainy spell makes the crops cheaper
-		events *= eventMultiplierFor(goodsId); // V: market events
 		if (specials.contains(goodsId)) events *= specialPriceMultiplier(); // D-5
 		// V-4: what happens at the market moves B by ×0.4..×2.5 at most, on top of the profile's multiplier
 		double multiplier = profileMultiplier(goodsId, def) * EventMath.clampCombined(events)

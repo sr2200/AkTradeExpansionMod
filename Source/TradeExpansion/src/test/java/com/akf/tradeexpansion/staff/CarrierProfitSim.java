@@ -26,7 +26,8 @@ import java.util.stream.Stream;
  * default settings: price jitter ±15%, trends (1 popular ×1.15–1.30 and 1 unpopular ×0.80–0.90 every 5 days), shortages
  * (2 goods ×1.5–2.0 every 3 days), lazy recovery and propagation between all markets (C-2). Destination i lies at
  * distance × (1 + 0.5 i), the destinations spread around the home market. The carrier follows StaffService: wholesale
- * prices ({@link Params}), the automatic plan (no more than the destination has room for, v1.81), selling above cost,
+ * prices ({@link Params}), the automatic plan (no more than the destination has room for, v1.81; a shortage or trend that
+ * ends before it arrives does not count, v1.87), selling above cost,
  * waiting up to 1 day and then selling at any price (v1.81, the return cargo at home too), accidents, the commission.
  * Nobody else trades. Consumables use the default recovery (the item tags are not loaded here).
  */
@@ -161,6 +162,8 @@ final class CarrierProfitSim {
 	final Random r;
 	/** The destination of the present trip (index into {@link #markets}). */
 	int dest = 1;
+	/** The time now (days). */
+	double clock;
 
 	CarrierProfitSim(Mkt[] markets, double distance, boolean backhaul, boolean roam, Params params, Random r) {
 		this.markets = markets;
@@ -203,10 +206,28 @@ final class CarrierProfitSim {
 		return StaffMath.withSpread(m.params(g), params.spreadFactor());
 	}
 
-	StaffMath.BuyPlan plan(Mkt home, Mkt to, int g, int max, long funds) {
+	/** v1.87: the wholesale prices at the later time {@code time}, without the shortage and the trend that end before then. */
+	GoodParams wholesaleAt(Mkt m, int g, double time) {
+		double trend = m.trend[g];
+		double shortage = m.shortage[g];
+		if (Math.floor(time / 5) != Math.floor(clock / 5)) m.trend[g] = 1;
+		if (Math.floor(time / 3) != Math.floor(clock / 3)) m.shortage[g] = 1;
+		GoodParams p = wholesale(m, g);
+		m.trend[g] = trend;
+		m.shortage[g] = shortage;
+		return p;
+	}
+
+	/** One way to the present destination (days). */
+	double travel() {
+		return StaffMath.travelTicks(distance[dest], BLOCKS_PER_DAY) / (double) PriceModel.TICKS_PER_DAY;
+	}
+
+	StaffMath.BuyPlan plan(Mkt home, Mkt to, int g, int max, long funds, double time) {
 		int units = Math.min(Math.min(max, (int) Math.floor(home.states[g].stock())), PriceModel.sellCapacity(to.params(g), to.states[g]));
 		if (units <= 0) return StaffMath.BuyPlan.NONE;
-		return StaffMath.planBuy(wholesale(home, g), home.states[g].pressure(), wholesale(to, g), to.states[g].pressure(), units, Long.MAX_VALUE, funds,
+		return StaffMath.planBuy(wholesaleAt(home, g, time), home.states[g].pressure(), wholesaleAt(to, g, time + travel()), to.states[g].pressure(), units,
+				Long.MAX_VALUE, funds,
 				params.impact(), keep());
 	}
 
@@ -214,10 +235,11 @@ final class CarrierProfitSim {
 		return StaffMath.expectedProfit(p, chance(), (LOSS_MIN + LOSS_MAX) / 2, COMMISSION);
 	}
 
-	Plan autoPlan(Mkt home, Mkt to, int capacity) {
+	/** What it would buy at {@code time} at {@code home} for {@code to}. */
+	Plan autoPlan(Mkt home, Mkt to, int capacity, double time) {
 		List<long[]> options = new ArrayList<>();
 		for (int g = 0; g < SHARED; g++) {
-			StaffMath.BuyPlan p = plan(home, to, g, capacity, Long.MAX_VALUE);
+			StaffMath.BuyPlan p = plan(home, to, g, capacity, Long.MAX_VALUE, time);
 			if (p.units() <= 0) continue;
 			long profit = expected(p);
 			if (profit > 0) options.add(new long[] {g, profit});
@@ -230,7 +252,7 @@ final class CarrierProfitSim {
 		long profit = 0;
 		for (long[] o : options) {
 			if (room <= 0) break;
-			StaffMath.BuyPlan p = plan(home, to, (int) o[0], room, Long.MAX_VALUE);
+			StaffMath.BuyPlan p = plan(home, to, (int) o[0], room, Long.MAX_VALUE, time);
 			if (p.units() <= 0) continue;
 			goods.add((int) o[0]);
 			plans.add(p);
@@ -248,8 +270,8 @@ final class CarrierProfitSim {
 		double bestPerDay = 0;
 		for (int i = 1; i < markets.length; i++) {
 			dest = i;
-			long profit = Math.max(0, autoPlan(markets[0], markets[i], room).profit());
-			if (backhaul) profit += Math.max(0, autoPlan(markets[i], markets[0], CAPACITY).profit());
+			long profit = Math.max(0, autoPlan(markets[0], markets[i], room, clock).profit());
+			if (backhaul) profit += Math.max(0, autoPlan(markets[i], markets[0], CAPACITY, clock + travel()).profit());
 			double days = 2.0 * StaffMath.travelTicks(distance[i], BLOCKS_PER_DAY) / PriceModel.TICKS_PER_DAY;
 			double perDay = StaffMath.perDay(profit, days);
 			if (profit > 0 && perDay > bestPerDay) {
@@ -369,7 +391,8 @@ final class CarrierProfitSim {
 				shortagePeriod = sp;
 			}
 			for (Mkt m : markets) m.touch(now);
-			double travel = StaffMath.travelTicks(distance[dest], BLOCKS_PER_DAY) / (double) PriceModel.TICKS_PER_DAY;
+			clock = now;
+			double travel = travel();
 			switch (phase) {
 				case 0 -> {
 					if (!back.isEmpty()) {
@@ -387,15 +410,15 @@ final class CarrierProfitSim {
 						if (best > 0 && best != dest) {
 							dest = best;
 							switches++;
-							travel = StaffMath.travelTicks(distance[dest], BLOCKS_PER_DAY) / (double) PriceModel.TICKS_PER_DAY;
+							travel = travel();
 						}
 					}
 					Mkt to = markets[dest];
 					if (cargo.isEmpty() && room > 0) {
-						Plan p = autoPlan(home, to, room);
+						Plan p = autoPlan(home, to, room, now);
 						if (p.units() > 0) take(0, p, cargo, now);
 					}
-					boolean go = !cargo.isEmpty() || backhaul && back.isEmpty() && autoPlan(to, home, CAPACITY).profit() > 0;
+					boolean go = !cargo.isEmpty() || backhaul && back.isEmpty() && autoPlan(to, home, CAPACITY, now + travel).profit() > 0;
 					if (go) {
 						if (cargo.isEmpty()) empty++;
 						phase = 1;
@@ -429,7 +452,7 @@ final class CarrierProfitSim {
 						}
 						if (backhaul && back.isEmpty()) {
 							backSince = -1;
-							Plan p = autoPlan(markets[dest], home, CAPACITY - units(cargo));
+							Plan p = autoPlan(markets[dest], home, CAPACITY - units(cargo), now);
 							if (p.units() > 0) take(dest, p, back, now);
 						}
 						phase = 3;
