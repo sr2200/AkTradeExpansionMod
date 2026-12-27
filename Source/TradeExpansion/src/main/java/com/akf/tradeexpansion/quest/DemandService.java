@@ -56,6 +56,7 @@ public final class DemandService {
 	public static boolean refresh(ServerLevel level, Market market, long now) {
 		TradeExpansionConfig.Demand config = config();
 		long period = QuestMath.period(now, config.durationDays);
+		market.setShortageEnd(QuestMath.periodStart(period + 1, config.durationDays));
 		boolean develops = Development.enabled(market);
 		double vigor = market.vigor();
 		if (period == market.shortagePeriod()) {

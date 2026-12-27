@@ -23,6 +23,20 @@ class TrendMathTest {
 		assertTrue(TrendMath.offset(-987654321L, 3.0) >= 0);
 	}
 
+	/** v1.87: the period changes exactly at its end. */
+	@Test
+	void periodEnd() {
+		for (long offset : new long[] {0, 5_000, 119_999}) {
+			for (long time : new long[] {0, 77_777, 1_000_000}) {
+				long period = TrendMath.period(time, 5.0, offset);
+				long end = TrendMath.periodEnd(period, 5.0, offset);
+				assertTrue(end > time);
+				assertEquals(period, TrendMath.period(end - 1, 5.0, offset));
+				assertEquals(period + 1, TrendMath.period(end, 5.0, offset));
+			}
+		}
+	}
+
 	@Test
 	void multiplierRange() {
 		assertEquals(1.15, TrendMath.multiplier(0.0, 1.15, 1.30), 1e-12);

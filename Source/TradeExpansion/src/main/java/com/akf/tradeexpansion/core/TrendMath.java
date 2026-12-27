@@ -22,6 +22,11 @@ public final class TrendMath {
 		return Math.floorDiv(gameTime + offset, length(durationDays));
 	}
 
+	/** v1.87: the game time {@code period} (as numbered by {@link #period}) ends at: the first time of the next one. */
+	public static long periodEnd(long period, double durationDays, long offset) {
+		return (period + 1) * length(durationDays) - offset;
+	}
+
 	/** Multiplier in [min, max] from a random fraction in [0, 1). */
 	public static double multiplier(double fraction, double min, double max) {
 		return min + (max - min) * fraction;

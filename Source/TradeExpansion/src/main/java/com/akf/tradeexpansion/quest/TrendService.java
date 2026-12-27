@@ -29,7 +29,9 @@ public final class TrendService {
 	public static boolean refresh(ServerLevel level, Market market, long now) {
 		TradeExpansionConfig.Trend config = TradeExpansionConfig.get().trend;
 		long seed = MarketFactory.seed(level, market.center());
-		long period = TrendMath.period(now, config.durationDays, TrendMath.offset(seed, config.durationDays));
+		long offset = TrendMath.offset(seed, config.durationDays);
+		long period = TrendMath.period(now, config.durationDays, offset);
+		market.setTrendEnd(TrendMath.periodEnd(period, config.durationDays, offset));
 		if (period == market.trendPeriod()) return false;
 		market.setTrendPeriod(period);
 		roll(market, seed, period);
