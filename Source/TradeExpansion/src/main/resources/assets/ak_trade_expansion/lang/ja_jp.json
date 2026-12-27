@@ -771,6 +771,8 @@
   "config.ak_trade_expansion.adventure.reliefValue.desc": "救援の依頼1つの量を、基準価格でのこの値打ち（c）にする",
   "config.ak_trade_expansion.adventure.reliefDays": "救援の期限",
   "config.ak_trade_expansion.adventure.reliefDays.desc": "救援を求める日数（ゲーム内の日）",
+  "config.ak_trade_expansion.adventure.reliefCooldownDays": "救援の待ち時間",
+  "config.ak_trade_expansion.adventure.reliefCooldownDays.desc": "救援を届けた後、同じ市場がまた救援を求めるまでの日数（ゲーム内の日）。0 で待たない",
   "config.ak_trade_expansion.adventure.reliefRewardRatio": "救援の報酬",
   "config.ak_trade_expansion.adventure.reliefRewardRatio.desc": "届けた1個の報酬を、基準価格のこの倍にする",
   "config.ak_trade_expansion.adventure.reliefReputationMultiplier": "救援の評判",

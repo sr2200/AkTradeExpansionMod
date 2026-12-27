@@ -298,6 +298,7 @@ public final class ConfigScreen {
 				.option(intField("adventure.reliefGoods", add.reliefGoods, () -> ad.reliefGoods, v -> ad.reliefGoods = v, 1, 5))
 				.option(doubleField("adventure.reliefValue", add.reliefValue, () -> ad.reliefValue, v -> ad.reliefValue = v, 10, 1_000_000))
 				.option(doubleField("adventure.reliefDays", add.reliefDays, () -> ad.reliefDays, v -> ad.reliefDays = v, 0.25, 100))
+				.option(doubleField("adventure.reliefCooldownDays", add.reliefCooldownDays, () -> ad.reliefCooldownDays, v -> ad.reliefCooldownDays = v, 0, 1000))
 				.option(doubleField("adventure.reliefRewardRatio", add.reliefRewardRatio, () -> ad.reliefRewardRatio, v -> ad.reliefRewardRatio = v, 0, 10))
 				.option(doubleField("adventure.reliefReputationMultiplier", add.reliefReputationMultiplier, () -> ad.reliefReputationMultiplier, v -> ad.reliefReputationMultiplier = v, 0, 100))
 				.option(doubleField("adventure.reliefDevelopmentRatio", add.reliefDevelopmentRatio, () -> ad.reliefDevelopmentRatio, v -> ad.reliefDevelopmentRatio = v, 0, 100))

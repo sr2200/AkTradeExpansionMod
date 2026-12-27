@@ -811,6 +811,40 @@ final class ServerAdventureCases {
 							ServerChapterCases.questResult(c, player));
 					market.requests().removeIf(Request::isRelief);
 				})));
+		cases.add(partial("relief_cooldown", List.of("63-69"),
+				"救援を1個でも届けた市場では、その後すぐ村人が2人亡くなっても新しい救援が出ず、7日たつと、または設定 adventure.reliefCooldownDays が 0 なら、また出ること。"
+						+ "だれも届けなかった市場では、待たずにまた出ること（本物のゾンビ化は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.config(cfg -> cfg.adventure.reliefValue = 100); // small requests (8 units)
+					ReliefService.clearDeaths();
+					market.setLastRelief(Long.MIN_VALUE);
+					market.requests().removeIf(Request::isRelief);
+					c.openStall(player, stall);
+					callForRelief(c, stall);
+					equal(2, ReliefService.requests(market).size(), "relief requests of the first call");
+					// nobody helped: the next call comes at once
+					market.requests().removeIf(Request::isRelief);
+					callForRelief(c, stall);
+					equal(2, ReliefService.requests(market).size(), "relief requests after a call nobody answered");
+					// one unit is enough to start the cooldown
+					Request first = ReliefService.requests(market).getFirst();
+					player.getInventory().add(new ItemStack(c.item(first.goods()), 1));
+					QuestService.deliver(player, new QuestDeliverC2S(market.id(), first.id(), false));
+					that(market.lastRelief() != Long.MIN_VALUE, "the delivery was not noted");
+					market.requests().removeIf(Request::isRelief);
+					callForRelief(c, stall);
+					that(ReliefService.requests(market).isEmpty(), "a call for relief right after relief came: %s", market.requests());
+					market.setLastRelief(c.now() - 7 * PriceModel.TICKS_PER_DAY);
+					callForRelief(c, stall);
+					equal(2, ReliefService.requests(market).size(), "relief requests 7 days after relief came");
+					market.requests().removeIf(Request::isRelief);
+					market.setLastRelief(c.now());
+					c.config(cfg -> cfg.adventure.reliefCooldownDays = 0);
+					callForRelief(c, stall);
+					equal(2, ReliefService.requests(market).size(), "relief requests without a cooldown");
+					market.requests().removeIf(Request::isRelief);
+					ReliefService.clearDeaths();
+				})));
 		cases.add(partial("adventure_rumor", List.of("63-13"),
 				"掲示板の半径より遠い（700ブロック先）、まだ取引していない市場に品不足があると、掲示板にうわさ（方角と100ブロック単位の距離、品の名前、開けない行）が設定の数まで出て、"
 						+ "設定で切ると出ないこと（本当に行って高く売るところ・取引した市場が外れるところは見ていない）",
@@ -1176,6 +1210,12 @@ final class ServerAdventureCases {
 				.withParameter(LootContextParams.THIS_ENTITY, player);
 		if (set == LootContextParamSets.ARCHAEOLOGY) builder.withParameter(LootContextParams.TOOL, new ItemStack(Items.BRUSH));
 		return new ArrayList<>(table.getRandomItems(builder.create(set)));
+	}
+
+	/** Two villagers die near the stall, not by a player. */
+	private static void callForRelief(ServerCtx c, BlockPos stall) {
+		killVillager(c, stall.east(3), null);
+		killVillager(c, stall.east(3), null);
 	}
 
 	/** A villager at {@code pos} dies, killed by {@code killer} (or by no player when it is {@code null}). */

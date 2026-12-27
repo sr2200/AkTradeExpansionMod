@@ -82,6 +82,7 @@ class MarketCodecTest {
 				.accept(PLAYER));
 		m.setDiscovery(new Market.Discovery(PLAYER, "Alex", 3));
 		m.feats().add(new Feat(Feat.Kind.BOUNTY, "Alex", 4, Optional.of(outpost)));
+		m.setLastRelief(88_000); // AB-7 (v1.89)
 		// AB-7 (v1.36): a relief request two players delivered to
 		m.requests().add(Request.relief(7, BREAD, 50, 1800, 90_000).withRelief(Request.Relief.EMPTY.add(PLAYER, "Alex", 10)
 				.add(OTHER, "Steve", 4).add(PLAYER, "Alex", 2)));
@@ -144,6 +145,7 @@ class MarketCodecTest {
 		assertEquals("Steve", relief.relief().orElseThrow().given().get(1).name());
 		assertEquals(34, relief.left());
 		assertTrue(back.requests().getFirst().relief().isEmpty());
+		assertEquals(88_000, back.lastRelief());
 		Request relic = back.requests().stream().filter(r -> r.id() == 8).findFirst().orElseThrow();
 		assertEquals(Request.Adventure.Kind.RELIC, relic.adventure().orElseThrow().kind());
 		assertEquals(Optional.of(vex), relic.adventure().orElseThrow().relic());
@@ -315,6 +317,7 @@ class MarketCodecTest {
 		MarketRegistry registry = MarketRegistry.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
 		Market m = registry.get(1);
 		assertNull(m.good(Identifier.parse("minecraft:bread")));
+		assertEquals(Long.MIN_VALUE, m.lastRelief()); // saved before v1.89: never helped
 		assertEquals(1.5, m.good(BREAD).pressure());
 		assertTrue(registry.isDirty()); // saved again with schema 2
 		JsonObject saved = MarketRegistry.CODEC.encodeStart(JsonOps.INSTANCE, registry).getOrThrow().getAsJsonObject();

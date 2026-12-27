@@ -103,7 +103,8 @@ final class ServerShopCases {
 					long tillBefore = shelf.till();
 					ShopService.update(level, shelf, false);
 					int sold = count - shelf.container().getItem(0).getCount();
-					that(expected > 0 && sold == expected, "sold %d in a day (expected %d, %.2f a day)", sold, expected, perDay);
+					that(expected > 0 && sold == expected, "sold %d %s in a day (expected %d, %.2f a day; %dc, market %.2f)", sold, goodsId, expected, perDay,
+							listing.price, ref.value());
 					long net = ShopMath.net(sold * listing.price, config.feeRate);
 					that(shelf.till() - tillBefore == net && listing.sold == sold, "takings %d (expected %d), sold %d", shelf.till() - tillBefore, net, listing.sold);
 					that(state.pressure() > pressure, "the market price did not fall: X %.2f -> %.2f", pressure, state.pressure());
@@ -330,7 +331,8 @@ final class ServerShopCases {
 					c.registry().addClockOffset(PriceModel.TICKS_PER_DAY);
 					ShopService.update(level, shelf, false);
 					long net = shelf.till() - till;
-					that(net > 0, "nothing sold in a day");
+					that(net > 0, "no %s sold in a day (%dc, market %.2f)", goodsId, shelf.listing(0).price,
+							ShopService.reference(c.server(), market, new ItemStack(item)).value());
 					that(book.volume() - volume == net && book.shopTakings() - takings == net, "volume +%d, shop takings +%d (takings %d)",
 							book.volume() - volume, book.shopTakings() - takings, net);
 					var day = book.days().getLast();
@@ -389,6 +391,10 @@ final class ServerShopCases {
 	/** A plain goods of {@code market} with a low market price (so that a day of customers buys several). */
 	static Identifier cheapGood(ServerCtx c, Market market) {
 		MarketUpkeep.touch(c.levelOf(market), market);
+		// A good that is dear only for now (a shortage, a trend) could fall back during the day the cases let pass, below
+		// what its shelf price can sell for (shop.maxPriceRatio): it sold nothing now and then.
+		market.clearShortages();
+		market.trends().clear();
 		Identifier best = null;
 		double bestValue = Double.MAX_VALUE;
 		for (Identifier id : market.regularGoods()) {

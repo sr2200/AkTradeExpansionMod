@@ -1250,6 +1250,8 @@ public final class TradeExpansionConfig {
 		public double reliefValue = 1500;
 		/** AB-7: in-game days a call for relief lasts. */
 		public double reliefDays = 3.0;
+		/** AB-7 (v1.89): in-game days after the last delivery of relief before the market calls for it again (0 = at once). */
+		public double reliefCooldownDays = 7.0;
 		/** AB-7: coins paid per delivered unit, × its base price. */
 		public double reliefRewardRatio = 1.2;
 		/** AB-7: reputation of a delivery, × the reputation of selling as much (reputation.pointsPerCoin). */
@@ -1710,7 +1712,8 @@ public final class TradeExpansionConfig {
 
 		/** The fields of relief and rumours (v1.36). */
 		private record Part3(boolean relief, int reliefDeaths, int reliefGoods, double reliefValue, double reliefDays, double reliefRewardRatio,
-				double reliefReputationMultiplier, double reliefDevelopmentRatio, double reliefVigor, boolean rumors, double rumorRadius, int rumorCount) {
+				double reliefReputationMultiplier, double reliefDevelopmentRatio, double reliefVigor, boolean rumors, double rumorRadius, int rumorCount,
+				double reliefCooldownDays) {
 			static final MapCodec<Part3> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Adventure d = new Adventure();
 				return i.group(
@@ -1725,13 +1728,14 @@ public final class TradeExpansionConfig {
 						Codec.DOUBLE.fieldOf("reliefVigor").orElse(d.reliefVigor).forGetter(Part3::reliefVigor),
 						Codec.BOOL.fieldOf("rumors").orElse(d.rumors).forGetter(Part3::rumors),
 						Codec.DOUBLE.fieldOf("rumorRadius").orElse(d.rumorRadius).forGetter(Part3::rumorRadius),
-						Codec.INT.fieldOf("rumorCount").orElse(d.rumorCount).forGetter(Part3::rumorCount)
+						Codec.INT.fieldOf("rumorCount").orElse(d.rumorCount).forGetter(Part3::rumorCount),
+						Codec.DOUBLE.fieldOf("reliefCooldownDays").orElse(d.reliefCooldownDays).forGetter(Part3::reliefCooldownDays)
 				).apply(i, Part3::new);
 			});
 
 			static Part3 of(Adventure a) {
 				return new Part3(a.relief, a.reliefDeaths, a.reliefGoods, a.reliefValue, a.reliefDays, a.reliefRewardRatio, a.reliefReputationMultiplier,
-						a.reliefDevelopmentRatio, a.reliefVigor, a.rumors, a.rumorRadius, a.rumorCount);
+						a.reliefDevelopmentRatio, a.reliefVigor, a.rumors, a.rumorRadius, a.rumorCount, a.reliefCooldownDays);
 			}
 
 			void apply(Adventure a) {
@@ -1747,6 +1751,7 @@ public final class TradeExpansionConfig {
 				a.rumors = rumors;
 				a.rumorRadius = rumorRadius;
 				a.rumorCount = rumorCount;
+				a.reliefCooldownDays = reliefCooldownDays;
 			}
 		}
 

@@ -100,6 +100,7 @@ public final class ConfigValidator {
 		ad.reliefGoods = clamp("adventure.reliefGoods", ad.reliefGoods, 1, 5);
 		ad.reliefValue = clamp("adventure.reliefValue", ad.reliefValue, 10, 1_000_000);
 		ad.reliefDays = clamp("adventure.reliefDays", ad.reliefDays, 0.25, 100);
+		ad.reliefCooldownDays = clamp("adventure.reliefCooldownDays", ad.reliefCooldownDays, 0, 1000);
 		ad.reliefRewardRatio = clamp("adventure.reliefRewardRatio", ad.reliefRewardRatio, 0, 10);
 		ad.reliefReputationMultiplier = clamp("adventure.reliefReputationMultiplier", ad.reliefReputationMultiplier, 0, 100);
 		ad.reliefDevelopmentRatio = clamp("adventure.reliefDevelopmentRatio", ad.reliefDevelopmentRatio, 0, 100);
