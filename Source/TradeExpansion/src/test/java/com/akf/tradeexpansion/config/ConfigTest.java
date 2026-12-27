@@ -49,6 +49,17 @@ class ConfigTest {
 		assertEquals(5000, ConfigManager.read(file).adventure.maxDistance);
 	}
 
+	/** D-4 (v1.86) */
+	@Test
+	void staplesAreGoodsIds() throws IOException {
+		Path file = dir.resolve("ak_trade_expansion.json");
+		assertEquals(3, ConfigManager.read(dir.resolve("missing.json")).market.staples.size());
+		Files.writeString(file, "{\"market\": {\"staples\": [\"coal\", \"ak_trade_expansion:coal\", \"Bad Id\"]}}");
+		assertEquals(List.of("ak_trade_expansion:coal"), ConfigManager.read(file).market.staples);
+		Files.writeString(file, "{\"market\": {\"staples\": []}}");
+		assertEquals(List.of(), ConfigManager.read(file).market.staples);
+	}
+
 	@Test
 	void consumableListsAreNormalized() throws IOException {
 		Path file = dir.resolve("ak_trade_expansion.json");

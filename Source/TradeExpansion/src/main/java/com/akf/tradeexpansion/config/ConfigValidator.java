@@ -348,6 +348,7 @@ public final class ConfigValidator {
 		tr.minGoods = clamp("trend.minGoods", tr.minGoods, 1, 20);
 
 		c.market.excludedDimensions = itemIds("market.excludedDimensions", c.market.excludedDimensions);
+		c.market.staples = goodsIds("market.staples", c.market.staples);
 		c.market.newMarketMinBeds = clamp("market.newMarketMinBeds", c.market.newMarketMinBeds, 0, 1000);
 		c.market.newMarketMinVillagers = clamp("market.newMarketMinVillagers", c.market.newMarketMinVillagers, 0, 1000);
 		c.market.newMarketEnoughBeds = clamp("market.newMarketEnoughBeds", c.market.newMarketEnoughBeds, 0, 1000);
@@ -496,6 +497,11 @@ public final class ConfigValidator {
 	}
 
 	/** Normalizes item ids ("carrot" → "minecraft:carrot"), dropping malformed and duplicate entries. Unknown items are kept (other mods may load later). */
+	/** Goods ids normalized ("leather" → "ak_trade_expansion:leather"), each once. */
+	private static List<String> goodsIds(String key, List<String> values) {
+		return itemIds(key, values.stream().map(v -> v == null || v.contains(":") ? v : "ak_trade_expansion:" + v.trim()).toList());
+	}
+
 	private static List<String> itemIds(String key, List<String> values) {
 		java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
 		for (String value : values) {

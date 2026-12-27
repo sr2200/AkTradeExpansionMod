@@ -470,6 +470,8 @@ public final class TradeExpansionConfig {
 		/** C-1 (v1.71): dimensions without markets. By default the throwaway worlds of AK Spare Earth, which are made anew again and again. */
 		public List<String> excludedDimensions = new ArrayList<>(List.of("ak_spare_earth:resource", "ak_spare_earth:resource_nether",
 				"ak_spare_earth:resource_end"));
+		/** D-4 (v1.86): goods every market deals in, besides the drawn ones (none = off). They give carriers something to carry between any two markets. */
+		public List<String> staples = new ArrayList<>(List.of("ak_trade_expansion:iron_ingot", "ak_trade_expansion:gold_ingot", "ak_trade_expansion:leather"));
 
 		public Market() {
 		}
@@ -519,13 +521,14 @@ public final class TradeExpansionConfig {
 		});
 
 		/** Fields after the 16-field limit of RecordCodecBuilder (v0.57). */
-		private record Specials(boolean specialUseGrade, double specialPriceExponent, List<String> excludedDimensions) {
+		private record Specials(boolean specialUseGrade, double specialPriceExponent, List<String> excludedDimensions, List<String> staples) {
 			static final MapCodec<Specials> CODEC = RecordCodecBuilder.mapCodec(i -> {
 				Market d = new Market();
 				return i.group(
 						Codec.BOOL.fieldOf("specialUseGrade").orElse(d.specialUseGrade).forGetter(Specials::specialUseGrade),
 						Codec.DOUBLE.fieldOf("specialPriceExponent").orElse(d.specialPriceExponent).forGetter(Specials::specialPriceExponent),
-						Codec.STRING.listOf().fieldOf("excludedDimensions").orElse(d.excludedDimensions).forGetter(Specials::excludedDimensions)
+						Codec.STRING.listOf().fieldOf("excludedDimensions").orElse(d.excludedDimensions).forGetter(Specials::excludedDimensions),
+						Codec.STRING.listOf().fieldOf("staples").orElse(d.staples).forGetter(Specials::staples)
 				).apply(i, Specials::new);
 			});
 		}
@@ -535,8 +538,9 @@ public final class TradeExpansionConfig {
 			c.specialUseGrade = pair.getSecond().specialUseGrade();
 			c.specialPriceExponent = pair.getSecond().specialPriceExponent();
 			c.excludedDimensions = new ArrayList<>(pair.getSecond().excludedDimensions());
+			c.staples = new ArrayList<>(pair.getSecond().staples());
 			return c;
-		}, c -> Pair.of(c, new Specials(c.specialUseGrade, c.specialPriceExponent, List.copyOf(c.excludedDimensions)))).codec();
+		}, c -> Pair.of(c, new Specials(c.specialUseGrade, c.specialPriceExponent, List.copyOf(c.excludedDimensions), List.copyOf(c.staples)))).codec();
 
 		public int[] levelThresholdArray() {
 			return levelThresholds.stream().mapToInt(Integer::intValue).toArray();
