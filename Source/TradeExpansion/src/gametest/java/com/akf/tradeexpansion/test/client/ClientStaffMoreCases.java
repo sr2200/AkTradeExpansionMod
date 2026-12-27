@@ -62,6 +62,11 @@ final class ClientStaffMoreCases {
 
 	// ---- set-up
 
+	/** The panel's short line of what an employee holds ({@code kind} is the key: "cargo.return"): one count when it has no goods. */
+	static String cargoLine(String kind, int stock, int other) {
+		return squeeze(stock > 0 ? text(K + kind + ".short", stock, other) : text(K + kind + ".only", other));
+	}
+
 	/** {@link ClientStaffCases#prepare} (once), the settings changed by {@code change}, and no employees of the player. */
 	static void fresh(Session s, Consumer<TradeExpansionConfig.Staff> change) {
 		prepare(s);
@@ -274,7 +279,7 @@ final class ClientStaffMoreCases {
 		v = hurryUntil(s, staff, id, x -> x.phase() == 0, 3, "home");
 		check(v.stock() > 0 && v.returnItems() > 0, "the carrier came home without its goods or return cargo (%s)", describe(v));
 		select(context, staff, id);
-		String cargo = squeeze(text(K + "cargo.return", v.stock() * v.unit(), v.returnItems()));
+		String cargo = cargoLine("cargo.return", v.stock() * v.unit(), v.returnItems());
 		String p = panel(context, screen);
 		check(p.contains(cargo), "the panel does not say \"%s\": %s", cargo, p);
 		String boughtBack = squeeze(middle(LOG + "bought_return"));
@@ -331,7 +336,7 @@ final class ClientStaffMoreCases {
 		for (Identifier g : held.keySet()) counts.put(g, serverCount(s, g));
 		v = waitView(context, staff, id, x -> x.stock() == 3 && x.returnItems() == 9, 100, "the goods put on the server");
 		select(context, staff, id);
-		cargo = squeeze(text(K + "cargo.return", v.stock() * v.unit(), v.returnItems()));
+		cargo = cargoLine("cargo.return", v.stock() * v.unit(), v.returnItems());
 		p = panel(context, screen);
 		check(p.contains(cargo), "the panel does not say \"%s\": %s", cargo, p);
 		long purse = view(context, staff, id).purse();
@@ -700,7 +705,7 @@ final class ClientStaffMoreCases {
 		Map<Identifier, Integer> before = new LinkedHashMap<>();
 		for (Identifier g : expected.keySet()) before.put(g, serverCount(s, g));
 		select(context, staff, id);
-		String cargo = squeeze(text(K + "cargo.return", v.stock(), v.returnItems()));
+		String cargo = cargoLine("cargo.return", v.stock(), v.returnItems());
 		String p = panel(context, screen);
 		check(p.contains(cargo), "the panel does not say \"%s\": %s", cargo, p);
 		screenshot(context, result, "26-28_before_withdraw");

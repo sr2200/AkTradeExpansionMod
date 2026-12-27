@@ -158,7 +158,7 @@ final class ClientBackhaulCases {
 			v = hurryUntil(s, staff, id, x -> x.phase() == Employee.Phase.RETURNING.ordinal(), 3, "on the way back");
 			check(v.returnItems() > 0, "the carrier bought no return cargo (status %d)", v.status());
 			select(context, staff, id);
-			String cargo = squeeze(text(K + "cargo.return", 0, v.returnItems()));
+			String cargo = cargoLine("cargo.return", 0, v.returnItems());
 			String p = panel(context, screen);
 			check(p.contains(cargo), "the panel does not say \"%s\": %s", cargo, p);
 			String phase = squeeze(prefix(K + "phase.returning"));
@@ -183,8 +183,8 @@ final class ClientBackhaulCases {
 	}
 
 	/**
-	 * 26-34: a carrier keeping return cargo it could not sell (v1.83; put on it on the server): the right panel says "荷
-	 * ×0個・預かり ×○個" uncut and the row's tooltip tells it, and the hiring setup page tells how long leftovers wait
+	 * 26-34: a carrier keeping return cargo it could not sell (v1.83; put on it on the server): the right panel says "預かり
+	 * ×○個" not shrunk, its tooltip "荷 ×0個・預かり ×○個", and the row's tooltip tells it, and the hiring setup page tells how long leftovers wait
 	 * (v1.81). In Japanese and English on every size: no texts on top of each other or outside.
 	 */
 	static void kept(Session s, CaseResult.Builder result) {
@@ -230,9 +230,25 @@ final class ClientBackhaulCases {
 					check(v.boughtItems() >= 1234, "the client was told of %d items kept", v.boughtItems());
 					String where = String.format("%s %dx%d GUI %d kept", language, size[0], size[1], size[2]);
 					ClientChecklistTests.checkLayout(context, result, where, size == SIZES[0], problems, null);
-					String cargo = squeeze(text(K + "cargo.kept", 0, v.boughtItems()));
+					String cargo = cargoLine("cargo.kept", 0, v.boughtItems());
 					String p = panel(context, screen);
 					check(p.contains(cargo), "%s: the panel does not say \"%s\": %s", where, cargo, p);
+					// The line is not shrunk (it was hard to read), whichever kinds of goods the employee holds.
+					for (String line : List.of(text(K + "cargo.kept.only", 1234), text(K + "cargo.kept.short", 64, 64), text(K + "cargo.return.only", 64),
+							text(K + "cargo.return.short", 64, 64), text(K + "stock.bought.only", 64), text(K + "stock.bought.short", 64, 64),
+							text(K + "finds.food.only", 64), text(K + "finds.food.short", 64, 64), text(K + "finds", 64))) {
+						int width = context.computeOnClient(c -> c.font.width(line));
+						check(width <= constant(MarketScreen.class, "PANEL_W"), "%s: \"%s\" is %d wide: it is shrunk", where, line, width);
+					}
+					int px = context.computeOnClient(c -> leftPos(screen) + (Integer) get(screen, "panelX"));
+					moveTo(context, px + 10, context.computeOnClient(c -> topPos(screen)) + 75);
+					context.waitTicks(2);
+					String full = squeeze(text(K + "cargo.kept", 0, v.boughtItems()));
+					String lineTip = squeeze(String.join("", strings(tooltip(TextRecorder.capture(context)))));
+					check(lineTip.contains(full), "%s: the line's tooltip does not say \"%s\": %s", where, full, lineTip);
+					mouseAway(context);
+					boolean[] take = context.computeOnClient(c -> new boolean[] {button(staff, "withdrawItemsButton").isVisible(), button(staff, "withdrawItemsButton").active});
+					check(take[0] && take[1], "%s: \"%s\" is not there for the goods kept (visible %s, active %s)", where, text(K + "withdraw_items"), take[0], take[1]);
 					String kept = squeeze(text(K + "tooltip.kept", v.boughtItems()));
 					String tip = rowTooltip(context, screen, staff, rowIndex(context, staff, id)); // also checks that it is on the screen
 					check(tip.contains(kept), "%s: the tooltip does not say \"%s\": %s", where, kept, tip);

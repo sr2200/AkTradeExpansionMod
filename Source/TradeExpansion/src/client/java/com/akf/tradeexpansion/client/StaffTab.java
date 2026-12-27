@@ -226,7 +226,7 @@ final class StaffTab {
 			withdrawButton.setVisible(home);
 			configureButton.setVisible(home && !quit && !explorer);
 			depositItemsButton.setVisible(home && !quit && (view.role() == CLERK || explorer && data.info().explorerMaxFood() > 0));
-			withdrawItemsButton.setVisible(home && (view.role() == CLERK || view.stock() > 0 || view.returnItems() > 0 || view.food() > 0));
+			withdrawItemsButton.setVisible(home && (view.role() == CLERK || view.stock() > 0 || view.returnItems() > 0 || view.boughtItems() > 0 || view.food() > 0));
 			pauseButton.setVisible(!quit);
 			changeButton.setVisible(home && !quit);
 			changeButton.active = !pending && carrierHome;
@@ -1354,7 +1354,7 @@ final class StaffTab {
 				extractStaffList(g, font, lx, ly, listW, rows, scroll, mouseX, mouseY);
 				StaffS2C.View view = selectedView();
 				if (view == null) extractHirePanel(g, font, px, y);
-				else extractEmployeePanel(g, font, view, px, y);
+				else extractEmployeePanel(g, font, view, px, y, mouseX, mouseY);
 			}
 			case PICK_GOODS -> {
 				if (hiringExplorer) extractSites(g, font, lx, ly, listW, rows, scroll, mouseX, mouseY); // v1.61
@@ -1565,7 +1565,31 @@ final class StaffTab {
 		g.pose().popMatrix();
 	}
 
-	private void extractEmployeePanel(GuiGraphicsExtractor g, Font font, StaffS2C.View v, int px, int y) {
+	/** The panel's line of what an employee holds; {@code full} (or {@code null}) is its tooltip when the line is a short form. */
+	private record CargoText(Component line, Component full) {
+	}
+
+	/** What {@code v} holds, short enough for the narrow panel not to shrink it: only one count when the other is 0. */
+	private static CargoText cargoText(StaffS2C.View v) {
+		int stock = v.stock() * v.unit();
+		if (v.role() == EXPLORER) { // v1.61: its finds
+			return v.food() > 0 ? cargoText("finds.food", v.stock(), v.food()) // v1.68
+					: new CargoText(Component.translatable("screen.ak_trade_expansion.staff.finds", v.stock()), null);
+		}
+		if (v.role() == CARRIER && v.returnItems() > 0) return cargoText("cargo.return", stock, v.returnItems()); // v0.54: with return cargo
+		if (v.boughtItems() > 0) { // v1.83: return cargo kept for its owner; v1.11: goods a clerk bought for its orders
+			return cargoText(v.role() == CARRIER ? "cargo.kept" : "stock.bought", stock, v.boughtItems());
+		}
+		return new CargoText(Component.translatable(v.role() == CARRIER ? "screen.ak_trade_expansion.staff.cargo" : "screen.ak_trade_expansion.staff.stock", stock), null);
+	}
+
+	private static CargoText cargoText(String kind, int stock, int other) {
+		String key = "screen.ak_trade_expansion.staff." + kind;
+		return new CargoText(stock > 0 ? Component.translatable(key + ".short", stock, other) : Component.translatable(key + ".only", other),
+				Component.translatable(key, stock, other));
+	}
+
+	private void extractEmployeePanel(GuiGraphicsExtractor g, Font font, StaffS2C.View v, int px, int y, int mouseX, int mouseY) {
 		ItemStack stack = stack(v.item());
 		g.item(stack, px, y + 34);
 		int nameW = PANEL_W - 18 - (figureButton != null && figureButton.isVisible() ? 18 : 0); // v1.12: room for the villager's button
@@ -1574,21 +1598,14 @@ final class StaffTab {
 		StatusText status = statusText(v);
 		screen.fit(g, status.text(), px, y + 53, PANEL_W, status.color() == COLOR_RED ? COLOR_WARNING : status.color() == COLOR_GREEN ? COLOR_OK
 				: status.color() == COLOR_GRAY ? COLOR_DARK : 0xFF906010, false);
-		String stock = v.role() == EXPLORER // v1.61: its finds
-				? (v.food() > 0 ? Component.translatable("screen.ak_trade_expansion.staff.finds.food", v.stock(), v.food()) // v1.68
-				: Component.translatable("screen.ak_trade_expansion.staff.finds", v.stock())).getString()
-				: v.role() == CARRIER && v.returnItems() > 0 // v0.54: with return cargo
-				? Component.translatable("screen.ak_trade_expansion.staff.cargo.return", v.stock() * v.unit(), v.returnItems()).getString()
-				: v.role() == CARRIER && v.boughtItems() > 0 // v1.83: with return cargo kept for its owner
-				? Component.translatable("screen.ak_trade_expansion.staff.cargo.kept", v.stock() * v.unit(), v.boughtItems()).getString()
-				: v.boughtItems() > 0 // v1.11: with goods bought for its orders
-				? Component.translatable("screen.ak_trade_expansion.staff.stock.bought", v.stock() * v.unit(), v.boughtItems()).getString()
-				: Component.translatable(v.role() == CARRIER ? "screen.ak_trade_expansion.staff.cargo" : "screen.ak_trade_expansion.staff.stock",
-				v.stock() * v.unit()).getString();
 		// The purse and the goods on lines of their own (one line was too narrow for both).
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.staff.purse", CoinItem.formatCopper(v.purse())).getString(), px, y + 62, PANEL_W,
 				COLOR_TEXT, false);
-		screen.fit(g, stock, px, y + 71, PANEL_W, COLOR_TEXT, false);
+		CargoText cargo = cargoText(v);
+		screen.fit(g, cargo.line().getString(), px, y + 71, PANEL_W, COLOR_TEXT, false);
+		if (cargo.full() != null && mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 70 && mouseY < y + 80) {
+			g.setTooltipForNextFrame(font, font.split(cargo.full(), 200), mouseX, mouseY);
+		}
 		if (!v.atHome() && v.phase() != PHASE_QUIT) {
 			// Up to the pause button (y + 125).
 			wrapped(g, font, Component.translatable("screen.ak_trade_expansion.staff.not_home", v.homeName()), px, y + 82, PANEL_W, 42, COLOR_DARK);
