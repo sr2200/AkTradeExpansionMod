@@ -1114,8 +1114,15 @@ public final class Market {
 	 * no known end and counts as now.
 	 */
 	public GoodParams paramsAt(Identifier goodsId, long time) {
+		return paramsAt(goodsId, time, 0);
+	}
+
+	/** v1.88: also with {@code coming} units sold here before then: a shortage they fulfill (K-2) no longer counts. */
+	public GoodParams paramsAt(Identifier goodsId, long time, int coming) {
+		int fulfill = TradeExpansionConfig.get().demand.fulfillCount;
+		boolean fulfilled = coming > 0 && fulfill > 0 && shortageSold.getOrDefault(goodsId, 0) + coming >= fulfill;
 		double events = rainMultiplierFor(goodsId);
-		if (time < shortageEnd) events *= shortages.getOrDefault(goodsId, 1.0);
+		if (time < shortageEnd && !fulfilled) events *= shortages.getOrDefault(goodsId, 1.0);
 		if (time < trendEnd) events *= trendMultiplier(goodsId);
 		for (EventSpan e : eventSpans) if (e.goods().equals(goodsId) && time < e.end()) events *= e.multiplier();
 		return params(goodsId, events);
