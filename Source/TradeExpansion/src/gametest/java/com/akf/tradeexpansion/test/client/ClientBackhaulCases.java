@@ -70,15 +70,15 @@ final class ClientBackhaulCases {
 		clickRow(context, screen, staff, row);
 		check(mode(context, staff).equals("SETUP"), "the destination opened %s, not the setup", mode(context, staff));
 		String page = all(context);
-		// The explanation is long: on small screens the page scrolls by line (v0.77); its beginning shows first.
+		// The explanation is long: on small screens the page scrolls by line (v0.77), and it may start below the first lines.
 		String explain = squeeze(text(K + "summary.return")).substring(0, 20);
 		check(page.contains(returnLine), "the setup page does not show the return cargo \"%s\": %s", returnLine, page);
-		check(page.contains(explain), "the setup page does not explain the return cargo (\"%s…\"): %s", explain, page);
 		screenshot(context, result, "26-26_return_cargo_setup");
 		// v0.77: scrolled to the end (the wheel over the list), the fee, the commission and the purse are seen.
 		String fee = squeeze(prefix(K + "summary.cost.carrier"));
 		String purse = squeeze(text(K + "summary.purse.carrier"));
 		purse = purse.substring(Math.max(0, purse.length() - 12));
+		boolean explained = page.contains(explain);
 		Object setup = staff;
 		MarketScreen setupScreen = screen;
 		boolean overflows = context.computeOnClient(c -> (Boolean) call(setup, "summaryOverflows"));
@@ -87,7 +87,9 @@ final class ClientBackhaulCases {
 		for (int i = 0; i < lines; i++) {
 			context.getInput().scroll(-1);
 			context.waitTicks(1);
+			explained = explained || all(context).contains(explain);
 		}
+		check(explained, "the setup page does not explain the return cargo (\"%s…\") at any line: %s", explain, page);
 		int scrolled = context.computeOnClient(c -> (Integer) get(setupScreen, "scroll"));
 		if (overflows) {
 			int max = context.computeOnClient(c -> (Integer) call(setup, "summaryTotal") - (Integer) call(setup, "summaryVisible"));

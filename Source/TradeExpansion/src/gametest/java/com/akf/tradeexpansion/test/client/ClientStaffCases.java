@@ -530,6 +530,9 @@ final class ClientStaffCases {
 		s.world.getServer().runOnServer(server -> {
 			Market home = market(server, stall);
 			home.good(good).setPressure(home.params(good).minPressure());
+			// The trip may have moved all of it (leather has 32): "sold out" here or "no room" there would show instead.
+			home.good(good).setStock(GoodsCatalog.get(good).targetStock());
+			other(server, home).good(good).setStock(0);
 			MarketRegistry.get(server).setDirty();
 			// The integrated server shares the settings with the client, and a late ConfigSyncS2C copies them back
 			// (ConfigSyncS2C.applyOnClient): set the return cargo off again, or the carrier may leave empty for it.
