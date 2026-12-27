@@ -20,6 +20,7 @@ import java.util.Random;
  * <ul>
  * <li>an automatic carrier with and without return cargo, the wholesale prices before v0.83 and now</li>
  * <li>v0.83: a carrier with four destinations, always the nearest or the best before every trip</li>
+ * <li>v1.88: two carriers of one owner from the same market, counting each other's cargo or not</li>
  * <li>v0.83: clerks, the daily wage and price impact before and the share of the sales and price impact now</li>
  * </ul>
  */
@@ -42,6 +43,12 @@ class CarrierProfitSimulation {
 		out.append("distance | roam | net/day mean | median | days1-15 | days16-30 | trips | empty trips | backhaul part/day | switches\n");
 		for (double d : new double[] {128, 256, 500, 1000}) {
 			for (boolean roam : new boolean[] {false, true}) out.append(row(defs, d, 4, true, roam, CarrierProfitSim.Params.NEW));
+		}
+		out.append("== two carriers of one owner, four destinations, 16 units end a shortage (each day, both together) ==\n");
+		out.append("distance | carriers | counts | net/day | sold below cost/day | trips | units/trip | trips without a shortage: profit each\n");
+		for (double d : new double[] {256, 500, 1000}) {
+			out.append(fleet(defs, d, 1, CarrierProfitSim.Sees.OTHERS));
+			for (CarrierProfitSim.Sees sees : CarrierProfitSim.Sees.values()) out.append(fleet(defs, d, 2, sees));
 		}
 		out.append(clerks());
 		System.out.println(out);
@@ -70,6 +77,30 @@ class CarrierProfitSimulation {
 		String flag = destinations > 1 ? roam ? "roam" : "near" : backhaul ? "on " : "off";
 		return String.format("%5.0f | %s | %6.1f | %6.1f | %6.1f | %6.1f | %5.1f | %5.1f | %6.1f%s%n", d, flag, mean, perDay.get(n / 2), first / n,
 				second / n, trips / n, empty / n, part / n, destinations > 1 ? String.format(" | %5.1f", switches / n) : "");
+	}
+
+	private static String fleet(List<CarrierProfitSim.Def> defs, double d, int carriers, CarrierProfitSim.Sees sees) {
+		double net = 0, losses = 0, trips = 0, units = 0, plainTrips = 0, plainNet = 0;
+		for (int run = 0; run < CarrierProfitSim.RUNS; run++) {
+			Random r = new Random(run * 7919L + 17);
+			CarrierProfitSim sim = new CarrierProfitSim(CarrierProfitSim.markets(defs, r, 4), d, true, true, CarrierProfitSim.Params.NEW, r);
+			sim.fulfill = 16;
+			sim.sees = sees;
+			while (sim.carriers.size() < carriers) sim.hire(0, 1, 2, 3, 4);
+			sim.run();
+			for (CarrierProfitSim.Carrier c : sim.carriers) {
+				CarrierProfitSim.Result res = c.result();
+				net += res.net();
+				losses += res.losses();
+				trips += res.trips();
+				units += res.units();
+				plainTrips += res.plainTrips();
+				plainNet += res.plainNet();
+			}
+		}
+		double days = CarrierProfitSim.RUNS * CarrierProfitSim.DAYS;
+		return String.format("%5.0f | %d | %-6s | %6.1f | %5.2f | %4.2f | %4.1f | %5.1f%n", d, carriers, sees, net / days, losses / days, trips / days,
+				units / trips, plainNet / Math.max(1, plainTrips));
 	}
 
 	/**
