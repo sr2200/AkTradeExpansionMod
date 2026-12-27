@@ -82,6 +82,7 @@ public final class ConfigValidator {
 		ad.searchesPerDay = clamp("adventure.searchesPerDay", ad.searchesPerDay, 0, 1000);
 		ad.searchRadiusChunks = clamp("adventure.searchRadiusChunks", ad.searchRadiusChunks, 4, 200);
 		ad.minDistance = clamp("adventure.minDistance", ad.minDistance, 0, 3000);
+		ad.maxDistance = clamp("adventure.maxDistance", ad.maxDistance, (int) Math.max(500, Math.ceil(ad.minDistance)), 30_000);
 		ad.bountyKills = clamp("adventure.bountyKills", ad.bountyKills, 1, 100);
 		ad.bountyRadius = clamp("adventure.bountyRadius", ad.bountyRadius, 16, 512);
 		ad.exploreReward = clamp("adventure.exploreReward", ad.exploreReward, 0, 1_000_000);

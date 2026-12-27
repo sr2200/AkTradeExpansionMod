@@ -38,6 +38,17 @@ class ConfigTest {
 	}
 
 	/** B-3: consumable overrides are normalized item ids; malformed and duplicate entries are dropped, lists stay editable. */
+	/** AB-2 (v1.85) */
+	@Test
+	void farthestTargetIsNotNearerThanTheNearest() throws IOException {
+		Path file = dir.resolve("ak_trade_expansion.json");
+		assertEquals(3000, ConfigManager.read(dir.resolve("missing.json")).adventure.maxDistance);
+		Files.writeString(file, "{\"adventure\": {\"minDistance\": 1200, \"maxDistance\": 700}}");
+		assertEquals(1200, ConfigManager.read(file).adventure.maxDistance);
+		Files.writeString(file, "{\"adventure\": {\"maxDistance\": 5000}}");
+		assertEquals(5000, ConfigManager.read(file).adventure.maxDistance);
+	}
+
 	@Test
 	void consumableListsAreNormalized() throws IOException {
 		Path file = dir.resolve("ak_trade_expansion.json");
