@@ -113,8 +113,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `market.minGoods` | `10` | 1〜100 | レベル1の市場が扱う商品数 | `"minGoods": 8` |
-| `market.maxGoods` | `20` | minGoods〜100 | レベル5の市場が扱う商品数 | `"maxGoods": 30` |
+| `market.minGoods` | `10` | 1〜100 | レベル1の市場が扱う商品数（`market.staples` の品は別） | `"minGoods": 8` |
+| `market.maxGoods` | `20` | minGoods〜100 | レベル5の市場が扱う商品数（`market.staples` の品は別） | `"maxGoods": 30` |
 | `market.levelThresholds` | `[5, 10, 20, 40]` | 昇順の整数4つ | レベル2〜5になるベッドの数（オーバーワールド） | `"levelThresholds": [3, 8, 15, 30]` |
 | `market.villagerThresholds` | `[3, 6, 12, 24]` | 昇順の整数4つ | レベル2〜5になる村人の人数（ネザー・エンド。`levelUsesVillagers` が ON ならオーバーワールドでも） | `"villagerThresholds": [2, 4, 8, 16]` |
 | `market.levelUsesVillagers` | `true` | true / false | オーバーワールドのレベルを、ベッドで測ったレベルと村人で測ったレベルの低い方にする。OFF にするとベッドの数だけで測る | `"levelUsesVillagers": false` |
@@ -131,6 +131,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `market.newMarketMinVillagers` | `3` | 0〜1000 | 新しい市場に必要な村人の数（規模を測る半径の中） | `"newMarketMinVillagers": 1` |
 | `market.newMarketEnoughBeds` | `5` | 0〜1000 | 条件が `BEDS_AND_VILLAGERS` の時、ベッドがこの数以上あれば村人の方が多くても新しい市場を作れる。0 にすると常に「ベッド≧村人」が必要 | `"newMarketEnoughBeds": 8` |
 | `market.excludedDimensions` | `["ak_spare_earth:resource", "ak_spare_earth:resource_nether", "ak_spare_earth:resource_end"]` | 次元の ID のリスト | 市場を作らない次元（設定ファイルだけで直せます）。既定は AK Spare Earth の作り直される世界。ここの交易所と商人は取引しません | `"excludedDimensions": []` |
+| `market.staples` | `["ak_trade_expansion:iron_ingot", "ak_trade_expansion:gold_ingot", "ak_trade_expansion:leather"]` | 商品 ID のリスト | どの市場でも必ず扱う品（設定ファイルだけで直せます）。抽選で並ぶ品のほかに足されます。空の `[]` で無し | `"staples": ["iron_ingot", "coal"]` |
 | `market.renamePermission` | `"NAMER_OR_OP"` | "ANYONE" / "NAMER_OR_OP" / "OP_ONLY" | 市場名を変えられる人。NAMER_OR_OP＝名付けた人と管理者（名前の無い市場は誰でも） | `"renamePermission": "OP_ONLY"` |
 
 ## 財布（wallet）

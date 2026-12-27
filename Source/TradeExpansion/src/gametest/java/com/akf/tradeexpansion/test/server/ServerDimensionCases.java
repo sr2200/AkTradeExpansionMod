@@ -63,7 +63,8 @@ final class ServerDimensionCases {
 				that(market.dimension().equals(Level.NETHER), "the market is in %s", market.dimension().identifier());
 				that(market.origin() == MarketOrigin.CRAFTED, "the market of a crafted stall has the origin %s", market.origin());
 				that(TradeExpansion.id("default_the_nether").equals(market.profileId()), "the Nether market has the profile %s", market.profileId());
-				Set<Identifier> nethers = goodsOf("default_the_nether");
+				Set<Identifier> nethers = new HashSet<>(goodsOf("default_the_nether"));
+				nethers.addAll(com.akf.tradeexpansion.market.MarketFactory.staples(market)); // v1.86: in every market
 				Set<Identifier> crafted = goodsOf("crafted_stall");
 				List<Identifier> goods = market.regularGoods();
 				that(goods.size() >= 5, "a Nether market with only %d goods: %s", goods.size(), goods);

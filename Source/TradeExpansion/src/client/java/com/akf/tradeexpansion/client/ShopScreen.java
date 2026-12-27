@@ -257,6 +257,20 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
 		}
 	}
 
+	/** v1.86: the line of the market price is short; what it means is told here. */
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g);
+		ShopS2C.Entry e = entry();
+		if (data == null || e == null || selectedStack().isEmpty() || e.reference() > 0 && e.listed()) return;
+		int mouseX = g.mouseX();
+		int mouseY = g.mouseY();
+		int x = leftPos + PANEL_X + 4;
+		if (mouseX < x || mouseX >= x + PANEL_W - 8 || mouseY < topPos + 33 || mouseY >= topPos + 44) return;
+		Component text = Component.translatable(KEY + (e.reference() > 0 ? "reference.unlisted.desc" : "reference.unknown.desc"));
+		g.setTooltipForNextFrame(font, font.split(text, 200), mouseX, mouseY);
+	}
+
 	@Override
 	protected void extractLabels(GuiGraphicsExtractor g) {
 		fitText(g, title.getString(), titleLabelX, titleLabelY, PANEL_X - 16, COLOR_LABEL);

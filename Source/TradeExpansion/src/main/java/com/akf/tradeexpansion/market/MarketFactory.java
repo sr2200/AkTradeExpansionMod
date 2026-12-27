@@ -18,6 +18,7 @@ import com.akf.tradeexpansion.data.condition.MarketCondition;
 import com.akf.tradeexpansion.development.FacilityBonuses;
 import com.akf.tradeexpansion.development.FacilityEffects;
 import com.akf.tradeexpansion.development.FacilityKind;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -63,6 +64,54 @@ public final class MarketFactory {
 
 	static long rerollSalt(int rerolls) {
 		return rerolls * 0xC2B2AE3D27D4EB4FL;
+	}
+
+	/** D-4 (v1.86): worlds from before the staples get them when the server starts, also in markets nobody visits. */
+	public static void register() {
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			MarketRegistry registry = MarketRegistry.get(server);
+			int changed = 0;
+			for (Market market : List.copyOf(registry.all())) {
+				ServerLevel level = server.getLevel(market.dimension());
+				if (level != null && ensureStaples(level, market, registry.linkedTo(market.dimension()))) changed++;
+			}
+			if (changed == 0) return;
+			registry.setDirty();
+			TradeExpansion.LOGGER.info("Added the staple goods to {} markets", changed);
+		});
+	}
+
+	/** D-4 (v1.86): {@code market.staples}: the goods every market deals in, besides the drawn ones (a camp has its own list). */
+	public static List<Identifier> staples(Market market) {
+		if (market.isCamp()) return List.of();
+		return TradeExpansionConfig.get().market.staples.stream().map(Identifier::parse).filter(id -> {
+			GoodsDefinition def = GoodsCatalog.get(id);
+			return def != null && def.autoAdd().isEmpty();
+		}).toList();
+	}
+
+	/**
+	 * Lists the staples the market lacks: a shelved one comes back, today's special stays for good.
+	 *
+	 * @return {@code true} if the goods changed
+	 */
+	public static boolean ensureStaples(ServerLevel level, Market market, List<Market> neighbors) {
+		Set<Identifier> regular = new HashSet<>(market.regularGoods());
+		List<Identifier> missing = staples(market).stream().filter(id -> !regular.contains(id)).toList();
+		if (missing.isEmpty()) return false;
+		long now = MarketClock.now(level);
+		market.refresh(now); // a shelved good recovers up to now
+		Random random = new Random(goodsSeed(level, market) ^ 0x57A91EL);
+		for (Identifier id : missing) {
+			if (market.shelvedGoods().contains(id)) {
+				if (market.isSpecial(id)) market.removeGood(id); // the shelved state wins, as in grow
+				market.unshelve(id);
+				continue;
+			}
+			market.bonusSpecials().remove(id);
+			if (!market.specials().remove(id)) addGood(market, id, random, neighbors, now);
+		}
+		return true;
 	}
 
 	/** Fills a freshly created (empty) market: profile, level, goods (D-1). */
@@ -116,7 +165,8 @@ public final class MarketFactory {
 		List<Identifier> supplies = Frontier.supplies(market);
 		supplies = supplies.subList(0, Math.min(supplies.size(), Frontier.extraGoods(market)));
 		for (Identifier id : supplies) addGood(market, id, random, neighbors, now);
-		target -= supplies.size();
+		int total = target;
+		target -= supplies.size() + staples(market).size();
 		if (profile != null) {
 			selected = GoodsSelector.select(profile.alwaysGoods(), profile.selectorPools(), market.level(), target, random);
 		} else {
@@ -129,6 +179,13 @@ public final class MarketFactory {
 			TradeExpansion.LOGGER.warn("Market #{} ({}): only {} of {} goods available", market.id(), market.profileId(), selected.size(), target);
 		}
 		for (String goodsId : selected) addGood(market, Identifier.parse(goodsId), random, neighbors, now);
+		ensureStaples(level, market, neighbors);
+		if (profile != null && !market.isCamp() && market.regularGoods().size() < total) {
+			// a staple (or supply) was drawn too: another good takes its place
+			Set<String> existing = new HashSet<>();
+			market.regularGoods().forEach(id -> existing.add(id.toString()));
+			for (String goodsId : GoodsSelector.grow(existing, profile.selectorPools(), market.level(), total, random)) addGood(market, Identifier.parse(goodsId), random, neighbors, now);
+		}
 
 		addAutoGoods(market, context, random, neighbors, now);
 	}
@@ -199,6 +256,7 @@ public final class MarketFactory {
 		if (!usesVillagers(level)) market.setFreeBeds((int) Math.max(0, countBeds(level, market.center()) - countVillagers(level, market.center())));
 		int measured = DevelopmentMath.effectiveLevel(measuredLevel, levelBonus(market)); // N-3: with the facility bonus
 		if (measured < market.level() && !config.market.shrinkOnLevelDown) measured = market.level();
+		ensureStaples(level, market, neighbors);
 		int before = market.regularGoods().size();
 		int target = goodsTarget(market, measured);
 		// v0.51: the market hall changes the count without a level change
@@ -211,7 +269,13 @@ public final class MarketFactory {
 			grow(level, market, neighbors, target, now);
 		} else {
 			List<Identifier> regular = market.regularGoods();
-			for (int i = regular.size() - 1; i >= target; i--) market.shelve(regular.get(i));
+			List<Identifier> staples = staples(market); // these stay
+			int left = regular.size();
+			for (int i = regular.size() - 1; i >= 0 && left > target; i--) {
+				if (staples.contains(regular.get(i))) continue;
+				market.shelve(regular.get(i));
+				left--;
+			}
 		}
 		if (measured == oldLevel && market.regularGoods().size() == before) return 0; // nothing more to list (profile exhausted)
 		TradeExpansion.LOGGER.info("Market #{} {} to level {} ({} goods)", market.id(), grew ? "grew" : "shrank", measured, market.regularGoods().size());
@@ -228,6 +292,7 @@ public final class MarketFactory {
 		target += Frontier.extraGoods(market); // AB-11 (v1.40): the supplies of a frontier market
 		target += VillageWork.extraGoods(market); // AC-2 (v1.48): goods of the skilled villagers
 		target += com.akf.tradeexpansion.development.WorkGoalService.extraGoods(market); // AC-5 (v1.52): goods of the work sites
+		target += staples(market).size(); // v1.86: the goods every market deals in
 		return target;
 	}
 

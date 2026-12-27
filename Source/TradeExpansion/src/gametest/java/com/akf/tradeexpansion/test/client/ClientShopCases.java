@@ -168,6 +168,10 @@ final class ClientShopCases {
 			String panel = panel(context, screen);
 			String ref = squeeze(text(S + "reference", CoinItem.formatCopper(Math.round(reference))));
 			check(panel.contains(ref), "the panel does not show \"%s\": %s", ref, panel);
+			for (String line : List.of(text(S + "reference.unlisted", CoinItem.formatCopper(1234)), text(S + "reference.unknown"))) { // v1.86: not shrunk
+				int width = context.computeOnClient(c -> c.font.width(line));
+				check(width <= constant(ShopScreen.class, "PANEL_W") - 8, "\"%s\" is %s wide: it is shrunk", line, width);
+			}
 			String till = squeeze(text(S + "till", CoinItem.formatCopper(TILL)));
 			check(panel.contains(till), "the panel does not show the takings \"%s\": %s", till, panel);
 			Button[] tiers = context.computeOnClient(c -> (Button[]) get(screen, "tierButtons"));

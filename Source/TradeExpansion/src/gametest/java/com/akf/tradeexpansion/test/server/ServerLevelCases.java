@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.FacilityLevelMath;
 import com.akf.tradeexpansion.data.FacilityCatalog;
 import com.akf.tradeexpansion.development.Development;
@@ -453,6 +454,49 @@ final class ServerLevelCases {
 						c.config(cfg -> cfg.villager.production = true);
 						spawned.forEach(Villager::discard);
 						market.setVillageWork(before, beforeSkilled);
+					}
+				})));
+		cases.add(ServerCase.partial("staple_goods", List.of("70-1", "70-2"),
+				"新しい市場が鉄・金インゴット・革を必ず扱い、商品数はその分だけ多いこと。前からある市場（3品が無い・休止中・本日の掘り出し物のどれか）にも足されて、休止中の品は前の状態のまま戻ること。"
+						+ "市場が縮んでも3品は残ること。設定 market.staples を空にすると目標の商品数が3つ減り、市場の規模を測り直した時に商品も減ること（ワールドを開いた時に足す所は見ていない）",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					var factory = List.of("iron_ingot", "gold_ingot", "leather").stream().map(TradeExpansion::id).toList();
+					that(market.regularGoods().containsAll(factory), "a new market lacks a staple: %s", market.regularGoods());
+					com.akf.tradeexpansion.market.MarketFactory.resize(c.level(), market, List.of());
+					int target = com.akf.tradeexpansion.market.MarketFactory.goodsTarget(market, market.level());
+					equal(target, market.regularGoods().size(), "goods with the staples");
+					// a market from before: one never listed, one shelved, one today's special
+					double factor = market.good(factory.get(1)).priceFactor();
+					market.removeGood(factory.get(0));
+					market.shelve(factory.get(1));
+					market.specials().add(factory.get(2));
+					that(com.akf.tradeexpansion.market.MarketFactory.ensureStaples(c.level(), market, List.of()), "nothing was added");
+					that(market.regularGoods().containsAll(factory), "an old market lacks a staple: %s", market.regularGoods());
+					that(market.good(factory.get(1)).priceFactor() == factor && !market.shelvedGoods().contains(factory.get(1)), "the shelved good did not come back as it was");
+					that(!market.isSpecial(factory.get(2)), "a staple is still a special");
+					equal(target, market.regularGoods().size(), "goods after adding the staples");
+					that(!com.akf.tradeexpansion.market.MarketFactory.ensureStaples(c.level(), market, List.of()), "added twice");
+					// it shrinks: the staples (now the last in the list) stay
+					var saved = TradeExpansionConfig.get().market;
+					int min = saved.minGoods, max = saved.maxGoods;
+					try {
+						c.config(cfg -> { cfg.market.minGoods = 4; cfg.market.maxGoods = 4; });
+						com.akf.tradeexpansion.market.MarketFactory.resize(c.level(), market, List.of());
+						int small = com.akf.tradeexpansion.market.MarketFactory.goodsTarget(market, market.level());
+						that(small < target, "the target did not shrink: %s", small);
+						equal(small, market.regularGoods().size(), "goods of the smaller market");
+						that(market.regularGoods().containsAll(factory), "a staple was shelved: %s", market.regularGoods());
+						c.config(cfg -> cfg.market.staples = new ArrayList<>());
+						equal(small - 3, com.akf.tradeexpansion.market.MarketFactory.goodsTarget(market, market.level()), "goods target without staples");
+						com.akf.tradeexpansion.market.MarketFactory.resize(c.level(), market, List.of());
+						equal(small - 3, market.regularGoods().size(), "goods without staples");
+					} finally {
+						c.config(cfg -> {
+							cfg.market.minGoods = min;
+							cfg.market.maxGoods = max;
+							cfg.market.staples = new ArrayList<>(factory.stream().map(Identifier::toString).toList());
+						});
+						com.akf.tradeexpansion.market.MarketFactory.resize(c.level(), market, List.of());
 					}
 				})));
 		cases.add(partial("village_trait", List.of("64-4"),
