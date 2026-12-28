@@ -696,7 +696,7 @@ final class ServerLevelCases {
 						+ "同じ日の2回目は運ばず、設定 villager.transport を切ると運ばないこと（ツールチップの見た目と、長く遊んだ時の在庫の動きは見ていない）",
 				ctx -> {
 					BlockPos stall = ctx.center();
-					BlockPos otherStall = stall.east(320); // beyond distance.minNewMarketDistance (256), within villager.transportRange (384)
+					BlockPos otherStall = stall.east(320); // beyond distance.minNewMarketDistance (256), within villager.transportRange (512)
 					ctx.village(stall, 3, 0);
 					ctx.floor(otherStall);
 					ctx.village(otherStall, 3, 0);

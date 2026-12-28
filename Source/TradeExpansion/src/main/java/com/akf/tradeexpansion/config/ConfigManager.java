@@ -66,6 +66,7 @@ public final class ConfigManager {
 	static void migrate(JsonElement json, Path file) {
 		migrateStaff(json, file);
 		migrateCarrierImpact(json, file);
+		migrateCartRange(json, file);
 		if (!json.isJsonObject() || !(json.getAsJsonObject().get("development") instanceof com.google.gson.JsonObject dev)) return;
 		if (dev.has("siteRadiusPerLevel") || !(dev.get("siteSearchLimit") instanceof com.google.gson.JsonPrimitive limit)) return;
 		if (!limit.isNumber() || limit.getAsDouble() != OLD_SITE_SEARCH_LIMIT) return;
@@ -83,17 +84,17 @@ public final class ConfigManager {
 		if (!json.isJsonObject() || !(json.getAsJsonObject().get("staff") instanceof com.google.gson.JsonObject staff)) return;
 		if (staff.has("clerkCommission")) return;
 		TradeExpansionConfig.Staff now = new TradeExpansionConfig.Staff();
-		replaceOld(staff, "clerkWagePerDay", 30, now.clerkWagePerDay, file);
-		replaceOld(staff, "carrierSpreadMultiplier", 0.5, now.carrierSpreadMultiplier, file);
-		replaceOld(staff, "carrierPriceImpact", 0.25, now.carrierPriceImpact, file);
+		replaceOld("staff", staff, "clerkWagePerDay", 30, now.clerkWagePerDay, file);
+		replaceOld("staff", staff, "carrierSpreadMultiplier", 0.5, now.carrierSpreadMultiplier, file);
+		replaceOld("staff", staff, "carrierPriceImpact", 0.25, now.carrierPriceImpact, file);
 	}
 
 	/**
 	 * Written to the file next to the sections (not a setting): which defaults its values were written with. Files without
-	 * it are older than v1.91. Raise it when a default changes again and old files should follow.
+	 * it are older than v1.91 (1: v1.91, 2: v1.92). Raise it when a default changes again and old files should follow.
 	 */
 	static final String DEFAULTS_VERSION_KEY = "defaultsVersion";
-	static final int DEFAULTS_VERSION = 1;
+	static final int DEFAULTS_VERSION = 2;
 
 	/**
 	 * v1.91: a file written between v0.83 and v1.91 has the old default of {@code staff.carrierPriceImpact} (0.35) in it; it
@@ -101,15 +102,27 @@ public final class ConfigManager {
 	 * v0.83 the old default was 0.25, see {@link #migrateStaff}.)
 	 */
 	static void migrateCarrierImpact(JsonElement json, Path file) {
-		if (!json.isJsonObject() || json.getAsJsonObject().has(DEFAULTS_VERSION_KEY)) return;
+		if (!json.isJsonObject() || defaultsVersion(json) >= 1) return;
 		if (!(json.getAsJsonObject().get("staff") instanceof com.google.gson.JsonObject staff) || !staff.has("clerkCommission")) return;
-		replaceOld(staff, "carrierPriceImpact", 0.35, new TradeExpansionConfig.Staff().carrierPriceImpact, file);
+		replaceOld("staff", staff, "carrierPriceImpact", 0.35, new TradeExpansionConfig.Staff().carrierPriceImpact, file);
 	}
 
-	private static void replaceOld(com.google.gson.JsonObject object, String key, double old, Number now, Path file) {
+	/** v1.92: {@code villager.transportRange} 384 (the default until then) in a file from before is read as the new one. */
+	static void migrateCartRange(JsonElement json, Path file) {
+		if (!json.isJsonObject() || defaultsVersion(json) >= 2) return;
+		if (!(json.getAsJsonObject().get("villager") instanceof com.google.gson.JsonObject villager)) return;
+		replaceOld("villager", villager, "transportRange", 384, new TradeExpansionConfig.Villager().transportRange, file);
+	}
+
+	/** {@link #DEFAULTS_VERSION_KEY} of a file, 0 without it. */
+	private static int defaultsVersion(JsonElement json) {
+		return json.getAsJsonObject().get(DEFAULTS_VERSION_KEY) instanceof com.google.gson.JsonPrimitive v && v.isNumber() ? v.getAsInt() : 0;
+	}
+
+	private static void replaceOld(String section, com.google.gson.JsonObject object, String key, double old, Number now, Path file) {
 		if (!(object.get(key) instanceof com.google.gson.JsonPrimitive value) || !value.isNumber() || value.getAsDouble() != old) return;
 		object.addProperty(key, now);
-		TradeExpansion.LOGGER.info("config: staff.{} {} (the old default) is read as {} in {}", key, value, now, file);
+		TradeExpansion.LOGGER.info("config: {}.{} {} (the old default) is read as {} in {}", section, key, value, now, file);
 	}
 
 	public static void write(Path file, TradeExpansionConfig config) {
