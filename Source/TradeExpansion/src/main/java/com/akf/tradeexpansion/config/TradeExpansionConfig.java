@@ -2470,7 +2470,7 @@ public final class TradeExpansionConfig {
 		/** AC-4 (v1.51): the villagers' carts carry surplus stock to a nearby market and bring back what is short. */
 		public boolean transport = true;
 		/** AC-4: markets within this many blocks (same dimension) are reached by the carts. */
-		public int transportRange = 384;
+		public int transportRange = 512;
 		/** AC-4: items the carts carry per villager per day. */
 		public double transportPerVillager = 1.0;
 		/** AC-4: at most this many items a day. */
@@ -2567,7 +2567,7 @@ public final class TradeExpansionConfig {
 				double goalPoints, double goalReputation, boolean goalDecor) {
 			static final com.mojang.serialization.MapCodec<Extra> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 					Codec.BOOL.fieldOf("transport").orElse(true).forGetter(Extra::transport),
-					Codec.INT.fieldOf("transportRange").orElse(384).forGetter(Extra::range),
+					Codec.INT.fieldOf("transportRange").orElse(512).forGetter(Extra::range),
 					Codec.DOUBLE.fieldOf("transportPerVillager").orElse(1.0).forGetter(Extra::perVillager),
 					Codec.INT.fieldOf("transportMax").orElse(64).forGetter(Extra::max),
 					Codec.DOUBLE.fieldOf("transportPressure").orElse(0.5).forGetter(Extra::pressure),

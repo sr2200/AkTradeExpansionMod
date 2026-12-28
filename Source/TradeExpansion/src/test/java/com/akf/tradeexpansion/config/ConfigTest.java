@@ -273,6 +273,27 @@ class ConfigTest {
 		assertEquals(0.35, ConfigManager.read(file).staff.carrierPriceImpact);
 	}
 
+	/**
+	 * v1.92: the carts' range of 384 (the default until then) in an older file is read as 512, also in one from v1.91 (version
+	 * 1 of the defaults, whose 0.35 of the carriers stays); other values, and 384 written since, are kept.
+	 */
+	@Test
+	void oldCartRangeIsMigrated() throws IOException {
+		assertEquals(512, TradeExpansionConfig.defaults().villager.transportRange);
+		Path file = dir.resolve("ak_trade_expansion.json");
+		Files.writeString(file, "{\"villager\": {\"transportRange\": 384}}");
+		assertEquals(512, ConfigManager.read(file).villager.transportRange);
+		Files.writeString(file, "{\"villager\": {\"transportRange\": 300}}");
+		assertEquals(300, ConfigManager.read(file).villager.transportRange);
+		Files.writeString(file, "{\"defaultsVersion\": 1, \"villager\": {\"transportRange\": 384}, \"staff\": {\"clerkCommission\": 0.1, \"carrierPriceImpact\": 0.35}}");
+		TradeExpansionConfig config = ConfigManager.read(file);
+		assertEquals(512, config.villager.transportRange);
+		assertEquals(0.35, config.staff.carrierPriceImpact);
+		config.villager.transportRange = 384;
+		ConfigManager.write(file, config);
+		assertEquals(384, ConfigManager.read(file).villager.transportRange);
+	}
+
 	/** D-5: specials per level; a short list repeats its last entry, a wrong size falls back to the defaults. */
 	@Test
 	void specialGoodsPerLevel() throws IOException {
