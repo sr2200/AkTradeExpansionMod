@@ -132,6 +132,29 @@ public final class VillageWork {
 		return shoppingPriceMultiplier(perDay, p.halfLifeDays(), p.elasticity());
 	}
 
+	/** Market id to the last line of {@link #log}, so that a village is written again only when something changed. */
+	private static final Map<Long, String> LOGGED = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** What the villagers do to the prices and the restock of {@code market}, for the log (once a day at most). */
+	static void log(Market market) {
+		if (!TradeExpansionConfig.get().log.trades) return;
+		List<String> shopping = new ArrayList<>();
+		List<String> made = new ArrayList<>();
+		for (Identifier goodsId : market.goods().keySet()) {
+			double dearer = shoppingPriceMultiplier(market, goodsId);
+			if (dearer > 1.005) shopping.add(String.format(java.util.Locale.ROOT, "%s x%.2f", goodsId.getPath(), dearer));
+			double restock = restockMultiplier(market, goodsId);
+			if (restock > 1.005) made.add(String.format(java.util.Locale.ROOT, "%s x%.2f", goodsId.getPath(), restock));
+		}
+		String line = "people " + market.villagePeople() + ", trait " + (trait(market).isEmpty() ? "none" : trait(market)) + ", shopping " + shopping
+				+ ", made " + made;
+		if (!line.equals(LOGGED.put(market.id(), line))) TradeExpansion.LOGGER.info("Village of market #{}: {}", market.id(), line);
+	}
+
+	public static void init() {
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(s -> LOGGED.clear());
+	}
+
 	/** AC-2: the village's trait ("" when none or off). */
 	public static String trait(Market market) {
 		if (!on()) return "";

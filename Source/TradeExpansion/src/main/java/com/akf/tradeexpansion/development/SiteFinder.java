@@ -57,6 +57,15 @@ public final class SiteFinder {
 
 	/** {@code landRows}: v0.51 waterside building (harbor) with this many rows on land and the rest over water; -1 = land. */
 	public static Result find(ServerLevel level, Market market, StructureTemplate template, int landRows) {
+		long start = System.nanoTime();
+		Result result = search(level, market, template, landRows);
+		TradeExpansionConfig.logPlay("Site search at market #{} for {}x{}x{}: {} ({} ms, radius {})", market.id(), template.getSize().getX(),
+				template.getSize().getY(), template.getSize().getZ(), result.markerUsed() ? result.site() == null ? "stake blocked" : "stake"
+						: result.site() == null ? "no place" : "found", (System.nanoTime() - start) / 1_000_000, Development.siteRadius(market));
+		return result;
+	}
+
+	private static Result search(ServerLevel level, Market market, StructureTemplate template, int landRows) {
 		// 1. Building site stakes, oldest first; stale entries (the stake is gone) are dropped.
 		List<BlockPos> markers = market.markers();
 		for (BlockPos marker : List.copyOf(markers)) {

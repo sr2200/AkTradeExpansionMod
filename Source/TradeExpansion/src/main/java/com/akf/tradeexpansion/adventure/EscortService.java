@@ -47,6 +47,8 @@ import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 public final class EscortService {
 	/** The entity tag of a trader under escort. */
 	public static final String TAG = "ak_trade_expansion.escort";
+	/** The entity tag of raiders sent by an ambush (AB-17, AB-18), to log how it went. */
+	public static final String AMBUSH_TAG = "ak_trade_expansion.ambush";
 	/** The "goods" of an escort request: the trader. */
 	public static final Identifier TRADER = Identifier.withDefaultNamespace("wandering_trader");
 	/** The trader has arrived this close to the destination's center (blocks, horizontally). */
@@ -217,6 +219,7 @@ public final class EscortService {
 				if (raider == null) continue;
 				raider.setCanJoinRaid(false);
 				raider.setTarget(trader);
+				raider.addTag(AMBUSH_TAG);
 				spawned++;
 				break;
 			}
@@ -250,8 +253,19 @@ public final class EscortService {
 		}
 	}
 
+	/** How an ambush went, for the log: a raider of one died, or a player died to one. */
+	static void logFight(LivingEntity dead, net.minecraft.world.damagesource.DamageSource source) {
+		Entity by = source.getEntity();
+		if (dead.entityTags().contains(AMBUSH_TAG)) {
+			TradeExpansionConfig.logPlay("AMBUSH raider {} died ({})", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()),
+					by instanceof ServerPlayer p ? "by " + p.getPlainTextName() : source.getMsgId());
+		} else if (dead instanceof ServerPlayer player && by != null && by.entityTags().contains(AMBUSH_TAG)) {
+			TradeExpansionConfig.logPlay("{} AMBUSH LOST: died to a raider", player.getPlainTextName());
+		}
+	}
+
 	/** An escorted trader died: its escort fails (the escort loses reputation as for an expired request). */
-	public static void onTraderDied(Entity trader) {
+	public static void onTraderDied(Entity trader, net.minecraft.world.damagesource.DamageSource source) {
 		if (!(trader.level() instanceof ServerLevel level)) return;
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
 		UUID id = trader.getUUID();
@@ -266,7 +280,9 @@ public final class EscortService {
 					ServerPlayer p = level.getServer().getPlayerList().getPlayer(uuid);
 					if (p != null) p.sendSystemMessage(Component.translatable("message.ak_trade_expansion.escort.failed").withStyle(ChatFormatting.RED));
 				}
-				TradeExpansion.LOGGER.info("The escort of market #{} failed: the trader died", market.id());
+				TradeExpansion.LOGGER.info("The escort of market #{} failed: the trader died ({})", market.id(),
+						source.getEntity() == null ? source.getMsgId() : source.getEntity().getType().toShortString()
+								+ (source.getEntity().entityTags().contains(AMBUSH_TAG) ? ", ambush" : ""));
 				com.akf.tradeexpansion.trade.TradeService.broadcast(level.getServer(), registry, java.util.Set.of(market.id()), now);
 				return;
 			}

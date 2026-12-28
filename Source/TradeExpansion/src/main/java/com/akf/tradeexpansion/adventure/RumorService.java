@@ -7,6 +7,7 @@ import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.network.BoardS2C;
 import com.akf.tradeexpansion.notebook.Ledger;
+import com.akf.tradeexpansion.quest.DemandService;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,8 +15,10 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * AB-8 (v1.36): rumours on the boards: far markets (beyond the board's radius) the player never traded at, that are short
@@ -23,7 +26,21 @@ import java.util.Random;
  * sell dear (while the shortage lasts).
  */
 public final class RumorService {
+	/** The rumours written to the log today ({@link #log}): the board asks for them again and again. */
+	private static final Set<String> LOGGED = new HashSet<>();
+	private static long loggedDay = Long.MIN_VALUE;
+
 	private RumorService() {
+	}
+
+	/** One line per player, market and day; whether the player got there in time is worked out from the lines after it. */
+	private static void log(ServerPlayer player, Market here, Market there, Identifier goods, double distance, long now) {
+		long day = AdventureService.day(now);
+		if (day != loggedDay) LOGGED.clear();
+		loggedDay = day;
+		if (!LOGGED.add(player.getUUID() + "/" + there.id() + "/" + goods)) return;
+		TradeExpansionConfig.logPlay("{} RUMOR {} @market#{} told at market#{} ({} blocks, {} days left)", player.getPlainTextName(), goods, there.id(),
+				here.id(), Math.round(distance), DemandService.daysLeft(there, now));
 	}
 
 	/**
@@ -54,6 +71,7 @@ public final class RumorService {
 			double dx = m.center().getX() - here.center().getX();
 			double dz = m.center().getZ() - here.center().getZ();
 			double distance = Math.sqrt(dx * dx + dz * dz);
+			log(player, here, m, goods, distance, now);
 			// The distance is told roughly (to 100 blocks); the direction stays right.
 			double scale = AdventureMath.rumorDistance(distance) / Math.max(1, distance);
 			list.add(new BoardS2C.FeatNews(BoardS2C.FeatNews.RUMOR, "", ReliefService.goodsName(goods), Component.empty(), -1,

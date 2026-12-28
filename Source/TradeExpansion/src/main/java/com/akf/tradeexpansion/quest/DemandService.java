@@ -76,9 +76,21 @@ public final class DemandService {
 			}
 		}
 		if (develops) recover(market, now);
+		for (Identifier goodsId : market.shortages().keySet()) {
+			TradeExpansionConfig.logPlay("Shortage of {} at market #{} ended unfilled (sold {} of {})", goodsId, market.id(),
+					market.shortageSold().getOrDefault(goodsId, 0), config.fulfillCount);
+		}
 		market.setShortagePeriod(period);
 		roll(level, market, period);
+		market.shortages().forEach((goodsId, multiplier) -> TradeExpansionConfig.logPlay("Shortage of {} at market #{} began: x{}, {} days left", goodsId,
+				market.id(), String.format(java.util.Locale.ROOT, "%.2f", multiplier), daysLeft(market, now)));
 		return true;
+	}
+
+	/** Days until the shortages of {@code market} end, for the log. */
+	public static String daysLeft(Market market, long now) {
+		long end = QuestMath.periodStart(market.shortagePeriod() + 1, config().durationDays);
+		return String.format(java.util.Locale.ROOT, "%.1f", (end - now) / (double) PriceModel.TICKS_PER_DAY);
 	}
 
 	/** K-2 (v0.90): a vigor below 50 comes back toward 50 by {@code demand.vigorRecoverPerDay} from the last time up to {@code time}. */

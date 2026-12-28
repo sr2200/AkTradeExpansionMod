@@ -35,6 +35,8 @@ public final class TrendService {
 		if (period == market.trendPeriod()) return false;
 		market.setTrendPeriod(period);
 		roll(market, seed, period);
+		market.trends().forEach((group, multiplier) -> TradeExpansionConfig.logPlay("Trend at market #{}: {} x{}", market.id(), group,
+				String.format(java.util.Locale.ROOT, "%.2f", multiplier)));
 		return true;
 	}
 
