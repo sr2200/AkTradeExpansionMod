@@ -640,6 +640,10 @@ final class ServerAdventureCases {
 						equal(3, raiders, "raiders of an ambush");
 						var spawned = c.level().getEntitiesOfClass(net.minecraft.world.entity.raid.Raider.class, trader.getBoundingBox().inflate(8));
 						that(spawned.size() >= 3 && spawned.stream().allMatch(r -> r.getTarget() == trader), "the raiders do not go for the trader: %s", spawned);
+						// v1.90: the log line of a raider of an ambush that died (by its tag)
+						that(spawned.stream().allMatch(r -> r.entityTags().contains(com.akf.tradeexpansion.adventure.EscortService.AMBUSH_TAG)), "raiders without the ambush tag: %s", spawned);
+						spawned.getFirst().kill(c.level());
+						that(spawned.getFirst().isDeadOrDying(), "the raider did not die");
 						spawned.forEach(net.minecraft.world.entity.Entity::discard);
 
 						// 63-42: arriving

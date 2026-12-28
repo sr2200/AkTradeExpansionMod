@@ -27,6 +27,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
@@ -194,6 +195,16 @@ final class StaffTab {
 				pauseButton, changeButton, autoButton, dismissButton, ordersButton, figureButton));
 	}
 
+	/** v1.91: with a carrier hired already, also that another one earns more from a village away from it (design Q-5). */
+	private Component carrierTooltip() {
+		MutableComponent text = Component.translatable("screen.ak_trade_expansion.staff.hire.carrier.tooltip",
+				CoinItem.formatCopper(data.info().carrierFee()), percent(data.info().commission()));
+		if (data.staff().stream().anyMatch(v -> v.role() == CARRIER && v.phase() != PHASE_QUIT)) {
+			text.append("\n").append(Component.translatable("screen.ak_trade_expansion.staff.hire.carrier.second"));
+		}
+		return text;
+	}
+
 	void updateButtons(boolean shown) {
 		if (confirmButton == null) return;
 		StaffS2C.View view = shown && mode == Mode.LIST ? selectedView() : null;
@@ -207,8 +218,7 @@ final class StaffTab {
 		hireExplorerButton.active = canHire && !pending && data != null && !data.sites().isEmpty();
 		if (data != null) {
 			Component blocker = hireBlocker();
-			hireCarrierButton.setTooltip(Tooltip.create(blocker != null ? blocker : Component.translatable("screen.ak_trade_expansion.staff.hire.carrier.tooltip",
-					CoinItem.formatCopper(data.info().carrierFee()), percent(data.info().commission()))));
+			hireCarrierButton.setTooltip(Tooltip.create(blocker != null ? blocker : carrierTooltip()));
 			hireClerkButton.setTooltip(Tooltip.create(blocker != null ? blocker : Component.translatable("screen.ak_trade_expansion.staff.hire.clerk.tooltip",
 					CoinItem.formatCopper(data.info().clerkFee()), percent(data.info().clerkCommission()))));
 			hireExplorerButton.setTooltip(Tooltip.create(blocker != null ? blocker : Component.translatable("screen.ak_trade_expansion.staff.hire.explorer.tooltip",

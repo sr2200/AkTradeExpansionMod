@@ -1961,6 +1961,7 @@
   "staff.ak_trade_expansion.log.quit": "事故のあと、辞めてしまった",
   "screen.ak_trade_expansion.staff.hire.carrier": "運び屋を雇う",
   "screen.ak_trade_expansion.staff.hire.carrier.tooltip": "ここで品を仕入れ、ほかの市場へ運んで売ってくる。契約金 %s・給金は往復の利益の%s%%",
+  "screen.ak_trade_expansion.staff.hire.carrier.second": "2人目からの運び屋は、今の運び屋から離れた村で雇う方が儲かります",
   "screen.ak_trade_expansion.staff.hire.clerk": "番頭を雇う",
   "screen.ak_trade_expansion.staff.hire.clerk.tooltip": "預けた品を、決めた値段以上の時だけここで少しずつ売る。本日の掘り出し物の注文も受ける。契約金 %s・給金は売上（買い付けは買った額）の%s%%",
   "screen.ak_trade_expansion.staff.withdraw": "出金",

@@ -65,6 +65,7 @@ public final class ConfigManager {
 	 */
 	static void migrate(JsonElement json, Path file) {
 		migrateStaff(json, file);
+		migrateCarrierImpact(json, file);
 		if (!json.isJsonObject() || !(json.getAsJsonObject().get("development") instanceof com.google.gson.JsonObject dev)) return;
 		if (dev.has("siteRadiusPerLevel") || !(dev.get("siteSearchLimit") instanceof com.google.gson.JsonPrimitive limit)) return;
 		if (!limit.isNumber() || limit.getAsDouble() != OLD_SITE_SEARCH_LIMIT) return;
@@ -76,7 +77,7 @@ public final class ConfigManager {
 	/**
 	 * v0.83: a file without {@code staff.clerkCommission} was written before it. Its old defaults of the staff are read as
 	 * the new ones: a clerk's daily wage of 30c (now a share of its sales instead), and the carriers' wholesale prices
-	 * (spread ×0.5 → ×0.6, X per unit 0.25 → 0.35). Values changed by hand stay.
+	 * (spread ×0.5 → ×0.6, X per unit 0.25 → 0.35, since v1.91 0.15). Values changed by hand stay.
 	 */
 	static void migrateStaff(JsonElement json, Path file) {
 		if (!json.isJsonObject() || !(json.getAsJsonObject().get("staff") instanceof com.google.gson.JsonObject staff)) return;
@@ -85,6 +86,24 @@ public final class ConfigManager {
 		replaceOld(staff, "clerkWagePerDay", 30, now.clerkWagePerDay, file);
 		replaceOld(staff, "carrierSpreadMultiplier", 0.5, now.carrierSpreadMultiplier, file);
 		replaceOld(staff, "carrierPriceImpact", 0.25, now.carrierPriceImpact, file);
+	}
+
+	/**
+	 * Written to the file next to the sections (not a setting): which defaults its values were written with. Files without
+	 * it are older than v1.91. Raise it when a default changes again and old files should follow.
+	 */
+	static final String DEFAULTS_VERSION_KEY = "defaultsVersion";
+	static final int DEFAULTS_VERSION = 1;
+
+	/**
+	 * v1.91: a file written between v0.83 and v1.91 has the old default of {@code staff.carrierPriceImpact} (0.35) in it; it
+	 * is read as the new one. Other values, and 0.35 in a file written since, were chosen and stay. (In a file from before
+	 * v0.83 the old default was 0.25, see {@link #migrateStaff}.)
+	 */
+	static void migrateCarrierImpact(JsonElement json, Path file) {
+		if (!json.isJsonObject() || json.getAsJsonObject().has(DEFAULTS_VERSION_KEY)) return;
+		if (!(json.getAsJsonObject().get("staff") instanceof com.google.gson.JsonObject staff) || !staff.has("clerkCommission")) return;
+		replaceOld(staff, "carrierPriceImpact", 0.35, new TradeExpansionConfig.Staff().carrierPriceImpact, file);
 	}
 
 	private static void replaceOld(com.google.gson.JsonObject object, String key, double old, Number now, Path file) {
@@ -96,6 +115,7 @@ public final class ConfigManager {
 	public static void write(Path file, TradeExpansionConfig config) {
 		try {
 			JsonElement json = TradeExpansionConfig.CODEC.encodeStart(JsonOps.INSTANCE, config).getOrThrow();
+			json.getAsJsonObject().addProperty(DEFAULTS_VERSION_KEY, DEFAULTS_VERSION);
 			Files.createDirectories(file.getParent());
 			Files.writeString(file, GSON.toJson(json));
 		} catch (IOException | RuntimeException e) {

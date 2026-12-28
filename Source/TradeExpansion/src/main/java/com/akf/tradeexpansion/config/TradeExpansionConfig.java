@@ -2154,8 +2154,8 @@ public final class TradeExpansionConfig {
 		public double carrierCommission = 0.2;
 		/** v0.48.1: carriers trade at wholesale prices: the spread s of the good × this. */
 		public double carrierSpreadMultiplier = 0.6;
-		/** v0.48.1: X moves by this much per unit a carrier trades (players: 1), so one trip can carry more. */
-		public double carrierPriceImpact = 0.35;
+		/** v0.48.1: X moves by this much per unit a carrier trades (players: 1), so one trip can carry more. v1.91: 0.35 → 0.15. */
+		public double carrierPriceImpact = 0.15;
 		/** v0.83: fixed daily wage of a clerk (0 = none; the clerk takes {@link #clerkCommission} of its sales instead). */
 		public long clerkWagePerDay = 0;
 		/** Trading units a carrier takes on one trip. */

@@ -408,6 +408,10 @@ final class ServerExpeditionCases {
 						ServerLevel nether = c.dimension(Level.NETHER);
 						BlockPos room = new BlockPos(stall.getX(), 80, stall.getZ());
 						c.floor(nether, room);
+						// The player leaves for the market and is back within a tick: without this the chunk may be let go meanwhile,
+						// and the things dropped there are not found.
+						nether.setChunkForced(room.getX() >> 4, room.getZ() >> 4, true);
+						c.atCleanUp(() -> nether.setChunkForced(room.getX() >> 4, room.getZ() >> 4, false));
 						c.atCleanUp(() -> lying(nether, room).forEach(net.minecraft.world.entity.Entity::discard));
 						fake.open = true;
 						to(player, nether, room);
