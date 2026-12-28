@@ -569,8 +569,9 @@ public final class StaffService {
 				e.wages += commission;
 				LedgerService.onStaff(server, e.owner, -commission); // T
 				log(e, now, "returned", null, -1, e.trips, profit - commission, commission);
-				TradeExpansionConfig.logPlay("{} (carrier #{}) TRIP {} market#{} -> market#{} profit={} commission={}", e.ownerName, e.id, e.trips, home.id(),
-						destination == null ? -1 : destination.id(), profit - commission, commission);
+				TradeExpansionConfig.logPlay("{} (carrier #{}) TRIP {} market#{} -> market#{} profit={} commission={} day={}", e.ownerName, e.id, e.trips, home.id(),
+						destination == null ? -1 : destination.id(), profit - commission, commission,
+						String.format(java.util.Locale.ROOT, "%.2f", now / (double) PriceModel.TICKS_PER_DAY));
 				ServerPlayer owner = profit - commission > 0 ? server.getPlayerList().getPlayer(e.owner) : null;
 				if (owner != null) TradeAdvancements.event(owner, TradeAdvancements.STAFF_PROFIT, profit - commission); // R
 				e.tripRevenue = 0;
@@ -1263,8 +1264,9 @@ public final class StaffService {
 			long total) {
 		int items = units * Math.max(1, def.unit());
 		if (TradeExpansionConfig.get().log.trades) {
-			TradeExpansion.LOGGER.info("{} ({} #{}) {} {} x{} @market#{} total={}", e.ownerName, e.role.name().toLowerCase(java.util.Locale.ROOT), e.id,
-					buy ? "STAFF BUY" : "STAFF SELL", def.item(), items, market.id(), CoinItem.formatCopper(total));
+			TradeExpansion.LOGGER.info("{} ({} #{}) {} {} x{} @market#{} total={}{}", e.ownerName, e.role.name().toLowerCase(java.util.Locale.ROOT), e.id,
+					buy ? "STAFF BUY" : "STAFF SELL", def.item(), items, market.id(), CoinItem.formatCopper(total),
+					!buy && market.shortages().containsKey(goodsId) ? " (shortage)" : ""); // before the sale counts toward it (K-2)
 		}
 		TradeExpansionEvents.STAFF_TRADE.invoker().onStaffTrade(new TradeExpansionEvents.StaffTrade(
 				server, e.owner, e.ownerName, e.id, switch (e.role) {

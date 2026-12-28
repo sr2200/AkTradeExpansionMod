@@ -35,6 +35,7 @@ public final class VillageCarts {
 		long last = market.cartDay();
 		if (last != Long.MIN_VALUE && last >= today) return false;
 		market.setCartDay(today);
+		VillageWork.log(market);
 		TradeExpansionConfig.Villager c = TradeExpansionConfig.get().villager;
 		if (!c.transport) return true;
 		long days = last == Long.MIN_VALUE ? 1 : Math.min(today - last, VillageWorkMath.TRANSPORT_CATCH_UP_DAYS);
@@ -43,7 +44,11 @@ public final class VillageCarts {
 		Market partner = partner(registry, market, today, c.transportRange);
 		if (partner == null) return true;
 		partner.refresh(now); // its stock as of now before the carts arrive
-		run(market, partner, capacity, today, c.transportPressure);
+		int[] moved = run(market, partner, capacity, today, c.transportPressure);
+		if (moved[0] + moved[1] > 0) {
+			TradeExpansionConfig.logPlay("Carts of market #{} -> #{}: sent {} brought {} (room {}, {} days)", market.id(), partner.id(), moved[0], moved[1],
+					capacity, days);
+		}
 		return true;
 	}
 

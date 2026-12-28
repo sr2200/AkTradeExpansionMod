@@ -4,9 +4,15 @@ import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.data.GoodsGroups;
 import com.akf.tradeexpansion.registry.ModItems;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Map;
@@ -53,15 +59,28 @@ public final class AncientCoins {
 			boolean replaced = roll != null && apply(roll, config.ancientCoins, context.getRandom(), drops) && roll.replace();
 			Antiques.apply(path, config.antiques, replaced, context.getRandom(), drops); // AB-15 (v1.45)
 			com.akf.tradeexpansion.adventure.ProvenanceService.mark(path, context, drops); // AB-19 (v1.60)
-			if (roll != null && context.getLevel().getServer().isSameThread()) logFinds(path, drops);
+			if (roll != null && context.getLevel().getServer().isSameThread()) logFinds(path, context, drops);
 		}));
 	}
 
 	/** Every roll is logged, also those without a find: the log shows how often there is one. */
-	private static void logFinds(String path, List<ItemStack> drops) {
-		TradeExpansionConfig.logPlay("Ruin loot {}: [{}]", path, String.join(", ", drops.stream()
+	private static void logFinds(String path, LootContext context, List<ItemStack> drops) {
+		if (!TradeExpansionConfig.get().log.trades) return;
+		TradeExpansionConfig.logPlay("Ruin loot {}: [{}]{}", path, String.join(", ", drops.stream()
 				.filter(s -> s.is(ModItems.ANCIENT_COIN) || s.is(GoodsGroups.RELIC_ITEMS))
-				.map(s -> BuiltInRegistries.ITEM.getKey(s.getItem()) + " x" + s.getCount()).toList()));
+				.map(s -> BuiltInRegistries.ITEM.getKey(s.getItem()) + " x" + s.getCount()).toList()), whereInRuin(context));
+	}
+
+	/** How far the find is from the start of its structure: requests for a ruin's relics point there (AB-10). */
+	private static String whereInRuin(LootContext context) {
+		Vec3 origin = context.getOptional(LootContextParams.ORIGIN);
+		if (origin == null) return "";
+		BlockPos pos = BlockPos.containing(origin);
+		StructureStart start = context.getLevel().structureManager().getStructureWithPieceAt(pos, h -> true);
+		if (start == null || start.getStructure() == null || start.getPieces().isEmpty()) return "";
+		double distance = Math.hypot(pos.getX() - start.getChunkPos().getMinBlockX(), pos.getZ() - start.getChunkPos().getMinBlockZ());
+		return " " + Math.round(distance) + " blocks from the start of " + context.getLevel().registryAccess().lookupOrThrow(Registries.STRUCTURE)
+				.getKey(start.getStructure());
 	}
 
 	/**

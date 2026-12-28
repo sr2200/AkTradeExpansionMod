@@ -13,6 +13,7 @@ import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
 import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.item.CoinItem;
+import com.akf.tradeexpansion.market.HaulDemand;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
@@ -187,8 +188,10 @@ public final class TradeService {
 		if (!buy) DemandService.onSold(player.level(), market, player, goodsId, units, now);
 		List<Market> affected = Propagation.apply(registry, market, goodsId, buy ? -units : units, now);
 		if (TradeExpansionConfig.get().log.trades) {
+			HaulDemand.Reason haul = HaulDemand.reason(market, goodsId); // AB-16
 			TradeExpansion.LOGGER.info("{} {} {} x{} @market#{} total={}{}{}", player.getPlainTextName(), buy ? "BUY" : "SELL",
-					def.item(), units * def.unit(), market.id(), CoinItem.formatCopper(total), card ? " (card)" : "", suffix);
+					def.item(), units * def.unit(), market.id(), CoinItem.formatCopper(total), card ? " (card)" : "",
+					suffix + (haul == HaulDemand.Reason.NONE ? "" : " (haul " + haul.name().toLowerCase(java.util.Locale.ROOT) + ")"));
 		}
 		return affected;
 	}

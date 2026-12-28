@@ -89,7 +89,9 @@ public final class HaulDemand {
 		boolean near = radius > 0 && level.getPoiManager().findClosest(h -> h.value() == PoiTypes.NETHER_PORTAL.value(), market.center(), radius,
 				PoiManager.Occupancy.ANY).isPresent();
 		PORTALS.put(market.id(), new long[]{day, near ? 1 : 0});
-		return old == null ? near : (old[1] != 0) != near;
+		boolean changed = old == null ? near : (old[1] != 0) != near;
+		if (changed) TradeExpansionConfig.logPlay("Market #{} {} a Nether portal near it", market.id(), near ? "has" : "no longer has");
+		return changed;
 	}
 
 	public static void init() {

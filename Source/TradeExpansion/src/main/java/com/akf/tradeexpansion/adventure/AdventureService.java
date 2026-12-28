@@ -83,7 +83,8 @@ public final class AdventureService {
 	public static void init() {
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof Raider && source.getEntity() instanceof ServerPlayer player) onRaiderKilled(player, entity.blockPosition());
-			if (entity.entityTags().contains(EscortService.TAG)) EscortService.onTraderDied(entity); // AB-17
+			if (entity.entityTags().contains(EscortService.TAG)) EscortService.onTraderDied(entity, source); // AB-17
+			EscortService.logFight(entity, source);
 		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % CHECK_INTERVAL == 0) {

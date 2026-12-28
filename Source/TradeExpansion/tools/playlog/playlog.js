@@ -152,11 +152,19 @@ for (const l of server) {
 	if (m) today = Number(m[1]);
 	l.day = today;
 }
-const all = re => server.flatMap(l => {
+const all = re => server.flatMap((l, at) => {
 	const m = l.text.match(re);
-	return m ? [Object.assign(m, {day: l.day})] : [];
+	return m ? [Object.assign(m, {day: l.day, at})] : [];
 });
 const days = [...new Set(server.map(l => l.day).filter(d => d != null))];
+
+/** Base price of each item, from the goods of this repository. */
+const GOODS = path.join(__dirname, '..', '..', 'src', 'main', 'resources', 'data', MOD, MOD, 'goods');
+const price = {};
+for (const f of list(GOODS)) {
+	const g = JSON.parse(fs.readFileSync(path.join(GOODS, f), 'utf8'));
+	if (g.item && !(g.unit > 1)) price[g.item] ??= g.base_price;
+}
 
 const L = [];
 const unused = [];
@@ -212,6 +220,9 @@ if (markets.markets) {
 		const buildings = (m.facilities ?? []).map(f => `${short(f.id)} Lv${f.level ?? 1}`).join('、') || 'なし';
 		p(`#${m.id} ${short(m.profile)} Lv${m.level ?? 1}、発展度 ${Math.round(m.development ?? 0)}、人 ${m.village_people ?? 0}、住人 ${(m.residents ?? []).length}、`
 			+ `品不足 ${m.shortages_fulfilled ?? 0}回解消、品 ${(m.goods ?? []).length}、建物：${buildings}`);
+		const work = Object.entries(m.village_work ?? {}).map(([k, v]) => `${k} ${v}`).join('、');
+		const reputation = (Array.isArray(m.reputation) ? m.reputation : []).map(r => `${r.name || r.player} ${Math.round(r.points ?? 0)}`).join('、');
+		if (work || reputation) p(`　村人の仕事（レベルの合計）：${work || 'なし'}。評判：${reputation || 'なし'}`);
 	}
 }
 
@@ -228,6 +239,12 @@ section('依頼（ふつう・輸送）', all(/ DELIVER (CARGO )?(\S+) x(\d+) .*
 	if (plain.length) p(`納品：${plain.length}件、報酬の平均 ${c(avg(plain.map(m => num(m[4]))))}（${plain.map(m => `${short(m[2])} ${m[4]}c`).join('、')}）`);
 	if (cargo.length) p(`輸送：${cargo.length}件（受けた ${all(/ TAKE CARGO /).length}件）、受け取りの平均 ${c(avg(cargo.map(m => num(m[4]))))}（預り金を含む）`);
 	p(`荷箱を狙う略奪者：${all(/ CARGO AMBUSH (\d+) raiders/).length}回`);
+});
+section('略奪者との戦い（荷箱・護衛）', all(/ (CARGO|ESCORT) AMBUSH (\d+) raiders/), ms => {
+	const dead = all(/^AMBUSH raider (\S+) died \((.*)\)/);
+	p(`襲われた：荷箱 ${ms.filter(m => m[1] === 'CARGO').length}回・護衛 ${ms.filter(m => m[1] === 'ESCORT').length}回、略奪者は合わせて ${sum(ms.map(m => Number(m[2])))}体`);
+	p(`倒した略奪者：${dead.length}体（うちプレイヤーが ${dead.filter(m => m[2].startsWith('by ')).length}体）`);
+	p(`プレイヤーが倒された：${all(/ AMBUSH LOST: /).length}回、行商人が襲撃で倒された：${all(/^The escort of market .* failed: .*, ambush\)/).length}回`);
 });
 section('冒険の依頼（探検・懸賞・遺跡の品）', posted('explore|bounty|relic'), ms => {
 	p(`出た数：${count(ms.map(m => m[1]))}。報酬の平均：${['explore', 'bounty', 'relic'].map(k => `${k} ${c(avg(ms.filter(m => m[1] === k && m[2]).map(m => num(m[2]))))}`).join('、')}`);
@@ -247,6 +264,11 @@ section('遺跡の戦利品（古い金貨・遺物）', all(/^Ruin loot (\S+): 
 	for (const table of [...new Set(ms.map(m => m[1]))]) {
 		const v = ms.filter(m => m[1] === table), hit = v.filter(m => m[2]);
 		p(`${table}：${v.length}回中 ${hit.length}回で出た（${count(hit.flatMap(m => m[2].split(', ').map(i => short(i.replace(/ x\d+$/, '')))))}）`);
+	}
+	const far = ms.map(m => m.input.match(/ (\d+) blocks from the start of (\S+)$/)).filter(Boolean);
+	for (const s of [...new Set(far.map(m => m[2]))]) {
+		const v = far.filter(m => m[2] === s).map(m => Number(m[1]));
+		p(`${short(s)}：依頼の目的地からの距離は最大 ${Math.max(...v)} ブロック、160 より遠い ${v.filter(d => d > 160).length}/${v.length}回`);
 	}
 });
 
@@ -299,10 +321,39 @@ section('雇い人', markets.employees ?? [], es => {
 section('運び屋の往復・探検家の帰り（ログ）', all(/ TRIP \d+ market#| BACK from /), () => {
 	const keeps = all(/ \(carrier #(\d+)\) KEEPS (\d+) items of return cargo/);
 	if (keeps.length) p(`売れずに預かった帰り荷：${keeps.length}回、${sum(keeps.map(m => num(m[2])))}個`);
-	const trips = all(/ \(carrier #(\d+)\) TRIP \d+ market#(-?\d+) -> market#(-?\d+) profit=(-?\d+) commission=(\d+)/);
+	const trips = all(/ \(carrier #(\d+)\) TRIP \d+ market#(-?\d+) -> market#(-?\d+) profit=(-?\d+) commission=(\d+)(?: day=([\d.]+))?/);
 	if (trips.length) p(`運び屋の往復：${trips.length}回、儲けの平均 ${c(avg(trips.map(m => Number(m[4]))))}、儲けなし ${trips.filter(m => Number(m[4]) <= 0).length}回`);
+	// what each round trip sold: the sales of the carrier since its trip before
+	const sales = all(/ \(carrier #(\d+)\) STAFF SELL (\S+) x(\d+) @market#\d+ total=[\d,]+c( \(shortage\))?/);
+	const timed = trips.filter(m => m[6]);
+	for (const id of [...new Set(timed.map(m => m[1]))]) {
+		const mine = trips.filter(m => m[1] === id);
+		const rows = mine.map((m, i) => {
+			const from = i ? mine[i - 1].at : -1;
+			const sold = sales.filter(s => s[1] === id && s.at > from && s.at < m.at);
+			return {timed: m[6], first: !i, profit: Number(m[4]), units: sum(sold.map(s => Number(s[3]))), short: sold.some(s => s[4]),
+				days: i && mine[i - 1][6] && m[6] ? Number(m[6]) - Number(mine[i - 1][6]) : null};
+		}).filter(r => r.timed && !r.first); // the trip the log began in is not whole
+		for (const [name, v] of [['品不足なし', rows.filter(r => !r.short)], ['品不足に当たった', rows.filter(r => r.short)]]) {
+			if (!v.length) continue;
+			p(`運び屋 #${id} ${name}：${v.length}往復、1往復の儲け 平均 ${c(avg(v.map(r => r.profit)))}・中央値 ${c(median(v.map(r => r.profit)))}、運んだ数 平均 ${avg(v.map(r => r.units)).toFixed(1)}個、`
+				+ `日数 平均 ${avg(v.filter(r => r.days != null).map(r => r.days)).toFixed(2)}日`);
+		}
+	}
 	const back = all(/ \(explorer #\d+\) BACK from (\S+): (.*)/);
+	const leaves = all(/ \(explorer #\d+\) LEAVES for (\S+) fee=(\d+) food=(\d+)/);
+	if (back.length) {
+		const items = back.flatMap(m => [...m[2].matchAll(/([a-z0-9_.-]+:[a-z0-9_/.-]+) x(\d+)/g)]);
+		const known = items.filter(i => price[i[1]]);
+		p(`探検家の持ち帰り：値打ち（基準の値段）${c(sum(known.map(i => price[i[1]] * Number(i[2]))))}（1回 ${c(sum(known.map(i => price[i[1]] * Number(i[2]))) / back.length)}）、`
+			+ `値段の無い品 ${items.length - known.length}種。出発 ${leaves.length}回の給金 ${c(sum(leaves.map(m => Number(m[2]))))}・食料 ${c(sum(leaves.map(m => Number(m[3]))))}`);
+	}
 	if (back.length) p(`探検家の帰り：${back.map(m => `${short(m[1])} ${m[2]}`).join('、')}`);
+});
+section('番頭の売り買い（ログ）', all(/ \(clerk #(\d+)\) STAFF (BUY|SELL) (\S+) x(\d+) @market#\d+ total=([\d,]+)c/), ms => {
+	const sells = ms.filter(m => m[2] === 'SELL'), buys = ms.filter(m => m[2] === 'BUY');
+	for (const id of [...new Set(sells.map(m => m[1]))]) p(`#${id} 売上：${perDay(sells.filter(m => m[1] === id), m => num(m[5]))}`);
+	if (buys.length) p(`掘り出し物の注文で買った：${buys.length}回 ${c(sum(buys.map(m => num(m[5]))))}（${count(buys.map(m => short(m[3])))}）`);
 });
 section('自分の店', all(/ SOLD (\S+) x(\d+) @market#\d+ total=[\d,]+c \(net ([\d,]+)c\)/), ms => {
 	p(`売上：${c(sum(ms.map(m => num(m[3]))))}、${perDay(ms, m => num(m[3]))}`);
@@ -313,7 +364,45 @@ section('自分の店', all(/ SOLD (\S+) x(\d+) @market#\d+ total=[\d,]+c \(net 
 	p(goods.map(([g, n, t]) => `${short(g)} ${n}個 ${c(t)}`).join('、'));
 });
 
-section('品不足', all(/fulfilled the shortage of (\S+) at market #(\d+)/), ms => p(`${ms.length}回（${count(ms.map(m => short(m[1])))}）、村人が来た ${all(/^A villager came to market/).length}回`));
+section('品不足', all(/^Shortage of (\S+) at market #(\d+) began|fulfilled the shortage of (\S+) at market #(\d+)/), ms => {
+	const done = ms.filter(m => m[3]), began = ms.filter(m => m[1]), missed = all(/^Shortage of \S+ at market #\d+ ended unfilled \(sold (\d+) of/);
+	p(`満たした ${done.length}回（${count(done.map(m => short(m[3])))}）、村人が来た ${all(/^A villager came to market/).length}回`);
+	if (began.length) p(`始まった ${began.length}回、満たされずに終わった ${missed.length}回（うち少しは売れた ${missed.filter(m => Number(m[1]) > 0).length}回）`);
+});
+section('うわさ', all(/^(.+) RUMOR (\S+) @market#(\d+) told at market#\d+ \((\d+) blocks, (-?[\d.]+) days left\)/), ms => {
+	// one line a day while it is told: the same shortage only once
+	const told = [];
+	for (const m of ms) {
+		const same = told.find(t => t[1] === m[1] && t[2] === m[2] && t[3] === m[3] && m.day - t.day < 3);
+		if (!same) told.push(m);
+	}
+	const visits = all(/^(.+) (?:SELL|BUY) (\S+) x\d+ @market#(\d+) /);
+	const ends = all(/^Shortage of (\S+) at market #(\d+) ended unfilled|fulfilled the shortage of (\S+) at market #(\d+)/);
+	let intime = 0, late = 0;
+	for (const m of told) {
+		const visit = visits.find(v => v.at > m.at && v[1] === m[1] && v[3] === m[3]);
+		if (!visit) continue;
+		if (ends.some(e => e.at > m.at && e.at < visit.at && (e[1] ?? e[3]) === m[2] && (e[2] ?? e[4]) === m[3])) late++;
+		else intime++;
+	}
+	p(`聞いた ${told.length}件（遠さの平均 ${Math.round(avg(told.map(m => Number(m[4]))))} ブロック、残り 平均 ${avg(told.map(m => Number(m[5]))).toFixed(1)}日）。その後その市場で売り買い：間に合った ${intime}・終わった後 ${late}・行っていない ${told.length - intime - late}`);
+});
+section('村人の仕事と買い物', all(/^Village of market #(\d+): people (\d+), trait (\S+), shopping \[(.*)\], made \[(.*)\]$/), ms => {
+	for (const m of new Map(ms.map(m => [m[1], m])).values()) p(`#${m[1]} 村人 ${m[2]}人、特徴 ${m[3]}、買い物で値上がり：${m[4] || 'なし'}、入荷が増える：${m[5] || 'なし'}`);
+});
+section('村人の荷車', all(/^Carts of market #(\d+) -> #(\d+): sent (\d+) brought (\d+) \(room (\d+)/), ms => {
+	const moved = ms.map(m => Number(m[3]) + Number(m[4]));
+	p(`${ms.length}回、1回に平均 ${avg(moved).toFixed(1)}個、上限まで積んだ ${ms.filter((m, i) => moved[i] >= Number(m[5])).length}回`);
+});
+section('村の流行', all(/^Trend at market #(\d+): (\S+) x([\d.]+)/), ms => p(`${ms.length}件：人気 ${count(ms.filter(m => m[3] > 1).map(m => short(m[2])))}／不人気 ${count(ms.filter(m => m[3] < 1).map(m => short(m[2])))}`));
+section('持ち帰りの得意品', all(/ (?:SELL|BUY) (\S+) x(\d+) @market#(\d+) total=([\d,]+)c.*\(haul (\w+)\)|^Market #\d+ has a Nether portal/), ms => {
+	const trades = ms.filter(m => m[1]);
+	p(`ネザーの門が近い市場：${new Set(ms.filter(m => !m[1]).map(m => m.input)).size}か所。得意品の売り買い ${trades.length}回 ${c(sum(trades.map(m => num(m[4]))))}（${count(trades.map(m => `${m[5]} ${short(m[1])}`))}）`);
+});
+section('建てる場所探し', all(/^Site search at market #(\d+) for (\S+): (.+) \((\d+) ms, radius (\d+)\)/), ms => {
+	const slow = ms.reduce((a, b) => Number(b[4]) > Number(a[4]) ? b : a);
+	p(`${ms.length}回（${count(ms.map(m => m[3]))}）、平均 ${avg(ms.map(m => Number(m[4]))).toFixed(0)}ms、最大 ${slow[4]}ms（市場 #${slow[1]}・半径 ${slow[5]}・${slow[3]}）`);
+});
 section('村人の引っ越し', all(/^Resident .* moves from market/), ms => p(`${ms.length}回`));
 section('なじみの村人への贈り物', all(/ gave \S+ to resident/), ms => p(`${ms.length}回`));
 section('村の作業目標', all(/finished the work goal (\S+)/), ms => p(ms.map(m => short(m[1])).join('、')));
