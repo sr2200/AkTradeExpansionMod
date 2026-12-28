@@ -288,7 +288,7 @@ final class ClientBackhaulCases {
 
 	/**
 	 * 26-22: a carrier buying here moves the price in the open trade screen (the row shows the new price), by
-	 * {@code staff.carrierPriceImpact} (0.35) of what the player buying as many would (a cheap good may not move by a whole coin).
+	 * {@code staff.carrierPriceImpact} (0.15) of what the player buying as many would (a cheap good may not move by a whole coin).
 	 */
 	static void carrierMovesPrice(Session s, CaseResult.Builder result) {
 		ClientGameTestContext context = s.context;

@@ -240,7 +240,7 @@ class ConfigTest {
 		TradeExpansionConfig.Staff staff = ConfigManager.read(file).staff;
 		assertEquals(0, staff.clerkWagePerDay);
 		assertEquals(0.6, staff.carrierSpreadMultiplier);
-		assertEquals(0.35, staff.carrierPriceImpact);
+		assertEquals(0.15, staff.carrierPriceImpact);
 		assertEquals(0.10, staff.clerkCommission);
 		Files.writeString(file, "{\"staff\": {\"clerkWagePerDay\": 50, \"carrierSpreadMultiplier\": 0.7}}");
 		staff = ConfigManager.read(file).staff;
@@ -248,6 +248,29 @@ class ConfigTest {
 		assertEquals(0.7, staff.carrierSpreadMultiplier);
 		Files.writeString(file, "{\"staff\": {\"clerkWagePerDay\": 30, \"clerkCommission\": 0.1}}");
 		assertEquals(30, ConfigManager.read(file).staff.clerkWagePerDay);
+	}
+
+	/**
+	 * v1.91: the carriers' X per unit of 0.35 (the default since v0.83) in a file written before v1.91 is read as 0.15; other
+	 * values, and 0.35 in a file written since (it has the version of the defaults), are kept.
+	 */
+	@Test
+	void oldCarrierImpactIsMigrated() throws IOException {
+		assertEquals(0.15, TradeExpansionConfig.defaults().staff.carrierPriceImpact);
+		Path file = dir.resolve("ak_trade_expansion.json");
+		Files.writeString(file, "{\"staff\": {\"clerkCommission\": 0.1, \"carrierSpreadMultiplier\": 0.6, \"carrierPriceImpact\": 0.35}}");
+		TradeExpansionConfig config = ConfigManager.read(file);
+		assertEquals(0.15, config.staff.carrierPriceImpact);
+		assertEquals(0.6, config.staff.carrierSpreadMultiplier);
+		Files.writeString(file, "{\"staff\": {\"clerkCommission\": 0.1, \"carrierPriceImpact\": 0.5}}");
+		assertEquals(0.5, ConfigManager.read(file).staff.carrierPriceImpact);
+		// 0.35 was not a default before v0.83.
+		Files.writeString(file, "{\"staff\": {\"carrierPriceImpact\": 0.35}}");
+		assertEquals(0.35, ConfigManager.read(file).staff.carrierPriceImpact);
+		// Chosen in this version: written and read back.
+		config.staff.carrierPriceImpact = 0.35;
+		ConfigManager.write(file, config);
+		assertEquals(0.35, ConfigManager.read(file).staff.carrierPriceImpact);
 	}
 
 	/** D-5: specials per level; a short list repeats its last entry, a wrong size falls back to the defaults. */

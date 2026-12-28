@@ -660,7 +660,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `staff.carrierWagePerDay` / `staff.clerkWagePerDay` | `0` / `0` | 0〜100000000 | 働いた日ごとの固定の給金（雇い人の所持金から払う。足りないと休む。既定ではどちらも歩合だけ） | `"clerkWagePerDay": 10` |
 | `staff.carrierCommission` | `0.2` | 0〜1 | 運び屋の歩合：往復ごとの利益（売上 − 売った品の仕入れ値）のこの割合を払う。利益が無い往復は払わない | `"carrierCommission": 0.3` |
 | `staff.carrierSpreadMultiplier` | `0.6` | 0〜1 | 運び屋の問屋値：買値と売値の差をこの倍率にした値段で取引する（1 でプレイヤーと同じ） | `"carrierSpreadMultiplier": 1.0` |
-| `staff.carrierPriceImpact` | `0.35` | 0.05〜1 | 運び屋が1個売り買いするごとに相場が動く量（プレイヤーは 1）。小さいほど1往復に多く運べる | `"carrierPriceImpact": 0.5` |
+| `staff.carrierPriceImpact` | `0.15` | 0.05〜1 | 運び屋が1個売り買いするごとに相場が動く量（プレイヤーは 1）。小さいほど1往復に多く運べる | `"carrierPriceImpact": 0.5` |
 | `staff.carrierCapacity` | `64` | 1〜2304 | 運び屋が1回に運べる数（取引の単位で数える） | `"carrierCapacity": 128` |
 | `staff.clerkCapacity` | `640` | 1〜100000 | 番頭に預けられる数（取引の単位で数える） | `"clerkCapacity": 1280` |
 | `staff.carrierBlocksPerDay` | `2000` | 10〜1000000 | 運び屋がゲーム内1日に進むブロック数（1000 ブロック先まで片道約10分） | `"carrierBlocksPerDay": 4000` |

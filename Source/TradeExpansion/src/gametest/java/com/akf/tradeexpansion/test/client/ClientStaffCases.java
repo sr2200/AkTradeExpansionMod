@@ -300,7 +300,8 @@ final class ClientStaffCases {
 	 * 26-3: "運び屋を雇う" lists "おまかせ" first, then the goods by expected profit, each with "見込み +○c/往復" or "今は
 	 * 利益なし"; the tooltip names the best destination. 26-4: a good's destinations show the name and distance, the
 	 * tooltip the wholesale prices, the recommendation and the trip; choosing one sets the limits to the recommendation,
-	 * and "雇う（300c）" takes the fee and lists the carrier.
+	 * and "雇う（300c）" takes the fee and lists the carrier. 26-37: only then the button's tooltip says that another carrier
+	 * earns more from a village away from this one.
 	 */
 	static void hireCarrier(Session s, CaseResult.Builder result) {
 		ClientGameTestContext context = s.context;
@@ -309,6 +310,9 @@ final class ClientStaffCases {
 		Object staff = openTab(s);
 		MarketScreen screen = screen(context);
 		long otherId = s.world.getServer().computeOnServer(server -> other(server, market(server, s.stall)).id());
+		String second = squeeze(text(K + "hire.carrier.second"));
+		String hireTip = ClientTownCases.buttonTooltip(context, button(staff, "hireCarrierButton"));
+		check(!hireTip.isEmpty() && !hireTip.contains(second), "the hire button's tooltip without a carrier: \"%s\"", hireTip);
 		clickWidget(context, text(K + "hire.carrier"));
 		check(waitClient(context, c -> get(staff, "carrierHints") != null, 100), "no recommendations of the goods arrived");
 		context.waitTicks(2);
@@ -408,6 +412,12 @@ final class ClientStaffCases {
 		String status = squeeze(text(K + "done.hired", coins(fee)));
 		check(all(context).contains(status), "the status line does not say \"%s\"", status);
 		screenshot(context, result, "26-4_hired");
+
+		// 26-37: the hint for a second carrier.
+		select(context, staff, -1);
+		context.waitTicks(2);
+		hireTip = ClientTownCases.buttonTooltip(context, button(staff, "hireCarrierButton"));
+		check(hireTip.contains(second), "with a carrier hired the hire button's tooltip does not say \"%s\": %s", second, hireTip);
 	}
 
 	static StaffS2C.CarrierHint hint(List<StaffS2C.CarrierHint> hints, Identifier good) {

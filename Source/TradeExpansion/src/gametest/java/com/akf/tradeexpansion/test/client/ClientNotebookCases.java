@@ -329,7 +329,7 @@ final class ClientNotebookCases {
 					// The hotbar's counts and the experience level behind the notebook (the bottom 40 pixels, below the page) are not the page's texts.
 					int hotbar = context.computeOnClient(c -> c.getWindow().getGuiScaledHeight()) - 40;
 					int bottom = context.computeOnClient(c -> panel(c.gui.screen()).y1());
-					List<TextRecorder.Text> now = TextRecorder.capture(context).stream().filter(t -> t.y0() < hotbar || t.y0() < bottom).toList();
+					List<TextRecorder.Text> now = TextRecorder.capture(context).stream().filter(t -> t.y0() < hotbar || t.y1() <= bottom || !t.text().matches("\\d+")).toList();
 					List<String> found = context.computeOnClient(c -> ClientChecklistTests.layoutProblems(c, where, now, panel(c.gui.screen())));
 					if (!found.isEmpty() || size[0] == 854) screenshot(context, result, "layout_" + where);
 					problems.addAll(found);
@@ -380,7 +380,7 @@ final class ClientNotebookCases {
 					String where = String.format("notebook spots %s %dx%d GUI %s", language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
 					int hotbar = context.computeOnClient(c -> c.getWindow().getGuiScaledHeight()) - 40;
 					int bottom = context.computeOnClient(c -> panel(c.gui.screen()).y1());
-					List<TextRecorder.Text> now = TextRecorder.capture(context).stream().filter(t -> t.y0() < hotbar || t.y0() < bottom).toList();
+					List<TextRecorder.Text> now = TextRecorder.capture(context).stream().filter(t -> t.y0() < hotbar || t.y1() <= bottom || !t.text().matches("\\d+")).toList();
 					List<String> found = new ArrayList<>(context.computeOnClient(c -> ClientChecklistTests.layoutProblems(c, where, now, panel(c.gui.screen()))));
 					String full = text(S + "survey.legend.spots");
 					if (!strings(now).contains(full)) found.add(where + ": the legend is cut off");

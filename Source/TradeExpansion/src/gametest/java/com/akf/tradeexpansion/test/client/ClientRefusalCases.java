@@ -111,6 +111,17 @@ final class ClientRefusalCases {
 		});
 	}
 
+	/** Nothing traded: the same money and items; the stock may have come back by one with time (a refused buy would lower it). */
+	private static boolean unchanged(String before, String after) {
+		String[] a = before.split(" "), b = after.split(" ");
+		if (a.length != b.length) return false;
+		for (int i = 0; i < a.length; i++) {
+			if (a[i].equals(b[i])) continue;
+			if (i == 0 || !a[i - 1].equals("stock") || Long.parseLong(b[i]) - Long.parseLong(a[i]) != 1) return false;
+		}
+		return true;
+	}
+
 	/** Takes every coin and the wallets' money (kept to be given back); then gives {@code keep}. Returns what was taken. */
 	private static long takeMoney(Session s, long keep) {
 		long taken = s.world.getServer().computeOnServer(server -> {
@@ -189,7 +200,7 @@ final class ClientRefusalCases {
 			GoodView dearNow = view(context, screen, dear.goods());
 			TradeRequestC2S funds = request(context, screen, dearNow, true, false);
 			expectRefusal(context, screen, "not enough money", "trade." + NS + ".result.insufficient_funds", () -> send(context, funds), problems);
-			if (!fingerprint(s, goods).equals(before)) problems.add("a buy without the money changed " + before + " -> " + fingerprint(s, goods));
+			if (!unchanged(before, fingerprint(s, goods))) problems.add("a buy without the money changed " + before + " -> " + fingerprint(s, goods));
 			screenshot(context, result, "2-18_insufficient_funds");
 			giveMoney(s, taken[0]);
 			taken[0] = 0;
@@ -199,7 +210,7 @@ final class ClientRefusalCases {
 			before = fingerprint(s, goods);
 			TradeRequestC2S stock = request(context, screen, view(context, screen, soldOut.goods()), true, false);
 			expectRefusal(context, screen, "sold out", "trade." + NS + ".result.insufficient_stock", () -> send(context, stock), problems);
-			if (!fingerprint(s, goods).equals(before)) problems.add("a sold-out buy changed " + before + " -> " + fingerprint(s, goods));
+			if (!unchanged(before, fingerprint(s, goods))) problems.add("a sold-out buy changed " + before + " -> " + fingerprint(s, goods));
 
 			// Card payment without a card (the player may carry one from the bank cases).
 			s.world.getServer().runOnServer(server -> {
@@ -215,7 +226,7 @@ final class ClientRefusalCases {
 			before = fingerprint(s, goods);
 			TradeRequestC2S card = request(context, screen, view(context, screen, dear.goods()), true, true);
 			expectRefusal(context, screen, "no card", "trade." + NS + ".result.card_invalid", () -> send(context, card), problems);
-			if (!fingerprint(s, goods).equals(before)) problems.add("a card payment without a card changed " + before + " -> " + fingerprint(s, goods));
+			if (!unchanged(before, fingerprint(s, goods))) problems.add("a card payment without a card changed " + before + " -> " + fingerprint(s, goods));
 
 			// Creative mode.
 			s.world.getServer().runOnServer(server -> player(server).setGameMode(GameType.CREATIVE));
@@ -223,7 +234,7 @@ final class ClientRefusalCases {
 			before = fingerprint(s, goods);
 			TradeRequestC2S creative = request(context, screen, view(context, screen, dear.goods()), true, false);
 			expectRefusal(context, screen, "creative", "trade." + NS + ".result.creative_not_allowed", () -> send(context, creative), problems);
-			if (!fingerprint(s, goods).equals(before)) problems.add("a buy in creative mode changed " + before + " -> " + fingerprint(s, goods));
+			if (!unchanged(before, fingerprint(s, goods))) problems.add("a buy in creative mode changed " + before + " -> " + fingerprint(s, goods));
 			s.world.getServer().runOnServer(server -> player(server).setGameMode(GameType.SURVIVAL));
 			context.waitTicks(3);
 
@@ -232,7 +243,7 @@ final class ClientRefusalCases {
 			before = fingerprint(s, goods);
 			TradeRequestC2S items = request(context, screen, view(context, screen, notHeld.goods()), false, false);
 			expectRefusal(context, screen, "no items", "trade." + NS + ".result.insufficient_items", () -> send(context, items), problems);
-			if (!fingerprint(s, goods).equals(before)) problems.add("a sale without the items changed " + before + " -> " + fingerprint(s, goods));
+			if (!unchanged(before, fingerprint(s, goods))) problems.add("a sale without the items changed " + before + " -> " + fingerprint(s, goods));
 
 			// The market cannot take more.
 			s.world.getServer().runOnServer(server -> {
@@ -245,7 +256,7 @@ final class ClientRefusalCases {
 			before = fingerprint(s, goods);
 			TradeRequestC2S stockFull = request(context, screen, view(context, screen, full.goods()), false, false);
 			expectRefusal(context, screen, "stock full", "trade." + NS + ".result.stock_full", () -> send(context, stockFull), problems);
-			if (!fingerprint(s, goods).equals(before)) problems.add("a sale to a full market changed " + before + " -> " + fingerprint(s, goods));
+			if (!unchanged(before, fingerprint(s, goods))) problems.add("a sale to a full market changed " + before + " -> " + fingerprint(s, goods));
 			screenshot(context, result, "2-18_stock_full");
 			check(problems.isEmpty(), "%s", problems);
 		} finally {

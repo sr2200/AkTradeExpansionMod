@@ -276,7 +276,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				List.of("22-9", "24-7"),
 				"設定を OFF にすると画面を開き直した時に「発展」タブが消えること。流行の数を 0 にすると次の期間に「流行」が出ないこと（取引しても発展度が増えないことは見ていない）"));
 		// The staff cases share their employees (in this order); staff_layout lets them go.
-		cases.add(new ClientCase("staff_hire_carrier", List.of("26-4"), null, true, ClientStaffCases::hireCarrier,
+		cases.add(new ClientCase("staff_hire_carrier", List.of("26-4", "26-37"), null, true, ClientStaffCases::hireCarrier,
 				List.of("26-3"), "品の一覧の先頭が「おまかせ（売れる品を何種類も）」で、各行に「見込み +○c/往復」か「今は利益なし」が出て見込みの大きい順に並び、ツールチップにおすすめの行き先と数が出ること（宝箱のアイコンは画像で見る）"));
 		cases.add(new ClientCase("staff_carrier_trip", List.of("26-9"), null, true, ClientStaffCases::carrierTrip,
 				List.of("26-6", "26-7", "26-14"),
@@ -719,6 +719,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 			if (qty == 64) screenshot(context, result, "3-10_bulk_64");
 			long before = serverMoney(s);
 			int itemsBefore = serverCount(s, good);
+			// Read again: the price recovers with time, and the screenshot above took some.
+			shown = context.computeOnClient(client -> (Long) call(screen, "previewTotal", view(context, screen, good), qty));
 			context.clickScreenButton("screen.ak_trade_expansion.confirm.buy");
 			long after = before;
 			for (int i = 0; i < 40 && after == before; i++) {

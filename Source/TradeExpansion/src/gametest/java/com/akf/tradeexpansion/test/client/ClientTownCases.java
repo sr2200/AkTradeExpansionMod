@@ -227,7 +227,7 @@ final class ClientTownCases {
 	}
 
 	/** The tooltip shown with the mouse over a button, joined without spaces. */
-	private static String buttonTooltip(ClientGameTestContext context, Button b) {
+	static String buttonTooltip(ClientGameTestContext context, Button b) {
 		moveTo(context, b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0);
 		context.waitTicks(3);
 		String tip = squeeze(String.join("", strings(tooltip(TextRecorder.capture(context)))));

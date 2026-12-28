@@ -125,6 +125,8 @@ final class ClientStaffMoreCases {
 			MarketUpkeep.touch(server.overworld(), other);
 			home.good(good).setPressure(cheapHere ? home.params(good).maxPressure() * 0.8 : home.params(good).minPressure() * 0.8);
 			other.good(good).setPressure(dearThere ? other.params(good).minPressure() * 0.8 : other.params(good).maxPressure() * 0.8);
+			// The cases before may have bought the good up (since v1.91 a carrier takes more on one trip).
+			if (cheapHere && home.good(good).stock() < 32) home.good(good).setStock(Math.min(64, home.params(good).maxStock()));
 			MarketRegistry.get(server).setDirty();
 		});
 	}
