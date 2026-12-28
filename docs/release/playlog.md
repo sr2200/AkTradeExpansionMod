@@ -4,7 +4,7 @@
 
 ## 手順
 
-1. `Source/TradeExpansion` で `node tools/playlog/playlog.js` を実行する。結果は画面と `build/playlog/report.md` に出る（リポジトリには入らない）
+1. **遊んだ PC で**、`Source/TradeExpansion` で `node tools/playlog/playlog.js` を実行する（ログと保存データは遊んだ PC にしか無い。「No Prism Launcher instance」と出たら、その PC では遊んでいない）。結果は画面と `build/playlog/report.md` に出る（リポジトリには入らない）
 2. 結果を `TODO.todo` の「記録で判定」の項目と比べる
 3. 判定できた項目は、根拠の数字を添えて済みにする（一部だけなら、項目の下の「→ 記録」の行を直す）
 4. おかしい数字は「次にすること」に足す。数値を変えるのは、ユーザーに確かめてから
