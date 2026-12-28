@@ -719,6 +719,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 			if (qty == 64) screenshot(context, result, "3-10_bulk_64");
 			long before = serverMoney(s);
 			int itemsBefore = serverCount(s, good);
+			// Read again: the price recovers with time, and the screenshot above took some.
+			shown = context.computeOnClient(client -> (Long) call(screen, "previewTotal", view(context, screen, good), qty));
 			context.clickScreenButton("screen.ak_trade_expansion.confirm.buy");
 			long after = before;
 			for (int i = 0; i < 40 && after == before; i++) {
