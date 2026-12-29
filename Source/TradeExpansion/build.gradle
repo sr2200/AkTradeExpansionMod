@@ -371,7 +371,7 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 25
-	// No annotation processors: Minecraft 26.4 is not obfuscated, so Mixin needs no refmap. Without this the IDE finds
+	// No annotation processors: Minecraft 26.4.1 is not obfuscated, so Mixin needs no refmap. Without this the IDE finds
 	// Mixin's processor on the classpath and reports "Unable to locate obfuscation mapping".
 	it.options.compilerArgs.add("-proc:none")
 }

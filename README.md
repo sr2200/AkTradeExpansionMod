@@ -1,6 +1,6 @@
 # AK Trade Expansion
 
-Minecraft Java Edition 26.4 向けの Fabric Mod です。コインと屋台で売り買いする、**相場が動く経済**を追加します。
+Minecraft Java Edition 26.4.1 向けの Fabric Mod です。コインと屋台で売り買いする、**相場が動く経済**を追加します。
 
 売りすぎると値が下がり、買い占めると値が上がって売り切れます。時間がたつと相場は元に戻ります。近くの市場どうしは相場が連動し、遠くの市場とは値段に差が出るので、安い村で仕入れて高い村で売る「商いの旅」が遊べます。
 
@@ -23,7 +23,7 @@ Minecraft Java Edition 26.4 向けの Fabric Mod です。コインと屋台で�
 |---|---|
 | Mod ID | `ak_trade_expansion`（表示名「AK Trade Expansion」） |
 | バージョン | 1.0.0+26.4（最後に公開した版。`Source/TradeExpansion/gradle.properties` の `version` と Minecraft の版。変わったことは [更新内容](docs/release/CHANGES.md)） |
-| 対応 | Minecraft Java Edition 26.4 / Fabric Loader 0.20.1 以上 / Fabric API（必須） / Java 25 以上 |
+| 対応 | Minecraft Java Edition 26.4.1（公開済みの 1.0.0 は 26.4 向け） / Fabric Loader 0.20.1 以上 / Fabric API（必須） / Java 25 以上 |
 | 動作環境 | シングルプレイ・マルチプレイ（サーバーとクライアントの両方に入れます） |
 | 任意の連携 | Mod Menu＋YACL、JourneyMap、Xaero's Minimap、JEI か REI（「[他の Mod との連携](#他の-mod-との連携)」） |
 | 配布 | [Crafters Colony（マイクラコミュニティ）の投稿ページ](https://minecraft-mcworld.com/272453/)（最新公開版 1.0.0+26.4、2026-12-19） |
@@ -37,7 +37,7 @@ Minecraft Java Edition 26.4 向けの Fabric Mod です。コインと屋台で�
 
 ## 導入
 
-1. Fabric Loader をインストールし、Minecraft 26.4 の Fabric の起動構成を作ります
+1. Fabric Loader をインストールし、Minecraft 26.4.1 の Fabric の起動構成を作ります
 2. Fabric API を `mods` フォルダ（Windows の既定は `%APPDATA%\.minecraft\mods`）に入れます
 3. 配布 zip の中の `ak_trade_expansion-<バージョン>.jar` を `mods` フォルダに入れます（古い `ak_trade_expansion-*.jar` があれば先に消します）
 4. （任意）連携する Mod を入れます
@@ -567,7 +567,7 @@ Minecraft Java Edition 26.4 向けの Fabric Mod です。コインと屋台で�
 | Xaero's Minimap（World Map も） | JourneyMap が無い時、掲示板の「座標を表示」「この市場の座標」を押すと、チャットに Xaero's Minimap の「[Add]」が出ます。押すと地点の追加画面が市場の名前・座標・次元で開きます（金色）。Xaero's World Map も入れていれば、その地点は World Map にも出ます（World Map だけでは地点は使えません） |
 | AK Garden Breeding | 花の品種改良の Mod。一緒に入れると、育てた切り花・株・種がどの市場でも売れ（珍しいほど高い）、村ごとに好まれる花の品種、「寒さに強い赤い八重の株」のような花の依頼、村の建物「花屋」が加わります（設定や遊び方はその Mod の説明を見てください） |
 | AK Spare Earth | 作り直される資源ワールドの Mod。一緒に入れると、資源ワールドへの遠征の依頼・発見の報酬・「遠征の許可証」・死んだ時の落とし物の回収と保険が加わり、雇い人の探検家を資源ワールドの遺跡へ送れます（「[掲示板と依頼](#掲示板と依頼)」。API の入った新しい版が必要）。資源ワールドには、遠征の野営地のほかに市場ができません（村に交易所や商人がいても取引できません） |
-| JEI か REI | 市場で扱う品で R（レシピ）か U（使い道）を押すと「**市場の相場**」のページが出ます。今いる場所から半径512ブロック以内（同じ次元）でその品を扱う市場を、近い順に5つまで、方角と距離・買値・売値・在庫と一緒に並べます（値段は自分の評判の割引込み。開いている間は数秒ごとに更新）。品不足の市場は名前がオレンジです。EMI には対応していません。REI はまだ 26.4 版が出ていないので、今は JEI だけ使えます |
+| JEI か REI | 市場で扱う品で R（レシピ）か U（使い道）を押すと「**市場の相場**」のページが出ます。今いる場所から半径512ブロック以内（同じ次元）でその品を扱う市場を、近い順に5つまで、方角と距離・買値・売値・在庫と一緒に並べます（値段は自分の評判の割引込み。開いている間は数秒ごとに更新）。品不足の市場は名前がオレンジです。EMI には対応していません。 |
 
 ---
 
@@ -735,7 +735,7 @@ Gradle は JDK 25 で動かします。JDK の場所はパソコンごとに違�
 
 | コマンド | 内容 |
 |---|---|
-| `build.bat` | 普段のビルド。テストと jar（`build/libs/ak_trade_expansion-<version>.jar`）を作る。版は上げない（開発中の版 `1.0.1-dev.3+26.4` のような形が自動で付く） |
+| `build.bat` | 普段のビルド。テストと jar（`build/libs/ak_trade_expansion-<version>.jar`）を作る。版は上げない（開発中の版 `1.0.1-dev.3+26.4.1` のような形が自動で付く） |
 | `release.bat patch` / `minor` / `major` | 公開用のビルド。版を上げて（直しだけなら patch、機能を足したら minor、ワールドや設定の形が変わるなら major）、jar と配布用 zip（`build/distributions/AKTradeExpansion-<version>.zip`：jar・導入方法の README.txt・LICENSE）を作る。続けて、配布ページの下書き（`docs/release/post-draft.md` のバージョンと数）・スクリーンショット（`shots.bat`）も作り直す |
 | `autotest.bat` | ゲーム内の自動テスト（サーバー・クライアント・Mod Menu と YACL を外したクライアント3つ（両方なし・Mod Menu だけ・YACL だけ）・JEI・REI・JourneyMap・Xaero's Minimap をそれぞれ入れたクライアント4つ）を実行し、結果を `docs/release/ingame-checklist.md` と `autotest-report.md` に書き込む。クライアントのテストはゲームのウィンドウが数分開く（操作しない）。`autotest.bat server` / `client` / `minimal` / `variants` / `mods` / `spareearth`（AK Spare Earth を入れたクライアント。隣のフォルダでビルドしておく）でそれだけ。`build.bat gametest` でもサーバーのテストを実行する |
 | `shots.bat` | 配布ページ用のスクリーンショット4枚（交易画面・村の屋台と商人・掲示板・村の建物）を `docs/release/Screenshot/auto/` に撮る（ゲームのウィンドウが約5分開く） |

@@ -193,7 +193,7 @@ for (const p of pages) {
 const home = [
   '# AK Trade Expansion Wiki',
   '',
-  'Minecraft Java Edition 26.4 向けの Fabric Mod「AK Trade Expansion」の使い方と設計書です。',
+  'Minecraft Java Edition 26.4.1 向けの Fabric Mod「AK Trade Expansion」の使い方と設計書です。',
   '',
   ...toc.map((t) => '- **' + wikiLink(t.doc.top, t.doc.top) + '**：' + t.doc.about),
   '',

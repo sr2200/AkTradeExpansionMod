@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 概要
 
-Minecraft Java Edition 26.4 向けの Fabric Mod「AK Trade Expansion」（Mod ID `ak_trade_expansion`、パッケージ `com.akf.tradeexpansion`）。コインと屋台で取引する、相場が動く経済を追加する。Java 25、Fabric Loader 0.20.1、Fabric API。Minecraft 26.4 は難読化されていないので Mixin の refmap は無い（`-proc:none`）。
+Minecraft Java Edition 26.4.1 向けの Fabric Mod「AK Trade Expansion」（Mod ID `ak_trade_expansion`、パッケージ `com.akf.tradeexpansion`）。コインと屋台で取引する、相場が動く経済を追加する。Java 25、Fabric Loader 0.20.1、Fabric API。Minecraft 26.4.1 は難読化されていないので Mixin の refmap は無い（`-proc:none`）。
 
 Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジトリ直下には文書だけがある。
 
@@ -26,13 +26,13 @@ Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジト�
 
 - Git Bash（Bash ツール）から .bat を実行するときは、フルパスで `cmd` に渡す（`build.bat` とだけ書くと中の `gradlew.bat` が見つからず失敗する）。例：`Source/TradeExpansion` で `cmd //c "$(cygpath -w "$PWD/build.bat") --offline -q"`。`gradlew` を直接使うときも同じ形（`cmd //c "$(cygpath -w "$PWD/gradlew.bat") test --offline -q"`）。
 - 版の付け方（2026-12-04 に変えた。テンプレート `../_ModTemplate` と同じ）：
-  - 版は `大.中.小+Minecraft の版`（例 `0.5.0+26.4`）。`+` から後ろは版の比べ方に使われない
+  - 版は `大.中.小+Minecraft の版`（例 `0.5.0+26.4.1`）。`+` から後ろは版の比べ方に使われない
   - 小は直しだけ（`release.bat patch`）、中は機能を足した・変えた（`release.bat minor`）、大はワールド・設定・データパックの形や API が変わる（`release.bat major`）。`0.x` はベータ版で、`1.0.0` にする時はユーザーが決める
   - `gradle.properties` の `version` は**最後に公開した版**。変えるのは `release.bat`（`tools/version/bump.ps1`）だけ。手で書きかえない
-  - 開発中のビルドは `build.gradle` が自動で `<次の小の版>-dev.<タグ v<版> からのコミット数>+26.4` にする（例 `0.4.1-dev.3+26.4`）。公開用は `-Prelease` を付ける（`release.bat` が付ける）
+  - 開発中のビルドは `build.gradle` が自動で `<次の小の版>-dev.<タグ v<版> からのコミット数>+26.4.1` にする（例 `0.4.1-dev.3+26.4.1`）。公開用は `-Prelease` を付ける（`release.bat` が付ける）
   - 公開したら、コミットしてからタグ `v<版>`（例 `v0.5.0`。Minecraft の版は付けない）を付けて push する（ユーザーに確認してから）
   - GitHub の Release には、配布 zip と一緒に API の jar `build/libs/ak_trade_expansion-<版>-api.jar` も付ける（`gh release upload v<版> build/libs/ak_trade_expansion-<版>-api.jar`）。AK Garden Breeding の GitHub Actions（release.yml）が、ここから API を落としてビルドする（2026-12-12。v0.5.0 には後から付けた）
-  - `gradlew publishToMavenLocal` で出す API の版も同じ形になる。Garden Breeding などに使わせる時は `gradlew publishToMavenLocal -Prelease`（`0.4.1+26.4` のような形）にし、使う側の版の指定もそれに合わせる
+  - `gradlew publishToMavenLocal` で出す API の版も同じ形になる。Garden Breeding などに使わせる時は `gradlew publishToMavenLocal -Prelease`（`0.4.1+26.4.1` のような形）にし、使う側の版の指定もそれに合わせる
 - Gradle は JDK 25 で動かす。JDK の場所はリポジトリではなく、ユーザーの `~/.gradle/gradle.properties` の `org.gradle.java.home` に書く（PC ごとに違うため。2026-12-17 に `gradle.properties` から移した）。
 - OneDrive の同期フォルダで `Failed to clean up stale outputs` が出たら `build` フォルダを消して再実行する。
 - 商品一覧 `docs/goods-list.md`（README からリンク）は生成物。商品データを変えたら、リポジトリ直下で `node Source/TradeExpansion/tools/docs/goodslist.js .` を実行して作り直す。遺物の商品（72種の `goods/*.json`・商品グループ・品のタグ `relics`）は `tools/relics/genrelics.js`（表を直して `Source/TradeExpansion` で実行し、続けて商品一覧も作り直す）、村の屋台の構造物 NBT は `tools/structures/genstall.js`、進捗の JSON と言語ファイルの訳は `tools/advancements/genadv.js`（表を直して `Source/TradeExpansion` で実行）、Mod のアイコンは `tools/icon/genicon.js`、荷箱のテクスチャは `tools/icon/gencrate.js`、商人の手帳のテクスチャは `tools/icon/gennotebook.js`、遠征の許可証のテクスチャは `tools/icon/genexpedition.js`、遠征の保険証のテクスチャは `tools/icon/geninsurance.js`、店の棚のテクスチャは `tools/icon/genshopshelf.js`（出力先に `textures/block` のフォルダを渡す）、公開ページ用のサムネイル（バージョンを入れていないので、リリースごとには作り直さない。見た目や機能の紹介を変えた時だけ）は `tools/thumbnail/genthumb.ps1` で生成する（pwsh で実行する。Windows PowerShell 5 では日本語が化ける）。
@@ -75,6 +75,7 @@ Gradle プロジェクトは `Source/TradeExpansion/` にある。リポジト�
 | 機能の追加・大きな直し | 始める前に `main` からブランチ（例：`feature/merchant-rank`・`fix/crash-on-join`）を作り、そこにコミットする（`main` には直接コミットしない）。できたら push して PR にし、手元で `build.bat` が通ったことを確かめてから（PR で動く CI は無い）マージする。PR の本文は日本語で、変えたことと確かめたこと（ビルド・テスト）を書く |
 | Issue を直す | コミットか PR の本文に `Closes #<番号>` と書く（マージした時に Issue が閉じる） |
 
+- Minecraft の版ごとのブランチ（2026-12-30）：`main` は 26.4.1。26.4 向けの直しは `mc-26.4`（26.4.1 に上げる直前の `main` から作った）で行い、両方に要る直しは `main` でコミットしてから `git cherry-pick` で `mc-26.4` に写す（`main` を `mc-26.4` にマージしない）。`mc-26.4` でビルドすると `my_mods` の jar が 26.4 用に入れ替わる（`-PnoCopyMyMods` で止められる）
 - 作業を始める時は今のブランチを確かめる（`git branch --show-current`）。続きの作業は、`TODO.todo` やブランチ名を見て、そのブランチで行う
 - ブランチの push・PR を作ること・PR のマージ・ブランチの削除・Issue を閉じることは、ユーザーに言われた時だけ行う
 - 公開（`release.bat`・タグ `v<版>`）は、PR をマージした後の `main` で行う
