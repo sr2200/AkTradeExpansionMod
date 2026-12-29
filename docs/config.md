@@ -349,7 +349,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.relief` | `true` | — | 村人が亡くなった村が救援を求め、食料・材木の救援の依頼を出す | `"relief": false`（救援なし） |
 | `adventure.reliefDeaths` | `2` | 1〜100 | 1日（ゲーム内）にこの数の村人が市場の近くで亡くなると救援を求める。プレイヤーが倒した村人は数えない | `"reliefDeaths": 4` |
 | `adventure.reliefGoods` | `2` | 1〜5 | 1回の救援で求める品の数（品ごとに救援の依頼が1つ） | `"reliefGoods": 1` |
-| `adventure.reliefValue` | `1500` | 10〜1,000,000 | 救援の依頼1つの量。基準価格でこの値打ち（c）になる数にする（8〜128個） | `"reliefValue": 3000`（多めに求める） |
+| `adventure.reliefValue` | `1500` | 10〜1,000,000 | 救援の依頼1つの量。基準価格でこの値打ち（c）になる数にする（8〜128個）。128個でもこの半分に届かない安い品は、ほかに品がある限り選ばれない | `"reliefValue": 3000`（多めに求める） |
 | `adventure.reliefDays` | `3.0` | 0.25〜100 | 救援を求める日数（ゲーム内日） | `"reliefDays": 5.0` |
 | `adventure.reliefCooldownDays` | `7.0` | 0〜1000 | 救援を届けた後、同じ市場がまた救援を求めるまでの日数（ゲーム内日）。`0` で待たない | `"reliefCooldownDays": 3.0` |
 | `adventure.reliefRewardRatio` | `1.2` | 0〜10 | 届けた1個の報酬 ＝ その品の基準価格 × この値 | `"reliefRewardRatio": 1.0` |

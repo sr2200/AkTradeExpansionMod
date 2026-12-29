@@ -49,6 +49,15 @@ class AdventureMathTest {
 	}
 
 	@Test
+	void reliefSkipsGoodsTooCheapToReachHalfTheValue() {
+		assertFalse(AdventureMath.reliefWorthwhile(1500, 2, 128, 0.5)); // cobblestone: 256
+		assertFalse(AdventureMath.reliefWorthwhile(1500, 5.8, 128, 0.5)); // 742.4
+		assertTrue(AdventureMath.reliefWorthwhile(1500, 7, 128, 0.5)); // wheat: 896
+		assertTrue(AdventureMath.reliefWorthwhile(1500, 8, 128, 0.5)); // logs: 1024
+		assertTrue(AdventureMath.reliefWorthwhile(256, 1, 128, 0.5)); // exactly half
+	}
+
+	@Test
 	void reliefRewardIsRoundedUp() {
 		assertEquals(36, AdventureMath.reliefReward(30, 1, 1.2));
 		assertEquals(4, AdventureMath.reliefReward(3, 1, 1.2)); // 3.6

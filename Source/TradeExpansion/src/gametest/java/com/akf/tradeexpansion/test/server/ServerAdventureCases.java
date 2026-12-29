@@ -32,7 +32,9 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import com.akf.tradeexpansion.board.BoardService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.AdventureMath;
+import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketOrigin;
 import com.akf.tradeexpansion.market.Reputation;
@@ -60,6 +62,7 @@ import java.util.List;
 
 import static com.akf.tradeexpansion.test.server.AutotestCheck.equal;
 import static com.akf.tradeexpansion.test.server.AutotestCheck.that;
+import static com.akf.tradeexpansion.test.server.ServerCase.full;
 import static com.akf.tradeexpansion.test.server.ServerCase.partial;
 
 /** Server cases of chapter 63 (adventures, design AB). */
@@ -69,6 +72,10 @@ final class ServerAdventureCases {
 	private static final Identifier OUTPOST = Identifier.withDefaultNamespace("pillager_outpost");
 
 	private ServerAdventureCases() {
+	}
+
+	private static Identifier good(String name) {
+		return Identifier.parse("ak_trade_expansion:" + name);
 	}
 
 	static List<ServerCase> all() {
@@ -848,6 +855,29 @@ final class ServerAdventureCases {
 					equal(2, ReliefService.requests(market).size(), "relief requests without a cooldown");
 					market.requests().removeIf(Request::isRelief);
 					ReliefService.clearDeaths();
+				})));
+		cases.add(full("relief_skips_cheap_goods", List.of("63-70"),
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					market.requests().removeIf(Request::isRelief);
+					for (Identifier id : List.copyOf(market.goods().keySet())) market.removeGood(id);
+					List<Identifier> dear = List.of(good("bread"), good("beef"), good("pumpkin_pie"));
+					List<Identifier> cheap = List.of(good("cobblestone"), good("melon_slice"), good("sand"));
+					for (Identifier id : dear) market.addGood(id, new GoodState(1.0, 0, GoodsCatalog.get(id).targetStock(), c.now()));
+					for (Identifier id : cheap) market.addGood(id, new GoodState(1.0, 0, GoodsCatalog.get(id).targetStock(), c.now()));
+					for (int i = 0; i < 40; i++) {
+						that(ReliefService.post(c.level(), market, c.now() + i), "no call for relief");
+						List<Identifier> asked = ReliefService.requests(market).stream().map(Request::goods).toList();
+						that(asked.size() == 2 && dear.containsAll(asked), "relief asks for cheap goods: %s", asked);
+						market.requests().removeIf(Request::isRelief);
+					}
+					// one good that is worth it: the dearest of the cheap ones joins it
+					market.removeGood(good("beef"));
+					market.removeGood(good("pumpkin_pie"));
+					Identifier dearest = cheap.stream().max(java.util.Comparator.comparingDouble(id -> market.params(id).basePrice())).orElseThrow();
+					ReliefService.post(c.level(), market, c.now());
+					List<Identifier> asked = ReliefService.requests(market).stream().map(Request::goods).toList();
+					that(asked.equals(List.of(good("bread"), dearest)), "relief goods of a poor market: %s, not bread and %s", asked, dearest);
+					market.requests().removeIf(Request::isRelief);
 				})));
 		cases.add(partial("adventure_rumor", List.of("63-13"),
 				"掲示板の半径より遠い（700ブロック先）、まだ取引していない市場に品不足があると、掲示板にうわさ（方角と100ブロック単位の距離、品の名前、開けない行）が設定の数まで出て、"

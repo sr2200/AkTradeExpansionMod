@@ -182,6 +182,9 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				List.of("27-11"), null));
 		cases.add(new ClientCase("clock_advance_updates_open_screen", List.of("13-10"),
 				"開いたままの交易画面に新しい時計が届き、依頼の残り時間の表示がすぐ減ること（建設・雇い人の残り時間は clock_advance_staff_and_town で見る）", true, ClientChecklistTests::clockAdvance));
+		cases.add(new ClientCase("villager_payment_lines", List.of("12-14", "57-1", "57-2"),
+				"村人の取引画面の支払い欄の下の「代金（カード・口座）」（口座 12,345,678c）と「エメラルド◯個で払う」（足りないと赤）が、日本語・英語の4つの画面の大きさで、枠からはみ出さず、ほかの文字と重ならないこと",
+				true, ClientScreenCases::villagerPaymentLines));
 		cases.add(new ClientCase("villager_coin_prices", List.of("12-1"), null, true, ClientScreenCases::villagerPrices,
 				List.of("12-4"), "支払い欄の下の「代金（所持）」が、所持金が足りない時は赤、足りる時は灰色になること（品物が出ない・取れないはサーバーのテストで見ている）"));
 		cases.add(new ClientCase("bank_card_buttons", List.of("7-8", "7-9"), null, true, ClientBankQuestCases::cardButtons));

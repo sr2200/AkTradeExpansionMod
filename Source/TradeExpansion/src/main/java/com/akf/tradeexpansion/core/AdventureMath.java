@@ -55,6 +55,14 @@ public final class AdventureMath {
 		return (int) Math.clamp(units, min, max);
 	}
 
+	/**
+	 * AB-7 (v1.93): whether a relief request for goods of this base price is worth making: {@code max} units reach at least
+	 * {@code share} of {@code value} (cobblestone would be a stack-hauling job for next to nothing).
+	 */
+	public static boolean reliefWorthwhile(double value, double basePrice, int max, double share) {
+		return basePrice * max >= Math.max(0, value) * share - 1e-9;
+	}
+
 	/** AB-7: coins for delivering {@code units} to a relief request: ceil(base price × units × ratio). */
 	public static long reliefReward(double basePrice, int units, double ratio) {
 		return (long) Math.ceil(Math.max(0, basePrice) * Math.max(0, units) * Math.max(0, ratio) - 1e-9);

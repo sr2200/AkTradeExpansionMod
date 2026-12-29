@@ -58,6 +58,8 @@ public final class ReliefService {
 	/** Relief requests ask for at least / at most this many units. */
 	static final int MIN_UNITS = 8;
 	static final int MAX_UNITS = 128;
+	/** v1.93: goods whose {@link #MAX_UNITS} units are worth less than this share of the wanted value are too cheap. */
+	private static final double MIN_VALUE_SHARE = 0.5;
 
 	/** Times (market clock) villagers died lately, per market id. Not saved: a restart forgets the deaths. */
 	private static final Map<Long, Deque<Long>> DEATHS = new HashMap<>();
@@ -110,7 +112,8 @@ public final class ReliefService {
 
 	/**
 	 * AB-7: {@code market} calls for relief: {@code adventure.reliefGoods} relief requests for consumable goods it deals
-	 * in (food, timber; B-3). The players near the market are told.
+	 * in (food, timber; B-3). Goods too cheap to reach half of {@code adventure.reliefValue} are asked for only when there
+	 * are not enough others, the dearest first (v1.93). The players near the market are told.
 	 *
 	 * @return whether any request was posted
 	 */
@@ -125,11 +128,15 @@ public final class ReliefService {
 			candidates.add(goodsId);
 		}
 		if (candidates.isEmpty()) return false;
+		List<Identifier> cheap = new ArrayList<>(candidates);
+		candidates.removeIf(id -> !AdventureMath.reliefWorthwhile(config.reliefValue, market.params(id).basePrice(), MAX_UNITS, MIN_VALUE_SHARE));
+		cheap.removeAll(candidates);
+		cheap.sort(Comparator.comparingDouble((Identifier id) -> market.params(id).basePrice()).reversed());
 		Random random = new Random(MarketFactory.seed(level, market.center()) ^ now);
 		long deadline = now + Math.round(config.reliefDays * PriceModel.TICKS_PER_DAY);
 		List<Component> names = new ArrayList<>();
-		for (int i = 0; i < config.reliefGoods && !candidates.isEmpty(); i++) {
-			Identifier goodsId = candidates.remove(random.nextInt(candidates.size()));
+		for (int i = 0; i < config.reliefGoods && !(candidates.isEmpty() && cheap.isEmpty()); i++) {
+			Identifier goodsId = candidates.isEmpty() ? cheap.removeFirst() : candidates.remove(random.nextInt(candidates.size()));
 			double base = market.params(goodsId).basePrice();
 			int quantity = AdventureMath.reliefQuantity(config.reliefValue, base, MIN_UNITS, MAX_UNITS);
 			long reward = AdventureMath.reliefReward(base, quantity, config.reliefRewardRatio);

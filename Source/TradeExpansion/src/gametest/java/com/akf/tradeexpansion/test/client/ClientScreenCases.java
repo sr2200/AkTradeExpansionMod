@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.test.client;
 
+import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.currency.WalletService;
@@ -171,6 +172,122 @@ final class ClientScreenCases {
 			});
 			context.waitTicks(2);
 		}
+	}
+
+	/** Window width, height and GUI scale (0 = auto) the payment lines are checked at. */
+	private static final int[][] PAYMENT_SIZES = {{854, 480, 0}, {854, 480, 4}, {1920, 1080, 2}, {1920, 1080, 4}};
+	/** A large balance: the longest line a player will see. */
+	private static final long LARGE_BALANCE = 12_345_678;
+
+	/**
+	 * 12-14 / 57-1 / 57-2: the line under the payment slots when a card pays ("代金 N（カード・口座 M）", a large balance) and
+	 * when emeralds pay ("エメラルド N個で払う", red while too few are in the slot), in Japanese and English at several window
+	 * sizes: inside the panel, over no other text.
+	 */
+	static void villagerPaymentLines(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		context.setScreen(() -> null);
+		BlockPos at = s.world.getServer().computeOnServer(server -> player(server).blockPosition()).east(2);
+		UUID id = farmer(s, at);
+		long[] had = s.world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			long cash = WalletService.balance(player);
+			WalletService.pay(player, cash);
+			long bank = BankService.accounts(player).balance(player.getUUID());
+			BankService.accounts(player).add(player.getUUID(), LARGE_BALANCE - bank);
+			giveItems(player, Items.EMERALD_BLOCK, 25);
+			return new long[] {cash, bank};
+		});
+		ClientBankQuestCases.giveCard(s);
+		List<String> problems = new ArrayList<>();
+		try {
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				MerchantScreen screen = ClientResidentMoreCases.openTrades(context, at);
+				long bread = context.computeOnClient(c -> VillagerCoins.cardCharge(c.player, VillagerCoins.price(c.player, 0)));
+				int emeralds = (int) (long) context.computeOnClient(c -> (long) VillagerCoins.emeraldPrice(c.player, 3));
+				check(bread > 0 && emeralds > 0, "the bread costs %d by card, the bell %d emeralds", bread, emeralds);
+				String card = text("screen." + NS + ".villager_price_card", CoinItem.formatCopper(bread), CoinItem.formatCopper(LARGE_BALANCE));
+				String emerald = text("screen." + NS + ".villager_price_emeralds", emeralds);
+				for (int[] size : PAYMENT_SIZES) {
+					context.getInput().resizeWindow(size[0], size[1]);
+					context.runOnClient(client -> {
+						client.options.guiScale().set(size[2]);
+						client.resizeGui();
+					});
+					context.waitTicks(3);
+					String where = String.format("%s %dx%d GUI %s", language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
+					String name = language + "_" + size[0] + "_gui" + size[2];
+					chooseTrade(context, screen, 0);
+					paymentLine(context, screen, where + " card", card, 0xFF404040, problems);
+					screenshot(context, result, "12-14_villager_card_" + name);
+					chooseTrade(context, screen, 3);
+					paymentLine(context, screen, where + " emeralds", emerald, 0xFF404040, problems);
+					screenshot(context, result, "57-1_villager_emeralds_" + name);
+				}
+				// Fewer blocks than the bell costs in the slot: the line turns red (57-2).
+				setPayment(s, 1);
+				paymentLine(context, screen, language + " too few emeralds", emerald, 0xFFA02020, problems);
+				screenshot(context, result, "57-2_villager_emeralds_short_" + language);
+				setPayment(s, 25);
+			}
+		} finally {
+			context.runOnClient(c -> {
+				if (c.player != null && c.gui.screen() instanceof MerchantScreen) c.player.closeContainer();
+			});
+			context.setScreen(() -> null);
+			context.getInput().resizeWindow(854, 480);
+			context.runOnClient(client -> {
+				client.options.guiScale().set(0);
+				client.resizeGui();
+			});
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			context.waitTicks(3);
+			ClientBankQuestCases.takeCards(s);
+			s.world.getServer().runOnServer(server -> {
+				var v = server.overworld().getEntity(id);
+				if (v != null) v.discard();
+				ServerPlayer player = player(server);
+				for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+					if (player.getInventory().getItem(i).is(Items.EMERALD_BLOCK)) player.getInventory().setItem(i, ItemStack.EMPTY);
+				}
+				BankService.accounts(player).add(player.getUUID(), had[1] - BankService.accounts(player).balance(player.getUUID()));
+				WalletService.give(player, had[0]);
+			});
+			context.waitTicks(2);
+		}
+		problems.forEach(p -> com.akf.tradeexpansion.test.AutotestReport.LOGGER.info("LAYOUT {}", p));
+		check(problems.isEmpty(), "%d problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	/** Clicks trade {@code row} of the villager's list. */
+	private static void chooseTrade(ClientGameTestContext context, MerchantScreen screen, int row) {
+		int[] at = context.computeOnClient(c -> new int[] {leftPos(screen), topPos(screen)});
+		clickAt(context, at[0] + 5 + 44, at[1] + 16 + row * 20 + 10);
+		mouseAway(context);
+		context.waitTicks(5);
+	}
+
+	/** Puts {@code blocks} blocks of emerald in the first payment slot of the trade screen that is open. */
+	private static void setPayment(Session s, int blocks) {
+		s.world.getServer().runOnServer(server -> player(server).containerMenu.getSlot(0).set(new ItemStack(Items.EMERALD_BLOCK, blocks)));
+		s.context.waitTicks(5);
+	}
+
+	/** The line {@code expected} is drawn whole, in {@code color}, inside the panel's margin and over no other text. */
+	private static void paymentLine(ClientGameTestContext context, MerchantScreen screen, String where, String expected, int color, List<String> problems) {
+		List<TextRecorder.Text> texts = TextRecorder.capture(context);
+		TextRecorder.Text line = texts.stream().filter(t -> t.text().equals(expected)).findFirst().orElse(null);
+		if (line == null) {
+			problems.add(where + ": no line \"" + expected + "\": " + strings(texts));
+			return;
+		}
+		if (line.color() != color) problems.add(where + ": " + line + String.format(" is %08x, not %08x", line.color(), color));
+		LayoutCheck.Panel panel = context.computeOnClient(c -> ClientChecklistTests.panel(screen));
+		if (line.x1() > panel.x1() - 5) problems.add(where + ": " + line + " reaches the frame of the panel (" + panel.x1() + ")");
+		context.computeOnClient(c -> ClientChecklistTests.layoutProblems(c, where, texts, panel)).stream()
+				.filter(p -> p.contains("\"" + expected + "\"")).forEach(problems::add);
 	}
 
 	private static TextRecorder.Text priceLine(ClientGameTestContext context, String prefix) {
