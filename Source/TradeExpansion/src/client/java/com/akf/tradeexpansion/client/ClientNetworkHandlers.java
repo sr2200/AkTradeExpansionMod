@@ -106,6 +106,7 @@ public final class ClientNetworkHandlers {
 		// Stage 14a (design H): coin prices of the villager trade screen; an empty array means coin trades are off.
 		ClientPlayNetworking.registerGlobalReceiver(VillagerPricesS2C.TYPE, (payload, context) -> {
 			java.util.UUID id = context.player().getUUID();
+			VillagerCoins.setPaysEmeralds(context.player(), payload.payEmeralds());
 			if (payload.prices().length == 0) VillagerCoins.clear(id);
 			else VillagerCoins.put(id, new VillagerCoins.Prices(payload.containerId(), payload.prices(), payload.emeralds(),
 					payload.cardBalance(), payload.cardFeeFree()));

@@ -853,6 +853,7 @@ final class ServerWorldCases {
 					that(VillagerCoins.goodsOf(new ItemStack(Items.BELL)) == null, "the bell became a market good");
 					Villager v = farmer(c, stall.east(4));
 					equal(10, v.getOffers().get(BELL).getCostA().getCount(), "vanilla emeralds for the bell");
+					VillagerCoins.setPaysEmeralds(player, true); // the payment button (57-7 has its own case)
 					// x10 (the default): 100 emeralds, more than a stack, so blocks of emerald pay (57-6).
 					equal(10, TradeExpansionConfig.get().villager.emeraldMultiplier, "default villager.emeraldMultiplier");
 					c.emptyInventory(player);
@@ -932,6 +933,58 @@ final class ServerWorldCases {
 					equal(0, VillagerCoins.emeraldPrice(player, BELL), "emeralds for the bell with acceptEmeralds off");
 					select(menu, BELL);
 					that(menu.getSlot(0).getItem().isEmpty(), "emeralds were moved in with acceptEmeralds off");
+					VillagerCoins.setPaysEmeralds(player, false);
+				})));
+		cases.add(partial("villager_payment_choice", List.of("57-7", "57-8"),
+				"初めはエメラルドを持っていてもコインで払い、切り替えの要求でエメラルドブロックが支払い欄に入ってエメラルドで払え、もう一度でインベントリに戻ってコインで払い、選んだ払い方は画面を開き直しても続くこと。"
+						+ "違う画面・範囲外の取引の要求は無視し、576個を超える時はエメラルドが入らずコインで払うこと（ボタンの見た目はクライアントのテストで見る）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					VillagerCoins.setPaysEmeralds(player, false);
+					Villager v = farmer(c, stall.east(4));
+					c.emptyInventory(player);
+					player.getInventory().add(new ItemStack(Items.EMERALD_BLOCK, 25));
+					c.giveMoney(player, 10_000);
+					long money = c.balance(player);
+					MerchantMenu menu = openMerchant(c, player, v);
+					that(select(menu, BELL).is(Items.BELL), "the bell is not offered for coins");
+					that(menu.getSlot(0).getItem().isEmpty(), "emeralds were moved in without being chosen: %s", menu.getSlot(0).getItem());
+					// requests that must do nothing
+					VillagerCoins.handle(player, new com.akf.tradeexpansion.network.VillagerPaymentC2S(menu.containerId + 1, BELL, true));
+					VillagerCoins.handle(player, new com.akf.tradeexpansion.network.VillagerPaymentC2S(menu.containerId, 99, true));
+					VillagerCoins.handle(player, new com.akf.tradeexpansion.network.VillagerPaymentC2S(menu.containerId, -1, true));
+					that(!VillagerCoins.paysEmeralds(player) && menu.getSlot(0).getItem().isEmpty(), "a wrong request changed the payment");
+					menu.clicked(2, 0, ContainerInput.PICKUP, player);
+					equal(money - VillagerCoins.price(player, BELL), c.balance(player), "money after paying in coins");
+					equal(25, c.count(player, Items.EMERALD_BLOCK), "blocks after paying in coins");
+					player.getInventory().add(menu.getCarried().copy());
+					menu.setCarried(ItemStack.EMPTY);
+					money = c.balance(player);
+					// emeralds
+					VillagerCoins.handle(player, new com.akf.tradeexpansion.network.VillagerPaymentC2S(menu.containerId, BELL, true));
+					equal(25, menu.getSlot(0).getItem().getCount(), "blocks in the payment slot after choosing emeralds");
+					menu.clicked(2, 0, ContainerInput.PICKUP, player);
+					that(menu.getCarried().is(Items.BELL), "taken with emeralds: %s", menu.getCarried());
+					player.getInventory().add(menu.getCarried().copy());
+					menu.setCarried(ItemStack.EMPTY);
+					equal(money, c.balance(player), "money after paying with emeralds");
+					// kept for the next screen
+					menu = openMerchant(c, player, v);
+					select(menu, BELL);
+					equal(13, menu.getSlot(0).getItem().getCount(), "blocks in the payment slot of the next screen");
+					// back to coins
+					VillagerCoins.handle(player, new com.akf.tradeexpansion.network.VillagerPaymentC2S(menu.containerId, BELL, false));
+					that(menu.getSlot(0).getItem().isEmpty(), "the blocks stayed in the payment slot: %s", menu.getSlot(0).getItem());
+					equal(13, c.count(player, Items.EMERALD_BLOCK), "blocks back in the inventory");
+					that(menu.getSlot(2).getItem().is(Items.BELL), "the bell is not offered for coins again");
+					// more than a stack of blocks is worth (x60: 600): coins pay although emeralds are chosen
+					c.config(cfg -> cfg.villager.emeraldMultiplier = 60);
+					for (int i = 0; i < 2; i++) player.getInventory().add(new ItemStack(Items.EMERALD_BLOCK, 64));
+					menu = openMerchant(c, player, v);
+					VillagerCoins.handle(player, new com.akf.tradeexpansion.network.VillagerPaymentC2S(menu.containerId, BELL, true));
+					equal(600, VillagerCoins.emeraldPrice(player, BELL), "emeralds for the bell at x60");
+					that(menu.getSlot(0).getItem().isEmpty(), "blocks that cannot pay were moved in: %s", menu.getSlot(0).getItem());
+					that(menu.getSlot(2).getItem().is(Items.BELL), "the bell is not offered for coins at x60");
+					VillagerCoins.setPaysEmeralds(player, false);
 				})));
 		cases.add(partial("villager_discount_lowers_coins", List.of("12-12"), "村の英雄の効果で村人が値引きすると、コインの代金も安くなること（評判を上げる・ゾンビ村人を治すは見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {

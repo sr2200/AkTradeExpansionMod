@@ -5,7 +5,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MerchantContainer;
 import net.minecraft.world.inventory.MerchantMenu;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
@@ -41,12 +40,11 @@ public abstract class MerchantMenuMixin {
 		if (player == null || !VillagerCoins.active(player) || !VillagerCoins.isEmerald(cost)) return;
 		int need = VillagerCoins.emeraldPrice(player, tradeExpansion$moving);
 		ItemStack inSlot = tradeContainer.getItem(slot);
-		if (need > 0 && need <= Items.EMERALD.getDefaultMaxStackSize()
-				&& tradeExpansion$count(player, Items.EMERALD) + (inSlot.is(Items.EMERALD) ? inSlot.getCount() : 0) >= need) return; // vanilla moves them
+		boolean chosen = VillagerCoins.paysEmeralds(player); // v1.94: coins pay unless the player chose emeralds
+		if (chosen && VillagerCoins.looseEmeraldsPay(player, need, inSlot)) return; // vanilla moves them
 		ci.cancel();
-		if (need <= 0 || !(inSlot.isEmpty() || inSlot.is(Items.EMERALD_BLOCK))) return;
-		int blocks = tradeExpansion$count(player, Items.EMERALD_BLOCK);
-		if ((blocks + inSlot.getCount()) * VillagerCoins.EMERALDS_PER_BLOCK < need) return; // too few: coins pay
+		if (!chosen || !(inSlot.isEmpty() || inSlot.is(Items.EMERALD_BLOCK))) return;
+		if (!VillagerCoins.blocksPay(player, need, inSlot)) return; // too few: coins pay
 		// As vanilla does with emeralds, fill the slot up to a stack, so shift-clicking can buy again.
 		Inventory inventory = player.getInventory();
 		for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
@@ -62,18 +60,6 @@ public abstract class MerchantMenuMixin {
 				tradeContainer.setItem(slot, current);
 			}
 		}
-	}
-
-	/** Count of {@code item} in the player's inventory (main only: hotbar included, armor and offhand not). */
-	@Unique
-	private static int tradeExpansion$count(Player player, Item item) {
-		int n = 0;
-		Inventory inventory = player.getInventory();
-		for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
-			ItemStack stack = inventory.getItem(i);
-			if (stack.is(item)) n += stack.getCount();
-		}
-		return n;
 	}
 
 	@Inject(method = "tryMoveItems", at = @At("TAIL"))
