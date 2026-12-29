@@ -222,7 +222,20 @@ final class ClientScreenCases {
 					chooseTrade(context, screen, 0);
 					paymentLine(context, screen, where + " card", card, 0xFF404040, problems);
 					screenshot(context, result, "12-14_villager_card_" + name);
+					paymentButton(context, screen, where + " bread", "card", false, problems); // a market good: coins only
 					chooseTrade(context, screen, 3);
+					if (!context.computeOnClient(c -> VillagerCoins.paysEmeralds(c.player))) {
+						// 57-7: coins (here the card) pay until the button is pressed.
+						check(context.computeOnClient(c -> screen.getMenu().getSlot(0).getItem().isEmpty()), "emeralds were moved in without being chosen");
+						paymentButton(context, screen, where + " bell", "card", true, problems);
+						screenshot(context, result, "57-7_villager_pay_card_" + name);
+						clickWidget(context, text(PAY + "card"));
+						mouseAway(context);
+						context.waitTicks(5);
+						check(s.world.getServer().computeOnServer(server -> player(server).containerMenu.getSlot(0).getItem().is(Items.EMERALD_BLOCK)),
+								"the server did not move the emeralds in");
+					}
+					paymentButton(context, screen, where + " bell with emeralds", "emeralds", true, problems);
 					paymentLine(context, screen, where + " emeralds", emerald, 0xFF404040, problems);
 					screenshot(context, result, "57-1_villager_emeralds_" + name);
 				}
@@ -231,6 +244,24 @@ final class ClientScreenCases {
 				paymentLine(context, screen, language + " too few emeralds", emerald, 0xFFA02020, problems);
 				screenshot(context, result, "57-2_villager_emeralds_short_" + language);
 				setPayment(s, 25);
+				// 57-9: the tooltip over the cost names both prices; the bread's says coins only.
+				int[] corner = context.computeOnClient(c -> new int[] {leftPos(screen), topPos(screen)});
+				for (int row : new int[] {3, 0}) {
+					moveTo(context, corner[0] + 15, corner[1] + 16 + row * 20 + 6);
+					context.waitTicks(3);
+					String tip = String.join(" ", strings(tooltip(TextRecorder.capture(context))));
+					String wanted = row == 3 ? text(PAY_TIP + "emeralds", emeralds) : text(PAY_TIP + "coins_only");
+					if (!tip.contains(wanted)) problems.add(language + " row " + (row + 1) + ": the tooltip says \"" + tip + "\", not \"" + wanted + "\"");
+					screenshot(context, result, "57-9_villager_tip_" + row + "_" + language);
+				}
+				mouseAway(context);
+				// Pressed again: back to the card, and the emeralds back in the inventory.
+				clickWidget(context, text(PAY + "emeralds"));
+				mouseAway(context);
+				context.waitTicks(5);
+				paymentButton(context, screen, language + " back to coins", "card", true, problems);
+				check(s.world.getServer().computeOnServer(server -> player(server).containerMenu.getSlot(0).getItem().isEmpty()
+						&& count(player(server), Items.EMERALD_BLOCK) == 25), "the emeralds did not go back to the inventory");
 			}
 		} finally {
 			context.runOnClient(c -> {
@@ -249,6 +280,7 @@ final class ClientScreenCases {
 				var v = server.overworld().getEntity(id);
 				if (v != null) v.discard();
 				ServerPlayer player = player(server);
+				VillagerCoins.setPaysEmeralds(player, false);
 				for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
 					if (player.getInventory().getItem(i).is(Items.EMERALD_BLOCK)) player.getInventory().setItem(i, ItemStack.EMPTY);
 				}
@@ -259,6 +291,26 @@ final class ClientScreenCases {
 		}
 		problems.forEach(p -> com.akf.tradeexpansion.test.AutotestReport.LOGGER.info("LAYOUT {}", p));
 		check(problems.isEmpty(), "%d problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	private static final String PAY = "screen." + NS + ".villager_pay.";
+	private static final String PAY_TIP = "tooltip." + NS + ".villager_pay.";
+
+	/** 57-7: the payment button says {@code method}, can be pressed or not, stays inside the panel and covers no text. */
+	private static void paymentButton(ClientGameTestContext context, MerchantScreen screen, String where, String method, boolean active, List<String> problems) {
+		String label = text(PAY + method);
+		AbstractWidget button = context.computeOnClient(c -> screen.children().stream().filter(w -> w instanceof AbstractWidget a && a.isVisible()
+				&& a.getMessage().getString().equals(label)).map(w -> (AbstractWidget) w).findFirst().orElse(null));
+		if (button == null) {
+			problems.add(where + ": no button \"" + label + "\"");
+			return;
+		}
+		if (button.active != active) problems.add(where + ": the button \"" + label + "\" is " + (button.active ? "on" : "off"));
+		LayoutCheck.Panel panel = context.computeOnClient(c -> ClientChecklistTests.panel(screen));
+		if (button.getX() + button.getWidth() > panel.x1() - 5) problems.add(where + ": the button reaches the frame of the panel");
+		List<TextRecorder.Text> texts = TextRecorder.capture(context);
+		context.computeOnClient(c -> ClientChecklistTests.layoutProblems(c, where, texts, panel)).stream()
+				.filter(p -> p.contains("\"" + label + "\"")).forEach(problems::add);
 	}
 
 	/** Clicks trade {@code row} of the villager's list. */

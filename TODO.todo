@@ -1,6 +1,7 @@
 遊んで確かめる（26-12-26 に、確かめ方で分け直した。遊びながらチェックリストを見る必要は無い。ふつうに遊んだ後に、遊んだ PC で「遊んだ記録を見て」と頼めば、Claude が docs/release/playlog.md の手順で判定する。1つの項目にほかの確かめ方も要る時は @画像・@感想 を付けた。番号は docs/release/ingame-checklist.md。新しい項目は合うまとまりに足す）:
   次にすること:
     どの PC でもできる（Claude が、頼まれたら始める。遊んだ記録は要らない）:
+      ☐ 村人の取引画面の「支払い」ボタン（v1.94、ブランチ feature/villager-payment）を画像で確かめる：遊んでいない時に runClientGameTest を -Pautotest.only=villager_payment_lines+villager_coin_prices で実行（ゲームのウィンドウが約1分開く。前の build/autotest/client-results.json は写しておき、結果はケースごとに version・finished を付けて合わせる）→ 画像を見て、チェックリスト 57-7〜57-9 と autotest-plan.md の「まだ実行していない」を直す → PR @テスト @画像 @小
       ☐ Minecraft 26.4.1 に上げる（26.4 の不具合を直した小さな版）：gradle.properties の minecraft_version を 26.4.1 にする（Fabric API は 0.170.1+26.4.1 に上げてある。YACL・Mod Menu・JEI・REI・JourneyMap・Xaero's も 26.4.1 で動く版か確かめる） → ビルドと自動テスト（サーバー・クライアント）を通す → 文書の動作環境と版の表記（+26.4）を直す。fabric.mod.json の "~26.4" は 26.4.1 も受け付けるので、そのままでよい。autotest.bat はゲームのウィンドウが開くので、遊んでいない時に @作業
     遊んだ PC でだけできる（記録がたまったら判定する）:
       ☐ 運び屋の儲けを増やした後（v1.91）の記録を見る：変えた後の版のログを --since で集計し、「運び屋 #N 品不足なし」の行で品不足に当たらない1往復（前は 約18c、試算では約2倍）と、1日の儲け（前は 45c・83c、見込みは 約61c・113c）が増えたかを見る。設定ファイルの 0.35 が 0.15 と読まれたことはログの「config: staff.carrierPriceImpact」で分かる @確認 @バランス

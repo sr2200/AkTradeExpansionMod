@@ -18,6 +18,7 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.network.VillagerPaymentC2S;
 import com.akf.tradeexpansion.network.VillagerPricesS2C;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -25,7 +26,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.ItemCost;
@@ -110,6 +114,70 @@ public final class VillagerCoins {
 
 	public static void clear(UUID player) {
 		PRICES.remove(player);
+	}
+
+	/**
+	 * v1.94: players who chose to pay with emeralds where a trade takes them (the others pay in coins). Kept until the
+	 * game (or the server) is closed, not saved.
+	 */
+	private static final java.util.Set<UUID> EMERALD_PAYERS = ConcurrentHashMap.newKeySet();
+
+	public static boolean paysEmeralds(Player player) {
+		return EMERALD_PAYERS.contains(player.getUUID());
+	}
+
+	public static void setPaysEmeralds(Player player, boolean emeralds) {
+		if (emeralds) EMERALD_PAYERS.add(player.getUUID());
+		else EMERALD_PAYERS.remove(player.getUUID());
+	}
+
+	/**
+	 * v1.94: chooses how to pay and moves the payment of offer {@code index} accordingly: what is in the payment slots goes
+	 * back to the inventory, then the trade's cost is moved in (emeralds only when they are to pay). Both sides, as vanilla
+	 * does when a trade is chosen.
+	 */
+	public static void choosePayment(Player player, MerchantMenu menu, int index, boolean emeralds) {
+		setPaysEmeralds(player, emeralds);
+		menu.setSelectionHint(index);
+		menu.tryMoveItems(index);
+	}
+
+	/** Server: the payment button of the trade screen (v1.94). */
+	public static void handle(ServerPlayer player, VillagerPaymentC2S request) {
+		if (!(player.containerMenu instanceof MerchantMenu menu) || menu.containerId != request.containerId() || !menu.stillValid(player)) return;
+		if (!active(player) || price(player, request.offer()) < 0 || request.offer() >= menu.getOffers().size()) return;
+		choosePayment(player, menu, request.offer(), request.emeralds());
+	}
+
+	/** Emeralds one stack of blocks is worth: a trade that asks for more cannot be paid with emeralds. */
+	public static final int MAX_EMERALDS = 64 * 9;
+
+	/** Whether {@code need} emeralds can be moved into a payment slot as loose emeralds: one stack at most, and carried. */
+	public static boolean looseEmeraldsPay(Player player, int need, ItemStack inSlot) {
+		return need > 0 && need <= Items.EMERALD.getDefaultMaxStackSize()
+				&& count(player, Items.EMERALD) + (inSlot.is(Items.EMERALD) ? inSlot.getCount() : 0) >= need;
+	}
+
+	/** Whether {@code need} emeralds can be moved into a payment slot as blocks of emerald: one stack at most, and carried. */
+	public static boolean blocksPay(Player player, int need, ItemStack inSlot) {
+		int blocks = count(player, Items.EMERALD_BLOCK) + (inSlot.is(Items.EMERALD_BLOCK) ? inSlot.getCount() : 0);
+		return need > 0 && Math.min(blocks, Items.EMERALD_BLOCK.getDefaultMaxStackSize()) * EMERALDS_PER_BLOCK >= need;
+	}
+
+	/** Emeralds in the player's inventory, blocks counted as 9. */
+	public static int emeraldsCarried(Player player) {
+		return count(player, Items.EMERALD) + count(player, Items.EMERALD_BLOCK) * EMERALDS_PER_BLOCK;
+	}
+
+	/** Count of {@code item} in the player's inventory (main only: hotbar included, armor and offhand not). */
+	private static int count(Player player, Item item) {
+		int n = 0;
+		Inventory inventory = player.getInventory();
+		for (int i = 0; i < Inventory.INVENTORY_SIZE; i++) {
+			ItemStack stack = inventory.getItem(i);
+			if (stack.is(item)) n += stack.getCount();
+		}
+		return n;
 	}
 
 	/** Coin price of offer {@code index} in the player's open trade screen, or {@code -1}. */
@@ -276,7 +344,7 @@ public final class VillagerCoins {
 				|| (merchant instanceof net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader && config.villager.wanderingTraderCoins));
 		if (!coins) {
 			clear(player.getUUID());
-			ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, new long[0], new long[0], -1, false));
+			ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, new long[0], new long[0], -1, false, paysEmeralds(player)));
 			return;
 		}
 		long[] prices = new long[offers.size()];
@@ -298,7 +366,7 @@ public final class VillagerCoins {
 				? BankService.accounts(player).balance(player.getUUID()) : -1;
 		boolean feeFree = nearBankBuilding(player.level(), player.blockPosition());
 		put(player.getUUID(), new Prices(containerId, prices, emeralds, cardBalance, feeFree));
-		ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, prices, emeralds, cardBalance, feeFree));
+		ServerPlayNetworking.send(player, new VillagerPricesS2C(containerId, prices, emeralds, cardBalance, feeFree, paysEmeralds(player)));
 	}
 
 	/** Emeralds in the cost of an offer (after vanilla's discounts and demand). */
