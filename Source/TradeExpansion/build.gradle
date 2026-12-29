@@ -260,6 +260,19 @@ tasks.matching { it.name == "runClientGameTestShots" }.configureEach {
 	}
 }
 
+// Each client run unpacks LWJGL's DLLs into a folder of its own (build/lwjgl/<run>), not the shared %TEMP%/lwjgl_<user>:
+// a launcher's game may bring another build of the same DLL (shaderc), and while one game runs the other one crashes
+// at startup ("Failed to locate library: shaderc.dll").
+loom {
+	runs {
+		configureEach { run ->
+			if (run.name.toLowerCase().contains("client")) {
+				run.vmArg "-Dorg.lwjgl.system.SharedLibraryExtractPath=${file("build/lwjgl/${run.name}").absolutePath}"
+			}
+		}
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

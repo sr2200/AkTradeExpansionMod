@@ -3,15 +3,15 @@
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
 - サーバー：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:40、332 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.183+26.4、2026-12-28 19:11、192 件中 0 件失敗
-- クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.183+26.4、2026-12-28 18:47、3 件中 0 件失敗
-- クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.183+26.4、2026-12-28 18:47、2 件中 0 件失敗
-- クライアント（YACL だけ）：バージョン 1.0.1-dev.183+26.4、2026-12-28 18:47、2 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、192 件中 0 件失敗
+- クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:20、3 件中 0 件失敗
+- クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
+- クライアント（YACL だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
 - クライアント（JEI）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:47、8 件中 0 件失敗
 - クライアント（REI）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:48、7 件中 0 件失敗
 - クライアント（JourneyMap）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:47、3 件中 0 件失敗
 - クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:46、2 件中 0 件失敗
-- クライアント（AK Spare Earth）：バージョン 1.0.1-dev.124+26.4、2026-12-26 13:02、2 件中 0 件失敗
+- クライアント（AK Spare Earth）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:22、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.46+26.4、2026-12-22 19:50、2 件中 0 件失敗
 - チェックリスト 735 項目のうち、今回 自動で完了 254・一部を確認 400・失敗 0
 
@@ -360,6 +360,8 @@
 | 21-2 | `cargo_tooltip` | クライアント | ✔ | 荷箱の説明に中身・届け先・場所（ネザーなら「（ネザー）」）・報酬と保証金・依頼元・残り時間が出ること |
 | 21-8 | `cargo_tooltip` | クライアント | ✔ | 期限を過ぎた荷箱の説明が赤い「期限切れ（届けられません）」になり、残り時間が消えること |
 | 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
+| 3-10 | `buy_with_screen_buttons` | クライアント | ✔ | 全部 |
+| 2-9・2-10 | `buy_with_screen_buttons` | クライアント | ✔ | 交易画面のボタン（数量 1・8＋・64、購入する）で、合計が数量で変わり、表示どおりの額で買えること（「最大」・財布へのお釣りは見ていない） |
 | 3-1 | `price_arrows` | クライアント | ✔ | 全部 |
 | 3-4 | `balance_display` | クライアント | ✔ | 全部 |
 | 3-5 | `balance_position_setting` | クライアント | ✔ | 全部 |
@@ -411,11 +413,16 @@
 | 40-12・40-15 | `notebook_screen` | クライアント | ✔ | 1週間分の記録（長い名前の品6つ）と価格メモを入れた手帳が使うキーで開き、「今日」に今日の売上、「昨日」に昨日の売上が出て（「昨日」に日報のボタンは無い）、4つのタブ（雇い人は除く）とも文字が重ならず、ボタンに重ならず、手帳の紙からはみ出さないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。ツールチップは見ていない |
 | 40-2 | `notebook_screen` | クライアント | ✔ | 手帳を使うキー（右クリック）で手帳の画面が開くこと（タブの切り替えの見え方は画像で見る） |
 | 53-3・53-5・54-4 | `notebook_rank_encyclopedia` | クライアント | ✔ | 分類「古銭・骨董品」が出て、まだの骨董品のツールチップに見つかる遺跡が出ること。行商人で図鑑にいくつか（長い名前の品と建材のすべて）記録した手帳の「位」に「商人の位：行商人」と取引高が、「図鑑」に「図鑑 N／M」が出て、2つのタブとも文字が重ならず、ボタンに重ならず、手帳の紙からはみ出さないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。ツールチップは見ていない |
+| 63-64・63-65 | `notebook_survey` | クライアント | ✔ | 売られた土地を2,400チャンク入れた手帳の「地図」に「地図が売られた土地（オーバーワールド）：2400チャンク」と近くの土地が出て、売られた土地とまだの土地でツールチップが変わり、ホイールで拡大し、文字が重ならず、ボタンに重ならず、手帳の紙からはみ出さないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。書見台から開いた時・ネザーは見ていない |
+| 65-15・65-16 | `notebook_spots` | クライアント | ✔ | 許可状を持って開いた手帳の「地図」に緑の印と凡例が出て、印のツールチップに座標と理由が出ること、`adventure.surveyMaps` が OFF でも印の地図が出て、許可状が無ければ説明だけになること、文字が重ならず凡例が切れないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。書見台から開いた時は見ていない |
 | 40-9 | `notebook_price_notes` | クライアント | ✔ | 2つの市場（ここで安く、もう1つで高い品がある）の値段を書き留めた手帳の価格メモで、左の品が差の大きい順に並び、品を選ぶと緑の「いちばん安い所で買って高い所で売ると +N」、市場ごとの買値・売値（いちばん安い買値だけ青、いちばん高い売値だけ緑）、市場の名前と方角・距離が出て、行のツールチップに「書き留めた時の値段です…」と、いちばん安い・高い市場の行だけその説明が出ること。日本語と英語、854×480 と 1920×1080 の GUI 1〜4 で文字が重ならず、はみ出さないこと（交易画面を開いた時に書き留めること・別の次元はサーバーのテストで見る） |
 | 6-3 | `trader_opens_market` | クライアント | ✔ | 全部 |
 | 27-1 | `advancements_screen` | クライアント | ✔ | 全部 |
 | 27-11 | `advancements_screen` | クライアント | ✔ | 全部 |
 | 13-10 | `clock_advance_updates_open_screen` | クライアント | ✔ | 開いたままの交易画面に新しい時計が届き、依頼の残り時間の表示がすぐ減ること（建設・雇い人の残り時間は clock_advance_staff_and_town で見る） |
+| 12-14・57-1・57-2・57-7・57-9 | `villager_payment_lines` | クライアント | ✔ | 村人の取引画面の支払い欄の下の「カードで払う（口座）」（口座 12,345,678c）と「エメラルドで払う」（足りないと赤）、「支払い」ボタンが、日本語・英語の4つの画面の大きさで、枠からはみ出さず、ほかの文字と重ならないこと。ボタンでエメラルドが支払い欄に入り、もう一度で戻ること、パンでは押せないこと、一覧の代金のツールチップ |
+| 12-1 | `villager_coin_prices` | クライアント | ✔ | 全部 |
+| 12-4 | `villager_coin_prices` | クライアント | ✔ | 支払い欄の下の「代金（所持）」が、所持金が足りない時は赤、足りる時は灰色になること（品物が出ない・取れないはサーバーのテストで見ている） |
 | 7-8・7-9 | `bank_card_buttons` | クライアント | ✔ | 全部 |
 | 19-1・19-2 | `screen_size_by_gui_scale` | クライアント | ✔ | 全部 |
 | 19-5 | `resize_open_screen` | クライアント | ✔ | 全部 |
@@ -430,6 +437,7 @@
 | 22-30 | `bank_tab_by_level` | クライアント | ✔ | 銀行の建物があればレベル1でも銀行タブが出て、そこで預けると利息の行が「200,000c まで・〇〇の銀行に登録」になること（カード払いの手数料は見ていない） |
 | 7-7 | `bank_tab` | クライアント | ✔ | 銀行タブのボタン（預け入れ 1,000c・引き出し 100c・全額）で残高と現金が増減し、残高の行が変わること（死んだ時は見ていない） |
 | 16-13 | `bank_tab` | クライアント | ✔ | 銀行タブの利息の行「利息：1日 0.03%（100,000c まで）」（利息が付くことは見ていない） |
+| 2-18 | `trade_refused_messages` | クライアント | ✔ | 全部 |
 | 7-11 | `bank_refused_messages` | クライアント | ✔ | 全部 |
 | 58-1 | `lottery_tab` | クライアント | ✔ | 全部 |
 | 58-2 | `lottery_tab` | クライアント | ✔ | 銀行タブの宝くじの「1枚」で 100c 減って券が1枚入ること（10枚・ツールチップ・お金が足りない時は見ていない） |
@@ -495,6 +503,10 @@
 | 26-16 | `staff_clerk_change` | クライアント | ✔ | 番頭を画面の「解雇する」で解雇すると所持金が戻り、一覧から消えること（運び屋の売れ残りは staff_carrier_change で見る） |
 | 26-8・26-27 | `staff_auto_carrier` | クライアント | ✔ | 全部 |
 | 26-28 | `staff_auto_carrier` | クライアント | ✔ | 売れ残りと帰り荷を持って戻った運び屋の「引取」で、荷と帰り荷の品が種類ごとに数どおり手元に戻ること（「変更」「解雇する」は staff_carrier_change で見る） |
+| 35-3 | `staff_harbor_watchtower` | クライアント | ✔ | 港のある村では行き先のツールチップと設定の画面の「片道 約◯分」が harborTravelMultiplier の分だけ短く、雇った運び屋の出発時に決まる着く時刻もその時間になること。見張り塔のある村では行き先のツールチップの「事故の確率」が watchtowerAccidentMultiplier 倍になること（建物はサーバーで直接作る。着いたところまでは見ていない） |
+| 13-10 | `clock_advance_staff_and_town` | クライアント | ✔ | 交易画面を開いたまま clock advance すると、雇い人タブの運び屋の「→運送 N分」と発展タブの「建設中 約N分」が開き直さずにすぐ減ること（建物はサーバーで直接作る） |
+| 26-26 | `staff_backhaul_hint` | クライアント | ✔ | 全部 |
+| 26-30 | `staff_backhaul_hint` | クライアント | ✔ | staff.carrierBackhaul を OFF にすると、雇う画面の行き先の見込みに帰り荷の分が入らず、ツールチップと設定の画面に帰り荷の説明が出ないこと（帰り荷を仕入れない・空荷で出かけないはサーバーのテストで見ている） |
 | 26-29 | `staff_empty_trip` | クライアント | ✔ | 全部 |
 | 26-34 | `staff_kept_cargo` | クライアント | ✔ | 全部 |
 | 26-22 | `staff_carrier_moves_price` | クライアント | ✔ | 全部 |
@@ -530,18 +542,6 @@
 | 68-9・63-68 | `explorer_real_sites` | クライアント | ✔ | 普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること、冒険の依頼と地図屋の目的地がどれも市場から 3,000 ブロック以内であること（遊びながら探した時の重さは見ていない） |
 | 11-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認） |
 | 6-1・6-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの世界で、スポーンの近くの村（最大7つ）のどれかに生成された屋台の建物があり、交易所のまわりに樽・干し草・ランタン・柵があり、建物の床（7×7）の上に草や花が無いこと。交易所の正面が建物の入口に向き、交易所と入口の間に通れないブロックが無く、入口の外に村の道（土の道）があること（村の種類ごとには見ていない。建物が道や家と自然につながって見えるかは画像で確認） |
-| 3-10 | `buy_with_screen_buttons` | クライアント | ✔ | 全部 |
-| 2-9・2-10 | `buy_with_screen_buttons` | クライアント | ✔ | 交易画面のボタン（数量 1・8＋・64、購入する）で、合計が数量で変わり、表示どおりの額で買えること（「最大」・財布へのお釣りは見ていない） |
-| 63-64・63-65 | `notebook_survey` | クライアント | ✔ | 売られた土地を2,400チャンク入れた手帳の「地図」に「地図が売られた土地（オーバーワールド）：2400チャンク」と近くの土地が出て、売られた土地とまだの土地でツールチップが変わり、ホイールで拡大し、文字が重ならず、ボタンに重ならず、手帳の紙からはみ出さないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。書見台から開いた時・ネザーは見ていない |
-| 65-15・65-16 | `notebook_spots` | クライアント | ✔ | 許可状を持って開いた手帳の「地図」に緑の印と凡例が出て、印のツールチップに座標と理由が出ること、`adventure.surveyMaps` が OFF でも印の地図が出て、許可状が無ければ説明だけになること、文字が重ならず凡例が切れないこと（日本語と英語、854×480 と 1920×1080 の GUI 2・4・自動）。書見台から開いた時は見ていない |
-| 2-18 | `trade_refused_messages` | クライアント | ✔ | 全部 |
-| 35-3 | `staff_harbor_watchtower` | クライアント | ✔ | 港のある村では行き先のツールチップと設定の画面の「片道 約◯分」が harborTravelMultiplier の分だけ短く、雇った運び屋の出発時に決まる着く時刻もその時間になること。見張り塔のある村では行き先のツールチップの「事故の確率」が watchtowerAccidentMultiplier 倍になること（建物はサーバーで直接作る。着いたところまでは見ていない） |
-| 13-10 | `clock_advance_staff_and_town` | クライアント | ✔ | 交易画面を開いたまま clock advance すると、雇い人タブの運び屋の「→運送 N分」と発展タブの「建設中 約N分」が開き直さずにすぐ減ること（建物はサーバーで直接作る） |
-| 26-26 | `staff_backhaul_hint` | クライアント | ✔ | 全部 |
-| 26-30 | `staff_backhaul_hint` | クライアント | ✔ | staff.carrierBackhaul を OFF にすると、雇う画面の行き先の見込みに帰り荷の分が入らず、ツールチップと設定の画面に帰り荷の説明が出ないこと（帰り荷を仕入れない・空荷で出かけないはサーバーのテストで見ている） |
-| 12-14・57-1・57-2・57-7・57-9 | `villager_payment_lines` | クライアント | ✔ | 村人の取引画面の支払い欄の下の「カードで払う（口座）」（口座 12,345,678c）と「エメラルドで払う」（足りないと赤）、「支払い」ボタンが、日本語・英語の4つの画面の大きさで、枠からはみ出さず、ほかの文字と重ならないこと。ボタンでエメラルドが支払い欄に入り、もう一度で戻ること、パンでは押せないこと、一覧の代金のツールチップ |
-| 12-1 | `villager_coin_prices` | クライアント | ✔ | 全部 |
-| 12-4 | `villager_coin_prices` | クライアント | ✔ | 支払い欄の下の「代金（所持）」が、所持金が足りない時は赤、足りる時は灰色になること（品物が出ない・取れないはサーバーのテストで見ている） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -608,6 +608,7 @@
 - 2-2 `placement_hint`：[2-2_hint_join.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_join.png)
 - 2-2 `placement_hint`：[2-2_hint_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_refused.png)
 - 2-2 `placement_hint`：[2-2_hint_new.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_new.png)
+- 3-10 `buy_with_screen_buttons`：[3-10_bulk_64.png](../../Source/TradeExpansion/build/autotest/screenshots/3-10_bulk_64.png)
 - 3-1 `price_arrows`：[3-1_price_up.png](../../Source/TradeExpansion/build/autotest/screenshots/3-1_price_up.png)
 - 3-1 `price_arrows`：[3-1_price_down.png](../../Source/TradeExpansion/build/autotest/screenshots/3-1_price_down.png)
 - 3-4 `balance_display`：[3-4_balance_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/3-4_balance_tooltip.png)
@@ -713,12 +714,47 @@
 - 53-3・53-5・54-4 `notebook_rank_encyclopedia`：[layout_notebook_encyclopedia_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_encyclopedia_ja_jp_854x480_GUI_auto.png)
 - 53-3・53-5・54-4 `notebook_rank_encyclopedia`：[layout_notebook_rank_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_rank_en_us_854x480_GUI_auto.png)
 - 53-3・53-5・54-4 `notebook_rank_encyclopedia`：[layout_notebook_encyclopedia_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_encyclopedia_en_us_854x480_GUI_auto.png)
+- 63-64・63-65 `notebook_survey`：[63-64_notebook_map.png](../../Source/TradeExpansion/build/autotest/screenshots/63-64_notebook_map.png)
+- 63-64・63-65 `notebook_survey`：[63-64_notebook_map_zoom.png](../../Source/TradeExpansion/build/autotest/screenshots/63-64_notebook_map_zoom.png)
+- 63-64・63-65 `notebook_survey`：[layout_notebook_survey_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_survey_ja_jp_854x480_GUI_auto.png)
+- 63-64・63-65 `notebook_survey`：[layout_notebook_survey_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_survey_en_us_854x480_GUI_auto.png)
+- 65-15・65-16 `notebook_spots`：[65-15_notebook_spots.png](../../Source/TradeExpansion/build/autotest/screenshots/65-15_notebook_spots.png)
+- 65-15・65-16 `notebook_spots`：[65-15_notebook_spot_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/65-15_notebook_spot_tooltip.png)
+- 65-15・65-16 `notebook_spots`：[layout_notebook_spots_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_spots_ja_jp_854x480_GUI_auto.png)
+- 65-15・65-16 `notebook_spots`：[layout_notebook_spots_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_spots_en_us_854x480_GUI_auto.png)
+- 65-15・65-16 `notebook_spots`：[65-16_notebook_spots_no_maps.png](../../Source/TradeExpansion/build/autotest/screenshots/65-16_notebook_spots_no_maps.png)
 - 40-9 `notebook_price_notes`：[40-9_price_notes.png](../../Source/TradeExpansion/build/autotest/screenshots/40-9_price_notes.png)
 - 40-9 `notebook_price_notes`：[40-9_price_notes_cheapest_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/40-9_price_notes_cheapest_tooltip.png)
 - 6-3 `trader_opens_market`：[6-3_trader_opens.png](../../Source/TradeExpansion/build/autotest/screenshots/6-3_trader_opens.png)
 - 27-1 `advancements_screen`：[27-1_advancements_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/27-1_advancements_tab.png)
 - 27-11 `advancements_screen`：[27-11_advancements_en.png](../../Source/TradeExpansion/build/autotest/screenshots/27-11_advancements_en.png)
 - 13-10 `clock_advance_updates_open_screen`：[13-10_quest_after_clock_advance.png](../../Source/TradeExpansion/build/autotest/screenshots/13-10_quest_after_clock_advance.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_ja_jp_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_854_gui0.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-7_villager_pay_card_ja_jp_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/57-7_villager_pay_card_ja_jp_854_gui0.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_854_gui0.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_ja_jp_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_854_gui4.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_854_gui4.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_ja_jp_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_1920_gui2.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_1920_gui2.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_ja_jp_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_1920_gui4.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_1920_gui4.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-2_villager_emeralds_short_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/57-2_villager_emeralds_short_ja_jp.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-9_villager_tip_3_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/57-9_villager_tip_3_ja_jp.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-9_villager_tip_0_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/57-9_villager_tip_0_ja_jp.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_en_us_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_854_gui0.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-7_villager_pay_card_en_us_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/57-7_villager_pay_card_en_us_854_gui0.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_en_us_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_854_gui0.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_en_us_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_854_gui4.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_en_us_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_854_gui4.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_en_us_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_1920_gui2.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_en_us_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_1920_gui2.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_en_us_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_1920_gui4.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_en_us_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_1920_gui4.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-2_villager_emeralds_short_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/57-2_villager_emeralds_short_en_us.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-9_villager_tip_3_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/57-9_villager_tip_3_en_us.png)
+- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-9_villager_tip_0_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/57-9_villager_tip_0_en_us.png)
+- 12-1 `villager_coin_prices`：[12-1_villager_coin_prices.png](../../Source/TradeExpansion/build/autotest/screenshots/12-1_villager_coin_prices.png)
+- 12-4 `villager_coin_prices`：[12-4_villager_price_short.png](../../Source/TradeExpansion/build/autotest/screenshots/12-4_villager_price_short.png)
 - 7-8・7-9 `bank_card_buttons`：[7-8_card_issued.png](../../Source/TradeExpansion/build/autotest/screenshots/7-8_card_issued.png)
 - 7-8・7-9 `bank_card_buttons`：[7-9_pay_by_card.png](../../Source/TradeExpansion/build/autotest/screenshots/7-9_pay_by_card.png)
 - 7-8・7-9 `bank_card_buttons`：[7-9_pay_by_cash.png](../../Source/TradeExpansion/build/autotest/screenshots/7-9_pay_by_cash.png)
@@ -774,6 +810,8 @@
 - 22-30 `bank_tab_by_level`：[22-30_bank_building.png](../../Source/TradeExpansion/build/autotest/screenshots/22-30_bank_building.png)
 - 7-7 `bank_tab`：[7-7_bank_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/7-7_bank_tab.png)
 - 7-7 `bank_tab`：[7-7_bank_after.png](../../Source/TradeExpansion/build/autotest/screenshots/7-7_bank_after.png)
+- 2-18 `trade_refused_messages`：[2-18_insufficient_funds.png](../../Source/TradeExpansion/build/autotest/screenshots/2-18_insufficient_funds.png)
+- 2-18 `trade_refused_messages`：[2-18_stock_full.png](../../Source/TradeExpansion/build/autotest/screenshots/2-18_stock_full.png)
 - 7-11 `bank_refused_messages`：[7-11_withdraw_too_much.png](../../Source/TradeExpansion/build/autotest/screenshots/7-11_withdraw_too_much.png)
 - 7-11 `bank_refused_messages`：[7-11_deposit_too_much.png](../../Source/TradeExpansion/build/autotest/screenshots/7-11_deposit_too_much.png)
 - 58-1 `lottery_tab`：[58-1_lottery.png](../../Source/TradeExpansion/build/autotest/screenshots/58-1_lottery.png)
@@ -935,6 +973,13 @@
 - 26-8・26-27 `staff_auto_carrier`：[26-27_auto_back.png](../../Source/TradeExpansion/build/autotest/screenshots/26-27_auto_back.png)
 - 26-8・26-27 `staff_auto_carrier`：[26-28_before_withdraw.png](../../Source/TradeExpansion/build/autotest/screenshots/26-28_before_withdraw.png)
 - 26-8・26-27 `staff_auto_carrier`：[26-12_withdrawn.png](../../Source/TradeExpansion/build/autotest/screenshots/26-12_withdrawn.png)
+- 35-3 `staff_harbor_watchtower`：[35-3_harbor_destination.png](../../Source/TradeExpansion/build/autotest/screenshots/35-3_harbor_destination.png)
+- 35-3 `staff_harbor_watchtower`：[35-3_watchtower_destination.png](../../Source/TradeExpansion/build/autotest/screenshots/35-3_watchtower_destination.png)
+- 13-10 `clock_advance_staff_and_town`：[13-10_staff_after_clock_advance.png](../../Source/TradeExpansion/build/autotest/screenshots/13-10_staff_after_clock_advance.png)
+- 13-10 `clock_advance_staff_and_town`：[13-10_town_after_clock_advance.png](../../Source/TradeExpansion/build/autotest/screenshots/13-10_town_after_clock_advance.png)
+- 26-26 `staff_backhaul_hint`：[26-26_return_cargo_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_return_cargo_tooltip.png)
+- 26-26 `staff_backhaul_hint`：[26-26_return_cargo_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_return_cargo_setup.png)
+- 26-26 `staff_backhaul_hint`：[26-26_setup_scrolled.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_setup_scrolled.png)
 - 26-29 `staff_empty_trip`：[26-29_empty_trip_return_cargo.png](../../Source/TradeExpansion/build/autotest/screenshots/26-29_empty_trip_return_cargo.png)
 - 26-34 `staff_kept_cargo`：[layout_ja_jp_854x480_GUI_0_kept.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_kept.png)
 - 26-34 `staff_kept_cargo`：[layout_ja_jp_854x480_GUI_0_setup-end.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_setup-end.png)
@@ -981,51 +1026,6 @@
 - 14-6 `version_mismatch`：[14-6_version_mismatch.png](../../Source/TradeExpansion/build/autotest/screenshots/14-6_version_mismatch.png)
 - 11-2 `where_show_natural_village`：[11-2_where_show_village.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_village.png)
 - 6-1・6-2 `where_show_natural_village`：[6-1_generated_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/6-1_generated_stall.png)
-- 3-10 `buy_with_screen_buttons`：[3-10_bulk_64.png](../../Source/TradeExpansion/build/autotest/screenshots/3-10_bulk_64.png)
-- 63-64・63-65 `notebook_survey`：[63-64_notebook_map.png](../../Source/TradeExpansion/build/autotest/screenshots/63-64_notebook_map.png)
-- 63-64・63-65 `notebook_survey`：[63-64_notebook_map_zoom.png](../../Source/TradeExpansion/build/autotest/screenshots/63-64_notebook_map_zoom.png)
-- 63-64・63-65 `notebook_survey`：[layout_notebook_survey_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_survey_ja_jp_854x480_GUI_auto.png)
-- 63-64・63-65 `notebook_survey`：[layout_notebook_survey_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_survey_en_us_854x480_GUI_auto.png)
-- 65-15・65-16 `notebook_spots`：[65-15_notebook_spots.png](../../Source/TradeExpansion/build/autotest/screenshots/65-15_notebook_spots.png)
-- 65-15・65-16 `notebook_spots`：[65-15_notebook_spot_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/65-15_notebook_spot_tooltip.png)
-- 65-15・65-16 `notebook_spots`：[layout_notebook_spots_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_spots_ja_jp_854x480_GUI_auto.png)
-- 65-15・65-16 `notebook_spots`：[layout_notebook_spots_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_spots_en_us_854x480_GUI_auto.png)
-- 65-15・65-16 `notebook_spots`：[65-16_notebook_spots_no_maps.png](../../Source/TradeExpansion/build/autotest/screenshots/65-16_notebook_spots_no_maps.png)
-- 2-18 `trade_refused_messages`：[2-18_insufficient_funds.png](../../Source/TradeExpansion/build/autotest/screenshots/2-18_insufficient_funds.png)
-- 2-18 `trade_refused_messages`：[2-18_stock_full.png](../../Source/TradeExpansion/build/autotest/screenshots/2-18_stock_full.png)
-- 35-3 `staff_harbor_watchtower`：[35-3_harbor_destination.png](../../Source/TradeExpansion/build/autotest/screenshots/35-3_harbor_destination.png)
-- 35-3 `staff_harbor_watchtower`：[35-3_watchtower_destination.png](../../Source/TradeExpansion/build/autotest/screenshots/35-3_watchtower_destination.png)
-- 13-10 `clock_advance_staff_and_town`：[13-10_staff_after_clock_advance.png](../../Source/TradeExpansion/build/autotest/screenshots/13-10_staff_after_clock_advance.png)
-- 13-10 `clock_advance_staff_and_town`：[13-10_town_after_clock_advance.png](../../Source/TradeExpansion/build/autotest/screenshots/13-10_town_after_clock_advance.png)
-- 26-26 `staff_backhaul_hint`：[26-26_return_cargo_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_return_cargo_tooltip.png)
-- 26-26 `staff_backhaul_hint`：[26-26_return_cargo_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_return_cargo_setup.png)
-- 26-26 `staff_backhaul_hint`：[26-26_setup_scrolled.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_setup_scrolled.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_ja_jp_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_854_gui0.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-7_villager_pay_card_ja_jp_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/57-7_villager_pay_card_ja_jp_854_gui0.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_854_gui0.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_ja_jp_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_854_gui4.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_854_gui4.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_ja_jp_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_1920_gui2.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_1920_gui2.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_ja_jp_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_1920_gui4.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_1920_gui4.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-2_villager_emeralds_short_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/57-2_villager_emeralds_short_ja_jp.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-9_villager_tip_3_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/57-9_villager_tip_3_ja_jp.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-9_villager_tip_0_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/57-9_villager_tip_0_ja_jp.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_en_us_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_854_gui0.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-7_villager_pay_card_en_us_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/57-7_villager_pay_card_en_us_854_gui0.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_en_us_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_854_gui0.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_en_us_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_854_gui4.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_en_us_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_854_gui4.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_en_us_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_1920_gui2.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_en_us_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_1920_gui2.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[12-14_villager_card_en_us_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_1920_gui4.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-1_villager_emeralds_en_us_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_1920_gui4.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-2_villager_emeralds_short_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/57-2_villager_emeralds_short_en_us.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-9_villager_tip_3_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/57-9_villager_tip_3_en_us.png)
-- 12-14・57-1・57-2・57-7・57-9 `villager_payment_lines`：[57-9_villager_tip_0_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/57-9_villager_tip_0_en_us.png)
-- 12-1 `villager_coin_prices`：[12-1_villager_coin_prices.png](../../Source/TradeExpansion/build/autotest/screenshots/12-1_villager_coin_prices.png)
-- 12-4 `villager_coin_prices`：[12-4_villager_price_short.png](../../Source/TradeExpansion/build/autotest/screenshots/12-4_villager_price_short.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)
