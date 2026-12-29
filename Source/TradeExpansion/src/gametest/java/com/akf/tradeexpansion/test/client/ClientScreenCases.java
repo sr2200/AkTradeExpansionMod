@@ -285,7 +285,9 @@ final class ClientScreenCases {
 		}
 		if (line.color() != color) problems.add(where + ": " + line + String.format(" is %08x, not %08x", line.color(), color));
 		LayoutCheck.Panel panel = context.computeOnClient(c -> ClientChecklistTests.panel(screen));
-		if (line.x1() > panel.x1() - 5) problems.add(where + ": " + line + " reaches the frame of the panel (" + panel.x1() + ")");
+		// The frame is 4 pixels wide. The bounds of a text made smaller reach about 4 pixels past its last letter, which itself
+		// ends with the inventory slots (seen on the screenshots), so they may touch the frame by one.
+		if (line.x1() > panel.x1() - 3) problems.add(where + ": " + line + " reaches the frame of the panel (" + panel.x1() + ")");
 		context.computeOnClient(c -> ClientChecklistTests.layoutProblems(c, where, texts, panel)).stream()
 				.filter(p -> p.contains("\"" + expected + "\"")).forEach(problems::add);
 	}

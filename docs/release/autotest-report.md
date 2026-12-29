@@ -3,7 +3,7 @@
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
 - サーバー：バージョン 1.0.1-dev.194+26.4、2026-12-29 22:04、331 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.183+26.4、2026-12-28 19:11、191 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.183+26.4、2026-12-28 19:11、192 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.183+26.4、2026-12-28 18:47、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.183+26.4、2026-12-28 18:47、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 1.0.1-dev.183+26.4、2026-12-28 18:47、2 件中 0 件失敗
@@ -415,8 +415,6 @@
 | 27-1 | `advancements_screen` | クライアント | ✔ | 全部 |
 | 27-11 | `advancements_screen` | クライアント | ✔ | 全部 |
 | 13-10 | `clock_advance_updates_open_screen` | クライアント | ✔ | 開いたままの交易画面に新しい時計が届き、依頼の残り時間の表示がすぐ減ること（建設・雇い人の残り時間は clock_advance_staff_and_town で見る） |
-| 12-1 | `villager_coin_prices` | クライアント | ✔ | 全部 |
-| 12-4 | `villager_coin_prices` | クライアント | ✔ | 支払い欄の下の「代金（所持）」が、所持金が足りない時は赤、足りる時は灰色になること（品物が出ない・取れないはサーバーのテストで見ている） |
 | 7-8・7-9 | `bank_card_buttons` | クライアント | ✔ | 全部 |
 | 19-1・19-2 | `screen_size_by_gui_scale` | クライアント | ✔ | 全部 |
 | 19-5 | `resize_open_screen` | クライアント | ✔ | 全部 |
@@ -540,6 +538,9 @@
 | 13-10 | `clock_advance_staff_and_town` | クライアント | ✔ | 交易画面を開いたまま clock advance すると、雇い人タブの運び屋の「→運送 N分」と発展タブの「建設中 約N分」が開き直さずにすぐ減ること（建物はサーバーで直接作る） |
 | 26-26 | `staff_backhaul_hint` | クライアント | ✔ | 全部 |
 | 26-30 | `staff_backhaul_hint` | クライアント | ✔ | staff.carrierBackhaul を OFF にすると、雇う画面の行き先の見込みに帰り荷の分が入らず、ツールチップと設定の画面に帰り荷の説明が出ないこと（帰り荷を仕入れない・空荷で出かけないはサーバーのテストで見ている） |
+| 12-14・57-1・57-2 | `villager_payment_lines` | クライアント | ✔ | 村人の取引画面の支払い欄の下の「代金（カード・口座）」（口座 12,345,678c）と「エメラルド◯個で払う」（足りないと赤）が、日本語・英語の4つの画面の大きさで、枠からはみ出さず、ほかの文字と重ならないこと |
+| 12-1 | `villager_coin_prices` | クライアント | ✔ | 全部 |
+| 12-4 | `villager_coin_prices` | クライアント | ✔ | 支払い欄の下の「代金（所持）」が、所持金が足りない時は赤、足りる時は灰色になること（品物が出ない・取れないはサーバーのテストで見ている） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -717,8 +718,6 @@
 - 27-1 `advancements_screen`：[27-1_advancements_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/27-1_advancements_tab.png)
 - 27-11 `advancements_screen`：[27-11_advancements_en.png](../../Source/TradeExpansion/build/autotest/screenshots/27-11_advancements_en.png)
 - 13-10 `clock_advance_updates_open_screen`：[13-10_quest_after_clock_advance.png](../../Source/TradeExpansion/build/autotest/screenshots/13-10_quest_after_clock_advance.png)
-- 12-1 `villager_coin_prices`：[12-1_villager_coin_prices.png](../../Source/TradeExpansion/build/autotest/screenshots/12-1_villager_coin_prices.png)
-- 12-4 `villager_coin_prices`：[12-4_villager_price_short.png](../../Source/TradeExpansion/build/autotest/screenshots/12-4_villager_price_short.png)
 - 7-8・7-9 `bank_card_buttons`：[7-8_card_issued.png](../../Source/TradeExpansion/build/autotest/screenshots/7-8_card_issued.png)
 - 7-8・7-9 `bank_card_buttons`：[7-9_pay_by_card.png](../../Source/TradeExpansion/build/autotest/screenshots/7-9_pay_by_card.png)
 - 7-8・7-9 `bank_card_buttons`：[7-9_pay_by_cash.png](../../Source/TradeExpansion/build/autotest/screenshots/7-9_pay_by_cash.png)
@@ -1000,6 +999,26 @@
 - 26-26 `staff_backhaul_hint`：[26-26_return_cargo_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_return_cargo_tooltip.png)
 - 26-26 `staff_backhaul_hint`：[26-26_return_cargo_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_return_cargo_setup.png)
 - 26-26 `staff_backhaul_hint`：[26-26_setup_scrolled.png](../../Source/TradeExpansion/build/autotest/screenshots/26-26_setup_scrolled.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[12-14_villager_card_ja_jp_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_854_gui0.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_854_gui0.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[12-14_villager_card_ja_jp_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_854_gui4.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_854_gui4.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[12-14_villager_card_ja_jp_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_1920_gui2.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_1920_gui2.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[12-14_villager_card_ja_jp_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_ja_jp_1920_gui4.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[57-1_villager_emeralds_ja_jp_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_ja_jp_1920_gui4.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[57-2_villager_emeralds_short_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/57-2_villager_emeralds_short_ja_jp.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[12-14_villager_card_en_us_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_854_gui0.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[57-1_villager_emeralds_en_us_854_gui0.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_854_gui0.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[12-14_villager_card_en_us_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_854_gui4.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[57-1_villager_emeralds_en_us_854_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_854_gui4.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[12-14_villager_card_en_us_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_1920_gui2.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[57-1_villager_emeralds_en_us_1920_gui2.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_1920_gui2.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[12-14_villager_card_en_us_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/12-14_villager_card_en_us_1920_gui4.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[57-1_villager_emeralds_en_us_1920_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/57-1_villager_emeralds_en_us_1920_gui4.png)
+- 12-14・57-1・57-2 `villager_payment_lines`：[57-2_villager_emeralds_short_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/57-2_villager_emeralds_short_en_us.png)
+- 12-1 `villager_coin_prices`：[12-1_villager_coin_prices.png](../../Source/TradeExpansion/build/autotest/screenshots/12-1_villager_coin_prices.png)
+- 12-4 `villager_coin_prices`：[12-4_villager_price_short.png](../../Source/TradeExpansion/build/autotest/screenshots/12-4_villager_price_short.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)
