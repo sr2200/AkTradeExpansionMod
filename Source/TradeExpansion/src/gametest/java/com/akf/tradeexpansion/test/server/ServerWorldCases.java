@@ -752,7 +752,7 @@ final class ServerWorldCases {
 			equal(1, c.count(player, Items.EMERALD), "emeralds (not used for the coin trade)");
 		})));
 		cases.add(partial("villager_card_payment", List.of("12-14"),
-				"現金が無くカードがある時に村人から買え、口座から代金と手数料が減り、現金が足りる時は現金から払い、Shift でまとめて買うと口座が足りなくなるまで買え、カードが無いと品が出ないこと（「代金（カード・口座）」の表示は見ていない）",
+				"現金が無くカードがある時に村人から買え、口座から代金と手数料が減り、現金が足りる時は現金から払い、Shift でまとめて買うと口座が足りなくなるまで買え、カードが無いと品が出ないこと（「代金（カード・口座）」の表示はクライアントのテストで見る）",
 				ctx -> {
 			ctx.config(cfg -> {
 				cfg.bank.minMarketLevel = 1;
@@ -848,7 +848,7 @@ final class ServerWorldCases {
 			that(shown.is(Items.BREAD), "with coinTrades off an emerald does not buy bread: %s", shown);
 		})));
 		cases.add(partial("villager_emerald_payment", List.of("57-1", "57-2", "57-3", "57-4", "57-6"),
-				"市場の商品でない品（ベル）は、エメラルドの数がバニラの emeraldMultiplier 倍で、取引を選ぶとエメラルド（1スタックを超える時はエメラルドブロック）が支払い欄に入り、取るとエメラルドが減って所持金は減らず、ブロックのお釣りがエメラルドで戻り、エメラルドが足りないと入らずにコインで払い、パンはエメラルドが入らず置いても使われず、acceptEmeralds を OFF にするとエメラルドが入らないこと（「エメラルド◯個で払う」の表示は見ていない）",
+				"市場の商品でない品（ベル）は、エメラルドの数がバニラの emeraldMultiplier 倍で、取引を選ぶとエメラルド（1スタックを超える時はエメラルドブロック）が支払い欄に入り、取るとエメラルドが減って所持金は減らず、ブロックのお釣りがエメラルドで戻り、エメラルドが足りないと入らずにコインで払い、パンはエメラルドが入らず置いても使われず、acceptEmeralds を OFF にするとエメラルドが入らないこと（「エメラルド◯個で払う」の表示はクライアントのテストで見る）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 					that(VillagerCoins.goodsOf(new ItemStack(Items.BELL)) == null, "the bell became a market good");
 					Villager v = farmer(c, stall.east(4));

@@ -319,7 +319,7 @@ final class ClientResidentMoreCases {
 
 	// ---- 60-11 a friend's coin prices on the villager's trade screen
 
-	private static MerchantScreen openTrades(ClientGameTestContext context, BlockPos at) {
+	static MerchantScreen openTrades(ClientGameTestContext context, BlockPos at) {
 		// Closed as the player does (the server is told): a villager still trading with the player ignores the next click.
 		context.runOnClient(c -> {
 			if (c.player != null && c.gui.screen() instanceof MerchantScreen) c.player.closeContainer();

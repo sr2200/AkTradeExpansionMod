@@ -13,6 +13,7 @@ import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.trading.MerchantOffers;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -55,6 +56,23 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
 			line = Component.translatable("screen.ak_trade_expansion.villager_price", CoinItem.formatCopper(price), CoinItem.formatCopper(cash));
 			if (cash < price) color = 0xFFA02020;
 		}
-		g.text(font, line, leftPos + 136, topPos + 58, color, false);
+		tradeExpansion$fitText(g, line.getString(), leftPos + 136, topPos + 58, imageWidth - 136 - 7, color);
+	}
+
+	/** Draws the line, made smaller (down to 60%, then cut with "…") when it is wider than {@code maxWidth}: large balances. */
+	@Unique
+	private void tradeExpansion$fitText(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color) {
+		int width = font.width(text);
+		if (width <= maxWidth) {
+			g.text(font, text, x, y, color, false);
+			return;
+		}
+		float scale = Math.max(0.6f, maxWidth / (float) width);
+		String shown = width * scale > maxWidth ? font.plainSubstrByWidth(text, (int) (maxWidth / scale) - font.width("…")) + "…" : text;
+		g.pose().pushMatrix();
+		g.pose().translate(x, y + font.lineHeight * (1 - scale) / 2);
+		g.pose().scale(scale, scale);
+		g.text(font, shown, 0, 0, color, false);
+		g.pose().popMatrix();
 	}
 }
