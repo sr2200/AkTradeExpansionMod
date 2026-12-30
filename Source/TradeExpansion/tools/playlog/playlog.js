@@ -273,6 +273,10 @@ section('略奪者との戦い（荷箱・護衛）', all(/ (CARGO|ESCORT) AMBUS
 });
 section('冒険の依頼（探検・懸賞・遺跡の品）', posted('explore|bounty|relic'), ms => {
 	p(`出た数：${count(ms.map(m => m[1]))}。報酬の平均：${['explore', 'bounty', 'relic'].map(k => `${k} ${c(avg(ms.filter(m => m[1] === k && m[2]).map(m => num(m[2]))))}`).join('、')}`);
+	const places = {};
+	for (const m of all(/posts an? (?:explore|bounty|relic) request: (\S+ at -?\d+, -?\d+, -?\d+) /)) places[m[1]] = (places[m[1]] || 0) + 1;
+	const again = Object.entries(places).filter(e => e[1] > 1).sort((a, b) => b[1] - a[1]);
+	p(`行き先：${Object.keys(places).length}か所。2回以上出た所：${again.map(e => `${short(e[0])} ${e[1]}回`).join('、') || 'なし'}`);
 	const done = all(/ REPORT (\w+) (\S+) @market#\d+ reward=([\d,]+)c/).filter(m => m[1] !== 'escort' && m[1] !== 'expedition');
 	p(`果たした：${done.map(m => `${m[1]} ${short(m[2])} ${m[3]}c`).join('、') || 'なし'}`);
 	p(`村の発見：${all(/found the village of market #/).length}回、襲撃のお礼：${all(/defended market #/).length}回`);

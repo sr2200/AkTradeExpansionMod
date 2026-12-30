@@ -7,6 +7,7 @@ import com.akf.tradeexpansion.compat.sparearth.Expeditions;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.AdventureMath;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.TargetHistory;
 import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
@@ -141,17 +142,15 @@ public final class AdventureService {
 		}
 		if (pool.isEmpty() || !takeSearch(now)) return null;
 		Holder<Structure> structure = pool.get(random.nextInt(pool.size()));
-		Pair<BlockPos, Holder<Structure>> found;
+		BlockPos target;
 		try {
-			found = findTarget(level, market, structure);
+			target = findTarget(level, market, structure, config.minDistance, now);
 		} catch (RuntimeException e) {
 			TradeExpansion.LOGGER.warn("Structure search for market #{} failed: {}", market.id(), e.toString());
 			return null;
 		}
-		if (found == null) return null;
-		BlockPos target = found.getFirst();
+		if (target == null) return null;
 		double distance = market.horizontalDistanceTo(target);
-		if (distance < config.minDistance) return null;
 		Identifier id = structure.unwrapKey().map(ResourceKey::identifier).orElse(null);
 		if (id == null) return null;
 		// AB-10 (v1.38): some explorations ask to bring back a relic of the structure instead of just going inside.
@@ -164,6 +163,7 @@ public final class AdventureService {
 		Request.Adventure.Kind kind = bounty ? Request.Adventure.Kind.BOUNTY : relic.isPresent() ? Request.Adventure.Kind.RELIC : Request.Adventure.Kind.EXPLORE;
 		TradeExpansion.LOGGER.info("Market #{} posts a {} request: {} at {} ({} blocks, reward {}){}", market.id(), kind.getSerializedName(), id,
 				target.toShortString(), Math.round(distance), CoinItem.formatCopper(reward), relic.map(r -> " for " + r.quantity() + " " + r.item()).orElse(""));
+		TargetData.get(level.getServer()).add(market.dimension().identifier(), id, target, now);
 		if (relic.isPresent()) {
 			return Request.adventure(market.takeRequestId(), id, relic.get().quantity(), reward, deadline, difficulty,
 					Request.Adventure.relic(target, relic.get().item()));
@@ -179,19 +179,30 @@ public final class AdventureService {
 	}
 
 	/**
-	 * AB-2 / AB-14: the target of a request or a map: a {@code structure} no map pointed to yet, like an explorer map (each
-	 * one is the target of one map only), or {@code null} when none is within {@code adventure.maxDistance} (v1.85).
+	 * AB-2 / AB-14: the target of a request or a map: the nearest {@code structure} that was no target lately, or else the
+	 * one used longest ago ({@link TargetHistory}, v2.06); {@code null} when none is between {@code minDistance} and
+	 * {@code adventure.maxDistance} (v1.85). The caller notes the target in {@link TargetData} once it is used.
 	 */
-	public static Pair<BlockPos, Holder<Structure>> findTarget(ServerLevel level, Market market, Holder<Structure> structure) {
+	public static BlockPos findTarget(ServerLevel level, Market market, Holder<Structure> structure, double minDistance, long now) {
 		TradeExpansionConfig.Adventure config = config();
 		// Only as far as the distance reaches: the search counts cells of the structure's spacing, so 50 can be 25,000 blocks.
 		int rings = 1;
 		for (StructurePlacement placement : level.getChunkSource().getGeneratorState().getPlacementsForStructure(structure)) {
 			if (placement instanceof RandomSpreadStructurePlacement spread) rings = Math.max(rings, AdventureMath.searchRings(config.maxDistance, spread.spacing()));
 		}
-		Pair<BlockPos, Holder<Structure>> found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure),
-				market.center(), Math.min(rings, config.searchRadiusChunks), true);
-		return found == null || market.horizontalDistanceTo(found.getFirst()) > config.maxDistance ? null : found;
+		int radius = Math.min(rings, config.searchRadiusChunks);
+		Identifier id = structure.unwrapKey().map(ResourceKey::identifier).orElse(null);
+		if (id == null) return null;
+		long hold = Math.round(config.durationDays * PriceModel.TICKS_PER_DAY); // the last request for it may still be open
+		long avoid = Math.max(hold, Math.round(TargetHistory.AVOID_DAYS * PriceModel.TICKS_PER_DAY));
+		TargetHistory.Place place = TargetHistory.pick(TargetData.get(level.getServer()).history(market.dimension().identifier(), id),
+				market.center().getX(), market.center().getZ(), minDistance, config.maxDistance, now, avoid, hold, () -> {
+					// Each search marks what it finds, so the next one goes on to another place
+					Pair<BlockPos, Holder<Structure>> found = level.getChunkSource().getGenerator().findNearestMapStructure(level,
+							HolderSet.direct(structure), market.center(), radius, true);
+					return found == null ? null : new TargetHistory.Place(found.getFirst().getX(), found.getFirst().getZ(), now);
+				});
+		return place == null ? null : new BlockPos(place.x(), 0, place.z());
 	}
 
 	/** The structures of {@code ids} that the level's generator places (an unknown id is skipped). */
