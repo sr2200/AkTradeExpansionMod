@@ -760,7 +760,7 @@ JSON の中は、下の表の「キー」の `.` の前がカテゴリ、後ろ�
 }
 ```
 
-主な項目：`base_price`（基準価格）、`elasticity`（大きいほど値崩れしにくい）、`target_stock`（目標在庫）、`max_stock`（在庫上限。これ以上は買い取らない）、`restock_per_day`（補充速度）、`unit`（取引単位）、`buy`・`sell`（取引の向き）、`auto_add`（条件に合う市場に自動で追加）、`link`（近くの市場への相場の伝わりやすさ、既定 1.0）、`consume_per_day`（在庫が目標より多い時に1日に減る数）、`half_life_days`（相場の半減期）、`grade`（掘り出し物になれる最低の市場レベル 1〜5、既定 1）、`components`（エンチャントなど付加情報付きの品。例：`{"minecraft:enchantments": {"minecraft:sharpness": 1}}`）。
+主な項目：`base_price`（基準価格）、`elasticity`（大きいほど値崩れしにくい）、`target_stock`（目標在庫）、`max_stock`（在庫上限。これ以上は買い取らない）、`restock_per_day`（補充速度）、`unit`（取引単位）、`buy`・`sell`（取引の向き）、`auto_add`（条件に合う市場に自動で追加）、`link`（近くの市場への相場の伝わりやすさ、既定 1.0）、`consume_per_day`（在庫が目標より多い時に1日に減る数）、`half_life_days`（相場の半減期）、`grade`（掘り出し物になれる最低の市場レベル 1〜5、既定 1）、`shortage_weight`（品不足に選ばれる割合 0〜1、既定 1。0 で選ばれない）、`components`（エンチャントなど付加情報付きの品。例：`{"minecraft:enchantments": {"minecraft:sharpness": 1}}`）。
 
 **市場プロファイル**では、条件（`dimension` / `biome` / `structure` / `villager_type` / `origin`（`natural`・`crafted`・`camp`＝遠征の野営地） / `distance_from_spawn` / `expeditions`（AK Spare Earth への遠征ができる時）/ `expedition_recovery`（その落とし物の回収と保険も使える時）/ `all_of` / `any_of` / `not`）、抽選プール（重み・`min_level`）、必ず扱う商品（`always`）、価格倍率（`price_modifiers`）を指定します。書式の詳細は設計書 D-2 を参照してください。
 
