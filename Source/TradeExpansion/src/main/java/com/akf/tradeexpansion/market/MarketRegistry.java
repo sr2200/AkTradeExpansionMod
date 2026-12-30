@@ -161,6 +161,7 @@ public final class MarketRegistry extends SavedData {
 		this.clockOffset = Math.max(0, clockOffset);
 		this.nextEmployeeId = nextEmployeeId;
 		this.employees.addAll(employees);
+		Employee.nameAll(this.employees); // AF-9: those hired before v2.02
 		this.rivalDay = rivalDay;
 		this.nextCampaignId = nextCampaignId;
 		this.campaigns.addAll(campaigns);

@@ -54,6 +54,28 @@ class EmployeeCodecTest {
 	}
 
 	@Test
+	void employeesOfOlderSavesGetNamesOfTheirOwn() { // AF-9
+		java.util.ArrayList<Employee> all = new java.util.ArrayList<>();
+		for (int id = 1; id <= 20; id++) {
+			Employee e = Employee.hire(id, OWNER, "Alex", Employee.Role.CARRIER, 1, Employee.AUTO, 2, 64, 1, 1, 0, 24_000);
+			JsonElement json = Employee.CODEC.encodeStart(JsonOps.INSTANCE, e).getOrThrow();
+			all.add(Employee.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+		}
+		assertTrue(all.stream().allMatch(e -> e.name() == Employee.NO_NAME));
+		Employee.nameAll(all);
+		assertTrue(all.stream().allMatch(e -> e.name() >= 0));
+		assertEquals(20, all.stream().map(Employee::name).distinct().count());
+		Employee last = all.getLast();
+		int name = last.name();
+		Employee back = Employee.CODEC.parse(JsonOps.INSTANCE, Employee.CODEC.encodeStart(JsonOps.INSTANCE, last).getOrThrow()).getOrThrow();
+		assertEquals(name, back.name()); // saved
+		Employee.nameAll(all);
+		assertEquals(name, last.name()); // and kept
+		last.trips = 60;
+		assertEquals(3, last.skill());
+	}
+
+	@Test
 	void minimalSaveTakesDefaults() {
 		JsonElement json = JsonParser.parseString("""
 				{"id": 1, "owner": [0, 0, 0, 1], "settings": {"role": "clerk", "home": 4, "goods": "ak_trade_expansion:bread"},

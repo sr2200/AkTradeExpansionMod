@@ -2,8 +2,8 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.213+26.4.1、2026-12-30 13:45、339 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、201 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.214+26.4.1、2026-12-30 14:03、340 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、202 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:20、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
@@ -13,7 +13,7 @@
 - クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:46、2 件中 0 件失敗
 - クライアント（AK Spare Earth）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:22、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.207+26.4.1、2026-12-30 10:05、2 件中 0 件失敗
-- チェックリスト 761 項目のうち、今回 自動で完了 254・一部を確認 428・失敗 0
+- チェックリスト 765 項目のうち、今回 自動で完了 255・一部を確認 430・失敗 0
 
 ## すべての項目
 
@@ -86,6 +86,7 @@
 | 43-2・43-3 | `fixed_carrier_told_and_made_auto` | サーバー | ✔ | 品を決めた運び屋が1日儲からないとログとチャットで一度だけ知らせ、「おまかせ」への変更で行き先と1回に運ぶ数はそのままおまかせになること（ボタンの表示は見ていない） |
 | 43-4・43-5 | `clerk_paid_by_share_and_faster` | サーバー | ✔ | 全部 |
 | 43-6 | `staff_market_daily_limit` | サーバー | ✔ | 全部 |
+| 71-25・71-26 | `employee_names_and_skill` | サーバー | ✔ | 雇った運び屋と番頭に別々の名前が付き、市場の近くに立つ村人の名札と知らせに出ること。運び屋は10回目の往復を終えると腕が1になって知らせが出て、次の出発から移動が 2% 速いこと。番頭は売上 5,000c で腕が1になり、次の売り上げから歩合が 9.6% になること（記録を書きかえて、上がる直前から確かめる。前からの雇い人の名前は単体テスト） |
 | 43-7・43-8 | `employees_stand_at_home` | サーバー | ✔ | 番頭と、雇った村にいる運び屋が村人として市場の近くに立ち（名前つき）、持ち主が話しかけると交易画面が雇い人タブで開き、ほかの人には開かないこと。運び屋が出かけると消え、解雇すると消えること（村人の見た目は見ていない） |
 | 55-2・55-3・55-4 | `clerk_buys_ordered_specials` | サーバー | ✔ | 預ける数0で雇った番頭に注文すると、品が掘り出し物でない間は「掘り出し物待ち」で、掘り出し物に出ると所持金で注文の数だけ買い（給金は買った額の1割、ログに出る）、注文が消え、上限より高いと「値下がり待ち」で買わず、数0で注文が取り消され、「引取」で買った品を受け取れ、市場の品揃えにある品は注文できないこと（チャット・所持金不足・画面は見ていない） |
 | 56-1・56-2・56-3 | `employee_villager_hidden_and_placed` | サーバー | ✔ | 番頭の村人の姿を隠すと消え、出すとまた立ち、「場所を選ぶ」で画面が閉じ、床のブロックの右クリックでその上に移り（頭の上がふさがった所・市場の外では断られて選び続け）、選んだ後の右クリックはふつうに戻り、場所をふさぐと自動の場所に、空くと戻り、「自動の場所に戻す」で元の場所に戻ること（画面のボタン・チャットの文・しゃがんでやめる・30秒の期限・入り直しは見ていない） |
@@ -558,6 +559,7 @@
 | 19-5 | `shrunk_screen_slots` | クライアント | ✔ | 1920×1080 で開いて小さくした交易画面で、見えている所をマウスでクリックすると、松明を売却枠に入れて、インベントリに戻せること |
 | 71-9 | `company_page` | クライアント | ✔ | 掲示板の先頭に「村の勢力」の行が出て、押すと商会のページが開き、手帳の雇い人のページで「商会」に切り替えると支店の一覧が出て、どちらも重ならないこと（朝の日報は見ていない） |
 | 71-1・71-17・71-23 | `company_page` | クライアント | ✔ | 雇い人タブの「商会」で創業のページ（条件・費用）が出て、名前を打つ間は E で閉じず、「創業」で 5,000c 減って商会ができ、名前・紋・資金・村の順位が出て、「+1,000c」で資金が増え、支店の一覧・名前の変更・「たたむ」の確認に切り替わり、どれも3つの大きさ×日本語・英語で重ならないこと。商会の一覧と掲示板の先頭の勝負の行を押すと勝負のページが開き、「受ける」で参加費が減り、両方の売上が出ること。格が題の右に出て、「次の流行」と「方針」の行を押すと品の種類を選ぶページになり、選ぶと行に出て、依頼タブに「注文」の行が出ること（位は切って見た。支店を出す・本店を移すボタンは見ていない） |
+| 71-27 | `staff_skill` | クライアント | ✔ | 全部 |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -973,11 +975,11 @@
 - 26-15・26-17 `staff_limit_and_other_market`：[26-17_limit.png](../../Source/TradeExpansion/build/autotest/screenshots/26-17_limit.png)
 - 26-15・26-17 `staff_limit_and_other_market`：[26-15_other_market.png](../../Source/TradeExpansion/build/autotest/screenshots/26-15_other_market.png)
 - 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__-1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__-1.png)
-- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__1.png)
-- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__2.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__2.png)
+- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__3.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__3.png)
+- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__4.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__4.png)
 - 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__-1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__-1.png)
-- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__1.png)
-- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__2.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__2.png)
+- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__3.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__3.png)
+- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__4.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__4.png)
 - 26-23 `staff_carrier_change`：[26-27_return_cargo.png](../../Source/TradeExpansion/build/autotest/screenshots/26-27_return_cargo.png)
 - 26-23 `staff_carrier_change`：[26-23_change_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-23_change_setup.png)
 - 26-23 `staff_carrier_change`：[26-23_changed.png](../../Source/TradeExpansion/build/autotest/screenshots/26-23_changed.png)
@@ -1134,6 +1136,18 @@
 - 71-1・71-17・71-23 `company_page`：[layout_company_order_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_order_en_us_854x480_GUI_auto.png)
 - 71-1・71-17・71-23 `company_page`：[layout_company_dissolve_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_dissolve_ja_jp_854x480_GUI_auto.png)
 - 71-1・71-17・71-23 `company_page`：[layout_company_dissolve_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_dissolve_en_us_854x480_GUI_auto.png)
+- 71-27 `staff_skill`：[71-27_ja_jp_854x480_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_854x480_carrier.png)
+- 71-27 `staff_skill`：[71-27_ja_jp_854x480_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_854x480_clerk.png)
+- 71-27 `staff_skill`：[layout_71-27_staff_ja_jp_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_staff_ja_jp_854x480.png)
+- 71-27 `staff_skill`：[layout_71-27_notebook_ja_jp_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_notebook_ja_jp_854x480.png)
+- 71-27 `staff_skill`：[71-27_ja_jp_1920x1080_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_1920x1080_carrier.png)
+- 71-27 `staff_skill`：[71-27_ja_jp_1920x1080_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_1920x1080_clerk.png)
+- 71-27 `staff_skill`：[71-27_en_us_854x480_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_854x480_carrier.png)
+- 71-27 `staff_skill`：[71-27_en_us_854x480_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_854x480_clerk.png)
+- 71-27 `staff_skill`：[layout_71-27_staff_en_us_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_staff_en_us_854x480.png)
+- 71-27 `staff_skill`：[layout_71-27_notebook_en_us_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_notebook_en_us_854x480.png)
+- 71-27 `staff_skill`：[71-27_en_us_1920x1080_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_1920x1080_carrier.png)
+- 71-27 `staff_skill`：[71-27_en_us_1920x1080_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_1920x1080_clerk.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

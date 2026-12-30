@@ -5,6 +5,17 @@ package com.akf.tradeexpansion.core;
  * daily wages. Minecraft-independent.
  */
 public final class StaffMath {
+	/** AF-9: the highest skill of a carrier or clerk. */
+	public static final int SKILL_MAX = 5;
+	/** AF-9: finished round trips a carrier needs for skill 1 .. {@link #SKILL_MAX}. */
+	private static final long[] CARRIER_SKILL = {10, 30, 60, 100, 150};
+	/** AF-9: sales (copper) a clerk needs for skill 1 .. {@link #SKILL_MAX}. */
+	private static final long[] CLERK_SKILL = {5_000, 15_000, 40_000, 80_000, 150_000};
+	/** AF-9: a carrier's trips take this much less time for each step of skill (10% at the highest). */
+	private static final double CARRIER_SKILL_PACE = 0.02;
+	/** AF-9: a clerk's share of what it trades is this much smaller for each step of skill (10% becomes 8% at the highest). */
+	private static final double CLERK_SKILL_SHARE = 0.04;
+
 	/** Shortest one-way trip, so that very close markets still take a little time (0.05 days = 1 minute). */
 	public static final long MIN_TRAVEL_TICKS = 1200;
 
@@ -25,6 +36,47 @@ public final class StaffMath {
 		long ticks = travelTicks(distance, blocksPerDay);
 		if (!(multiplier < 1.0)) return ticks;
 		return Math.max(MIN_TRAVEL_TICKS, Math.round(ticks * multiplier));
+	}
+
+	/** AF-9: the skill (0 .. {@link #SKILL_MAX}) of a carrier after {@code trips} round trips. */
+	public static int carrierSkill(long trips) {
+		return skill(CARRIER_SKILL, trips);
+	}
+
+	/** AF-9: the skill (0 .. {@link #SKILL_MAX}) of a clerk that has sold for {@code sales}. */
+	public static int clerkSkill(long sales) {
+		return skill(CLERK_SKILL, sales);
+	}
+
+	/** AF-9: round trips a carrier still needs for its next step of skill, or 0 at the highest. */
+	public static long carrierToNext(long trips) {
+		return toNext(CARRIER_SKILL, trips);
+	}
+
+	/** AF-9: sales a clerk still needs for its next step of skill, or 0 at the highest. */
+	public static long clerkToNext(long sales) {
+		return toNext(CLERK_SKILL, sales);
+	}
+
+	private static int skill(long[] steps, long done) {
+		int skill = 0;
+		while (skill < steps.length && done >= steps[skill]) skill++;
+		return skill;
+	}
+
+	private static long toNext(long[] steps, long done) {
+		int skill = skill(steps, done);
+		return skill >= steps.length ? 0 : steps[skill] - Math.max(0, done);
+	}
+
+	/** AF-9: the multiplier of the travel time of a carrier of {@code skill} (1 = a new one). */
+	public static double carrierPace(int skill) {
+		return 1 - CARRIER_SKILL_PACE * Math.clamp(skill, 0, SKILL_MAX);
+	}
+
+	/** AF-9: the multiplier of the pay share of a clerk of {@code skill} (1 = a new one). */
+	public static double clerkShare(int skill) {
+		return 1 - CLERK_SKILL_SHARE * Math.clamp(skill, 0, SKILL_MAX);
 	}
 
 	/** Chance of an accident on one loaded trip: min(max, base + perThousand × distance ÷ 1000), within 0..1. */

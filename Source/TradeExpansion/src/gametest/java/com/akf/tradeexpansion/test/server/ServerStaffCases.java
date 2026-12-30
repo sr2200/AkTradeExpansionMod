@@ -214,6 +214,87 @@ final class ServerStaffCases {
 				StaffService.resetDaily();
 			});
 		}));
+		cases.add(partial("employee_names_and_skill", List.of("71-25", "71-26"),
+				"雇った運び屋と番頭に別々の名前が付き、市場の近くに立つ村人の名札と知らせに出ること。運び屋は10回目の往復を終えると腕が1になって知らせが出て、次の出発から移動が 2% 速いこと。番頭は売上 5,000c で腕が1になり、次の売り上げから歩合が 9.6% になること（記録を書きかえて、上がる直前から確かめる。前からの雇い人の名前は単体テスト）",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.staff.accidentBase = 0;
+						cfg.staff.carrierBackhaul = false;
+						cfg.staff.showEmployees = true;
+						steadyPrices(cfg);
+					});
+					StaffService.resetDaily();
+					markets(ctx, new int[] {0, 600}, (c, player, m) -> {
+						Market a = m.get(0), b = m.get(1);
+						var server = c.level().getServer();
+						c.command(player, "aktradeex reputation set 150");
+						c.giveMoney(player, 20_000);
+						Identifier good = shared(c, a, 8, 0, b);
+						that(staff(c, player, a, StaffRequestC2S.Action.HIRE_CARRIER, 0, good, b.id(), 4, 1_000_000, 1, 0, false) == TradeResult.SUCCESS, "hiring a carrier failed");
+						int carrier = only(c, player, a).id();
+						ServerCases.giveItems(player, c.item(good), 12);
+						that(staff(c, player, a, StaffRequestC2S.Action.HIRE_CLERK, 0, good, 0, 12, 0, 1, 0, false) == TradeResult.SUCCESS, "hiring a clerk failed");
+						StaffS2C.View v = view(c, player, a, carrier);
+						StaffS2C.View w = list(c, player, a).stream().filter(x -> x.id() != carrier).findFirst().orElseThrow();
+						int clerk = w.id();
+						that(v.name() >= 0 && w.name() >= 0 && v.name() != w.name(), "names of the carrier and the clerk: %d, %d", v.name(), w.name());
+						equal(0, v.level(), "skill of a new carrier");
+						equal(0, w.level(), "skill of a new clerk");
+						HiredHands.update(server, MarketRegistry.get(server));
+						String name = net.minecraft.network.chat.Component.translatable(com.akf.tradeexpansion.core.ResidentMath.nameKey(w.name())).getString();
+						that(hands(c, a).stream().anyMatch(h -> h.getCustomName().getString().contains(name)), "no villager is called %s: %s", name,
+								hands(c, a).stream().map(h -> h.getCustomName().getString()).toList());
+
+						// The carrier's tenth round trip.
+						a.good(good).setPressure(a.params(good).maxPressure() * 0.8);
+						b.good(good).setPressure(b.params(good).minPressure() * 0.8);
+						staff(c, player, a, StaffRequestC2S.Action.PAUSE, clerk, good, 0, 0, 0, 0, 0, false);
+						staff(c, player, a, StaffRequestC2S.Action.DEPOSIT_MONEY, carrier, good, 0, 0, 0, 0, 5_000, false);
+						com.akf.tradeexpansion.test.StaffRecords.set(server, carrier, 9, 0);
+						c.command(player, "aktradeex staff hurry");
+						v = view(c, player, a, carrier);
+						equal(Employee.Phase.OUTBOUND.ordinal(), v.phase(), "phase after buying");
+						long plain = com.akf.tradeexpansion.core.StaffMath.travelTicks(MarketRegistry.linkedDistance(a, b), TradeExpansionConfig.get().staff.carrierBlocksPerDay);
+						equal(plain, v.nextTime() - v.phaseStart(), "ticks of the tenth trip");
+						c.command(player, "aktradeex staff hurry");
+						c.forget(player);
+						a.good(good).setPressure(a.params(good).maxPressure() * 0.8);
+						b.good(good).setPressure(b.params(good).minPressure() * 0.8);
+						c.command(player, "aktradeex staff hurry"); // home
+						List<?> sent = List.copyOf(c.sent(player)); // asking for the list forgets them
+						v = view(c, player, a, carrier);
+						equal(10, v.trips(), "round trips");
+						equal(1, v.level(), "skill after the tenth");
+						that(logged(v, "skill_carrier"), "no log line of the carrier's skill");
+						String who = net.minecraft.network.chat.Component.translatable(com.akf.tradeexpansion.core.ResidentMath.nameKey(v.name())).getString();
+						that(sent.stream().anyMatch(x -> x instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket p
+								&& p.content().getString().contains(who)), "no chat line with the name %s: %s", who, sent);
+						if (v.phase() == Employee.Phase.HOME.ordinal()) {
+							c.command(player, "aktradeex staff hurry");
+							v = view(c, player, a, carrier);
+						}
+						equal(Employee.Phase.OUTBOUND.ordinal(), v.phase(), "phase of the eleventh trip (" + describe(v) + ")");
+						equal(Math.round(plain * 0.98), v.nextTime() - v.phaseStart(), "ticks of the eleventh trip");
+
+						// The clerk reaches 5,000c.
+						staff(c, player, a, StaffRequestC2S.Action.PAUSE, carrier, good, 0, 0, 0, 0, 0, false);
+						staff(c, player, a, StaffRequestC2S.Action.PAUSE, clerk, good, 0, 0, 0, 0, 0, false);
+						double rate = TradeExpansionConfig.get().staff.clerkCommission;
+						com.akf.tradeexpansion.test.StaffRecords.set(server, clerk, 0, 4_999);
+						w = view(c, player, a, clerk);
+						equal(0, w.level(), "skill at 4,999c");
+						long wages = w.wages();
+						Sale first = sale(c, player, a, clerk, good, w);
+						equal((long) Math.floor(first.sales() * rate + 1e-9), first.after().wages() - wages, "the pay for the sale that reached 5,000c");
+						equal(1, first.after().level(), "skill after it");
+						that(logged(first.after(), "skill_clerk"), "no log line of the clerk's skill");
+						that(Math.abs(first.after().commission() - rate * 0.96) < 1e-9, "the share shown: %s", first.after().commission());
+						if (first.after().stock() > 0) {
+							Sale second = sale(c, player, a, clerk, good, first.after());
+							equal((long) Math.floor(second.sales() * (rate * 0.96)), second.after().wages() - first.after().wages(), "the pay after it got better");
+						}
+					});
+				}));
 		cases.add(partial("employees_stand_at_home", List.of("43-7", "43-8"),
 				"番頭と、雇った村にいる運び屋が村人として市場の近くに立ち（名前つき）、持ち主が話しかけると交易画面が雇い人タブで開き、ほかの人には開かないこと。運び屋が出かけると消え、解雇すると消えること（村人の見た目は見ていない）",
 				ctx -> {
@@ -406,6 +487,28 @@ final class ServerStaffCases {
 	}
 
 	/** v1.12: a floor block below {@code pos} and two free blocks from it. */
+	/** What a clerk sold for in one step, and the clerk after it. */
+	private record Sale(long sales, StaffS2C.View after) {
+	}
+
+	/** The good is dear again and the clerk {@code before} sells some. */
+	private static Sale sale(ServerCtx c, ServerPlayer player, Market market, int clerk, Identifier good, StaffS2C.View before) {
+		market.good(good).setPressure(market.params(good).minPressure() * 0.8);
+		c.command(player, "aktradeex staff hurry");
+		StaffS2C.View after = view(c, player, market, clerk);
+		that(after.earned() > before.earned(), "the clerk sold nothing (%s)", describe(after));
+		return new Sale(after.earned() - before.earned(), after);
+	}
+
+	private static StaffS2C.View view(ServerCtx c, ServerPlayer player, Market market, int id) {
+		return list(c, player, market).stream().filter(x -> x.id() == id).findFirst().orElseThrow();
+	}
+
+	private static boolean logged(StaffS2C.View v, String key) {
+		return v.log().stream().anyMatch(l -> l.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+				&& t.getKey().equals("staff.ak_trade_expansion.log." + key));
+	}
+
 	private static void floor(ServerCtx c, net.minecraft.core.BlockPos pos) {
 		c.level().setBlockAndUpdate(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
 		c.level().setBlockAndUpdate(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());

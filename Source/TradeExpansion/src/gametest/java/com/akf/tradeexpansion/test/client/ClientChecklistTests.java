@@ -291,6 +291,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				List.of("26-11"), "番頭の品の一覧（手持ちのある品が先・「1日 約○c・手持ち○」・おすすめのツールチップ）、下限の初期値がおすすめ（売値の85%）、雇うと品が預けられること（少しずつ売れ続けるのは見ていない）"));
 		cases.add(new ClientCase("staff_limit_and_other_market", List.of("26-15", "26-17"), null, true, ClientStaffCases::limitAndOtherMarket,
 				List.of("26-5"), "おまかせを選ぶと設定が「1回に運ぶ数」だけになり、画面から雇えること"));
+		cases.add(new ClientCase("staff_skill", List.of("71-27"), null, true, ClientStaffCases::skill));
 		cases.add(new ClientCase("staff_layout", List.of("26-25"), null, true, ClientStaffCases::layout));
 		// Each starts without employees; staff_accident puts the settings back.
 		cases.add(new ClientCase("staff_carrier_change", List.of("26-23"), null, true, ClientStaffMoreCases::carrierChange,

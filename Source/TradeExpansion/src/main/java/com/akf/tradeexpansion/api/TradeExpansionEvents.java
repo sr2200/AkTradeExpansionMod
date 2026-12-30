@@ -60,7 +60,7 @@ public final class TradeExpansionEvents {
 		 * Goes on expeditions to a kind of structure and brings back finds (Q-7); it buys food at its home market before
 		 * each expedition.
 		 *
-		 * @since 1.1.0
+		 * @since 2.0.0
 		 */
 		EXPLORER
 	}
@@ -94,14 +94,14 @@ public final class TradeExpansionEvents {
 		 * A bounty or exploration request reported at the market that posted it (AB-2): {@code goods} is the structure's
 		 * id, {@code item} {@code minecraft:filled_map}, {@code quantity} the raiders defeated (1 for an exploration).
 		 *
-		 * @since 1.1.0
+		 * @since 2.0.0
 		 */
 		ADVENTURE,
 		/**
 		 * A relief request filled (AB-7): fired once, for the player who delivered the last units; {@code quantity} is the
 		 * whole quantity and {@code reward} what that player got for their last delivery.
 		 *
-		 * @since 1.1.0
+		 * @since 2.0.0
 		 */
 		RELIEF
 	}

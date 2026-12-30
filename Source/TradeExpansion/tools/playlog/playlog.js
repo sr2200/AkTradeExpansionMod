@@ -160,6 +160,7 @@ const days = [...new Set(server.map(l => l.day).filter(d => d != null))];
 
 /** Base price of each item, from the goods of this repository. */
 const GOODS = path.join(__dirname, '..', '..', 'src', 'main', 'resources', 'data', MOD, MOD, 'goods');
+const JA = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/main/resources/assets', MOD, 'lang/ja_jp.json'), 'utf8'));
 const price = {};
 for (const f of list(GOODS)) {
 	const g = JSON.parse(fs.readFileSync(path.join(GOODS, f), 'utf8'));
@@ -348,11 +349,15 @@ section('雇い人', markets.employees ?? [], es => {
 		const s = e.stats ?? {}, held = value(e), d = Math.max(1, (now - (s.hired ?? now)) / 24000);
 		const gain = (s.earned ?? 0) - (s.spent ?? 0) - (s.wages ?? 0) + held;
 		const role = e.settings?.role;
-		p(`#${e.id} ${role} ${short(e.settings?.goods)}：雇って ${d.toFixed(0)}日、往復 ${s.trips ?? 0}回、売上 ${c(s.earned ?? 0)}・仕入れ ${c(s.spent ?? 0)}・給金 ${c(s.wages ?? 0)}`
+		const steps = {carrier: [10, 30, 60, 100, 150], clerk: [5000, 15000, 40000, 80000, 150000]}[role]; // AF-9 (StaffMath)
+		const name = s.name >= 0 ? JA[`resident.${MOD}.name.${s.name}`] : null;
+		p(`#${e.id} ${role} ${short(e.settings?.goods)}${name ? `「${name}」` : ''}${steps ? `・腕 ${steps.filter(x => (role === 'clerk' ? s.earned ?? 0 : s.trips ?? 0) >= x).length}` : ''}：雇って ${d.toFixed(0)}日、往復 ${s.trips ?? 0}回、売上 ${c(s.earned ?? 0)}・仕入れ ${c(s.spent ?? 0)}・給金 ${c(s.wages ?? 0)}`
 			+ (role === 'explorer' ? `、持ち帰り ${s.sold ?? 0}品・失敗 ${s.lost ?? 0}` : `、差し引き ${c(gain)}（1日 ${c(gain / d)}${role === 'clerk' ? '。仕入れ値は入っていない' : ''}）`));
 		const last = (e.log ?? []).map(x => x.key);
 		if (last.length) p(`　最近の出来事：${count(last)}`);
 	}
+	const ups = all(/ \((carrier|clerk) #(\d+)\) SKILL (\d+)/);
+	if (ups.length) p(`腕が上がった：${ups.map(m => `#${m[2]} → ${m[3]}`).join('、')}`);
 });
 section('運び屋の往復・探検家の帰り（ログ）', all(/ TRIP \d+ market#| BACK from /), () => {
 	const keeps = all(/ \(carrier #(\d+)\) KEEPS (\d+) items of return cargo/);

@@ -104,7 +104,7 @@ final class ClientScreenMoreCases {
 		});
 	}
 
-	private static void resize(ClientGameTestContext context, int[] size) {
+	static void resize(ClientGameTestContext context, int[] size) {
 		context.getInput().resizeWindow(size[0], size[1]);
 		context.runOnClient(c -> {
 			c.options.guiScale().set(size[2]);
@@ -410,7 +410,7 @@ final class ClientScreenMoreCases {
 	// ---- 40-9 the price notes with two markets
 
 	/** Opens the merchant's notebook (held in the last hotbar slot) with the use key, looking at the sky. */
-	private static float[] openNotebook(Session s) {
+	static float[] openNotebook(Session s) {
 		ClientGameTestContext context = s.context;
 		s.world.getServer().runOnServer(server -> player(server).getInventory().setItem(8, new ItemStack(ModItems.MERCHANT_NOTEBOOK)));
 		float[] rot = context.computeOnClient(c -> new float[] {c.player.getYRot(), c.player.getXRot()});
@@ -425,7 +425,7 @@ final class ClientScreenMoreCases {
 		return rot;
 	}
 
-	private static void closeNotebook(Session s, float[] rot) {
+	static void closeNotebook(Session s, float[] rot) {
 		s.context.setScreen(() -> null);
 		if (rot != null) s.context.getInput().lookAt(rot[0], rot[1]);
 		s.world.getServer().runOnServer(server -> player(server).getInventory().setItem(8, ItemStack.EMPTY));
@@ -438,7 +438,7 @@ final class ClientScreenMoreCases {
 		return new LayoutCheck.Panel(left, top, left + (int) get(screen, "panelW"), top + (int) get(screen, "panelH"));
 	}
 
-	private static void notebookTab(ClientGameTestContext context, String tab) {
+	static void notebookTab(ClientGameTestContext context, String tab) {
 		boolean current = context.computeOnClient(c -> String.valueOf(get(c.gui.screen(), "tab")).equalsIgnoreCase(tab));
 		if (!current) clickWidget(context, text(NB + "tab." + tab));
 		context.waitTicks(2);

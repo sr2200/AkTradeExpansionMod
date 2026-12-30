@@ -18,6 +18,31 @@ class StaffMathTest {
 	}
 
 	@Test
+	void skillGrowsWithTheWorkDone() { // AF-9
+		assertEquals(0, StaffMath.carrierSkill(9));
+		assertEquals(1, StaffMath.carrierSkill(10));
+		assertEquals(4, StaffMath.carrierSkill(132));
+		assertEquals(5, StaffMath.carrierSkill(214));
+		assertEquals(0, StaffMath.clerkSkill(4_999));
+		assertEquals(3, StaffMath.clerkSkill(72_504));
+		assertEquals(5, StaffMath.clerkSkill(150_000));
+		assertEquals(10, StaffMath.carrierToNext(0));
+		assertEquals(18, StaffMath.carrierToNext(132));
+		assertEquals(0, StaffMath.carrierToNext(150));
+		assertEquals(1, StaffMath.clerkToNext(4_999));
+		assertEquals(0, StaffMath.clerkToNext(200_000));
+	}
+
+	@Test
+	void skillMakesCarriersFasterAndClerksCheaper() { // AF-9
+		assertEquals(1.0, StaffMath.carrierPace(0));
+		assertEquals(0.9, StaffMath.carrierPace(StaffMath.SKILL_MAX), 1e-9);
+		assertEquals(1.0, StaffMath.clerkShare(0));
+		assertEquals(0.8, StaffMath.clerkShare(StaffMath.SKILL_MAX), 1e-9); // 10% → 8%
+		assertEquals(0.8, StaffMath.clerkShare(99), 1e-9);
+	}
+
+	@Test
 	void goodsLeftUnsoldGoAtAnyPriceAfterTheWait() {
 		assertTrue(!StaffMath.waitedOut(1000, 24_999, 1.0));
 		assertTrue(StaffMath.waitedOut(1000, 25_000, 1.0));

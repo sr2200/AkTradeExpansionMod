@@ -1,5 +1,7 @@
 package com.akf.tradeexpansion.staff;
 
+import com.akf.tradeexpansion.core.ResidentMath;
+import com.akf.tradeexpansion.core.StaffMath;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
@@ -45,6 +47,9 @@ public final class Employee {
 		/** Y-6 (v1.77): a clerk with nothing to sell waits for the share prices of its share orders. */
 		WAIT_SHARES
 	}
+
+	/** AF-9: an employee saved before v2.02 has no name yet (it gets one when the save is loaded). */
+	static final int NO_NAME = -1;
 
 	/** v0.83: the destination of a carrier choosing it again before every trip (in requests and on the screen). */
 	public static final long ROAM = -2;
@@ -202,7 +207,7 @@ public final class Employee {
 		).apply(i, State::new));
 	}
 
-	private record Stats(long earned, long spent, long wages, long lost, int trips, int sold, long hired) {
+	private record Stats(long earned, long spent, long wages, long lost, int trips, int sold, long hired, int name) {
 		static final Codec<Stats> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.LONG.optionalFieldOf("earned", 0L).forGetter(Stats::earned),
 				Codec.LONG.optionalFieldOf("spent", 0L).forGetter(Stats::spent),
@@ -210,7 +215,8 @@ public final class Employee {
 				Codec.LONG.optionalFieldOf("lost", 0L).forGetter(Stats::lost),
 				Codec.INT.optionalFieldOf("trips", 0).forGetter(Stats::trips),
 				Codec.INT.optionalFieldOf("sold", 0).forGetter(Stats::sold),
-				Codec.LONG.optionalFieldOf("hired", 0L).forGetter(Stats::hired)
+				Codec.LONG.optionalFieldOf("hired", 0L).forGetter(Stats::hired),
+				Codec.INT.optionalFieldOf("name", NO_NAME).forGetter(Stats::name)
 		).apply(i, Stats::new));
 	}
 
@@ -222,8 +228,8 @@ public final class Employee {
 					e.hidden, Optional.ofNullable(e.stand))),
 			State.CODEC.fieldOf("state").forGetter(e -> new State(e.purse, e.stock, e.cargoCost, e.tripCost, e.tripRevenue, e.phase, e.paused,
 					e.status, e.nextTime, e.phaseStart, e.wageDue, e.marginWarned, e.returnSince)),
-			Stats.CODEC.optionalFieldOf("stats", new Stats(0, 0, 0, 0, 0, 0, 0)).forGetter(e -> new Stats(e.earned, e.spent, e.wages, e.lost,
-					e.trips, e.sold, e.hired)),
+			Stats.CODEC.optionalFieldOf("stats", new Stats(0, 0, 0, 0, 0, 0, 0, NO_NAME)).forGetter(e -> new Stats(e.earned, e.spent, e.wages, e.lost,
+					e.trips, e.sold, e.hired, e.name)),
 			LogEntry.CODEC.listOf().optionalFieldOf("log", List.of()).forGetter(e -> List.copyOf(e.log)),
 			CargoLine.CODEC.listOf().optionalFieldOf("cargo", List.of()).forGetter(e -> List.copyOf(e.cargo)),
 			CargoLine.CODEC.listOf().optionalFieldOf("return_cargo", List.of()).forGetter(e -> List.copyOf(e.returnCargo)),
@@ -280,6 +286,8 @@ public final class Employee {
 	long wages;
 	long lost;
 	int trips;
+	/** AF-9: index of its name ({@code ResidentMath.nameKey}), or {@link #NO_NAME} until it gets one. */
+	int name;
 	int sold;
 	long hired;
 	final List<LogEntry> log = new ArrayList<>();
@@ -350,6 +358,7 @@ public final class Employee {
 		this.trips = stats.trips();
 		this.sold = stats.sold();
 		this.hired = stats.hired();
+		this.name = stats.name();
 		this.log.addAll(log);
 	}
 
@@ -357,8 +366,37 @@ public final class Employee {
 	static Employee hire(int id, UUID owner, String ownerName, Role role, long home, Identifier goods, long destination, int quantity,
 			long buyLimit, long sellLimit, long now, long day) {
 		Employee e = new Employee(id, owner, ownerName, new Settings(role, home, goods, destination, quantity, buyLimit, sellLimit, false, false, Optional.empty()),
-				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false, 0), new Stats(0, 0, 0, 0, 0, 0, now), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), 0, List.of());
+				new State(0, 0, 0, 0, 0, Phase.HOME, false, Status.WORKING, now, now, now + day, false, 0), new Stats(0, 0, 0, 0, 0, 0, now, NO_NAME), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), 0, List.of());
 		return e;
+	}
+
+	/**
+	 * AF-9: gives employee {@code e} a name none of its owner's other employees among {@code all} has, nor any of
+	 * {@code taken}. The same employee always draws the same name.
+	 */
+	static void giveName(Employee e, List<Employee> all, List<Integer> taken) {
+		List<Integer> used = new ArrayList<>(taken);
+		for (Employee o : all) if (o != e && o.owner.equals(e.owner)) used.add(o.name);
+		e.name = ResidentMath.pickName(new java.util.Random(e.id * 0x9E3779B97F4A7C15L), used);
+	}
+
+	/** AF-9: names the employees of {@code all} saved before they had names. */
+	public static void nameAll(List<Employee> all) {
+		for (Employee e : all) if (e.name < 0) giveName(e, all, List.of());
+	}
+
+	/** AF-9: how skilled a carrier or clerk is, from what it has done (0 .. {@link StaffMath#SKILL_MAX}; an explorer: 0, see {@link Explorers#skill}). */
+	public int skill() {
+		return switch (role) {
+			case CARRIER -> StaffMath.carrierSkill(trips);
+			case CLERK -> StaffMath.clerkSkill(earned);
+			case EXPLORER -> 0;
+		};
+	}
+
+	/** AF-9: index of its name ({@code ResidentMath.nameKey}). */
+	public int name() {
+		return name;
 	}
 
 	public int id() {

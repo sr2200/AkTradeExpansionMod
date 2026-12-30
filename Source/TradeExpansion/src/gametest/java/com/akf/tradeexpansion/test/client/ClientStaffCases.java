@@ -642,7 +642,7 @@ final class ClientStaffCases {
 			long wageBefore = s.world.getServer().computeOnServer(server -> TradeExpansionConfig.get().staff.clerkWagePerDay);
 			s.world.getServer().runOnServer(server -> TradeExpansionConfig.get().staff.clerkWagePerDay = 30);
 			s.world.getServer().runCommand("aktradeex clock advance 1.05");
-			String chatStart = text("staff." + NS + ".chat", Component.translatable("staff." + NS + ".role.clerk"), "");
+			String chatStart = text("staff." + NS + ".chat", Component.translatable("staff." + NS + ".role.clerk"), "").replace("：", ""); // then its name (AF-9)
 			String unpaid = prefix("staff." + NS + ".log.unpaid");
 			check(waitClient(context, c -> chat(c).stream().anyMatch(m -> m.content().getString().startsWith(chatStart)
 					&& m.content().getString().contains(unpaid)), 100), "no chat line \"%s%s…\"", chatStart, unpaid);
@@ -764,6 +764,66 @@ final class ClientStaffCases {
 	 * screen and panel, and the labels of the panel's buttons ("休止／再開", "変更", "解雇する", …) fit their buttons. In
 	 * Japanese and English, at 854×480 (GUI auto and 1) and 1920×1080 (GUI 1 to 3 and auto, i.e. 4). Lets the employees go at the end.
 	 */
+	/** 71-27 (AF-9): the names and the skill of employees that have worked for long: the list, the tooltips, the notebook and the villagers' names. */
+	static void skill(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		List<String> problems = new ArrayList<>();
+		float[] rot = null;
+		prepare(s);
+		try {
+			s.world.getServer().runOnServer(server -> {
+				for (Employee e : List.copyOf(MarketRegistry.get(server).employees())) {
+					com.akf.tradeexpansion.test.StaffRecords.set(server, e.id(), 35, e.role() == Employee.Role.CLERK ? 72_504 : 20_000);
+				}
+			});
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				for (int[] size : SIZES) {
+					ClientScreenMoreCases.resize(context, size);
+					Object staff = openTab(s);
+					MarketScreen screen = screen(context);
+					List<StaffS2C.View> all = data(context, staff).staff();
+					check(all.stream().anyMatch(v -> v.role() == 0) && all.stream().anyMatch(v -> v.role() == 1), "a carrier and a clerk are needed (run the cases before)");
+					for (StaffS2C.View v : all) {
+						boolean carrier = v.role() == 0;
+						int level = carrier ? 2 : 3;
+						check(v.level() == level, "employee #%d has the skill %d, not %d", v.id(), v.level(), level);
+						String name = text(com.akf.tradeexpansion.core.ResidentMath.nameKey(v.name()));
+						String tip = rowTooltip(context, screen, staff, rowIndex(context, staff, v.id()));
+						String line = squeeze(text(K + "tooltip.level" + (carrier ? ".carrier" : ".clerk"), level, 5, carrier ? "4" : "12"));
+						String next = squeeze(text(K + "tooltip.level.next" + (carrier ? ".carrier" : ".clerk"), carrier ? 25 : coins(80_000 - 72_504)));
+						for (String part : List.of(squeeze(name), line, next)) check(tip.contains(part), "the tooltip of #%d has no \"%s\": %s", v.id(), part, tip);
+						select(context, staff, v.id());
+						check(panel(context, screen).contains(squeeze(name)), "the panel of #%d has no \"%s\": %s", v.id(), name, panel(context, screen));
+						showRow(context, screen, staff, rowIndex(context, staff, v.id()));
+						int y = showRow(context, screen, staff, rowIndex(context, staff, v.id()));
+						moveTo(context, listX(context, screen) + 60, y + 8);
+						context.waitTicks(2);
+						if (size == SIZES[0] || size == SIZES[SIZES.length - 1]) {
+							screenshot(context, result, String.format("71-27_%s_%dx%d_%s", language, size[0], size[1], carrier ? "carrier" : "clerk"));
+						}
+						mouseAway(context);
+					}
+					ClientChecklistTests.checkLayout(context, result, "71-27 staff " + language + " " + size[0] + "x" + size[1], size == SIZES[0], problems, null);
+					context.setScreen(() -> null);
+					float[] before = ClientScreenMoreCases.openNotebook(s);
+					if (rot == null) rot = before;
+					ClientScreenMoreCases.notebookTab(context, "staff");
+					context.waitTicks(3);
+					ClientChecklistTests.checkLayout(context, result, "71-27 notebook " + language + " " + size[0] + "x" + size[1], size == SIZES[0], problems, null);
+					context.setScreen(() -> null);
+				}
+			}
+			check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+		} finally {
+			context.setScreen(() -> null);
+			ClientScreenMoreCases.closeNotebook(s, rot);
+			ClientScreenMoreCases.resize(context, new int[] {854, 480, 0});
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			mouseAway(context);
+		}
+	}
+
 	static void layout(Session s, CaseResult.Builder result) {
 		ClientGameTestContext context = s.context;
 		try {

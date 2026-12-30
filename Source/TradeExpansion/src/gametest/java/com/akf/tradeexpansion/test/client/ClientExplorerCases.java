@@ -112,9 +112,10 @@ final class ClientExplorerCases {
 					});
 					select(context, staff, id);
 					String panel = ClientStaffCases.panel(context, screen);
-					String role = context.computeOnClient(c -> Component.translatable("staff.ak_trade_expansion.role.explorer").getString());
+					int nameIndex = data(context, staff).staff().stream().filter(v -> v.id() == id).findFirst().orElseThrow().name(); // AF-9
+					String name = context.computeOnClient(c -> Component.translatable(com.akf.tradeexpansion.core.ResidentMath.nameKey(nameIndex)).getString());
 					// the site's name may be cut with "…" next to the villager's button
-					check(panel.contains(squeeze(role)) && panel.contains(squeeze(pyramid).substring(0, 3)), "%s: the explorer's panel is %s", where, panel);
+					check(panel.contains(squeeze(name)) && panel.contains(squeeze(pyramid).substring(0, 3)), "%s: the explorer's panel is %s", where, panel);
 					ClientChecklistTests.checkLayout(context, result, where + " panel", size == SIZES[0], problems, null);
 					context.setScreen(() -> null);
 				}
