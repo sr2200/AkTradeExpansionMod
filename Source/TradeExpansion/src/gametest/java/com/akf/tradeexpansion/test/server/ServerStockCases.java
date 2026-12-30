@@ -206,8 +206,8 @@ final class ServerStockCases {
 						history.addAll(kept);
 					});
 				}));
-		cases.add(partial("stocks_price", List.of("59-4", "59-5"),
-				"日が変わると株価が1回動いて記録（グラフ）が1つ増え、同じ日にもう一度動かしても動かず、買い集め中の商品が思ったより値上がりしていると上がり"
+		cases.add(partial("stocks_price", List.of("59-4", "59-5", "59-20"),
+				"日が変わると株価が1回動いて記録（グラフ）が1つ増え、同じ日にもう一度動かしても動かず、買い集めが始まる前から品が大きく値下がりしていても始まった日に株価がほとんど動かず（その分は保存し直しても残る）、買い集め中の商品が思ったより値上がりしていると上がり"
 						+ "（1つの動きで上限の 0.3 まで）、プレイヤーに押し返されると下がり、動きが終わった日の次からは点数を付けず、株価は最初の値段の 10 倍で止まること"
 						+ "（ゆらぎは 0 にして見た。ゆらぎ・日数の計算は単体テストで見ている）",
 				ctx -> {
@@ -244,13 +244,25 @@ final class ServerStockCases {
 						GoodParams p = market.params(camp.goods());
 						that(state != null && p != null, "the campaign's good is not at the market: %s", camp.goods());
 
+						// 59-20: the good was already cheap when the campaign began: no failure of the guild
+						double own = StockMath.expectedPressure(p.elasticity(), p.halfLifeDays(), camp.impact(), camp.startDay(), camp.endDay(), now);
+						state.setPressure(p.elasticity() - own);
+						data.setDay(today - 1);
+						StockService.update(server);
+						double first = data.find(guild).log();
+						that(Math.abs(first) < 0.1, "log after a campaign began for cheap goods: %s", first);
+						var saved = StockData.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, data).getOrThrow();
+						that(saved.toString().contains("\"base\""), "the pressure before the campaign is not saved: %s", saved);
+						that(saved.equals(StockData.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE,
+								StockData.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow()).getOrThrow()), "the stocks changed when saved again");
+
 						// 59-4: a day passes, the campaign pushed the price up far more than expected
 						state.setPressure(-5 * p.elasticity());
 						data.setDay(today - 1);
 						int before = data.find(guild).history().size();
 						StockService.update(server);
 						double up = data.find(guild).log();
-						that(Math.abs(up - StockMath.nextLog(0, 1, 0.3, 1, 0, 0)) < 1e-6, "log after a strong campaign: %s", up);
+						that(Math.abs(up - StockMath.nextLog(first, 1, 0.3 - first, 1, 0, 0)) < 1e-6, "log after a strong campaign: %s", up);
 						that(data.day() == today && data.find(guild).history().size() == Math.min(StockData.HISTORY, before + 1)
 										&& data.find(guild).history().getLast() == StockService.price(data, guild),
 								"history after a day: %s", data.find(guild).history());

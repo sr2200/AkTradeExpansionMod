@@ -45,6 +45,14 @@ public final class StockMath {
 	}
 
 	/**
+	 * Y-2 (v2.07): the part of {@code pressure} that was there before the campaign: without what its own pushes added,
+	 * {@code ownPressure} (≥ 0; buying makes the pressure negative). Goods sold cheap before are not the guild's failure.
+	 */
+	public static double pressureBefore(boolean buying, double pressure, double ownPressure) {
+		return buying ? pressure + ownPressure : pressure - ownPressure;
+	}
+
+	/**
 	 * Y-2: the campaign's score s = direction × L − L₀ within ±{@code cap}, with L = −X / τ the log price shift at the center
 	 * market and L₀ = |X₀| / τ the shift a campaign of middle strength would have made by now.
 	 */
