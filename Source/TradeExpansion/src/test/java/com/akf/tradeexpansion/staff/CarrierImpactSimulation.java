@@ -74,6 +74,50 @@ class CarrierImpactSimulation {
 		Files.writeString(Path.of("build/carrier-impact.txt"), out.toString());
 	}
 
+	/**
+	 * Many players' carriers at one village (staff.marketDailyUnits 2048): how much they trade there on a day, and what one
+	 * carrier still earns. Runs with AK_SIM_CROWD set (the number of worlds) and writes build/carrier-crowd.txt. The other
+	 * owners' cargo is not counted when planning, and the limit itself is not in the simulation.
+	 */
+	@Test
+	void crowd() throws IOException {
+		String worlds = System.getenv("AK_SIM_CROWD");
+		Assumptions.assumeTrue(worlds != null, "set AK_SIM_CROWD to the number of worlds to see many carriers at one village");
+		int runs = Integer.parseInt(worlds);
+		defs = CarrierProfitSim.loadGoods();
+		for (int i = 0; i < defs.size(); i++) index.put(defs.get(i).id().replace(".json", ""), i);
+		for (String v : VILLAGES) profiles.add(profile(v));
+		StringBuilder out = new StringBuilder(String.format("%d worlds, %.0f days%nworld | carriers | net/day of one | units/day, busiest market: mean | 99%% of days | most%n",
+				runs, CarrierProfitSim.DAYS));
+		for (boolean shared : new boolean[] {false, true}) {
+			for (int carriers : new int[] {1, 3, 10, 30, 100}) {
+				List<double[]> results = IntStream.range(0, runs).parallel().mapToObj(run -> {
+					Random r = new Random(run * 7919L + 17);
+					CarrierProfitSim.Params now = new CarrierProfitSim.Params(0.6, 0.15);
+					CarrierProfitSim sim = shared ? shared(r, false, now) : drawn(r, false, 0, now);
+					sim.fulfill = 16;
+					sim.sees = CarrierProfitSim.Sees.ENDS;
+					for (int i = 1; i < carriers; i++) sim.hire(0, sim.carriers.getFirst().choices);
+					// they do not all start in the same moment
+					for (int i = 1; i < carriers; i++) sim.carriers.get(i).next = r.nextDouble();
+					sim.run();
+					double[] v = new double[(int) CarrierProfitSim.DAYS + 1];
+					for (CarrierProfitSim.Carrier c : sim.carriers) v[0] += c.result().net() / CarrierProfitSim.DAYS / carriers;
+					for (int day = 0; day < CarrierProfitSim.DAYS; day++) {
+						if (sim.daily[day] != null) v[day + 1] = java.util.Arrays.stream(sim.daily[day]).max().orElse(0);
+					}
+					return v;
+				}).toList();
+				double[] days = results.stream().flatMapToDouble(v -> java.util.Arrays.stream(v).skip(1)).sorted().toArray();
+				out.append(String.format("%s | %d | %.0f | %.0f | %.0f | %.0f%n", shared ? "shared" : "near", carriers,
+						results.stream().mapToDouble(v -> v[0]).average().orElse(0), java.util.Arrays.stream(days).average().orElse(0),
+						days[(int) (days.length * 0.99)], days[days.length - 1]));
+			}
+		}
+		System.out.println(out);
+		Files.writeString(Path.of("build/carrier-crowd.txt"), out.toString());
+	}
+
 	private Cell cell(int kind, int runs, CarrierProfitSim.Params params) {
 		// net, units, trips, plain trips, plain net of each world
 		double[][] worlds = IntStream.range(0, runs).parallel().mapToObj(run -> {

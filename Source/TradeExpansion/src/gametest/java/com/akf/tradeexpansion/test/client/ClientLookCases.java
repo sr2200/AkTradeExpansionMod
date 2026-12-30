@@ -66,9 +66,12 @@ final class ClientLookCases {
 	/** "i" in the level: pictures from inside the ground floor (two corners), the museum with its exhibits on the walls (63-37). */
 	private static final boolean INSIDE = LEVEL.contains("i");
 
+	/** "c" in the level: a merchant's crest on every banner of the building's look (N-14, 62-4). */
+	private static final boolean CREST = LEVEL.contains("c");
+
 	/** The picture's name: look_<look>_<building>, from level 2 with _lv<level> (and t, b) after it. */
 	private static String pictureName(String style, String building) {
-		return "look_" + style + "_" + building + (LEVEL_NUMBER <= 1 ? "" : "_lv" + LEVEL);
+		return "look_" + style + "_" + building + (LEVEL.equals("1") ? "" : "_lv" + LEVEL);
 	}
 
 	private static boolean wanted(int part, String name) {
@@ -95,6 +98,7 @@ final class ClientLookCases {
 			BlockPos origin = cell.offset(-template.getSize().getX() / 2, 0, -template.getSize().getZ() / 2);
 			template.placeInWorld(level, origin, origin, settings, RandomSource.create(i), Block.UPDATE_ALL);
 			BoundingBox box = template.getBoundingBox(settings, origin);
+			if (CREST) raiseCrest(level, entry.getKey(), origin, box, template);
 			BlockPos sign = null;
 			for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
 				if (level.getBlockState(p).is(ModBlocks.FACILITY_SIGN)) {
@@ -106,6 +110,35 @@ final class ClientLookCases {
 			i++;
 		}
 		return placed;
+	}
+
+	/** Yellow with a red cross and a black border, by the code that puts a player's banner up. */
+	private static void raiseCrest(ServerLevel level, Identifier id, BlockPos origin, BoundingBox box, StructureTemplate template) {
+		var patterns = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BANNER_PATTERN);
+		var layers = new net.minecraft.world.level.block.entity.BannerPatternLayers.Builder()
+				.add(patterns.getOrThrow(net.minecraft.world.level.block.entity.BannerPatterns.STRAIGHT_CROSS), net.minecraft.world.item.DyeColor.RED)
+				.add(patterns.getOrThrow(net.minecraft.world.level.block.entity.BannerPatterns.BORDER), net.minecraft.world.item.DyeColor.BLACK).build();
+		var facility = new com.akf.tradeexpansion.development.Facility(id, FacilityCatalog.get(id).kind());
+		facility.start(origin, Rotation.NONE, origin, box, "plains", 0, 0);
+		facility.setCrest(new com.akf.tradeexpansion.development.MerchantCrest.Crest(net.minecraft.world.item.DyeColor.YELLOW, layers));
+		int banners = com.akf.tradeexpansion.development.MerchantCrest.apply(level, facility, template);
+		AutotestReport.LOGGER.info("LOOKS crest on {}: {} banners", id, banners);
+	}
+
+	/** Eye and target for a wall banner of each side of the building it hangs towards, and a standing one: close, a little from the side. */
+	private static List<Vec3[]> flags(ServerLevel level, BoundingBox b) {
+		java.util.Map<net.minecraft.core.Direction, Vec3[]> found = new java.util.EnumMap<>(net.minecraft.core.Direction.class);
+		for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+			var state = level.getBlockState(p);
+			if (!(state.getBlock() instanceof net.minecraft.world.level.block.AbstractBannerBlock)) continue;
+			boolean wall = state.getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock;
+			var facing = wall ? state.getValue(net.minecraft.world.level.block.WallBannerBlock.FACING) : net.minecraft.core.Direction.UP;
+			Vec3 at = Vec3.atCenterOf(p).add(0, wall ? -0.5 : 0.5, 0);
+			Vec3 out = wall ? new Vec3(facing.getStepX(), 0, facing.getStepZ()) : new Vec3(0, 0, -1);
+			Vec3 side = new Vec3(-out.z, 0, out.x);
+			found.putIfAbsent(facing, new Vec3[] {at.add(out.scale(2.2)).add(side.scale(1.2)).add(0, 0.4, 0), at});
+		}
+		return List.copyOf(found.values());
 	}
 
 	private static void clear(MinecraftServer server, List<Placed> placed) {
@@ -233,6 +266,14 @@ final class ClientLookCases {
 							for (int side = 0; side < 2; side++) {
 								view(s, room[side], room[1 - side]);
 								screenshot(context, result, pictureName(style, p.id().getPath()) + (side == 0 ? "_a" : "_b"));
+							}
+							continue;
+						}
+						if (CREST) {
+							List<Vec3[]> flags = s.world.getServer().computeOnServer(server -> flags(server.overworld(), p.box()));
+							for (int k = 0; k < flags.size(); k++) {
+								view(s, flags.get(k)[0], flags.get(k)[1]);
+								screenshot(context, result, pictureName(style, p.id().getPath()) + "_" + (k + 1));
 							}
 							continue;
 						}

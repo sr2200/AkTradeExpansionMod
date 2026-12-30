@@ -182,8 +182,8 @@ final class StaffTab {
 				.bounds(px, y + 60, PANEL_W, 14).build());
 		standButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.figure.stand"), b -> sendFigure(StaffRequestC2S.Action.STAND, 1))
 				.bounds(px, y + 78, PANEL_W, 14).build());
-		standAutoButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.figure.auto"), b -> sendFigure(StaffRequestC2S.Action.STAND, 0))
-				.bounds(px, y + 96, PANEL_W, 14).build());
+		standAutoButton = add.apply(FittedButton.create(Component.translatable("screen.ak_trade_expansion.staff.figure.auto"),
+				b -> sendFigure(StaffRequestC2S.Action.STAND, 0), px, y + 96, PANEL_W, 14));
 		backButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.staff.back"), b -> back())
 				.bounds(px, y + 137, PANEL_W, 14).build());
 		confirmButton = add.apply(Button.builder(Component.empty(), b -> confirm()).bounds(px, y + 121, PANEL_W, 14).build());
