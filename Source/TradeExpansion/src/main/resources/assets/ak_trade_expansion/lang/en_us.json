@@ -546,7 +546,7 @@
   "screen.ak_trade_expansion.quest.deliver": "Deliver",
   "screen.ak_trade_expansion.quest.delivered": "Delivered. Received %s",
   "screen.ak_trade_expansion.quest.none": "No requests right now",
-  "screen.ak_trade_expansion.quest.event": "Short because of: %s",
+  "screen.ak_trade_expansion.quest.event": "Shortage: %s",
   "screen.ak_trade_expansion.quest.select": "Select a request from the list",
   "screen.ak_trade_expansion.quest.reward": "Reward: %s",
   "screen.ak_trade_expansion.quest.time_left": "%s min left",

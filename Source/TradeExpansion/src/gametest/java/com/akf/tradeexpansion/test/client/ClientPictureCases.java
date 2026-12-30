@@ -8,6 +8,7 @@ import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.MarketEvents;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.registry.ModItems;
@@ -238,7 +239,7 @@ final class ClientPictureCases {
 			Market market = market(server, stall);
 			long deadline = MarketClock.now(server.overworld()) + 5 * PriceModel.TICKS_PER_DAY;
 			UUID me = player(server).getUUID();
-			Request shortage = new Request(market.takeRequestId(), Identifier.withDefaultNamespace("iron_ingot"), 24, 2_345, deadline, 2, List.of(),
+			Request shortage = new Request(market.takeRequestId(), GoodsCatalog.all().keySet().stream().filter(g -> g.getPath().equals("iron_ingot")).findFirst().orElseThrow(), 24, 2_345, deadline, 2, List.of(),
 					Optional.empty(), Optional.empty(), Optional.of(event));
 			int[] made = new int[5];
 			made[0] = shortage.id();

@@ -712,10 +712,10 @@ final class QuestTab {
 		String rest = title;
 		for (int line = 0; line < 2 && !rest.isEmpty(); line++) {
 			String part = firstLine(rest, room);
-			g.text(screen.screenFont(), part.stripTrailing(), px + 18, y + 34 + line * 9, COLOR_TEXT, false);
+			g.text(screen.screenFont(), part.stripTrailing(), px + 18, y + 33 + line * 9, COLOR_TEXT, false);
 			rest = rest.substring(part.length()).stripLeading();
 		}
-		if (!rest.isEmpty()) screen.fit(g, rest, px, y + 52, PANEL_W, COLOR_TEXT, false);
+		if (!rest.isEmpty()) screen.fit(g, rest, px, y + 51, PANEL_W, COLOR_TEXT, false);
 	}
 
 	/** As much of {@code text} as fits, up to a space, a closing bracket or a colon when one is near the end. */
