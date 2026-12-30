@@ -248,6 +248,13 @@ final class ClientAdventureCases {
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
 	}
 
+	/** The longest name of what the collectors may want, in the language shown. */
+	static String longestCollectorName() {
+		return net.minecraft.core.registries.BuiltInRegistries.ITEM.stream()
+				.filter(i -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getPath().endsWith("_armor_trim_smithing_template"))
+				.map(i -> CollectorRequests.name(i).getString()).max(java.util.Comparator.comparingInt(String::length)).orElseThrow();
+	}
+
 	private static MarketScreen openTab(Session s, String tab) {
 		MarketScreen screen = ClientDisplayCases.reopen(s);
 		s.context.clickScreenButton(S + tab);

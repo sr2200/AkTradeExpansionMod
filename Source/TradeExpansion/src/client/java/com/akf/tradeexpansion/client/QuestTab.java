@@ -135,6 +135,9 @@ final class QuestTab {
 				"screen.ak_trade_expansion.quest.adventure.bonus.report.tooltip", bonusName(bonus), bonus.quantity(), CoinItem.formatCopper(bonus.reward()))));
 	}
 	acceptButton.active = r != null && !r.accepted() && !screen.pending;
+	// The panel of an exploration with an extra has no room for what to do next
+	acceptButton.setTooltip(bonus == null ? null : net.minecraft.client.gui.components.Tooltip.create(Component.translatable(
+			r.accepted() ? "screen.ak_trade_expansion.quest.adventure.go" : "screen.ak_trade_expansion.quest.adventure.hint.explore")));
 	acceptButton.setMessage(Component.translatable(transport
 			? (r.accepted() ? "screen.ak_trade_expansion.quest.cargo.took" : "screen.ak_trade_expansion.quest.cargo.take")
 			: (r != null && r.accepted() ? "screen.ak_trade_expansion.quest.accepted" : "screen.ak_trade_expansion.quest.accept")));
@@ -636,7 +639,9 @@ final class QuestTab {
 		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(r.item()));
 		g.item(stack, px, y + 36);
 		if (r.request().isCustom()) { // S-8: what another mod's kind wants, next to its icon
-			screen.fit(g, r.request().custom().get().title().getString() + " ×" + r.request().quantity(), px + 18, y + 40, PANEL_W - 18, COLOR_TEXT, false);
+			String title = r.request().custom().get().title().getString() + " ×" + r.request().quantity();
+			if (r.request().resident().isPresent() || r.request().event().isPresent()) screen.fit(g, title, px + 18, y + 40, PANEL_W - 18, COLOR_TEXT, false);
+			else customTitle(g, title, px, y);
 		} else if (!r.request().isAdventure()) { // AB-2: the panel shows what to do instead
 			g.text(screen.screenFont(), "×" + r.request().left(), px + 18, y + 40, COLOR_TEXT, false); // AB-7: what is still wanted
 		}
@@ -658,7 +663,7 @@ final class QuestTab {
 			return;
 		}
 		if (r.request().isAdventure()) {
-			extractAdventurePanel(g, px, y, r, r.request().adventure().get());
+			extractAdventurePanel(g, px, y, r, r.request().adventure().get(), mouseX, mouseY);
 			return;
 		}
 		if (r.request().isRelief()) {
@@ -694,16 +699,40 @@ final class QuestTab {
 		g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.map.hint"), px, y + 78, PANEL_W, COLOR_GRAY, false);
 	}
 
+	/**
+	 * S-8: the title of another mod's (or a collector's) request: beside the icon on one line, or on up to three lines
+	 * (the third under the icon, over the whole panel): "収集家：／鍛冶型（海洋／風の装飾） ×1".
+	 */
+	private void customTitle(GuiGraphicsExtractor g, String title, int px, int y) {
+		int room = PANEL_W - 18;
+		if (screen.screenFont().width(title) <= room) {
+			g.text(screen.screenFont(), title, px + 18, y + 40, COLOR_TEXT, false);
+			return;
+		}
+		String rest = title;
+		for (int line = 0; line < 2 && !rest.isEmpty(); line++) {
+			String part = firstLine(rest, room);
+			g.text(screen.screenFont(), part.stripTrailing(), px + 18, y + 34 + line * 9, COLOR_TEXT, false);
+			rest = rest.substring(part.length()).stripLeading();
+		}
+		if (!rest.isEmpty()) screen.fit(g, rest, px, y + 52, PANEL_W, COLOR_TEXT, false);
+	}
+
+	/** As much of {@code text} as fits, up to a space, a closing bracket or a colon when one is near the end. */
+	private String firstLine(String text, int maxWidth) {
+		String first = screen.screenFont().plainSubstrByWidth(text, maxWidth);
+		if (first.length() == text.length()) return first;
+		int cut = Math.max(Math.max(first.lastIndexOf('」'), first.lastIndexOf(' ')), first.lastIndexOf('：'));
+		return cut > first.length() / 2 ? first.substring(0, cut + 1) : first;
+	}
+
 	/** Wraps text onto up to two lines (the second is shrunk if still too long), instead of shrinking it all onto one. */
 	private void twoLineText(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color) {
 		if (screen.screenFont().width(text) <= maxWidth) {
 			g.text(screen.screenFont(), text, x, y, color, false);
 			return;
 		}
-		String first = screen.screenFont().plainSubstrByWidth(text, maxWidth);
-		// Prefer breaking after a closing bracket or a space when one is near the end of the first line.
-		int cut = Math.max(first.lastIndexOf('」'), first.lastIndexOf(' '));
-		if (cut > first.length() / 2) first = first.substring(0, cut + 1);
+		String first = firstLine(text, maxWidth);
 		g.text(screen.screenFont(), first.stripTrailing(), x, y, color, false);
 		screen.fit(g, text.substring(first.length()).stripLeading(), x, y + 9, maxWidth, color, false);
 	}
@@ -712,11 +741,15 @@ final class QuestTab {
 	 * AB-2 (v1.35): what to do, where (direction and distance from the market), reward, time left, and how far the
 	 * viewing player got (raiders defeated, done).
 	 */
-	private void extractAdventurePanel(GuiGraphicsExtractor g, int px, int y, RequestView r, Request.Adventure a) {
+	private void extractAdventurePanel(GuiGraphicsExtractor g, int px, int y, RequestView r, Request.Adventure a, int mouseX, int mouseY) {
 		String title = AdventureNames.title(r.request()).getString();
 		if (r.escort().isPresent()) title += " → " + r.escort().get().destinationName().getString(); // AB-17
 		twoLineText(g, title, px + 18, y + 36, PANEL_W - 18, COLOR_TEXT);
-		if (a.dimension().isPresent()) { // AB-22 (v1.71): somewhere in a resource world
+		Player player = screen.player();
+		Request.Adventure.Bonus bonus = a.bonus().orElse(null);
+		if (bonus != null && doneByMe(r, player)) { // where it was does not matter any more; the extra takes the lines below
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.done").getString(), px, y + 56, PANEL_W, 0xFF207020, false);
+		} else if (a.dimension().isPresent()) { // AB-22 (v1.71): somewhere in a resource world
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.expedition.where", AdventureNames.dimension(a.dimension().get()))
 					.getString(), px, y + 56, PANEL_W, COLOR_TEXT, false);
 		} else if (screen.snapshot() != null) {
@@ -725,7 +758,9 @@ final class QuestTab {
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.cargo.where", direction(dx, dz),
 					(int) Math.round(Math.sqrt((double) dx * dx + (double) dz * dz))).getString(), px, y + 56, PANEL_W, COLOR_TEXT, false);
 		}
-		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.reward", CoinItem.formatCopper(r.request().reward())).getString(),
+		String reward = CoinItem.formatCopper(r.request().reward());
+		screen.fit(g, (bonus == null ? Component.translatable("screen.ak_trade_expansion.quest.reward", reward)
+				: Component.translatable("screen.ak_trade_expansion.quest.adventure.bonus.reward", reward, CoinItem.formatCopper(bonus.reward()))).getString(),
 				px, y + 65, PANEL_W, COLOR_TEXT, false);
 		long minutes = 0;
 		if (Minecraft.getInstance() != null && Minecraft.getInstance().level != null) {
@@ -734,15 +769,13 @@ final class QuestTab {
 		}
 		// Adventures last days, so the minutes have three digits: shrink to the panel rather than run past it.
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.time_left", minutes).getString(), px, y + 74, PANEL_W, COLOR_TEXT, false);
-		Player player = screen.player();
-		if (a.bonus().isPresent()) { // v1.42: the status on one line, the extra under it
-			Request.Adventure.Bonus bonus = a.bonus().get();
-			boolean done = doneByMe(r, player);
-			String status = Component.translatable(done ? "screen.ak_trade_expansion.quest.adventure.done"
-					: !r.accepted() ? "screen.ak_trade_expansion.quest.adventure.hint.explore" : "screen.ak_trade_expansion.quest.adventure.go", 1).getString();
-			screen.fit(g, status, px, y + 84, PANEL_W, done ? 0xFF207020 : !r.accepted() ? COLOR_GRAY : 0xFFA02020, false);
-			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.bonus", bonusName(bonus), bonus.quantity(),
-					CoinItem.formatCopper(bonus.reward()), player == null ? 0 : bonusHeld(r, player)).getString(), px, y + 93, PANEL_W, 0xFF8A5A00, false);
+		if (bonus != null) { // v1.42 (two lines since v1.96: one line cut long names): what to bring and how many are in hand
+			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.bonus", bonusName(bonus),
+					player == null ? 0 : bonusHeld(r, player), bonus.quantity()).getString(), px, y + 83, PANEL_W, 0xFF8A5A00);
+			if (mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 83 && mouseY < y + 101) {
+				g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(Component.translatable("screen.ak_trade_expansion.quest.adventure.bonus.report.tooltip",
+						bonusName(bonus), bonus.quantity(), CoinItem.formatCopper(bonus.reward())))), Optional.empty(), mouseX, tooltipY(mouseY));
+			}
 		} else if (a.kind() == Request.Adventure.Kind.ESCORT) { // AB-17 (v1.58)
 			String key = r.accepted() ? "screen.ak_trade_expansion.quest.adventure.escort.go"
 					: r.request().escortTaken() ? "screen.ak_trade_expansion.quest.adventure.escort.taken" : "screen.ak_trade_expansion.quest.adventure.hint.escort";

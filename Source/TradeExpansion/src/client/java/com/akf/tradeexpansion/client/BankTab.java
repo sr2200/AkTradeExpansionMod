@@ -81,10 +81,12 @@ final class BankTab {
 			bankWidgets.add(add.apply(Button.builder(label, b -> bank(BankRequestC2S.Action.WITHDRAW, amount))
 					.bounds(x + LIST_X + 4 + i * 49, y + LIST_Y + 74, 47, 14).build()));
 		}
-		bankWidgets.add(add.apply(Button.builder(Component.empty(), b -> bank(BankRequestC2S.Action.ISSUE_CARD, 0))
-				.bounds(x + LIST_X + 4, y + LIST_Y + 92, 192, 14).build()));
-		ancientCoinButton = add.apply(Button.builder(Component.empty(), b -> bank(BankRequestC2S.Action.SELL_ANCIENT_COINS, 0))
-				.bounds(x + LIST_X + 4 + 98, y + LIST_Y + 92, 94, 14).build());
+		// Side by side over the whole list: a quarter-width button cut "古い金貨を換金（1枚 40c）"
+		int halfW = halfWidth();
+		bankWidgets.add(add.apply(FittedButton.create(Component.empty(), b -> bank(BankRequestC2S.Action.ISSUE_CARD, 0),
+				x + LIST_X + 4, y + LIST_Y + 92, 192, 14)));
+		ancientCoinButton = add.apply(FittedButton.create(Component.empty(), b -> bank(BankRequestC2S.Action.SELL_ANCIENT_COINS, 0),
+				x + LIST_X + 4 + halfW + 2, y + LIST_Y + 92, halfW, 14));
 		bankAccountButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.account"), b -> mode(0))
 				.bounds(x + panelX, y + LIST_Y, PANEL_W, 14).build());
 		bankLotteryButton = add.apply(Button.builder(Component.translatable("screen.ak_trade_expansion.bank.mode.lottery"), b -> mode(1))
@@ -111,6 +113,11 @@ final class BankTab {
 			lotteryWidgets.add(add.apply(Button.builder(Component.empty(), b -> bank(action, count))
 					.bounds(x + LIST_X + 4 + (i % 2) * 98, y + LIST_Y + (i < 2 ? 33 : 71), 96, 14).build()));
 		}
+	}
+
+	/** Width of the card and the ancient coin button side by side. */
+	private int halfWidth() {
+		return (screen.listW - 8 - 2) / 2;
 	}
 
 	private void mode(int mode) {
@@ -148,7 +155,7 @@ final class BankTab {
 		boolean coins = coinPrice > 0;
 		Button card = bankWidgets.getLast();
 		String fee = CoinItem.formatCopper(TradeExpansionConfig.get().bank.cardFee);
-		card.setWidth(coins ? 96 : 192);
+		card.setWidth(coins ? halfWidth() : 192);
 		card.setMessage(Component.translatable(coins ? "screen.ak_trade_expansion.bank.issue_card.short" : "screen.ak_trade_expansion.bank.issue_card", fee));
 		card.setTooltip(coins ? net.minecraft.client.gui.components.Tooltip.create(Component.translatable("screen.ak_trade_expansion.bank.issue_card", fee)) : null);
 		ancientCoinButton.setVisible(visible && bankMode == 0 && coins);

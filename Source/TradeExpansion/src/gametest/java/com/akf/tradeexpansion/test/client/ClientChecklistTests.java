@@ -342,6 +342,21 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				List.of("30-7", "32-2"), null));
 		cases.add(new ClientCase("died_with_wallet", List.of("7-6"), null, true, ClientMoreCases::diedWithWallet,
 				List.of("7-7"), "財布を持って死んで生き返った後も、銀行タブの残高が変わらないこと（預け入れ・引き出しは bank_tab で見る）"));
+		// Screens that only show after days of play, for a person to look at (854x480 GUI 4, Japanese and English)
+		cases.add(new ClientCase("picture_stocks", List.of("59-4", "59-8"), "30日分の値動きを入れた株の一覧（クライアントで作ったデータ）で、グラフ・▲▼・持ち株・損益が 854×480・GUI 4 の日本語と英語で重ならず、行のツールチップが画面に収まること（見た目は画像）",
+				true, ClientPictureCases::stocks));
+		cases.add(new ClientCase("picture_bank_buttons", List.of("63-29"), "銀行タブのカードの発行と古い金貨の換金のボタンの文字が、854×480・GUI 4 の日本語と英語で切れずに全部出ること",
+				true, ClientPictureCases::bankButtons));
+		cases.add(new ClientCase("picture_board_routes", List.of("49-1", "49-2", "63-29"), "掲示板に道標・鉄道・弱まった鉄道の市場と今週の収集家の品（いちばん長い名前）を並べて（クライアントで作ったデータ）、854×480・GUI 4 の日本語と英語で文字が重ならず、ツールチップに交易路の文が出ること（見た目は画像）",
+				true, ClientPictureCases::board));
+		cases.add(new ClientCase("picture_requests", List.of("49-5", "63-31"), "イベントの依頼と、長い名前のおまけの付いた探検の依頼（受ける前・受けた後・果たした後）を選んだ時に、854×480・GUI 4 の日本語と英語で文字が重ならないこと（読める大きさかは画像）",
+				true, ClientPictureCases::requests));
+		cases.add(new ClientCase("picture_help", List.of("66-6", "66-7"), "使い方の全部の章が 854×480・GUI 4 の日本語と英語で重ならず、設定で発展と雇い人を OFF にするとその章が出ないこと（ネザーの市場は見ていない）",
+				true, ClientPictureCases::help));
+		cases.add(new ClientCase("picture_lectern", List.of("40-14"), "書見台の手帳を使うキーで開くと「書見台から取る」が出て、854×480・GUI 4 の日本語と英語で日報のボタンとぶつからず、アドベンチャーではそのボタンが出ないこと（書見台の本の見た目は画像）",
+				true, ClientPictureCases::lectern));
+		cases.add(new ClientCase("shrunk_screen_slots", List.of("19-5"), "1920×1080 で開いて小さくした交易画面で、見えている所をマウスでクリックすると、松明を売却枠に入れて、インベントリに戻せること",
+				true, ClientPictureCases::shrunkSlots));
 		// Breaks the stall: the last case of the world.
 		cases.add(new ClientCase("screen_closes_when_away", List.of("2-16"), null, true, ClientTradeCases::closesWhenAway));
 		cases.add(new ClientCase("dedicated_server_one_player", List.of("14-1", "14-5"),
