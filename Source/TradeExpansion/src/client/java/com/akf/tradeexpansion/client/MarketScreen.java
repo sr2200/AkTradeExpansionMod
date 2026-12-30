@@ -458,6 +458,11 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		fitText(g, text, x, y, maxWidth, color, shadow);
 	}
 
+	/** As {@link #fit}, but shrunk down to {@code minScale} before it is cut. */
+	void fit(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color, boolean shadow, float minScale) {
+		fitText(g, text, x, y, maxWidth, color, shadow, minScale);
+	}
+
 	/** Q: the staff tab's data. */
 	public void onStaff(StaffS2C data) {
 		staffTab.onData(data);
@@ -1590,12 +1595,16 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	 * vertically centered on the normal line), and cut with "…" only when even that is too wide.
 	 */
 	private void fitText(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color, boolean shadow) {
+		fitText(g, text, x, y, maxWidth, color, shadow, MIN_TEXT_SCALE);
+	}
+
+	private void fitText(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color, boolean shadow, float minScale) {
 		int width = font.width(text);
 		if (width <= maxWidth) {
 			g.text(font, text, x, y, color, shadow);
 			return;
 		}
-		float scale = Math.max(MIN_TEXT_SCALE, maxWidth / (float) width);
+		float scale = Math.max(minScale, maxWidth / (float) width);
 		String shown = text;
 		if (width * scale > maxWidth) {
 			int room = (int) (maxWidth / scale) - font.width("…");

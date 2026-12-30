@@ -211,7 +211,7 @@ const lag = all(/Can't keep up! .*?Running (\d+)ms/);
 p(`サーバーの遅れの警告：${lag.length}回${lag.length ? `（最大 ${Math.max(...lag.map(m => Number(m[1])))}ms）` : ''}`);
 const searches = all(/explorer site (\S+) .*\((\d+) ms\)/i);
 if (searches.length) p(`探検家の遺跡探し：${searches.length}回、最大 ${Math.max(...searches.map(m => Number(m[2])))}ms`);
-const air = all(/minecraft:air/);
+const air = all(/minecraft:air x\d/); // not the statistics the game prints when it cannot read them
 if (air.length) p(`品名が air の行：${air.length}件`);
 
 if (markets.markets) {

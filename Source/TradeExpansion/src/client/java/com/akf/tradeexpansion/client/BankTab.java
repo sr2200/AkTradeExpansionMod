@@ -387,6 +387,7 @@ final class BankTab {
 			if (row.shares() > 0) {
 				String held = Component.translatable("screen.ak_trade_expansion.stocks.shares", row.shares()).getString();
 				int room = chartX - 4 - (priceRight + 4 + screen.screenFont().width(change) + 3);
+				if (screen.screenFont().width(held) * 0.6f > room) held = String.valueOf(row.shares()); // "100 sh." beside "▼16.7%": the number alone
 				int w = Math.min(screen.screenFont().width(held), Math.max(8, room));
 				screen.fit(g, held, chartX - 4 - w, ty, w, COLOR_ORANGE, true);
 			}

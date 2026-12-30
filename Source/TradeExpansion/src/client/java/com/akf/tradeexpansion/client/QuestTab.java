@@ -715,8 +715,11 @@ final class QuestTab {
 			g.text(screen.screenFont(), part.stripTrailing(), px + 18, y + 33 + line * 9, COLOR_TEXT, false);
 			rest = rest.substring(part.length()).stripLeading();
 		}
-		if (!rest.isEmpty()) screen.fit(g, rest, px, y + 51, PANEL_W, COLOR_TEXT, false);
+		if (!rest.isEmpty()) screen.fit(g, rest, px, y + 51, PANEL_W, COLOR_TEXT, false, LAST_LINE_SCALE);
 	}
+
+	/** The last line may be a little smaller than elsewhere: "(Wayfinder Armor Trim) 0/1" lost its count at 0.6. */
+	private static final float LAST_LINE_SCALE = 0.54f;
 
 	/** As much of {@code text} as fits, up to a space, a closing bracket or a colon when one is near the end. */
 	private String firstLine(String text, int maxWidth) {
@@ -734,7 +737,7 @@ final class QuestTab {
 		}
 		String first = firstLine(text, maxWidth);
 		g.text(screen.screenFont(), first.stripTrailing(), x, y, color, false);
-		screen.fit(g, text.substring(first.length()).stripLeading(), x, y + 9, maxWidth, color, false);
+		screen.fit(g, text.substring(first.length()).stripLeading(), x, y + 9, maxWidth, color, false, LAST_LINE_SCALE);
 	}
 
 	/**

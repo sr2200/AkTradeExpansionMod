@@ -260,7 +260,7 @@ final class BoardTab {
 					g.text(screen.screenFont(), text, x, y, COLOR_DEAL_BUY);
 					x -= 3;
 				}
-				g.text(screen.screenFont(), screen.screenFont().plainSubstrByWidth(e.title().getString(), x - titleX), titleX, y, COLOR_WHITE);
+				screen.fit(g, e.title().getString(), titleX, y, x - titleX, COLOR_WHITE, true);
 			}
 			if (hovered == null && selectedLotView() != null) extractLotPanel(g, selectedLotView());
 			else extractDeals(g, hovered);
