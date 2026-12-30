@@ -31,6 +31,7 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -420,6 +421,7 @@ public final class FacilityBuilder {
 						&& level.hasChunksAt(facility.box().minX(), facility.box().minZ(), facility.box().maxX(), facility.box().maxZ())) {
 					facility.setDoorStepChecked();
 					clearDoorStep(level, market, facility);
+					turnFirstStep(level, market, facility);
 				}
 			}
 		}
@@ -451,6 +453,40 @@ public final class FacilityBuilder {
 			removed = true;
 		}
 		return removed;
+	}
+
+	/**
+	 * N-11 (v2.13): until v2.12 the first step up to the second storey faced the back like the others, right behind the front
+	 * wall, so its low half could not be walked onto. Turns it to the room in buildings that already stand (and takes the
+	 * school's chair beside it away): only a stair of the look's own kind as the old look had it. Looks of other mods are
+	 * left alone. @return whether the step was turned
+	 */
+	public static boolean turnFirstStep(ServerLevel level, Market market, Facility facility) {
+		FacilityDefinition def = FacilityCatalog.get(facility.id());
+		if (def == null || facility.look() != null || !facility.tall()) return false;
+		StructureTemplate template = template(level.getServer(), def, facility).orElse(null);
+		if (template == null) return false;
+		java.util.Map<BlockPos, BlockState> look = blocks(template, facility);
+		for (java.util.Map.Entry<BlockPos, BlockState> e : look.entrySet()) {
+			BlockPos pos = e.getKey();
+			BlockState step = e.getValue();
+			if (pos.getY() != facility.origin().getY() + 1 || !(step.getBlock() instanceof StairBlock) || step.getValue(StairBlock.HALF) != Half.BOTTOM) continue;
+			Direction up = step.getValue(StairBlock.FACING).getClockWise(); // the way the other steps go
+			BlockState second = look.getOrDefault(pos.relative(up).above(), Blocks.AIR.defaultBlockState());
+			if (!second.is(step.getBlock()) || second.getValue(StairBlock.FACING) != up || second.getValue(StairBlock.HALF) != Half.BOTTOM) continue;
+			BlockState there = level.getBlockState(pos);
+			if (!there.is(step.getBlock()) || there.getValue(StairBlock.HALF) != Half.BOTTOM || there.getValue(StairBlock.FACING) != up) return false;
+			level.setBlock(pos, step, Block.UPDATE_ALL);
+			BlockPos beside = pos.relative(step.getValue(StairBlock.FACING).getOpposite());
+			BlockState chair = level.getBlockState(beside);
+			if (look.getOrDefault(beside, Blocks.AIR.defaultBlockState()).isAir() && chair.is(step.getBlock()) && chair.getValue(StairBlock.HALF) == Half.BOTTOM
+					&& chair.getValue(StairBlock.FACING) == up.getOpposite()) {
+				level.setBlock(beside, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			}
+			TradeExpansion.LOGGER.info("Facility {} of market #{}: turned the first step of the stairs at {} to the room", facility.id(), market.id(), pos);
+			return true;
+		}
+		return false;
 	}
 
 	/** Completes every construction of the market now ({@code /aktradeex development complete}). @return how many */

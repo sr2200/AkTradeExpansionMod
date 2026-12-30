@@ -1166,6 +1166,8 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 	 * the way goes (beds as a whole); the floor over the lower steps stays open for the head. v0.89: three blocks over
 	 * each step, the first one included: a player going up stands across two steps, so the head passes under the floor
 	 * over the step behind (with only two, the floor over the first step stopped it).
+	 * v2.13: the first step faces the side wall, its low half to the room. It stands right behind the front wall, so facing
+	 * the back like the others nobody could walk onto its low half, only jump on from the side; the cell beside it stays free.
 	 */
 	function staircase(x, z0) {
 		const clear = (cx, cy, cz) => {
@@ -1175,11 +1177,12 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 			}
 			grid.delete(`${cx},${cy},${cz}`);
 		};
+		for (const y of [1, 2]) if (get(x - 1, y, z0) !== undefined && !/_carpet$/.test(ids[get(x - 1, y, z0)])) { if (process.env.SHOW) console.log('beside the step', style, kind, lv, y, ids[get(x - 1, y, z0)]); clear(x - 1, y, z0); }
 		for (let i = 0; i < wall; i++) {
 			const y = 1 + i, z = z0 + i;
 			for (let yy = 1; yy <= y; yy++) clear(x, yy, z);
 			for (let yy = 1; yy < y; yy++) set(x, yy, z, block(m.floor));
-			set(x, y, z, stair(m.bench, 'south'));
+			set(x, y, z, stair(m.bench, i === 0 ? 'east' : 'south'));
 			for (const hy of [y + 1, y + 2, y + 3]) if (hy < top) clear(x, hy, z);
 		}
 	}

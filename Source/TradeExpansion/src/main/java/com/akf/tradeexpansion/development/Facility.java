@@ -144,7 +144,7 @@ public final class Facility {
 	private java.util.UUID builder;
 	private String builderName = "";
 	private MerchantCrest.Crest crest;
-	/** v1.98: the old step in front of the door was looked for since the world was opened (not saved). */
+	/** v1.98, v2.13: the old step in front of the door and the old first step of the stairs were looked for since the world was opened (not saved). */
 	private boolean doorStepChecked;
 
 	public Facility(Identifier id, FacilityKind kind) {

@@ -67,7 +67,7 @@ final class ServerLookCases {
 				"Lv3 の見た目（25種類の建物の2階建て・高い形（礼拝堂・駅舎・噴水・時計塔・見張り塔・公園・市場・港・劇場・温泉・祭りの広場）を4つの向きで、2階なしの Lv3 を北向きで、7種類の見た目それぞれ）を、Lv1 と同じく構造物をブロックの更新つきで石の床に置くと、落ちて物になる部品が無く、30ティック進めてもブロックが変わらず、水と溶岩が建物の外に流れ出ないこと（Lv2 の飾りと方向 b の旗は Lv3 に含まれるので置いていない。見た目そのものは画像で見る）",
 				ServerLookCases::standRaised));
 		cases.add(partial("upstairs_reachable", List.of("45-3"),
-				"2階建ての Lv3（木組みの家8種・銀行・鋳造所・商人組合の会館・村役場・依頼所）を7種類の見た目と4つの向きで置き、プレイヤーと同じ大きさの箱（幅 0.6・高さ 1.8）を、段差は 0.6 まで歩いて・1.25 まで跳んで動かすと、入口から2階の床まで行けること（階段の途中で頭がつかえない。依頼所ははしご）。宿屋の2階にもベッドがあること（村の見た目。寝られるか・本当に歩いて上がれるかはゲームの中で見る）",
+				"2階建ての Lv3（木組みの家8種・銀行・鋳造所・商人組合の会館・村役場・依頼所）を7種類の見た目と4つの向きで置き、プレイヤーと同じ大きさの箱（幅 0.6・高さ 1.8）を、段差は 0.6 まで歩いて・1.25 まで跳んで動かすと、入口から2階の床まで行けること。跳ばずに段差 0.6 までの歩きだけでも行けること（階段の途中で頭がつかえない。依頼所ははしご）。宿屋の2階にもベッドがあること（村の見た目。寝られるか・本当に歩いて上がれるかはゲームの中で見る）",
 				ServerLookCases::upstairs));
 		cases.add(partial("player_walks_upstairs", List.of("45-3"),
 				"2階建ての Lv3 14種類×7種類の見た目で、本物のプレイヤーの動き（ゲームの当たり判定と段差）で入口から2階まで歩いて上がれること（依頼所ははしご）。2階の床の穴のいちばん深い所へ落ちても落下のけがが無いこと。宿屋の2階のベッドの1つまで歩いて行けて、右クリックで「遠すぎる」「ふさがれている」と断られないこと（村の見た目）",
@@ -366,8 +366,9 @@ final class ServerLookCases {
 							FacilityKind kind = FacilityCatalog.get(p.id()).kind();
 							if (!STOREYS.contains(kind)) continue;
 							String where = style + " " + p.id().getPath() + " turned " + rotation;
-							String result = Walker.upstairs(c.level(), p.box());
+							String result = Walker.upstairs(c.level(), p.box(), true);
 							if (result != null) failed.add(where + ": " + result);
+							else if ((result = Walker.upstairs(c.level(), p.box(), false)) != null) failed.add(where + " without a jump: " + result);
 							boolean village = !style.equals("nether") && !style.equals("end");
 							if (kind == FacilityKind.INN && village) {
 								int upper = 0;
@@ -492,18 +493,25 @@ final class ServerLookCases {
 
 		private final ServerLevel level;
 		private final double bottom;
+		/** How high one move may go. */
+		private final double[] lifts;
 		/** Every place reached, as {gridX, gridZ, steps up, index of the place before it (-1: a start)}. */
 		private final List<long[]> nodes = new ArrayList<>();
 		private final java.util.Set<String> seen = new java.util.HashSet<>();
 
 		private Walker(ServerLevel level, double bottom) {
+			this(level, bottom, true);
+		}
+
+		private Walker(ServerLevel level, double bottom, boolean jumps) {
 			this.level = level;
 			this.bottom = bottom;
+			this.lifts = jumps ? new double[] { WALK, JUMP } : new double[] { WALK };
 		}
 
 		/** @return null when the second storey's floor of the building in {@code box} can be reached from a door, else why not */
-		static String upstairs(ServerLevel level, BoundingBox box) {
-			Walker w = new Walker(level, box.minY());
+		static String upstairs(ServerLevel level, BoundingBox box, boolean jumps) {
+			Walker w = new Walker(level, box.minY(), jumps);
 			double goal = box.minY() + UPPER_FLOOR + 1;
 			String none = w.explore(box, n -> n[1] >= goal - E && n[1] < goal + 0.5);
 			if (none != null) return none;
@@ -531,7 +539,7 @@ final class ServerLookCases {
 				for (int[] d : DIRECTIONS) {
 					double nx = x + d[0] * GRID, nz = z + d[1] * GRID;
 					if (nx < box.minX() - 1 || nx > box.maxX() + 2 || nz < box.minZ() - 1 || nz > box.maxZ() + 2) continue;
-					for (double lift : new double[] { WALK, JUMP }) {
+					for (double lift : lifts) {
 						double to = move(x, z, feet, nx, nz, lift);
 						if (!Double.isNaN(to) && to <= box.maxY()) add(i, nx, nz, to);
 					}
