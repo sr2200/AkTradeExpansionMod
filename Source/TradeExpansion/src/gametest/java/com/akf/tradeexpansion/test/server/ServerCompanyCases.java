@@ -96,7 +96,156 @@ final class ServerCompanyCases {
 					});
 					ServerChapterCases.markets(ctx, TWO, ServerCompanyCases::match);
 				}));
+		cases.add(partial("company_rank", List.of("71-19", "71-20", "71-21", "71-22"),
+				"支店2・「有力」の村1・勝った商会1で格が「中堅」に上がって知らせが出て、勢力が減っても下がらないこと。中堅になる前は方針を選べず、"
+						+ "選ぶとその品を自分で売った点だけ1.5倍になり（買いとほかの品は同じ）、5日は変えられないこと。「有力」の村だけに次の依頼の補充で注文が1件来て、"
+						+ "ふつうの依頼の数を減らさず、方針の品で、村が売っていない品だけで、ほかの人には見えず届けられず、持ち主が届けると報酬が入り、支店を閉めると消えること。"
+						+ "「筆頭」の村で次の流行を2つから選べ、1回だけで、次の期間にその品が人気になること",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.wallet.capacity = 1_000_000;
+						cfg.company.matchChancePerDay = 0;
+						cfg.company.branchUpkeep = 0;
+					});
+					ServerChapterCases.markets(ctx, THREE, ServerCompanyCases::ranks);
+				}));
 		return cases;
+	}
+
+	private static com.akf.tradeexpansion.quest.Request order(Market market) {
+		return market.requests().stream().filter(com.akf.tradeexpansion.quest.Request::isOrder).findFirst().orElse(null);
+	}
+
+	private static TradeResult deliver(ServerCtx c, ServerPlayer player, Market market, int id) {
+		c.forget(player);
+		com.akf.tradeexpansion.quest.QuestService.deliver(player, new com.akf.tradeexpansion.network.QuestDeliverC2S(market.id(), id, false, false));
+		return c.payloads(player, com.akf.tradeexpansion.network.QuestResultS2C.class).getLast().result();
+	}
+
+	private static void ranks(ServerCtx c, ServerPlayer player, List<Market> markets) {
+		ready(c, player, markets);
+		Market a = markets.get(0), b = markets.get(1);
+		same(TradeResult.SUCCESS, ask(c, player, a, Action.FOUND, 0, "暁商会"), "founding");
+		CompanyData.Company co = company(c, player);
+		Identifier guild = RivalGuilds.all().keySet().iterator().next();
+
+		// 71-19: the rank
+		String group = com.akf.tradeexpansion.quest.TrendService.candidates(a, 1).stream().filter(g -> a.goods().keySet().stream().anyMatch(id -> regular(id)
+				&& !com.akf.tradeexpansion.data.GoodsGroups.contains(g, id))).findFirst().orElseThrow().toString();
+		same(TradeResult.NOT_AVAILABLE, ask(c, player, a, Action.POLICY, 0, group), "a policy at the first rank");
+		that(page(c, player).choices().orElseThrow().groups().isEmpty(), "groups to choose at the first rank");
+		ServerChapterCases.openAt(c, player, markets, 1);
+		same(TradeResult.SUCCESS, ask(c, player, b, Action.OPEN), "a branch");
+		co.matches().beaten().add(guild);
+		days(c, player, 0);
+		equal(1, co.rank(), "rank without an influential village");
+		co.branch(a.id()).setPoints(CompanyMath.rivalPoints(a.level(), 1) * 0.45, MarketClock.now(c.level())); // 31%
+		days(c, player, 0);
+		that(co.rank() == 2 && c.gotMessage(player, "message.ak_trade_expansion.company.rank"), "not of the second rank: %d", co.rank());
+		co.branch(a.id()).setPoints(0, MarketClock.now(c.level()));
+		days(c, player, 0);
+		equal(2, co.rank(), "rank after losing the village");
+		that(!c.gotMessage(player, "message.ak_trade_expansion.company.rank"), "told of the rank twice");
+
+		// 71-20: the policy
+		ServerChapterCases.openAt(c, player, markets, 0);
+		same(TradeResult.NOT_AVAILABLE, ask(c, player, a, Action.POLICY, 0, "ak_trade_expansion:nothing"), "a group that does not exist");
+		same(TradeResult.NOT_AVAILABLE, ask(c, player, a, Action.POLICY, 0, "No Such:ID"), "no id at all");
+		same(TradeResult.SUCCESS, ask(c, player, a, Action.POLICY, 0, group), "the policy");
+		Identifier policy = co.branch(a.id()).policy();
+		same(group, policy.toString(), "the branch's policy");
+		equal(5, page(c, player).choices().orElseThrow().policyDays(), "days until it can be changed");
+		Identifier theirs = a.goods().keySet().stream().filter(id -> com.akf.tradeexpansion.data.GoodsGroups.contains(policy, id)).findFirst().orElseThrow();
+		Identifier other = a.goods().keySet().stream().filter(id -> !com.akf.tradeexpansion.data.GoodsGroups.contains(policy, id)).findFirst().orElseThrow();
+		CompanyService.onTrade(player, a, theirs, 100, false, false);
+		near(150, points(c, player, a), "points of selling its goods");
+		CompanyService.onTrade(player, a, other, 100, false, false);
+		near(250, points(c, player, a), "points of selling others");
+		CompanyService.onTrade(player, a, theirs, 100, true, false);
+		near(300, points(c, player, a), "points of buying its goods");
+		String second = com.akf.tradeexpansion.quest.TrendService.candidates(a, 1).stream().map(Identifier::toString).filter(g -> !g.equals(group)).findFirst().orElse(null);
+		if (second != null) same(TradeResult.NOT_AVAILABLE, ask(c, player, a, Action.POLICY, 0, second), "another policy the same day");
+
+		// 71-21: orders, only where the company is influential
+		co.branch(a.id()).setPoints(10, MarketClock.now(c.level()));
+		c.registry().addClockOffset(PriceModel.TICKS_PER_DAY);
+		MarketUpkeep.touch(c.level(), a);
+		that(order(a) == null, "an order where the company is not influential");
+		co.branch(a.id()).setPoints(CompanyMath.rivalPoints(a.level(), 1) * 0.6, MarketClock.now(c.level()));
+		c.registry().addClockOffset(PriceModel.TICKS_PER_DAY);
+		MarketUpkeep.touch(c.level(), a);
+		var order = order(a);
+		that(order != null, "no order for the policy %s", group);
+		equal(1L, a.requests().stream().filter(com.akf.tradeexpansion.quest.Request::isOrder).count(), "orders");
+		equal((long) TradeExpansionConfig.get().quest.maxPerMarket, a.requests().stream().filter(r -> !r.isTransport() && !r.isAdventure() && !r.isRelief() && !r.isOrder()).count(),
+				"other requests");
+		var def = com.akf.tradeexpansion.data.GoodsCatalog.get(order.goods());
+		that(com.akf.tradeexpansion.data.GoodsGroups.contains(policy, order.goods()) && (a.good(order.goods()) == null || !def.buy()), "ordered: %s", order.goods());
+		that(order.quantity() >= Math.round(def.targetStock()) && order.quantity() <= Math.round(def.targetStock() * 1.5), "ordered x%d", order.quantity());
+		ServerPlayer stranger = c.player(player.blockPosition());
+		if (!stranger.getUUID().equals(player.getUUID())) {
+			c.openStall(stranger, a.stalls().iterator().next());
+			that(c.lastSnapshot(stranger).requests().stream().noneMatch(r -> r.request().isOrder()), "somebody else sees the order");
+			same(TradeResult.NOT_AVAILABLE, deliver(c, stranger, a, order.id()), "somebody else delivering");
+		}
+		ServerChapterCases.openAt(c, player, markets, 0);
+		that(c.lastSnapshot(player).requests().stream().anyMatch(r -> r.request().isOrder() && !r.locked()), "the owner does not see the order");
+		same(TradeResult.INSUFFICIENT_ITEMS, deliver(c, player, a, order.id()), "delivering nothing");
+		c.emptyInventory(player);
+		int max = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(def.item())).getMaxStackSize();
+		int left = Math.min(order.quantity(), 30 * max);
+		if (left == order.quantity()) {
+			while (left > 0) {
+				player.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(def.item()), Math.min(left, max)));
+				left -= max;
+			}
+			same(TradeResult.SUCCESS, deliver(c, player, a, order.id()), "delivering the order");
+			that(c.balance(player) >= order.reward() && order(a) == null, "paid %d for %d", c.balance(player), order.reward());
+			MarketUpkeep.touch(c.level(), a);
+			that(order(a) == null, "another order the same day");
+		}
+
+		// 71-22: the next trend
+		co.branch(a.id()).setPoints(CompanyMath.rivalPoints(a.level(), 1) * 0.9, MarketClock.now(c.level()));
+		ask(c, player, a, Action.LIST);
+		that(page(c, player).choices().orElseThrow().trends().isEmpty(), "a trend to choose below half of the trade");
+		co.branch(a.id()).setPoints(CompanyMath.rivalPoints(a.level(), 1) * 3, MarketClock.now(c.level()));
+		ask(c, player, a, Action.LIST);
+		var choices = page(c, player).choices().orElseThrow();
+		int possible = com.akf.tradeexpansion.quest.TrendService.candidates(a, TradeExpansionConfig.get().trend.minGoods).size();
+		that(choices.trends().size() == Math.min(2, Math.max(0, possible - 1)), "%d trends to choose of %d", choices.trends().size(), possible);
+		if (!choices.trends().isEmpty()) {
+			equal(2, CompanyService.reportLines(player).size(), "report lines: the upkeep and a trend to choose");
+			Identifier next = choices.trends().getLast().group();
+			same(TradeResult.SUCCESS, ask(c, player, a, Action.TREND, 0, next.toString()), "the next trend");
+			that(page(c, player).choices().orElseThrow().trends().isEmpty() && page(c, player).choices().orElseThrow().nextTrend().filter(next::equals).isPresent(),
+					"the page after choosing: %s", page(c, player).choices());
+			same(TradeResult.NOT_AVAILABLE, ask(c, player, a, Action.TREND, 0, choices.trends().getFirst().group().toString()), "choosing twice");
+			c.registry().addClockOffset((long) (TradeExpansionConfig.get().trend.durationDays * PriceModel.TICKS_PER_DAY));
+			MarketUpkeep.touch(c.level(), a);
+			that(a.trends().getOrDefault(next, 1.0) > 1, "%s is not in fashion: %s", next, a.trends());
+		}
+
+		// The order goes with the branch
+		c.giveMoney(player, 10_000);
+		c.config(cfg -> cfg.company.halfLifeDays = 0);
+		if (second != null) {
+			ServerChapterCases.openAt(c, player, markets, 0);
+			same(TradeResult.SUCCESS, ask(c, player, a, Action.POLICY, 0, second), "another policy after five days");
+			c.registry().addClockOffset(PriceModel.TICKS_PER_DAY);
+			MarketUpkeep.touch(c.level(), a);
+		}
+		ServerChapterCases.openAt(c, player, markets, 1);
+		same(TradeResult.SUCCESS, ask(c, player, b, Action.MOVE), "moving the headquarters");
+		ServerChapterCases.openAt(c, player, markets, 0);
+		same(TradeResult.SUCCESS, ask(c, player, a, Action.CLOSE), "closing the branch");
+		MarketUpkeep.touch(c.level(), a);
+		that(order(a) == null, "the order is still there without the branch");
+	}
+
+	private static boolean regular(Identifier id) {
+		var def = com.akf.tradeexpansion.data.GoodsCatalog.get(id);
+		return def != null && def.autoAdd().isEmpty();
 	}
 
 	private static void same(Object expected, Object actual, String what) {
@@ -252,32 +401,32 @@ final class ServerCompanyCases {
 		long sold = c.trade(player, a, good, false, 1);
 		near(before + sold, points(c, player, a), "points of selling for " + sold);
 		before = points(c, player, a);
-		CompanyService.onTrade(player, a, 40, false, true);
+		CompanyService.onTrade(player, a, null, 40, false, true);
 		near(before + 80, points(c, player, a), "a shortage sale of 40c");
 		CompanyService.onRequest(c.server(), player.getUUID(), a.id(), 50);
 		near(before + 180, points(c, player, a), "a request of 50c");
 		CompanyService.onShopSale(c.server(), player.getUUID(), a, 100);
 		near(before + 205, points(c, player, a), "a shop sale of 100c");
-		CompanyService.onTrade(player, b, 1_000, false, false); // no branch there
+		CompanyService.onTrade(player, b, null, 1_000, false, false); // no branch there
 		equal(1, company(c, player).branches().size(), "branches");
 
 		// At most 2,000 a day
 		c.forget(player);
-		CompanyService.onTrade(player, a, 50_000, false, false);
+		CompanyService.onTrade(player, a, null, 50_000, false, false);
 		near(2_000, points(c, player, a), "points after a huge sale");
 		int level = a.level();
 		double rest = CompanyMath.rivalPoints(level, 1);
 		int tier = CompanyMath.tier(2_000 / (2_000 + rest));
 		that(tier > 0 && c.gotMessage(player, "message.ak_trade_expansion.company.tier"), "no message about tier %d", tier);
 		c.forget(player);
-		CompanyService.onTrade(player, a, 50_000, false, false);
+		CompanyService.onTrade(player, a, null, 50_000, false, false);
 		near(2_000, points(c, player, a), "points after another one");
 		that(!c.gotMessage(player, "message.ak_trade_expansion.company.tier"), "told of the tier twice");
 
 		// Half after ten days, and the next day's points count again
 		c.registry().addClockOffset(10L * PriceModel.TICKS_PER_DAY);
 		near(1_000, points(c, player, a), "points after ten days");
-		CompanyService.onTrade(player, a, 600, false, false);
+		CompanyService.onTrade(player, a, null, 600, false, false);
 		near(1_600, points(c, player, a), "points of another day");
 		that(MarketClock.now(c.level()) / PriceModel.TICKS_PER_DAY == today + 10, "the clock");
 
@@ -508,19 +657,19 @@ final class ServerCompanyCases {
 		that(c.gotMessage(player, "message.ak_trade_expansion.company.closed"), "no message about the closed branch");
 		equal(staff, StaffService.maxPerPlayer(c.server(), player.getUUID()), "staff limit with a closed branch");
 		equal(2, CompanyService.reportLines(player).size(), "report lines with a closed branch");
-		CompanyService.onTrade(player, third, 100, false, false);
+		CompanyService.onTrade(player, third, null, 100, false, false);
 		near(0, points(c, player, third), "points of a closed branch");
 		same(TradeResult.SUCCESS, ask(c, player, third, Action.DEPOSIT, 100, ""), "more funds");
 		that(!co.branch(third.id()).closed() && co.funds() == 30, "not open again: funds %d", co.funds());
 		that(c.gotMessage(player, "message.ak_trade_expansion.company.reopened"), "no message about opening again");
-		CompanyService.onTrade(player, third, 100, false, false);
+		CompanyService.onTrade(player, third, null, 100, false, false);
 		near(100, points(c, player, third), "points after opening again");
 
 		// 71-8: off
 		c.config(cfg -> cfg.company.enabled = false);
 		nextDay(c, player);
 		equal(30L, co.funds(), "upkeep while off");
-		CompanyService.onTrade(player, a, 100, false, false);
+		CompanyService.onTrade(player, a, null, 100, false, false);
 		near(0, points(c, player, a), "points while off");
 		same(TradeResult.NOT_AVAILABLE, ask(c, player, third, Action.DEPOSIT, 100, ""), "putting in while off");
 		same(TradeResult.SUCCESS, ask(c, player, third, Action.WITHDRAW), "taking everything out while off");

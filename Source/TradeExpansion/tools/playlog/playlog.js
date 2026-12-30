@@ -321,6 +321,17 @@ section('商会との勝負', all(/^COMPANY MATCH (\w+) (\S+) (\S+) @market#(\d+
 	const offers = ms.filter(m => m[1] === 'OFFER');
 	if (offers.length) p(`目標額の平均 ${c(avg(offers.map(m => num(m[5]))))}`);
 });
+section('商会の格と注文', all(/^COMPANY (RANK|POLICY|TREND|ORDER) (\S+) (.*)/), ms => {
+	const kind = what => ms.filter(m => m[1] === what);
+	for (const m of kind('RANK')) p(`日${m.day ?? '?'} ${m[2]} の格が「${['', '新興', '中堅', '大手', '地域一番'][+m[3][0]]}」に`);
+	for (const m of ms) if (['POLICY', 'TREND'].includes(m[1])) {
+		const [, market, group] = m[3].match(/@market#(\d+) (\S+)/);
+		p(`日${m.day ?? '?'} ${m[2]} 市場${market} の${m[1] === 'POLICY' ? '方針' : '次の流行'}：${short(group)}`);
+	}
+	const orders = kind('ORDER').map(m => m[3].match(/@market#(\d+) (\S+) x(\d+) reward=([\d,]+)c/)).filter(Boolean);
+	const done = all(/ DELIVER \S+ x\d+ @market#\d+ reward=([\d,]+)c.* order$/);
+	if (orders.length) p(`注文 ${orders.length}件（報酬の平均 ${c(Math.round(avg(orders.map(m => num(m[4])))))}）、届けた ${done.length}件 ${c(sum(done.map(m => num(m[1]))))}。${count(orders.map(m => short(m[2])))}`);
+});
 section('宝くじ', all(/ (LOTTERY_TICKET|SCRATCH_CARD)x(\d+) ([\d,]+)c/), ms => {
 	p(`買った：${ms.map(m => `${m[1] === 'SCRATCH_CARD' ? 'スクラッチ' : '券'} ${m[2]}枚 ${m[3]}c`).join('、')}`);
 	p(`抽選：${all(/^LOTTERY round (\d+) number (\S+) jackpot ([\d,]+c x\d+)/).map(m => `第${m[1]}回 ${m[2]}（1等 ${m[3]}）`).join('、') || 'まだ'}`);

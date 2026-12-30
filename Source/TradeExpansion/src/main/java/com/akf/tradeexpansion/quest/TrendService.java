@@ -58,7 +58,7 @@ public final class TrendService {
 		}
 	}
 
-	/** AF-5: puts {@code group} in fashion or out of it in place of another one (nothing when the market lacks its goods). */
+	/** AF-5: puts {@code group} in fashion or out of it in place of another one, which takes its place if it was on the other side (nothing when the market lacks its goods). */
 	public static void force(Market market, Identifier group, boolean popular, Random random) {
 		TradeExpansionConfig.Trend config = TradeExpansionConfig.get().trend;
 		if ((popular ? config.popularCount : config.unpopularCount) <= 0 || !candidates(market, config.minGoods).contains(group)) return;
@@ -66,17 +66,35 @@ public final class TrendService {
 		Double now = trends.get(group);
 		if (now != null && now > 1 == popular) return;
 		trends.remove(group);
-		trends.entrySet().stream().filter(e -> e.getValue() > 1 == popular).findFirst().map(Map.Entry::getKey).ifPresent(trends::remove);
-		trends.put(group, popular ? TrendMath.multiplier(random.nextDouble(), config.popularMin, config.popularMax)
-				: TrendMath.multiplier(random.nextDouble(), config.unpopularMin, config.unpopularMax));
+		Identifier other = trends.entrySet().stream().filter(e -> e.getValue() > 1 == popular).findFirst().map(Map.Entry::getKey).orElse(null);
+		trends.remove(other);
+		trends.put(group, multiplier(config, popular, random));
+		if (now != null && other != null) trends.put(other, multiplier(config, !popular, random));
 		Map<Identifier, Double> old = new LinkedHashMap<>(trends); // in fashion first
 		trends.clear();
 		old.forEach((g, m) -> { if (m > 1) trends.put(g, m); });
 		old.forEach(trends::putIfAbsent);
 	}
 
+	private static double multiplier(TradeExpansionConfig.Trend config, boolean popular, Random random) {
+		return popular ? TrendMath.multiplier(random.nextDouble(), config.popularMin, config.popularMax)
+				: TrendMath.multiplier(random.nextDouble(), config.unpopularMin, config.unpopularMax);
+	}
+
+	/** AF-8: two groups that could be in fashion after the running period (the same until it ends); none when no group is ever. */
+	public static List<Identifier> nextChoices(ServerLevel level, Market market) {
+		TradeExpansionConfig.Trend config = TradeExpansionConfig.get().trend;
+		if (config.popularCount <= 0) return List.of();
+		List<Identifier> candidates = candidates(market, config.minGoods);
+		candidates.removeIf(g -> market.trends().getOrDefault(g, 1.0) > 1);
+		Random random = new Random(MarketFactory.seed(level, market.center()) ^ ((market.trendPeriod() + 1) * 0x9E3779B97F4A7C15L) ^ 0xAF8L);
+		List<Identifier> picked = new ArrayList<>();
+		while (picked.size() < 2 && !candidates.isEmpty()) picked.add(candidates.remove(random.nextInt(candidates.size())));
+		return picked;
+	}
+
 	/** Groups with at least {@code minGoods} of the market's goods (no specials, auto_add or multi-item units), by id. */
-	static List<Identifier> candidates(Market market, int minGoods) {
+	public static List<Identifier> candidates(Market market, int minGoods) {
 		Map<Identifier, Integer> counts = new LinkedHashMap<>();
 		for (Identifier goodsId : market.goods().keySet()) {
 			GoodsDefinition def = GoodsCatalog.get(goodsId);

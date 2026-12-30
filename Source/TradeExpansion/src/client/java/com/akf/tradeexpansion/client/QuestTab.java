@@ -396,6 +396,7 @@ final class QuestTab {
 				label = Component.translatable("screen.ak_trade_expansion.quest.resident", Component.translatable(
 						ResidentMath.nameKey(r.request().resident().get().name())), label).getString();
 			}
+			if (r.request().isOrder()) label = Component.translatable("screen.ak_trade_expansion.quest.order", label).getString(); // AF-8
 			if (r.transport().isPresent()) label += " → " + r.transport().get().destinationName().getString(); // J-2
 			if (r.escort().isPresent()) label += " → " + r.escort().get().destinationName().getString(); // AB-17
 			boolean othersCargo = (r.request().taken() || r.request().escortTaken()) && !r.accepted(); // J-2 / AB-17: another player has it
@@ -410,7 +411,7 @@ final class QuestTab {
 			if (r.accepted()) g.text(screen.screenFont(), "✔", starsX - 8, y + 5, doneByMe(r, screen.player()) ? COLOR_GOLD : COLOR_GREEN);
 			// V-6 (v1.06): a request for a good a market event makes short is orange, with the event under the mouse
 			int labelColor = othersCargo ? COLOR_GRAY : r.request().event().isPresent() ? COLOR_ORANGE
-					: r.request().resident().isPresent() ? COLOR_RESIDENT : r.request().isAdventure() ? COLOR_ADVENTURE
+					: r.request().isOrder() ? COLOR_ORDER : r.request().resident().isPresent() ? COLOR_RESIDENT : r.request().isAdventure() ? COLOR_ADVENTURE
 					: r.request().isRelief() ? COLOR_RELIEF : COLOR_WHITE;
 			screen.fit(g, label, rx + 20, y + 5, Math.min(100 + screen.wide, starsX - 8 - 4 - (rx + 20)), labelColor, true);
 			if (mouseX >= rx + 2 && mouseX < rx + 18 && mouseY >= y && mouseY < y + ROW_H) {
@@ -594,6 +595,9 @@ final class QuestTab {
 	/** Z-3 (v1.25): a request a named resident asked as a favour. */
 	private static final int COLOR_RESIDENT = 0xFFFF9FE0;
 
+	/** AF-8 (v2.01): an order to the player's company. */
+	private static final int COLOR_ORDER = 0xFFFFE680;
+
 	/** V-6 (v1.06): "【鉱山の事故】で品不足": the market event a request was posted for. */
 	private static Component requestEventLine(Request request) {
 		return Component.translatable("screen.ak_trade_expansion.quest.event",
@@ -651,6 +655,13 @@ final class QuestTab {
 					Component.translatable(ResidentMath.nameKey(r.request().resident().get().name()))).getString(), px, y + 50, PANEL_W, 0xFF9F3080, false);
 			if (mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 49 && mouseY < y + 59) {
 				g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(Component.translatable("screen.ak_trade_expansion.quest.resident.panel.tooltip"))),
+						Optional.empty(), mouseX, tooltipY(mouseY));
+			}
+		}
+		if (r.request().isOrder()) { // AF-8 (v2.01)
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.order.panel").getString(), px, y + 50, PANEL_W, 0xFF806000, false);
+			if (mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 49 && mouseY < y + 59) {
+				g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(Component.translatable("screen.ak_trade_expansion.quest.order.panel.tooltip"))),
 						Optional.empty(), mouseX, tooltipY(mouseY));
 			}
 		}

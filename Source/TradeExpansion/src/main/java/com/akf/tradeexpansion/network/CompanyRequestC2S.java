@@ -9,7 +9,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * The company page of the staff tab (design AF-6, F-2).
  *
  * @param amount  DEPOSIT / WITHDRAW: copper (WITHDRAW 0 = all the funds)
- * @param name    FOUND / RENAME: the company's name
+ * @param name    FOUND / RENAME: the company's name; POLICY / TREND: the goods group's id
  * @param useCard paid from, or paid out into, the bank account
  */
 public record CompanyRequestC2S(long marketId, Action action, long amount, String name, boolean useCard) implements CustomPacketPayload {
@@ -33,10 +33,14 @@ public record CompanyRequestC2S(long marketId, Action action, long amount, Strin
 		DISSOLVE,
 		/** AF-5: takes a guild's challenge ({@code amount}: the goal shown, so that another one is not taken by mistake). */
 		MATCH_ACCEPT,
-		MATCH_DECLINE
+		MATCH_DECLINE,
+		/** AF-8: the goods group {@code name} becomes the policy of the branch at this market. */
+		POLICY,
+		/** AF-8: the goods group {@code name} is to be in fashion next at this market. */
+		TREND
 	}
 
-	private static final int MAX_NAME = 64;
+	private static final int MAX_NAME = 256;
 
 	public static final Type<CompanyRequestC2S> TYPE = new Type<>(TradeExpansion.id("company_request"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, CompanyRequestC2S> CODEC = StreamCodec.ofMember(CompanyRequestC2S::write, CompanyRequestC2S::read);

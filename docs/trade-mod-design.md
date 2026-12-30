@@ -1,6 +1,6 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4.1 / Fabric）
 
-- 版：v2.00（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q67 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-30
+- 版：v2.01（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q67 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-30
 - 対象：Minecraft Java Edition 26.4.1、Java 25（v1.00 までは 26.3、v1.01〜v1.94 は 26.4）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4、v1.95 で 26.4.1 に移した）：Fabric Loader 0.20.1、Fabric API 0.170.1+26.4.1（遊ぶ人に要るのは 0.169.3 以上のまま）、Loom 1.20-SNAPSHOT（実際に解決されたのは 1.20.2、`net.fabricmc.fabric-loom`）、Gradle 9.9.4、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
 - 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、村人と村の生産 AC、開拓地 AD（v1.54））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
@@ -1001,7 +1001,7 @@ MarketRegistry
 - 【v1.65】市場の `antique_day`（目利きが最後に骨董品を買った日）と `antiques_sold`（その日に買った数）。どちらも省略可能（AB-21）。
 - 【v1.17】宝くじは別の SavedData `ak_trade_expansion:lottery`（サーバー全体に1つ）：今の回・次の抽選の日・1等の積み立て・今の回に売れた枚数と番号ごとの枚数・抽選した回の記録（項目は X-4）。
 - 【v1.18】商会の株は別の SavedData `ak_trade_expansion:stocks`（サーバー全体に1つ）：株価を動かした最後の日・商会ごとの株価と14日の記録・見ている商会の動きの成績・株価に効かせた市場イベント（v1.24）・商会ごとの取引高（v1.24）・プレイヤーごとの持ち株（項目は Y-3）。
-- 【v1.99】自分の商会（AF章）は別の SavedData `ak_trade_expansion:companies`（サーバー全体に1つ）：商会ごとに `owner`・`owner_name`・`name`・`crest`・`funds`・`headquarters`（市場 ID）・`upkeep_day`・`last_upkeep`・`branches`（`market`・`points`・`points_time`・`day`・`today`・`paid`・`closed`・`best_tier`）。【v2.00】商会に省略可能な `matches`（`current`：`guild`・`market`・`goal`・`fee`・`end`・`length`・`score`、`last_day`・`roll_day`・`won`・`lost`・`beaten`・`ended`）、全体に省略可能な `truces`（`guild`・`market`・`day`）と `next_trends`（`market`・`group`・`popular`）。
+- 【v1.99】自分の商会（AF章）は別の SavedData `ak_trade_expansion:companies`（サーバー全体に1つ）：商会ごとに `owner`・`owner_name`・`name`・`crest`・`funds`・`headquarters`（市場 ID）・`upkeep_day`・`last_upkeep`・`branches`（`market`・`points`・`points_time`・`day`・`today`・`paid`・`closed`・`best_tier`）。【v2.00】商会に省略可能な `matches`（`current`：`guild`・`market`・`goal`・`fee`・`end`・`length`・`score`、`last_day`・`roll_day`・`won`・`lost`・`beaten`・`ended`）、全体に省略可能な `truces`（`guild`・`market`・`day`）と `next_trends`（`market`・`group`・`popular`）。【v2.01】商会に省略可能な `rank`（無ければ 1）、支店に省略可能な `policy`・`policy_day`・`trend_period`。依頼（`requests`）に省略可能な `order_for`（商会への注文の持ち主の UUID）。
 - 交易所ブロックエンティティは `market_id`（未割当は `-1`。自然生成品は最初の右クリックまで未割当、A-3）と `origin`（`natural`/`crafted`。v0.4.1 で追加、段階8で実装済み。割り当て直しの判定に使う。保存されていない古い屋台は A-3 のとおり補う）を保存。【v0.16、段階10】紐付いた商人NPCの UUID（`trader`）も保存する。商人NPC 側は `market_id`・紐付いた交易所の座標 `stall`（①④のみ）・`link_nearby_stall`（村の建物で置かれ、まだ紐付けていない印）を自分のエンティティデータに持つ（保存データには入らない）。
 - 【v1.28】店の棚（AA章）は SavedData ではなくブロックエンティティに持つ：`Items`（9枠の品）、`listings`（枠ごとの `price`・`follow`・`ratio`・`carry`・`sold`・`priced_for`）、`owner`（UUID）・`owner_name`・`till`（売上）・`last_update`（市場の時計）・`unseen_items`・`unseen_takings`。どれも省略可能。
 - データパックで定義が消えた商品は状態を残したまま「非表示」にする（再追加で復活）。
@@ -1036,7 +1036,7 @@ MarketRegistry
 | `TradableItemsS2C`（v0.47） | S→C | 市場で扱う品の ID の一覧（どれかの商品定義が買う・売る品） | 参加した時・データパックの再読み込みの後・`/aktradeex reload` の後 | 実装済（I章） |
 | `PriceLookupC2S` / `PriceLookupS2C`（v0.47） | C→S / S→C | 品の ID ／ 品の ID・半径（`board.radius`）・市場ごとの（ID・表示名・距離・プレイヤーからの dx/dz・単位・買値・売値（-1 は不可）・在庫・品不足の印）。近い順に最大5つの市場 | レシピ表示 Mod の「市場の相場」のページを表示している間（5秒ごと） | 実装済（I章） |
 | `StaffRequestC2S` / `StaffS2C`（v0.48） | C→S / S→C | 市場ID・操作（一覧・行き先・雇う・設定・休ませる・お金と品の出し入れ・解雇）・雇い人の番号・品・行き先・数・買値の上限・売値の下限・金額・カード払い ／ 操作の結果・雇う条件と費用・自分の雇い人の一覧（様子・所持金・荷・合計・最近のできごと）・ここで雇える品・行き先の一覧（名前・方角・距離・今の売値）。行き先と雇い人ごとに、港による移動時間の倍率と見張り塔による事故の確率の倍率（v0.59、目安の表示に使う。移動時間は `StaffMath.travelTicks` をサーバーと共通で使う）。【v0.79】学舎のある市場では、品を決めた運び屋の行き先ごとに学舎の見立て `Outlook`（その品の品不足・流行・商会の動きと残り日数、N-4。【v1.05】市場イベントの名前・倍率・残り日数も、V-5）。【v1.61】操作に `HIRE_EXPLORER`（品に遺跡の構造物 ID）、`StaffS2C` に遺跡の一覧 `sites` と条件に探検家の契約金・1日の食料・休む日数・持てる数（Q-7） | 「雇い人」タブを開いた時・開いている間5秒ごと・操作した時 | 実装済（Q章） |
-| `CompanyRequestC2S` / `CompanyS2C`（v1.99） | C→S / S→C | 市場ID・操作（一覧・創業・支店を出す・閉める・本店を移す・資金を入れる・出す（0 で全部）・名前・紋・たたむ・【v2.00】勝負を受ける（金額は画面の目標額）・断る）・金額・名前・カードか ／ 市場ID・ON か・操作・結果コード・金額・ここでの条件と費用・自分の商会（支店ごとの勢力も）・この村の勢力の順位（AF章） | 雇い人タブ・掲示板を開いた時、操作の後 | 実装済 |
+| `CompanyRequestC2S` / `CompanyS2C`（v1.99） | C→S / S→C | 市場ID・操作（一覧・創業・支店を出す・閉める・本店を移す・資金を入れる・出す（0 で全部）・名前・紋・たたむ・【v2.00】勝負を受ける（金額は画面の目標額）・断る・【v2.01】方針・次の流行（名前の項目に商品グループの ID））・金額・名前・カードか ／ 市場ID・ON か・操作・結果コード・金額・ここでの条件と費用・自分の商会（支店ごとの勢力も）・この村の勢力の順位（AF章） | 雇い人タブ・掲示板を開いた時、操作の後 | 実装済 |
 | `QuestDeliverC2S` / `QuestResultS2C` | C→S / S→C | 市場ID, 依頼の番号, カード払いか,【v1.43】おまけの品も納めるか（AB-10） ／ 結果コード, 種類（納品・荷箱の受け取り・荷箱の届け、v0.35。【v1.35】冒険の依頼の報告。【v1.36】救援の依頼に届けた）, 金額（報酬・払った保証金・受け取った報酬＋保証金）, 届けた荷箱の数（【v1.36】救援では届けた数） | 依頼タブの「納品する」（【v1.35】冒険の依頼では「報告する」、AB-2。`VersionCheck.PROTOCOL` を 4 にした。【v1.36】救援の依頼では持っている分だけ届ける、AB-7。依頼に `relief` を足し、`PROTOCOL` を 5 にした。【v1.38】遺跡の品の依頼では持っている品を取って報告する、AB-10。冒険の依頼に `relic` を足し、`PROTOCOL` を 6 にした。【v1.43】探検の依頼のおまけの品、`PROTOCOL` を 9 にした。【v1.44】種類に地図屋で地図を買った `BUY_MAP`、AB-14） | 実装済（段階13） |
 | `QuestAcceptC2S` | C→S | 市場ID, 依頼の番号, カード払いか（v0.35） | 「依頼を受ける」（v0.29、J章・M章）。輸送依頼では「荷箱を受け取る」（保証金を払う、v0.35、J-2）。結果は輸送依頼の時だけ `QuestResultS2C` で返す | 実装済 |
 | `MapBuyC2S`（v1.44） | C→S | 市場ID, 構造物の ID, 画面に出ていた値段, カード払いか | 依頼タブの地図屋の「地図を買う」（AB-14）。値段が変わっていれば `PRICE_CHANGED`、売れてしまった・日が変わった品は `NOT_AVAILABLE`。結果は `QuestResultS2C`（種類 `BUY_MAP`、金額は払った値段）。スナップショットに `maps` を足したのと合わせて `VersionCheck.PROTOCOL` を 10 にした | 実装済 |
@@ -4173,7 +4173,7 @@ TODO.todo の「村人と村の生産」。村人の働きや暮らしを市場�
 
 ### AF. 自分の商会【v1.99 追加、Q67】
 
-プレイヤーが自分の商会を作り、村に支店を出し、8つの商会（O章）と村ごとの勢力を争って「地域一番の商会」を目指す。2.0.0 の中心機能。5段階で作り、**段階1・2（AF-1〜AF-7）は実装済み**、AF-8〜AF-10 は決めた仕様で**まだ作っていない**（数値は仮）。
+プレイヤーが自分の商会を作り、村に支店を出し、8つの商会（O章）と村ごとの勢力を争って「地域一番の商会」を目指す。2.0.0 の中心機能。5段階で作り、**段階1〜3（AF-1〜AF-8）は実装済み**、AF-9・AF-10 は決めた仕様で**まだ作っていない**（数値は仮）。
 
 #### AF-1. ねらい
 
@@ -4282,6 +4282,8 @@ TODO.todo の「村人と村の生産」。村人の働きや暮らしを市場�
 | 手帳「雇い人」のページ | 左下のボタンで、全部の支店の一覧・資金・維持費に切り替える |
 | 朝の日報 | 本店以外の支店がある人に、維持費と資金・休業中の支店の数。勝負の途中経過か申し込みも1行。取引の無い日も出す |
 | 勝負（AF-5） | 商会のページの一覧と掲示板のいちばん上、手帳の商会のページに1行。商会のページと掲示板では、押すと勝負のページ：目標・両方の売上（棒）・参加費と賞金・数えられる品（よく売れる順）と今の売値、右に残り日数・決まり・「受ける」「断る」 |
+| 格・方針・流行（AF-8）【v2.01】 | 商会のページの題の右と手帳の商会のページに格（マウスを乗せると次の格の条件と、今の数）。一覧の上に「次の流行を選べます」「方針：…」の行（できる時だけ）。押すと商品グループの一覧になり、選んで右のボタンで決める。支店の説明にも方針を出す |
+| 依頼タブ（AF-8）【v2.01】 | 注文は「注文：品 ×数」の黄色い行。右に「商会への注文」 |
 
 `company.enabled` を OFF にすると、資金を出す・たたむだけができる。点も維持費も止まる。
 
@@ -4290,28 +4292,51 @@ TODO.todo の「村人と村の生産」。村人の働きや暮らしを市場�
 | 項目 | 内容 |
 |---|---|
 | 保存 | SavedData `ak_trade_expansion:companies`（サーバー全体に1つ、F-1）。前からある保存データの形は変えていない |
-| 通信 | `CompanyRequestC2S`・`CompanyS2C`（F-2）、`NotebookS2C` に自分の商会、`TradeResult` に `COMPANY_*` の7つ。`VersionCheck.PROTOCOL` 35（勝負で 34 から上げた） |
+| 通信 | `CompanyRequestC2S`・`CompanyS2C`（F-2）、`NotebookS2C` に自分の商会、`TradeResult` に `COMPANY_*` の7つ。`VersionCheck.PROTOCOL` 36（勝負で 35、格と注文で 36） |
 | 設定 | `company.*`（G章） |
 | API | `TradeExpansionEvents.COMPANY_CHANGED`・`COMPANY_MATCH_ENDED`（S-1） |
-| コマンド | `/aktradeex company challenge [商会]`（管理者）：最寄りの市場で、すぐに勝負を申し込まれる |
-| ログ | `… COMPANY FOUND／OPEN／CLOSE／MOVE／DEPOSIT／WITHDRAW／DISSOLVE @market#N amount= funds= branches=`、日に1回 `COMPANY DAY … upkeep= funds= shares #N=12.3%`、`COMPANY SHARE`（新しい呼び名）、`COMPANY GONE`（市場が消えた）、`COMPANY REOPEN`、`COMPANY MATCH OFFER／ACCEPT／DECLINE／WON／LOST／EXPIRED／CANCELLED … goal= fee= score=`。`playlog.js` の「自分の商会」に集計する |
-| 実装 | `core/CompanyMath`（点・勢力・費用）、`company/CompanyData`・`CompanyService`・`CompanyMatches`（勝負）、`command/CompanyCommand`、`client/CompanyTab`。点は `TradeService`（自分の売買）・`REQUEST_COMPLETED`・`STAFF_TRADE`・`ShopService`・`FreightService` から入れる |
+| コマンド | `/aktradeex company challenge [商会]`（管理者）：最寄りの市場で、すぐに勝負を申し込まれる。【v2.01】`company rank <1〜4>`：自分の商会の格を変える。`company points <点>`：最寄りの市場の支店の商い点を変える（確かめる時用） |
+| ログ | `… COMPANY FOUND／OPEN／CLOSE／MOVE／DEPOSIT／WITHDRAW／DISSOLVE @market#N amount= funds= branches=`、日に1回 `COMPANY DAY … upkeep= funds= shares #N=12.3%`、`COMPANY SHARE`（新しい呼び名）、`COMPANY GONE`（市場が消えた）、`COMPANY REOPEN`、`COMPANY MATCH OFFER／ACCEPT／DECLINE／WON／LOST／EXPIRED／CANCELLED … goal= fee= score=`、【v2.01】`COMPANY RANK`・`COMPANY POLICY`・`COMPANY TREND`・`COMPANY ORDER … x数 reward=`（届けた時は `DELIVER … order`）。`playlog.js` の「自分の商会」に集計する |
+| 実装 | `core/CompanyMath`（点・勢力・費用）、`company/CompanyData`・`CompanyService`・`CompanyMatches`（勝負）・`CompanyRanks`（格・方針・流行）・`CompanyOrders`（注文）、`command/CompanyCommand`、`client/CompanyTab`。点は `TradeService`（自分の売買）・`REQUEST_COMPLETED`・`STAFF_TRADE`・`ShopService`・`FreightService` から入れる |
 
-#### AF-8. 方針・注文・流行・格【段階3、未実装】
+#### AF-8. 方針・注文・流行・格【v2.01 追加、段階3】
 
-- 支店の方針： 支店ごとに商品グループ（O-1）を1つ選ぶ。自分でその品を売った時の勢力が 1.5倍。5日に1回変えられる
-- 「有力」（30%）の村：依頼タブに「商会への注文」が1件増える（方針のグループの品を、ふつうの依頼より多めの数と報酬で頼まれる）
-- 「筆頭」（50%）の村：次の村の流行（P章）の「人気」を、2つの候補から選べる（5日ごとに1回）
+**商会の格**
 
 | 格 | 条件 | もらえるもの |
 |---|---|---|
 | 1 新興 | 創業 | 勢力・勝負 |
-| 2 中堅 | 支店 2、「有力」の村 1、勝負に 1勝 | 支店の方針 |
-| 3 大手 | 支店 4、「筆頭」の村 1、違う商会 3つに勝つ | 本店の建物 |
-| 4 地域一番 | 支店 5、「筆頭」の村 3、違う商会 5つに勝つ | 記念の像、進捗「地域一番の商会」 |
+| 2 中堅 | 支店 2、「有力」以上の村 1、違う商会 1つに勝つ | 支店の方針（と注文） |
+| 3 大手 | 支店 4、「筆頭」の村 1、違う商会 3つに勝つ | 本店の建物【段階5、未実装】 |
+| 4 地域一番 | 支店 5、「筆頭」の村 3、違う商会 5つに勝つ | 記念の像、進捗「地域一番の商会」【段階5、未実装】 |
 
-- 支店の数は本店を含む。一度上がった格は下がらない
+- 支店の数は本店を含む。村の数は、今の勢力で数える（「筆頭」は「有力」にも数える）。持ち主がゲームにいる間、毎秒確かめる。上がるとチャットで知らせる
+- 一度上がった格は下がらない。条件がそろっていれば、一度に2つ以上上がる
 - 商人の位（W-1）は「その人の経験」、商会の格は「商会の大きさ」。位で支店の数が決まり、支店で格が上がる
+
+**支店の方針**（中堅から）
+
+- 支店ごとに、その村で扱う品のある商品グループ（O-1）を1つ選ぶ（名産品などの `auto_add` と本日の掘り出し物は数えない）。5日間は変えられない
+- 自分でその品を売った時の商い点が 1.5倍。品不足の 2倍とも掛け合わせる。1日の上限（`dailyPoints`）はそのまま。買い・依頼・店・雇い人には効かない
+
+**商会への注文**（方針を選んだ、「有力」以上の村）
+
+- 依頼の補充（J章、`quest.refreshDays` = 1日ごと）の時に、注文が無ければ1件増える。ふつうの依頼の数（`quest.maxPerMarket`）には数えない
+- 方針のグループの品のうち、その村が売っていない品だけ（村で買ってそのまま届けるずるを防ぐ）。無ければ注文は来ない
+- 数は商品の目安の在庫の 1〜1.5倍（ふつうの依頼は 1個〜1倍）、報酬は同じ品と数の依頼の 1.25倍。★3 でも評判の条件（M章）は無し
+- **持ち主だけに見え、持ち主だけが届けられる**。報酬はふつうの依頼と同じ道を通るので、商い点（2倍）・発展度・評判・帳簿にも入る
+- 休業中の支店には新しく来ない。支店を閉める・商会をたたむと、次の補充か市場に触れた時に消える
+
+**次の流行を選ぶ**（「筆頭」の村。格の条件は無し）
+
+- 次の流行（P章）の「人気」を、2つの候補から選べる。流行の期間（`trend.durationDays` = 5日）ごとに1回で、選び直せない
+- 候補は、その村に品が `trend.minGoods` 種類以上あり、今は人気でないグループから、期間ごとに決まったものが出る。`trend.popularCount` が 0 なら選べない
+- 選んだ結果は、勝負の後の流行（AF-5）と同じ仕組みで当てはめる。後から決まったほうが残る
+- 朝の日報に、選べる村の数を1行出す
+- 【v2.01】人気だったグループが不人気に決まった時（その逆も）は、入れ替わる相手がその立場になり、人気・不人気の数は変わらない（前は、人気のグループが無くなることがあった）
+
+まだ作っていないもの（段階5）：
+
 - **本店の建物**：25種類目の村の建物。正面に大きな紋を掲げ、中に商会の記録（勝った相手・出した支店）を飾る。効果は、本店の村での1日の商い点の上限 1.5倍
 - **記念の像**：大金（50,000c）で建てる飾り。効果は無い
 - 「地域一番」の後も、違う商会すべてに勝つ進捗が残る
@@ -4539,6 +4564,8 @@ src/main/java/com/akf/tradeexpansion/        ★共通（サーバー・クラ�
 │   ├─ CompanyData.java           ✅ … SavedData `ak_trade_expansion:companies`（商会・支店・商い点、AF-7）
 │   └─ CompanyService.java        ✅ … 創業・支店・資金・維持費（1秒ごとに日を見る）・商い点・勢力・送信（AF章）
 │   └─ CompanyMatches.java        ✅ … 商会との勝負：申し込み・売上・勝ち負け・流行と休戦（AF-5、v2.00）
+│   └─ CompanyRanks.java          ✅ … 商会の格・支店の方針・次の流行（AF-8、v2.01）
+│   └─ CompanyOrders.java         ✅ … 商会への注文（AF-8、v2.01）
 ├─ board/                          … 段階13
 │   ├─ BoardService.java          ✅ … 近くの市場の価格を集める（I章）
 │   └─ PriceLookupService.java    ✅ … レシピ表示 Mod のページ用に、プレイヤーの近くの市場での品の価格を集める・扱う品の一覧（I章・v0.47）
@@ -5163,6 +5190,7 @@ src/main/resources/
 | v1.98 | 2026-12-30 | 石造りの建物7種類（銀行・鋳造所・商人組合の会館・村役場・礼拝堂・駅舎・博物館）の扉の前の段が入口をふさいでいたのを直した（N-5）。建っている建物の段も自動で取り除く。設定・保存・パケットの形は変えていない |
 | v1.99 | 2026-12-30 | 自分の商会の段階1（AF章 新設、Q67。F-1・F-2・G章・S-1・4-2）：村で商会を興し、支店を出し、商いの割合（勢力）で8つの商会と順位を争う。商会の資金・支店の維持費・雇い人の枠。画面は雇い人タブ・掲示板・手帳・日報。段階2〜5（勝負、方針と格、雇い人の腕、本店の建物）は仕様だけ。保存に `companies`、`VersionCheck.PROTOCOL` 34 |
 | v2.00 | 2026-12-30 | 自分の商会の段階2 商会との勝負（AF-5。AF-6・AF-7・F-1・F-2・G章・S-1）：支店のある村で商会が挑んでくる。その商会の品を7日で目標額まで自分で売れば勝ち。参加費は目標の半分まで、目標額は受ける前から見せる（仕様案から変えた点）。商会の定義に省略可能な `strength`、保存に省略可能な `matches`・`truces`・`next_trends`、`VersionCheck.PROTOCOL` 35 |
+| v2.01 | 2026-12-30 | 自分の商会の段階3 格・方針・注文・流行（AF-8。AF-6・AF-7・F-1・F-2）：商会の格4つ（下がらない）、中堅から支店の方針（その品を自分で売ると商い点 1.5倍、5日は変えられない）、有力の村から方針の品の注文（持ち主だけの依頼、報酬 1.25倍）、筆頭の村で次の流行を2つから選ぶ。保存に省略可能な `rank`・`policy`・`policy_day`・`trend_period`・`order_for`、`VersionCheck.PROTOCOL` 36。勝負の後の流行で人気のグループが無くなることがあったのを直した。格 3・4 でもらえる物は段階5 |
 | v1.75 | 2026-12-26 | 落とし物の回収と保険（AB-25 新設。AB-22・D-2・F-1・F-2・G章）：AK Spare Earth の資源ワールドで死んだ時、「遠征の保険証」があれば持ち物を落とさず預かってもらえ、無ければ市場で手数料を払って、残っている物を拾ってきてもらえる。保存に `recoveries`、`RecoverC2S`、`VersionCheck.PROTOCOL` 29 |
 | v1.74 | 2026-12-26 | 遠征の野営地（AB-24 新設。AB-22・D-1・D-3・F-1・G章・付録）：AK Spare Earth の資源ワールド・資源ネザーの世代ごとに1回、最初に入った人の近くに、補給品を高めに売り、見つけた物を安めに買い取る屋台と商人の野営地ができる。世代と一緒に消える |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |

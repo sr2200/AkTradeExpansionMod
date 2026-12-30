@@ -92,4 +92,18 @@ class RequestTest {
 		assertEquals(120, shown.reward());
 		assertEquals(new Request(1, BREAD, 4, 120, 100, 1).accept(A), shown);
 	}
+
+	/** AF-8: an order keeps whose it is, through saving and changes. */
+	@Test
+	void orderIsForOneCompany() {
+		java.util.UUID owner = new java.util.UUID(0, 7), other = new java.util.UUID(0, 8);
+		Request r = Request.order(4, net.minecraft.resources.Identifier.parse("ak_trade_expansion:bread"), 40, 900, 1_000, 2, owner);
+		Request again = Request.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+				Request.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, r).getOrThrow()).getOrThrow();
+		assertEquals(r, again);
+		for (Request x : java.util.List.of(again, again.accept(owner), again.withReward(5))) {
+			assertTrue(x.isOrder() && x.isFor(owner) && !x.isFor(other));
+		}
+		assertTrue(new Request(1, r.goods(), 1, 1, 1, 1).isFor(other));
+	}
 }

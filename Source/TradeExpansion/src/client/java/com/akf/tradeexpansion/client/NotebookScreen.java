@@ -695,12 +695,15 @@ public class NotebookScreen extends Screen {
 		int x = left + 8;
 		int w = panelW - 16;
 		int y = listTop();
+		if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 22) { // AF-8
+			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, CompanyTab.rankTooltip(c.standing())), Optional.empty(), mouseX, mouseY);
+		}
 		int nx = x;
 		if (!c.crest().isEmpty()) {
 			g.item(c.crest(), x, y + 2);
 			nx += 20;
 		}
-		String count = Component.translatable("screen.ak_trade_expansion.company.title.branches", c.branches().size(), c.limit()).getString();
+		String count = CompanyTab.rank(c.standing().rank()).getString() + "　" + Component.translatable("screen.ak_trade_expansion.company.title.branches", c.branches().size(), c.limit()).getString();
 		int cw = Math.min(font.width(count), w / 2);
 		fitText(g, count, x + w - cw, y + 2, cw, COLOR_MUTED);
 		cutText(g, c.name(), nx, y + 2, x + w - cw - 6 - nx, COLOR_TEXT);

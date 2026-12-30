@@ -123,6 +123,46 @@ public final class CompanyMath {
 		return (int) Math.max(0, Math.ceilDiv(end - now, PriceModel.TICKS_PER_DAY));
 	}
 
+	/** AF-8: sales of the goods of a branch's policy count this much more. */
+	public static final double POLICY = 1.5;
+	/** AF-8: an order pays this much more than an ordinary request for the same. */
+	public static final double ORDER_REWARD = 1.25;
+	/** AF-8: days until a branch's policy can be changed again. */
+	public static final int POLICY_DAYS = 5;
+	/** AF-8: the rank of a new company, the one that brings policies, and the highest. */
+	public static final int RANK_NEW = 1;
+	public static final int RANK_POLICY = 2;
+	public static final int RANK_MAX = 4;
+	/** AF-8: needed for rank 1..4: branches (the headquarters too), influential and leading villages, different guilds beaten. */
+	private static final int[][] RANKS = {{1, 0, 0, 0}, {2, 1, 0, 1}, {4, 0, 1, 3}, {5, 0, 3, 5}};
+
+	/** AF-8: what {@code rank} needs: {branches, influential villages, leading villages, guilds beaten}. */
+	public static int[] rankNeeds(int rank) {
+		return RANKS[Math.clamp(rank, 1, RANKS.length) - 1].clone();
+	}
+
+	/** AF-8: the rank reached from {@code rank} (never lower). A leading village counts as an influential one too. */
+	public static int rank(int rank, int branches, int influential, int leading, int beaten) {
+		int now = Math.clamp(rank, RANK_NEW, RANK_MAX);
+		while (now < RANK_MAX) {
+			int[] need = RANKS[now];
+			if (branches < need[0] || influential < need[1] || leading < need[2] || beaten < need[3]) break;
+			now++;
+		}
+		return now;
+	}
+
+	/** AF-8: units of an order: the stock a market likes to have, and up to half as many more ({@code fraction} 0..1). */
+	public static int orderQuantity(double targetStock, double fraction) {
+		return Math.max(1, (int) Math.round(targetStock * (1 + fraction / 2)));
+	}
+
+	/** AF-8: days until a policy chosen on {@code chosen} can be changed (0: now, also when the clock was set back). */
+	public static int policyDays(long chosen, long today) {
+		if (chosen == Long.MIN_VALUE || chosen > today) return 0;
+		return (int) Math.max(0, POLICY_DAYS - (today - chosen));
+	}
+
 	/** AF-3: the next branch costs {@code base} more than the one before it ({@code open}: branches besides the headquarters). */
 	public static long branchCost(long base, int open) {
 		return base * (open + 1L);

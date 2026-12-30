@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.client;
 
 import com.akf.tradeexpansion.company.CompanyService;
 import com.akf.tradeexpansion.core.CompanyMath;
+import com.akf.tradeexpansion.data.GoodsGroups;
 import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.network.CompanyRequestC2S;
@@ -19,6 +20,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -39,15 +41,23 @@ final class CompanyTab {
 	private static final int COLOR_HOVER = 0xFF9B9B9B;
 	private static final int COLOR_BAR = 0xFF6F7F9F;
 	private static final int COLOR_MATCH = 0xFF4A3A5A;
+	private static final int COLOR_POLICY = 0xFF3A5A4A;
+	private static final int COLOR_TREND = 0xFF5A4A2A;
+	private static final int COLOR_PICKED = 0xFF6F6F9F;
 
-	/** RENAME: the name box; CLOSE and DISSOLVE: asks once more; MATCH: the challenge of a guild or the match against it. */
-	private enum Mode { PAGE, RENAME, CLOSE, DISSOLVE, MATCH }
+	/** RENAME: the name box; CLOSE and DISSOLVE: asks once more; MATCH: the challenge of a guild or the match against it; POLICY and TREND (AF-8): a goods group is picked from the list. */
+	private enum Mode { PAGE, RENAME, CLOSE, DISSOLVE, MATCH, POLICY, TREND }
+
+	/** The rows before the list that open a page of their own. */
+	private enum Top { MATCH, POLICY, TREND }
 
 	private final MarketScreen screen;
 	private CompanyS2C data;
 	/** The staff tab shows this page, not the employees. */
 	private boolean shown;
 	private Mode mode = Mode.PAGE;
+	/** AF-8: the goods group picked on the POLICY or TREND page. */
+	private Identifier picked;
 	/** The list shows the player's branches, not the shares at this market. */
 	private boolean branches;
 	private boolean pending;
@@ -168,19 +178,45 @@ final class CompanyTab {
 		if (match().isPresent()) mode(Mode.MATCH);
 	}
 
+	private Optional<CompanyS2C.Choices> choices() {
+		return data == null ? Optional.empty() : data.choices();
+	}
+
+	/** AF-8: the goods groups of the page that asks for one. */
+	private List<CompanyS2C.GroupView> groups() {
+		return choices().map(c -> mode == Mode.TREND ? c.trends() : c.groups()).orElse(List.of());
+	}
+
+	private boolean picking() {
+		return mode == Mode.POLICY || mode == Mode.TREND;
+	}
+
+	private Identifier policy() {
+		return here().flatMap(CompanyS2C.BranchView::policy).orElse(null);
+	}
+
+	private static boolean ownList(Mode mode) {
+		return mode == Mode.MATCH || mode == Mode.POLICY || mode == Mode.TREND;
+	}
+
 	private void mode(Mode newMode) {
-		if (newMode == Mode.MATCH || mode == Mode.MATCH) screen.resetScroll();
+		if (ownList(newMode) || ownList(mode)) screen.resetScroll();
 		mode = newMode;
+		picked = newMode == Mode.POLICY ? policy() : null;
 		if (newMode == Mode.RENAME) nameBox.setValue(company().map(CompanyS2C.View::name).orElse(""));
 		screen.refreshButtons();
 	}
 
 	private void send(Action action, long amount) {
+		send(action, amount, nameBox == null ? typed : nameBox.getValue());
+	}
+
+	private void send(Action action, long amount, String name) {
 		if (action != Action.LIST) {
 			if (pending) return;
 			pending = true;
 		}
-		ClientPlayNetworking.send(new CompanyRequestC2S(screen.marketId(), action, amount, nameBox == null ? typed : nameBox.getValue(), screen.payingByCard()));
+		ClientPlayNetworking.send(new CompanyRequestC2S(screen.marketId(), action, amount, name, screen.payingByCard()));
 		if (action != Action.LIST) screen.refreshButtons();
 	}
 
@@ -196,9 +232,17 @@ final class CompanyTab {
 			case CLOSE -> send(Action.CLOSE, 0);
 			case DISSOLVE -> send(Action.DISSOLVE, 0);
 			case MATCH -> match().filter(m -> !m.accepted()).ifPresent(m -> send(Action.MATCH_ACCEPT, m.goal()));
+			case POLICY, TREND -> {
+				if (canPick()) send(mode == Mode.POLICY ? Action.POLICY : Action.TREND, 0, picked.toString());
+			}
 			case PAGE -> {
 			}
 		}
+	}
+
+	private boolean canPick() {
+		if (picked == null || groups().stream().noneMatch(v -> v.group().equals(picked))) return false;
+		return mode == Mode.TREND || !picked.equals(policy()) && choices().orElseThrow().policyDays() == 0;
 	}
 
 	private boolean named() {
@@ -224,6 +268,7 @@ final class CompanyTab {
 			}
 		}
 		if (mode == Mode.MATCH && match().isEmpty()) mode = Mode.PAGE;
+		if (picking() && groups().isEmpty()) mode = Mode.PAGE;
 		if (mode == Mode.CLOSE && here().filter(b -> !b.headquarters()).isEmpty()) mode = Mode.PAGE;
 		screen.refreshButtons();
 	}
@@ -267,10 +312,11 @@ final class CompanyTab {
 		nameBox.setVisible(founding || asking && mode == Mode.RENAME);
 		boolean matching = asking && mode == Mode.MATCH;
 		boolean offered = matching && match().filter(m -> !m.accepted()).isPresent();
+		boolean picking = asking && picking();
 		confirmButton.setVisible(founding || asking && !matching || offered);
-		cancelButton.setVisible(asking && !matching);
+		cancelButton.setVisible(asking && !matching && !picking);
 		declineButton.setVisible(offered);
-		backButton.setVisible(matching);
+		backButton.setVisible(matching || picking);
 		CompanyS2C.BranchView here = page ? here().orElse(null) : null;
 		boolean money = main && (here != null || company.get().branches().isEmpty());
 		depositSmallButton.setVisible(money && on);
@@ -302,6 +348,11 @@ final class CompanyTab {
 			return;
 		}
 		confirmButton.setTooltip(null);
+		if (picking) {
+			confirmButton.setMessage(Component.translatable(K + (mode == Mode.POLICY ? "policy.confirm" : "trend.confirm")));
+			confirmButton.active = !pending && canPick();
+			return;
+		}
 		if (asking) {
 			confirmButton.setMessage(Component.translatable(K + switch (mode) {
 				case CLOSE -> "close.confirm";
@@ -353,17 +404,40 @@ final class CompanyTab {
 	int rowCount() {
 		if (data == null || company().isEmpty()) return 0;
 		if (mode == Mode.MATCH && match().isPresent()) return 3 + match().get().goods().size();
-		return 1 + matchRows() + (branchList() ? company().get().branches().size() : data.shares().size());
+		if (picking()) return 1 + groups().size();
+		return 1 + tops().size() + (branchList() ? company().get().branches().size() : data.shares().size());
 	}
 
-	/** 1 when the list starts with the challenge or the match. */
+	/** The rows the list starts with: the challenge or match, the policy of the branch here and the trend to be chosen. */
+	private List<Top> tops() {
+		List<Top> list = new ArrayList<>();
+		if (match().isPresent()) list.add(Top.MATCH);
+		choices().ifPresent(c -> {
+			if (!c.trends().isEmpty()) list.add(Top.TREND);
+			if (!c.groups().isEmpty()) list.add(Top.POLICY);
+		});
+		return list;
+	}
+
+	/** 1 when the board starts with the challenge or the match. */
 	private int matchRows() {
 		return match().isPresent() ? 1 : 0;
 	}
 
 	/** @param index the row clicked, with the rows scrolled away; the title line stays at the top */
 	void clickRow(int index) {
-		if (data != null && mode == Mode.PAGE && index == 1 && screen.scroll == 0) showMatch();
+		int row = index - 1;
+		if (data == null || row < screen.scroll) return;
+		if (mode == Mode.PAGE && row < tops().size()) {
+			switch (tops().get(row)) {
+				case MATCH -> showMatch();
+				case POLICY -> mode(Mode.POLICY);
+				case TREND -> mode(Mode.TREND);
+			}
+		} else if (picking() && row < groups().size()) {
+			picked = groups().get(row).group();
+			screen.refreshButtons();
+		}
 	}
 
 	void extract(GuiGraphicsExtractor g, int lx, int ly, int listW, int rows, int scroll, int px, int y, int mouseX, int mouseY) {
@@ -382,20 +456,32 @@ final class CompanyTab {
 			extractMatch(g, font, view, view.match().get(), lx, ly, listW, rows, scroll, px, y, mouseX, mouseY);
 			return;
 		}
-		int first = matchRows();
-		if (first > 0 && scroll == 0) {
-			int ry = ly + ROW_H;
+		if (picking()) {
+			extractGroups(g, font, lx, ly, listW, rows, scroll, px, y, mouseX, mouseY);
+			return;
+		}
+		List<Top> tops = tops();
+		int first = tops.size();
+		for (int row = 0; row < rows - 1 && scroll + row < first; row++) {
+			int ry = ly + (row + 1) * ROW_H;
 			boolean over = mouseX >= lx && mouseX < lx + listW - SCROLLBAR_W && mouseY >= ry && mouseY < ry + ROW_H;
-			extractMatchRow(g, lx, ry, listW, over);
-			if (over) g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, screen.width, matchTooltip()), Optional.empty(), mouseX, mouseY);
+			extractTop(g, tops.get(scroll + row), lx, ry, listW, over);
+			if (over) g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, screen.width, topTooltip(tops.get(scroll + row))), Optional.empty(), mouseX, mouseY);
+		}
+		// AF-8: the company's rank at the end of the title line
+		String rank = Component.translatable(K + "rank", rank(view.standing().rank())).getString();
+		int titleW = listW - 14 - font.width(rank) - 6;
+		g.text(font, rank, lx + listW - SCROLLBAR_W - 3 - font.width(rank), ly + 5, COLOR_GOLD);
+		if (mouseX >= lx && mouseX < lx + listW && mouseY >= ly && mouseY < ly + ROW_H) {
+			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, screen.width, rankTooltip(view.standing())), Optional.empty(), mouseX, mouseY);
 		}
 		if (branchList()) {
-			screen.fit(g, Component.translatable(K + "title.branches", view.branches().size(), view.limit()).getString(), lx + 4, ly + 5, listW - 14, COLOR_WHITE, true);
+			screen.fit(g, Component.translatable(K + "title.branches", view.branches().size(), view.limit()).getString(), lx + 4, ly + 5, titleW, COLOR_WHITE, true);
 			for (int row = Math.max(0, first - scroll); row < rows - 1 && scroll + row - first < view.branches().size(); row++) {
 				extractBranch(g, font, view.branches().get(scroll + row - first), lx, ly + (row + 1) * ROW_H, listW, mouseX, mouseY);
 			}
 		} else {
-			screen.fit(g, Component.translatable(K + "title.shares").getString(), lx + 4, ly + 5, listW - 14, COLOR_WHITE, true);
+			screen.fit(g, Component.translatable(K + "title.shares").getString(), lx + 4, ly + 5, titleW, COLOR_WHITE, true);
 			for (int row = Math.max(0, first - scroll); row < rows - 1 && scroll + row - first < data.shares().size(); row++) {
 				extractShare(g, font, scroll + row - first, lx, ly + (row + 1) * ROW_H, listW, mouseX, mouseY);
 			}
@@ -404,6 +490,90 @@ final class CompanyTab {
 			}
 		}
 		extractPanel(g, font, view, px, y);
+	}
+
+	// ---- AF-8: the rank, the policy and the next trend ----
+
+	static Component rank(int rank) {
+		return Component.translatable("company.ak_trade_expansion.rank." + rank);
+	}
+
+	/** What the next rank needs, and what it brings (also in the notebook). */
+	static List<Component> rankTooltip(CompanyS2C.Standing s) {
+		List<Component> tip = new ArrayList<>();
+		tip.add(Component.translatable(K + "rank", rank(s.rank())).withStyle(ChatFormatting.GOLD));
+		if (s.rank() >= CompanyMath.RANK_MAX) {
+			tip.add(Component.translatable(K + "rank.top").withStyle(ChatFormatting.GRAY));
+			return tip;
+		}
+		tip.add(Component.translatable(K + "rank.next", rank(s.rank() + 1)));
+		int[] need = CompanyMath.rankNeeds(s.rank() + 1), have = {s.branches(), s.influential(), s.leading(), s.beaten()};
+		String[] what = {"branches", "influential", "leading", "beaten"};
+		for (int i = 0; i < need.length; i++) {
+			if (need[i] <= 0) continue;
+			boolean met = have[i] >= need[i];
+			tip.add(Component.literal(met ? "○ " : "× ").append(Component.translatable(K + "rank." + what[i], have[i], need[i]))
+					.withStyle(met ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+		}
+		if (s.rank() + 1 == CompanyMath.RANK_POLICY) tip.add(Component.translatable(K + "rank.policy").withStyle(ChatFormatting.YELLOW));
+		return tip;
+	}
+
+	private void extractTop(GuiGraphicsExtractor g, Top top, int lx, int ry, int listW, boolean over) {
+		if (top == Top.MATCH) {
+			extractMatchRow(g, lx, ry, listW, over);
+			return;
+		}
+		boolean trend = top == Top.TREND;
+		g.fill(lx, ry, lx + listW - SCROLLBAR_W, ry + ROW_H, over ? COLOR_HOVER : trend ? COLOR_TREND : COLOR_POLICY);
+		Identifier policy = policy();
+		ItemStack icon = trend || policy == null ? ItemStack.EMPTY
+				: choices().orElseThrow().groups().stream().filter(v -> v.group().equals(policy)).findFirst().map(CompanyS2C.GroupView::icon).orElse(ItemStack.EMPTY);
+		g.item(icon.isEmpty() ? new ItemStack(trend ? Items.FIREWORK_ROCKET : Items.WRITABLE_BOOK) : icon, lx + 2, ry + 1);
+		Component text = trend ? Component.translatable(K + "trend.row", choices().orElseThrow().trendDays())
+				: policy == null ? Component.translatable(K + "policy.row.none") : Component.translatable(K + "policy.row", GoodsGroups.name(policy));
+		screen.fit(g, text.getString(), lx + 21, ry + 5, listW - SCROLLBAR_W - 25, trend || policy == null ? COLOR_GOLD : COLOR_WHITE, true);
+	}
+
+	private List<Component> topTooltip(Top top) {
+		if (top == Top.MATCH) return matchTooltip();
+		List<Component> tip = new ArrayList<>();
+		CompanyS2C.Choices c = choices().orElseThrow();
+		if (top == Top.TREND) {
+			tip.add(Component.translatable(K + "trend.rules"));
+		} else {
+			tip.add(Component.translatable(K + "policy.rules"));
+			if (c.policyDays() > 0) tip.add(Component.translatable(K + "policy.wait", c.policyDays()).withStyle(ChatFormatting.GRAY));
+			c.nextTrend().ifPresent(g -> tip.add(Component.translatable(K + "trend.next", GoodsGroups.name(g), c.trendDays()).withStyle(ChatFormatting.GOLD)));
+		}
+		tip.add(Component.translatable(K + "top.open").withStyle(ChatFormatting.DARK_GRAY));
+		return tip;
+	}
+
+	/** The page that asks for a goods group. */
+	private void extractGroups(GuiGraphicsExtractor g, Font font, int lx, int ly, int listW, int rows, int scroll, int px, int y, int mouseX, int mouseY) {
+		boolean trend = mode == Mode.TREND;
+		CompanyS2C.Choices c = choices().orElseThrow();
+		screen.fit(g, Component.translatable(K + (trend ? "trend.title" : "policy.title")).getString(), lx + 4, ly + 5, listW - 14, COLOR_WHITE, true);
+		List<CompanyS2C.GroupView> groups = groups();
+		int right = lx + listW - SCROLLBAR_W;
+		Identifier policy = trend ? null : policy();
+		for (int row = 0; row < rows - 1 && scroll + row < groups.size(); row++) {
+			CompanyS2C.GroupView v = groups.get(scroll + row);
+			int ry = ly + (row + 1) * ROW_H;
+			boolean over = mouseX >= lx && mouseX < right && mouseY >= ry && mouseY < ry + ROW_H;
+			if (v.group().equals(picked)) g.fill(lx, ry, right, ry + ROW_H, COLOR_PICKED);
+			else if (over) g.fill(lx, ry, right, ry + ROW_H, COLOR_HOVER);
+			g.item(v.icon(), lx + 2, ry + 1);
+			boolean current = v.group().equals(policy);
+			String count = Component.translatable(K + (current ? "policy.current" : "group.goods"), v.goods()).getString();
+			int w = font.width(count);
+			g.text(font, count, right - 3 - w, ry + 5, current ? COLOR_GOLD : COLOR_WHITE);
+			screen.fit(g, GoodsGroups.name(v.group()).getString(), lx + 21, ry + 5, right - 9 - w - lx - 21, COLOR_WHITE, true);
+		}
+		int days = trend ? c.trendDays() : c.policyDays();
+		if (days > 0) screen.fit(g, Component.translatable(K + (trend ? "trend.days" : "policy.days"), days).getString(), px, y + 34, PANEL_W, trend ? COLOR_TEXT : COLOR_WARNING, false);
+		StaffTab.wrapped(g, font, Component.translatable(K + (trend ? "trend.rules" : "policy.rules")), px, y + 45, PANEL_W, 60, COLOR_DARK);
 	}
 
 	// ---- AF-5: the challenge and the match ----
@@ -557,6 +727,7 @@ final class CompanyTab {
 		if (b.missing() > 0) {
 			tip.add(Component.translatable(K + "tooltip.next", tier(b.tier() + 1), number(b.missing())).withStyle(ChatFormatting.YELLOW));
 		}
+		b.policy().ifPresent(p -> tip.add(Component.translatable(K + "policy.row", GoodsGroups.name(p)).withStyle(ChatFormatting.AQUA))); // AF-8
 		if (b.closed()) tip.add(Component.translatable(K + "tooltip.closed").withStyle(ChatFormatting.RED));
 	}
 

@@ -41,6 +41,10 @@ class CompanyDataTest {
 		b.today = 3.5;
 		b.closed = true;
 		b.bestTier = 2;
+		b.policy = Identifier.parse("ak_trade_expansion:food");
+		b.policyDay = 11;
+		b.trendPeriod = 4;
+		c.rank = 3;
 		c.branches.add(b);
 		data.companies.put(A, c);
 
@@ -61,6 +65,10 @@ class CompanyDataTest {
 		assertEquals(4000, b2.paid);
 		assertTrue(b2.closed());
 		assertEquals(2, b2.bestTier);
+		assertEquals(b.policy, b2.policy());
+		assertEquals(11, b2.policyDay);
+		assertEquals(4, b2.trendPeriod);
+		assertEquals(3, again.rank());
 	}
 
 	/** AF-5: the match, its result and what it leaves behind. */
@@ -108,5 +116,7 @@ class CompanyDataTest {
 		assertEquals(-1, c.headquarters());
 		assertFalse(c.branch(3).closed());
 		assertNull(c.matches().current());
+		assertEquals(1, c.rank());
+		assertNull(c.branch(3).policy());
 	}
 }

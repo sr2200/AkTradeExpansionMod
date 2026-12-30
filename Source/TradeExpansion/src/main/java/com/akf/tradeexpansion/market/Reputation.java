@@ -97,9 +97,9 @@ public final class Reputation {
 		return !market.bonusSpecials().contains(goodsId) || level(market, player, now) >= config().specialBonusLevel;
 	}
 
-	/** 3-star requests need {@code reputation.hardQuestLevel}. */
+	/** 3-star requests need {@code reputation.hardQuestLevel}; an order (AF-8) only needs the company to be known, which it is. */
 	public static boolean canDeliver(Market market, UUID player, Request request, long now) {
-		return request.difficulty() < 3 || level(market, player, now) >= config().hardQuestLevel;
+		return request.difficulty() < 3 || request.isOrder() || level(market, player, now) >= config().hardQuestLevel;
 	}
 
 	/** Reward of a request for {@code player} (reward bonus applied). */

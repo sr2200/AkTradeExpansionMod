@@ -110,4 +110,30 @@ class CompanyMathTest {
 		assertEquals(1, CompanyMath.daysLeft(7 * DAY - 1, 7 * DAY));
 		assertEquals(0, CompanyMath.daysLeft(8 * DAY, 7 * DAY));
 	}
+
+	/** AF-8: each rank needs everything of it, a rank is never lost, and several can be reached at once. */
+	@Test
+	void ranks() {
+		assertEquals(1, CompanyMath.rank(1, 2, 1, 1, 0));
+		assertEquals(1, CompanyMath.rank(1, 1, 1, 0, 1));
+		assertEquals(2, CompanyMath.rank(1, 2, 1, 0, 1));
+		assertEquals(2, CompanyMath.rank(2, 1, 0, 0, 0));
+		assertEquals(2, CompanyMath.rank(2, 4, 4, 0, 3));
+		assertEquals(3, CompanyMath.rank(2, 4, 1, 1, 3));
+		assertEquals(4, CompanyMath.rank(1, 5, 3, 3, 5));
+		assertEquals(4, CompanyMath.rank(4, 0, 0, 0, 0));
+		assertEquals(1, CompanyMath.rank(0, 0, 0, 0, 0));
+	}
+
+	@Test
+	void ordersAndPolicies() {
+		assertEquals(32, CompanyMath.orderQuantity(32, 0));
+		assertEquals(48, CompanyMath.orderQuantity(32, 1));
+		assertEquals(1, CompanyMath.orderQuantity(0.4, 0));
+		assertEquals(0, CompanyMath.policyDays(Long.MIN_VALUE, 3));
+		assertEquals(5, CompanyMath.policyDays(3, 3));
+		assertEquals(1, CompanyMath.policyDays(3, 7));
+		assertEquals(0, CompanyMath.policyDays(3, 8));
+		assertEquals(0, CompanyMath.policyDays(9, 3)); // the clock was set back
+	}
 }

@@ -178,6 +178,67 @@ final class ClientCompanyCases {
 			shows(context, text(K + "match.own", CoinItem.formatCopper(match.goal() / 3), CoinItem.formatCopper(match.goal())));
 			layouts(context, result, "company_match", problems);
 			press(context, tab, "backButton");
+
+			// AF-8: the second rank and half of the trade bring two more rows: the next trend and the policy
+			s.world.getServer().runOnServer(server -> {
+				Market market = market(server, stall);
+				com.akf.tradeexpansion.company.CompanyRanks.set(player(server), 2);
+				com.akf.tradeexpansion.company.CompanyRanks.setPoints(player(server), market, 20_000);
+				com.akf.tradeexpansion.company.CompanyService.send(player(server), market);
+			});
+			context.waitTicks(4);
+			shows(context, text(K + "rank", text("company.ak_trade_expansion.rank.2")), text(K + "policy.row.none"));
+			layouts(context, result, "company_rank", problems);
+			int rowH = constant(MarketScreen.class, "ROW_H");
+			CompanyData.Company own = company(s);
+			boolean trend = context.computeOnClient(c -> !((com.akf.tradeexpansion.network.CompanyS2C) get(tab, "data")).choices().orElseThrow().trends().isEmpty());
+			if (trend) {
+				clickAt(context, rowX, rowY + rowH);
+				context.waitTicks(3);
+				check(!context.computeOnClient(c -> ((AbstractWidget) get(tab, "confirmButton")).active), "a trend can be chosen without picking one");
+				clickAt(context, rowX, rowY);
+				context.waitTicks(3);
+				shows(context, text(K + "trend.title"), text(K + "trend.confirm"));
+				layouts(context, result, "company_trend", problems);
+				press(context, tab, "confirmButton");
+				context.waitTicks(6);
+				shows(context, text(K + "done.trend"));
+			}
+			clickAt(context, rowX, rowY + rowH);
+			context.waitTicks(3);
+			clickAt(context, rowX, rowY);
+			context.waitTicks(3);
+			shows(context, text(K + "policy.title"), text(K + "policy.confirm"));
+			layouts(context, result, "company_policy", problems);
+			press(context, tab, "confirmButton");
+			for (int i = 0; i < 60 && own.branches().getFirst().policy() == null; i++) context.waitTick();
+			check(own.branches().getFirst().policy() != null, "no policy was chosen");
+			context.waitTicks(3);
+			layouts(context, result, "company_policy_chosen", problems);
+
+			// The order of the village on the request tab
+			s.world.getServer().runOnServer(server -> {
+				Market market = market(server, stall);
+				com.akf.tradeexpansion.quest.QuestService.reroll(server.overworld(), market, MarketClock.now(server.overworld()));
+				check(market.requests().stream().anyMatch(com.akf.tradeexpansion.quest.Request::isOrder), "the village orders nothing");
+				com.akf.tradeexpansion.trade.TradeService.broadcast(server, com.akf.tradeexpansion.market.MarketRegistry.get(server), java.util.Set.of(market.id()),
+						MarketClock.now(server.overworld()));
+			});
+			context.clickScreenButton("screen.ak_trade_expansion.tab.quest");
+			context.waitTicks(4);
+			int order = context.computeOnClient(c -> {
+				var requests = ((com.akf.tradeexpansion.network.MarketSnapshotS2C) get(screen, "snapshot")).requests();
+				for (int i = 0; i < requests.size(); i++) if (requests.get(i).request().isOrder()) return i;
+				return -1;
+			});
+			check(order >= 0, "the order is not on the request tab");
+			context.runOnClient(c -> set(screen, "scroll", Math.max(0, order - 2)));
+			int scrolled = context.computeOnClient(c -> (Integer) get(screen, "scroll"));
+			clickAt(context, rowX, rowY + (order - scrolled - 1) * rowH);
+			context.waitTicks(3);
+			shows(context, text("screen.ak_trade_expansion.quest.order.panel"));
+			layouts(context, result, "company_order", problems);
+			ClientStaffCases.staffTabOf(context, screen);
 			s.world.getServer().runOnServer(server -> set(CompanyData.get(server).find(player(server).getUUID()), "funds", 1_000L));
 
 			try {

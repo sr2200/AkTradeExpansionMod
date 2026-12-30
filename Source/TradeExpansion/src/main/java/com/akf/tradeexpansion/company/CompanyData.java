@@ -32,7 +32,10 @@ public final class CompanyData extends SavedData {
 				Codec.DOUBLE.optionalFieldOf("today", 0.0).forGetter(b -> b.today),
 				Codec.LONG.optionalFieldOf("paid", 0L).forGetter(b -> b.paid),
 				Codec.BOOL.optionalFieldOf("closed", false).forGetter(b -> b.closed),
-				Codec.INT.optionalFieldOf("best_tier", 0).forGetter(b -> b.bestTier)
+				Codec.INT.optionalFieldOf("best_tier", 0).forGetter(b -> b.bestTier),
+				Identifier.CODEC.optionalFieldOf("policy").forGetter(b -> Optional.ofNullable(b.policy)),
+				Codec.LONG.optionalFieldOf("policy_day", Long.MIN_VALUE).forGetter(b -> b.policyDay),
+				Codec.LONG.optionalFieldOf("trend_period", Long.MIN_VALUE).forGetter(b -> b.trendPeriod)
 		).apply(i, Branch::new));
 
 		final long market;
@@ -48,12 +51,18 @@ public final class CompanyData extends SavedData {
 		boolean closed;
 		/** The best tier its owner was told of. */
 		int bestTier;
+		/** AF-8 (v2.01): the goods group it deals in above all ({@code null}: none), and the day that was chosen. */
+		Identifier policy;
+		long policyDay;
+		/** AF-8 (v2.01): the period of the market's trends in which the owner last chose the next ones. */
+		long trendPeriod;
 
 		Branch(long market, long now, long paid) {
-			this(market, 0, now, Long.MIN_VALUE, 0, paid, false, 0);
+			this(market, 0, now, Long.MIN_VALUE, 0, paid, false, 0, Optional.empty(), Long.MIN_VALUE, Long.MIN_VALUE);
 		}
 
-		private Branch(long market, double points, long pointsTime, long day, double today, long paid, boolean closed, int bestTier) {
+		private Branch(long market, double points, long pointsTime, long day, double today, long paid, boolean closed, int bestTier,
+				Optional<Identifier> policy, long policyDay, long trendPeriod) {
 			this.market = market;
 			this.points = points;
 			this.pointsTime = pointsTime;
@@ -62,6 +71,9 @@ public final class CompanyData extends SavedData {
 			this.paid = paid;
 			this.closed = closed;
 			this.bestTier = bestTier;
+			this.policy = policy.orElse(null);
+			this.policyDay = policyDay;
+			this.trendPeriod = trendPeriod;
 		}
 
 		public long market() {
@@ -70,6 +82,11 @@ public final class CompanyData extends SavedData {
 
 		public boolean closed() {
 			return closed;
+		}
+
+		/** AF-8: a goods group, or {@code null}. */
+		public Identifier policy() {
+			return policy;
 		}
 
 		/** The points left at {@code now}. */
@@ -259,7 +276,8 @@ public final class CompanyData extends SavedData {
 				Codec.LONG.optionalFieldOf("upkeep_day", Long.MIN_VALUE).forGetter(c -> c.upkeepDay),
 				Codec.LONG.optionalFieldOf("last_upkeep", 0L).forGetter(c -> c.lastUpkeep),
 				Branch.CODEC.listOf().optionalFieldOf("branches", List.of()).forGetter(c -> List.copyOf(c.branches)),
-				Matches.CODEC.optionalFieldOf("matches").forGetter(c -> Optional.of(c.matches))
+				Matches.CODEC.optionalFieldOf("matches").forGetter(c -> Optional.of(c.matches)),
+				Codec.INT.optionalFieldOf("rank", CompanyMath.RANK_NEW).forGetter(c -> c.rank)
 		).apply(i, Company::new));
 
 		final UUID owner;
@@ -276,13 +294,15 @@ public final class CompanyData extends SavedData {
 		final List<Branch> branches;
 		/** AF-5 (v2.00). */
 		final Matches matches;
+		/** AF-8 (v2.01): 1..4, never lower than it was. */
+		int rank;
 
 		Company(UUID owner, String ownerName, String name, long day) {
-			this(owner, ownerName, name, Optional.empty(), 0, -1, day, 0, List.of(), Optional.empty());
+			this(owner, ownerName, name, Optional.empty(), 0, -1, day, 0, List.of(), Optional.empty(), CompanyMath.RANK_NEW);
 		}
 
 		private Company(UUID owner, String ownerName, String name, Optional<MerchantCrest.Crest> crest, long funds, long headquarters, long upkeepDay,
-				long lastUpkeep, List<Branch> branches, Optional<Matches> matches) {
+				long lastUpkeep, List<Branch> branches, Optional<Matches> matches, int rank) {
 			this.owner = owner;
 			this.ownerName = ownerName;
 			this.name = name;
@@ -293,6 +313,7 @@ public final class CompanyData extends SavedData {
 			this.lastUpkeep = lastUpkeep;
 			this.branches = new ArrayList<>(branches);
 			this.matches = matches.orElseGet(Matches::new);
+			this.rank = rank;
 		}
 
 		public UUID owner() {
@@ -321,6 +342,10 @@ public final class CompanyData extends SavedData {
 
 		public Matches matches() {
 			return matches;
+		}
+
+		public int rank() {
+			return rank;
 		}
 
 		public Branch branch(long market) {

@@ -316,7 +316,7 @@ public final class CompanyMatches {
 				m.accepted() ? CompanyMath.guildSales(m.goal, now - (m.end - m.length), m.length) : 0, days, CompanyMath.daysLeft(now, m.end), goods));
 	}
 
-	private static ItemStack stack(Identifier goodsId) {
+	static ItemStack stack(Identifier goodsId) {
 		ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(GoodsCatalog.get(goodsId).item()));
 		stack.applyComponents(GoodsCatalog.patch(goodsId));
 		return stack;

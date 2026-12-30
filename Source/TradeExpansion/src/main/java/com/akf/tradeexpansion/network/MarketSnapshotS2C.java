@@ -780,6 +780,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		});
 		List<RequestView> requests = new ArrayList<>();
 		for (Request r : market.requests()) {
+			if (!r.isFor(uuid)) continue; // AF-8: an order to another player's company
 			GoodsDefinition def = r.isCustom() || r.isAdventure() ? null : GoodsCatalog.get(r.goods());
 			if (def == null && !r.isCustom() && !r.isAdventure()) continue;
 			// S-8: another mod's kind shows its icon; AB-2: an adventure a map (exploration) or a crossbow (bounty)

@@ -922,12 +922,17 @@ final class ServerChapterCases {
 				cfg.staff.accidentBase = 0;
 				cfg.staff.carrierBackhaul = false;
 				cfg.staff.carrierMaxWaitDays = 0.001; // 24 ticks
+				cfg.trend.popularCount = 0; // the price at B must fall below the cost, whatever the day brings
+				cfg.trend.unpopularCount = 0;
+				cfg.events.enabled = false;
 			});
 			markets(ctx, new int[] {0, 600}, (c, player, m) -> {
 				Market a = m.get(0), b = m.get(1);
 				c.command(player, "aktradeex reputation set 150");
 				c.giveMoney(player, 20_000);
 				Identifier good = shared(c, a, 8, 0, b);
+				a.shortages().remove(good);
+				b.shortages().remove(good);
 				a.good(good).setPressure(a.params(good).maxPressure() * 0.8); // cheap at A, dear at B
 				b.good(good).setPressure(b.params(good).minPressure() * 0.8);
 				b.good(good).setStock(b.params(good).maxStock() - 3.5); // B takes three more
