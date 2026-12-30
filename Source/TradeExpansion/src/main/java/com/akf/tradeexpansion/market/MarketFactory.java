@@ -22,9 +22,11 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.PoiTypeTags;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
@@ -248,12 +250,18 @@ public final class MarketFactory {
 		if (market.isCamp()) return 0; // AB-24
 		long now = MarketClock.now(level);
 		TradeExpansionConfig config = TradeExpansionConfig.get();
-		market.setLastLevelCheckGameTime(now);
 		int measuredLevel = market.isSettlement() ? MarketLevel.MIN_LEVEL : measureLevel(level, market.center());
+		// v1.97: a building may be completed seconds after a player comes back, while villagers are still being loaded.
+		// Fewer villagers than before mean nothing then: keep the last count, and measure again at the next opening.
+		if (countVillagers(level, market.center()) < market.villagePeople() && !villageLoaded(level, market.center())) {
+			measuredLevel = Math.max(measuredLevel, market.measuredLevel());
+		} else {
+			market.setLastLevelCheckGameTime(now);
+			VillageWork.recount(level, market); // AC (v1.48): what the villagers make
+		}
 		market.setMeasuredLevel(measuredLevel);
-		VillageWork.recount(level, market); // AC (v1.48): what the villagers make
 		// Z-2: where moving residents can find a bed (not in the Nether / End, which have no beds)
-		if (!usesVillagers(level)) market.setFreeBeds((int) Math.max(0, countBeds(level, market.center()) - countVillagers(level, market.center())));
+		if (!usesVillagers(level)) market.setFreeBeds((int) Math.max(0, countBeds(level, market.center()) - knownVillagers(level, market)));
 		int measured = DevelopmentMath.effectiveLevel(measuredLevel, levelBonus(market)); // N-3: with the facility bonus
 		if (measured < market.level() && !config.market.shrinkOnLevelDown) measured = market.level();
 		ensureStaples(level, market, neighbors);
@@ -376,6 +384,23 @@ public final class MarketFactory {
 		AABB box = new AABB(center).inflate(radius, VILLAGER_HEIGHT, radius);
 		return level.getEntitiesOfClass(Villager.class, box,
 				v -> DistanceModel.horizontalDistance(v.getX(), v.getZ(), center.getX() + 0.5, center.getZ() + 0.5) <= radius).size();
+	}
+
+	/** v1.97: the villagers around the market; the last count when some of them are not loaded now and fewer are seen. */
+	public static long knownVillagers(ServerLevel level, Market market) {
+		long seen = countVillagers(level, market.center());
+		return seen >= market.villagePeople() || villageLoaded(level, market.center()) ? seen : market.villagePeople();
+	}
+
+	/**
+	 * v1.97: whether the entities are loaded in every chunk around {@code center} with a bed or a job site (those are known
+	 * for unloaded chunks too). Other chunks are not asked for: few villagers are there, and they may never load.
+	 */
+	static boolean villageLoaded(ServerLevel level, BlockPos center) {
+		int radius = TradeExpansionConfig.get().market.levelRadius;
+		return level.getPoiManager().getInSquare(h -> h.is(PoiTypes.HOME) || h.is(PoiTypeTags.ACQUIRABLE_JOB_SITE), center, radius, PoiManager.Occupancy.ANY)
+				.mapToLong(r -> ChunkPos.pack(r.getPos().getX() >> 4, r.getPos().getZ() >> 4)).distinct()
+				.allMatch(level::areEntitiesLoaded);
 	}
 
 	/**

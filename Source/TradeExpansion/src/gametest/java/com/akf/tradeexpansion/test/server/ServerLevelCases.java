@@ -456,6 +456,56 @@ final class ServerLevelCases {
 						market.setVillageWork(before, beforeSkilled);
 					}
 				})));
+		cases.add(partial("village_partly_loaded", List.of("64-15"),
+				"村の一部（ベッドのあるチャンク）が読み込まれていない間に市場の規模を測り直しても、村人の数と仕事が前の値のままで、測った時刻も進まない（次に開いた時に測り直す）こと。"
+						+ "読み込まれていない所が無ければ、減った数に数え直すこと",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					var world = c.level();
+					List<Villager> spawned = new ArrayList<>();
+					var work0 = new java.util.HashMap<>(market.villageWork());
+					var skilled0 = new java.util.HashMap<>(market.villageSkilled());
+					int people0 = market.villagePeople();
+					BlockPos bed = null;
+					int radius0 = TradeExpansionConfig.get().market.levelRadius;
+					try {
+						// the test area is loaded farther than 64 blocks: look for a chunk that is not, and widen the village to it
+						for (int d = 16; d <= 1024 && bed == null; d += 16) {
+							BlockPos p = market.center().offset(-d, 0, 0);
+							if (!world.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.pack(p.getX() >> 4, p.getZ() >> 4))) bed = p;
+						}
+						that(bed != null, "every chunk around the market is loaded");
+						int wide = market.center().getX() - bed.getX() + 8;
+						c.config(cfg -> cfg.market.levelRadius = wide);
+						for (int i = 0; i < 3; i++) {
+							spawned.add(worker(c, stall.offset(3, 0, i - 1), net.minecraft.world.entity.npc.villager.VillagerProfession.FARMER, 4));
+						}
+						com.akf.tradeexpansion.market.MarketFactory.resize(world, market, List.of());
+						int full = market.villagePeople();
+						var work = java.util.Map.copyOf(market.villageWork());
+						that(full >= 3 && work.getOrDefault("farmer", 0) >= 12, "3 farmers counted as %d people, %s", full, work);
+						int goods = market.regularGoods().size();
+						world.getPoiManager().add(bed, net.minecraft.world.entity.ai.village.poi.PoiTypes.HOME);
+						spawned.get(0).discard();
+						spawned.get(1).discard();
+						market.setLastLevelCheckGameTime(-5);
+						com.akf.tradeexpansion.market.MarketFactory.resize(world, market, List.of());
+						equal(full, market.villagePeople(), "people while a bed's chunk is not loaded");
+						that(market.villageWork().equals(work), "work while a bed's chunk is not loaded: %s, before %s", market.villageWork(), work);
+						equal(goods, market.regularGoods().size(), "goods while a bed's chunk is not loaded");
+						equal(-5L, market.lastLevelCheckGameTime(), "the time of the last measuring");
+						world.getPoiManager().remove(bed);
+						bed = null;
+						com.akf.tradeexpansion.market.MarketFactory.resize(world, market, List.of());
+						equal(full - 2, market.villagePeople(), "people with the village loaded");
+						that(market.lastLevelCheckGameTime() != -5L, "the time of the last measuring stays with the village loaded");
+					} finally {
+						c.config(cfg -> cfg.market.levelRadius = radius0);
+						if (bed != null && world.getPoiManager().exists(bed, h -> true)) world.getPoiManager().remove(bed);
+						spawned.forEach(Villager::discard);
+						market.setVillageWork(work0, skilled0);
+						market.setVillagePeople(people0);
+					}
+				})));
 		cases.add(ServerCase.partial("staple_goods", List.of("70-1", "70-2"),
 				"新しい市場が鉄・金インゴット・革を必ず扱い、商品数はその分だけ多いこと。前からある市場（3品が無い・休止中・本日の掘り出し物のどれか）にも足されて、休止中の品は前の状態のまま戻ること。"
 						+ "市場が縮んでも3品は残ること。設定 market.staples を空にすると目標の商品数が3つ減り、市場の規模を測り直した時に商品も減ること（ワールドを開いた時に足す所は見ていない）",

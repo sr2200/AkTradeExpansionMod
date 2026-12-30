@@ -196,7 +196,7 @@ public final class DemandService {
 	/** K-2: a villager comes if a bed is free (not in the Nether / End, whose level counts villagers only). */
 	private static void villager(ServerLevel level, Market market, ServerPlayer player) {
 		if (MarketFactory.usesVillagers(level)) return;
-		if (MarketFactory.countBeds(level, market.center()) <= MarketFactory.countVillagers(level, market.center())) {
+		if (MarketFactory.countBeds(level, market.center()) <= MarketFactory.knownVillagers(level, market)) {
 			tell(level, market, player, Component.translatable("message.ak_trade_expansion.shortage.no_bed", MarketNames.name(market))
 					.withStyle(ChatFormatting.YELLOW));
 			return;
