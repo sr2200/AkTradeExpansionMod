@@ -6,6 +6,7 @@ import com.akf.tradeexpansion.company.CompanyData;
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.notebook.LedgerService;
@@ -150,6 +151,35 @@ final class ClientCompanyCases {
 			layouts(context, result, "company_rename", problems);
 			press(context, tab, "cancelButton");
 
+			// AF-5: a guild's challenge: its row opens its page, accepting takes the fee, the page shows both sides
+			s.world.getServer().runOnServer(server -> {
+				check(com.akf.tradeexpansion.company.CompanyMatches.challenge(player(server), market(server, stall), null) == null, "no guild challenges the company");
+				CompanyData.Company c = CompanyData.get(server).find(player(server).getUUID());
+				set(c, "funds", 10_000L);
+				com.akf.tradeexpansion.company.CompanyService.send(player(server), market(server, stall));
+			});
+			context.waitTicks(4);
+			layouts(context, result, "company_offer_row", problems);
+			int rowX = context.computeOnClient(c -> leftPos(screen)) + constant(MarketScreen.class, "LIST_X") + 40;
+			int rowY = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y") + constant(MarketScreen.class, "ROW_H") + 6;
+			clickAt(context, rowX, rowY);
+			context.waitTicks(3);
+			CompanyData.Match match = company(s).matches().current();
+			shows(context, text(K + "match.accept", CoinItem.formatCopper(match.fee())), text(K + "match.goal", 7, CoinItem.formatCopper(match.goal())));
+			layouts(context, result, "company_offer", problems);
+			press(context, tab, "confirmButton");
+			for (int i = 0; i < 60 && !company(s).matches().current().accepted(); i++) context.waitTick();
+			check(company(s).funds() == 10_000 - match.fee(), "the fee: funds %d", company(s).funds());
+			s.world.getServer().runOnServer(server -> {
+				set(CompanyData.get(server).find(player(server).getUUID()).matches().current(), "score", match.goal() / 3);
+				com.akf.tradeexpansion.company.CompanyService.send(player(server), market(server, stall));
+			});
+			context.waitTicks(4);
+			shows(context, text(K + "match.own", CoinItem.formatCopper(match.goal() / 3), CoinItem.formatCopper(match.goal())));
+			layouts(context, result, "company_match", problems);
+			press(context, tab, "backButton");
+			s.world.getServer().runOnServer(server -> set(CompanyData.get(server).find(player(server).getUUID()), "funds", 1_000L));
+
 			try {
 				// The board's first line opens this page
 				context.clickScreenButton("screen.ak_trade_expansion.tab.board");
@@ -158,7 +188,12 @@ final class ClientCompanyCases {
 				layouts(context, also, "board_with_company", problems);
 				int x = context.computeOnClient(c -> leftPos(screen)) + constant(MarketScreen.class, "LIST_X") + 40;
 				int y = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y") + 6;
-				clickAt(context, x, y);
+				clickAt(context, x, y); // the match comes first
+				context.waitTicks(4);
+				check(context.computeOnClient(c -> String.valueOf(get(tab, "mode")).equals("MATCH")), "the board's first line did not open the match");
+				context.clickScreenButton("screen.ak_trade_expansion.tab.board");
+				context.waitTicks(4);
+				clickAt(context, x, y + constant(MarketScreen.class, "ROW_H"));
 				context.waitTicks(4);
 				check(context.computeOnClient(c -> String.valueOf(get(screen, "tab")).equals("STAFF") && (Boolean) get(tab, "shown")),
 						"the board's line did not open the company page");

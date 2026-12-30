@@ -190,6 +190,11 @@ public final class ConfigValidator {
 		co.halfLifeDays = clamp("company.halfLifeDays", co.halfLifeDays, 0, 1000);
 		co.dailyPoints = clamp("company.dailyPoints", co.dailyPoints, 0, 1_000_000);
 		co.rivalStrength = clamp("company.rivalStrength", co.rivalStrength, 0, 100);
+		co.matchChancePerDay = clamp("company.matchChancePerDay", co.matchChancePerDay, 0, 1);
+		co.matchIntervalDays = clamp("company.matchIntervalDays", co.matchIntervalDays, 0, 1000);
+		co.matchDays = clamp("company.matchDays", co.matchDays, 1, 100);
+		co.matchFee = clamp("company.matchFee", co.matchFee, 0, 1_000_000_000L);
+		co.matchDifficulty = clamp("company.matchDifficulty", co.matchDifficulty, 0.01, 100);
 		TradeExpansionConfig.Residents rs = c.residents; // Z
 		rs.moveChancePerDay = clamp("residents.moveChancePerDay", rs.moveChancePerDay, 0, 1);
 		rs.moveRadius = clamp("residents.moveRadius", rs.moveRadius, 64, 10_000);

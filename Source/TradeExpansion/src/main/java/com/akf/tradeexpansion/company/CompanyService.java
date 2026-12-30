@@ -103,16 +103,21 @@ public final class CompanyService {
 		}
 		double counted = CompanyMath.accepted(points, branch.today, config().dailyPoints);
 		if (counted <= 0) return;
-		branch.points = branch.points(now, config().halfLifeDays) + counted;
-		branch.pointsTime = now;
 		branch.today += counted;
+		addPoints(server, data, company, branch, market, counted, now);
+	}
+
+	/** Adds points as they are (no cap), and tells the owner of a new tier. */
+	static void addPoints(MinecraftServer server, CompanyData data, Company company, Branch branch, Market market, double points, long now) {
+		branch.points = branch.points(now, config().halfLifeDays) + points;
+		branch.pointsTime = now;
 		data.setDirty();
 		double share = share(data, market, branch, now);
 		int tier = CompanyMath.tier(share);
 		if (tier <= branch.bestTier) return;
 		branch.bestTier = tier;
-		TradeExpansionConfig.logPlay("COMPANY SHARE {} @market#{} tier {} ({}%)", company.ownerName, marketId, tier, percent(share));
-		ServerPlayer player = server.getPlayerList().getPlayer(owner);
+		TradeExpansionConfig.logPlay("COMPANY SHARE {} @market#{} tier {} ({}%)", company.ownerName, market.id(), tier, percent(share));
+		ServerPlayer player = server.getPlayerList().getPlayer(company.owner);
 		if (player != null) {
 			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.company.tier", company.name, MarketNames.name(market),
 					Component.translatable("company.ak_trade_expansion.tier." + tier), percent(share)).withStyle(ChatFormatting.GOLD));
@@ -146,6 +151,7 @@ public final class CompanyService {
 		if (data.all().isEmpty()) return;
 		MarketRegistry registry = MarketRegistry.get(server);
 		for (Company c : data.all()) dropGone(server, registry, data, c);
+		CompanyMatches.update(server, registry, data); // AF-5
 		if (!config().enabled) return;
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			Company c = data.find(player.getUUID());
@@ -248,9 +254,11 @@ public final class CompanyService {
 		MinecraftServer server = player.level().getServer();
 		CompanyData data = CompanyData.get(server);
 		Company c = data.find(player.getUUID());
-		if (!config().enabled || c == null || c.others() == 0) return List.of();
-		charge(server, data, c, player); // the report may come before the second's update
+		if (!config().enabled || c == null) return List.of();
 		List<Component> lines = new ArrayList<>();
+		CompanyMatches.reportLine(server, c).ifPresent(lines::add); // AF-5
+		if (c.others() == 0) return lines;
+		charge(server, data, c, player); // the report may come before the second's update
 		lines.add(Component.translatable("notebook.ak_trade_expansion.report.company", white(CoinItem.formatCopper(c.lastUpkeep)),
 				white(CoinItem.formatCopper(c.funds))).withStyle(ChatFormatting.GRAY));
 		long closed = c.branches.stream().filter(Branch::closed).count();
@@ -316,6 +324,8 @@ public final class CompanyService {
 				data.setDirty();
 				yield new Outcome(TradeResult.SUCCESS);
 			}
+			case MATCH_ACCEPT -> new Outcome(CompanyMatches.accept(server, data, c, request.amount()), request.amount());
+			case MATCH_DECLINE -> new Outcome(CompanyMatches.decline(server, data, c));
 			case DISSOLVE -> {
 				long funds = c.funds;
 				data.companies.remove(c.owner);
@@ -367,6 +377,7 @@ public final class CompanyService {
 		Branch b = c.branch(market.id());
 		if (b == null || c.headquarters == market.id()) return new Outcome(TradeResult.NOT_AVAILABLE);
 		c.branches.remove(b);
+		CompanyMatches.onBranchClosed(player.level().getServer(), data, c, market.id()); // AF-5
 		data.setDirty();
 		log(player, "CLOSE", market, 0, c);
 		changed(player.level().getServer(), c, TradeExpansionEvents.CompanyChange.BRANCH_CLOSED, market.id());
@@ -496,7 +507,7 @@ public final class CompanyService {
 					CompanyMath.tier(share), Math.round(points), Math.round(b.today(day)), Math.round(config().dailyPoints), CompanyMath.toNextTier(points, rest)));
 		}
 		branches.sort(Comparator.comparing((CompanyS2C.BranchView b) -> !b.headquarters())); // stable: the rest oldest first
-		return Optional.of(new CompanyS2C.View(c.name, banner(c.crest), c.funds, limit(server, c), extraStaff(c), upkeep(c), branches));
+		return Optional.of(new CompanyS2C.View(c.name, banner(c.crest), c.funds, limit(server, c), extraStaff(c), upkeep(c), branches, CompanyMatches.view(server, c)));
 	}
 
 	/** AF-4: who trades at {@code market}: the guilds by the goods it deals in, the player's company and the others known there. */

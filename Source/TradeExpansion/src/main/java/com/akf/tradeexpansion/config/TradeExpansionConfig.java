@@ -1041,11 +1041,22 @@ public final class TradeExpansionConfig {
 		public double dailyPoints = 2_000;
 		/** AF: multiplier of the trade points of the rival guilds. */
 		public double rivalStrength = 1.0;
+		/** AF-5: chance a day that a guild challenges a company (0: never). */
+		public double matchChancePerDay = 0.3;
+		/** AF-5: days between the end of a match (or an offer turned down) and the next offer. */
+		public int matchIntervalDays = 7;
+		/** AF-5: days a match lasts. */
+		public int matchDays = 7;
+		/** AF-5: fee in copper for each level of the market (at most half the goal). */
+		public long matchFee = 500;
+		/** AF-5: multiplier of what must be sold to win. */
+		public double matchDifficulty = 1.0;
 
 		public Company() {
 		}
 
-		Company(boolean enabled, long foundingCost, int minReputationLevel, long branchCost, int maxBranches, long branchUpkeep, long moveCost, int branchesPerStaff, double halfLifeDays, double dailyPoints, double rivalStrength) {
+		Company(boolean enabled, long foundingCost, int minReputationLevel, long branchCost, int maxBranches, long branchUpkeep, long moveCost, int branchesPerStaff, double halfLifeDays, double dailyPoints, double rivalStrength,
+				double matchChancePerDay, int matchIntervalDays, int matchDays, long matchFee, double matchDifficulty) {
 			this.enabled = enabled;
 			this.foundingCost = foundingCost;
 			this.minReputationLevel = minReputationLevel;
@@ -1057,6 +1068,11 @@ public final class TradeExpansionConfig {
 			this.halfLifeDays = halfLifeDays;
 			this.dailyPoints = dailyPoints;
 			this.rivalStrength = rivalStrength;
+			this.matchChancePerDay = matchChancePerDay;
+			this.matchIntervalDays = matchIntervalDays;
+			this.matchDays = matchDays;
+			this.matchFee = matchFee;
+			this.matchDifficulty = matchDifficulty;
 		}
 
 		static final Codec<Company> CODEC = RecordCodecBuilder.create(i -> {
@@ -1072,7 +1088,12 @@ public final class TradeExpansionConfig {
 					Codec.INT.fieldOf("branchesPerStaff").orElse(d.branchesPerStaff).forGetter(c -> c.branchesPerStaff),
 					Codec.DOUBLE.fieldOf("halfLifeDays").orElse(d.halfLifeDays).forGetter(c -> c.halfLifeDays),
 					Codec.DOUBLE.fieldOf("dailyPoints").orElse(d.dailyPoints).forGetter(c -> c.dailyPoints),
-					Codec.DOUBLE.fieldOf("rivalStrength").orElse(d.rivalStrength).forGetter(c -> c.rivalStrength)
+					Codec.DOUBLE.fieldOf("rivalStrength").orElse(d.rivalStrength).forGetter(c -> c.rivalStrength),
+					Codec.DOUBLE.fieldOf("matchChancePerDay").orElse(d.matchChancePerDay).forGetter(c -> c.matchChancePerDay),
+					Codec.INT.fieldOf("matchIntervalDays").orElse(d.matchIntervalDays).forGetter(c -> c.matchIntervalDays),
+					Codec.INT.fieldOf("matchDays").orElse(d.matchDays).forGetter(c -> c.matchDays),
+					Codec.LONG.fieldOf("matchFee").orElse(d.matchFee).forGetter(c -> c.matchFee),
+					Codec.DOUBLE.fieldOf("matchDifficulty").orElse(d.matchDifficulty).forGetter(c -> c.matchDifficulty)
 			).apply(i, Company::new);
 		});
 	}

@@ -1115,7 +1115,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				}
 				case QUEST -> questTab.clickRow(index);
 				case STAFF -> {
-					if (!companyTab.shown()) staffTab.clickRow(index);
+					if (companyTab.shown()) companyTab.clickRow(index);
+					else staffTab.clickRow(index);
 				}
 				case BOARD -> boardTab.clickRow(index);
 				default -> {

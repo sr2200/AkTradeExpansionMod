@@ -64,8 +64,10 @@ public record CompanyS2C(long marketId, boolean enabled, CompanyRequestC2S.Actio
 	 * @param limit      branches allowed, the headquarters included
 	 * @param extraStaff employees allowed more for its branches
 	 * @param upkeep     copper a day for the branches that are open
+	 * @param match      the match offered or going on
 	 */
-	public record View(String name, ItemStack crest, long funds, int limit, int extraStaff, long upkeep, List<BranchView> branches) {
+	public record View(String name, ItemStack crest, long funds, int limit, int extraStaff, long upkeep, List<BranchView> branches,
+			Optional<MatchView> match) {
 		public static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = StreamCodec.ofMember(View::write, View::read);
 
 		public Optional<BranchView> branch(long market) {
@@ -80,11 +82,12 @@ public record CompanyS2C(long marketId, boolean enabled, CompanyRequestC2S.Actio
 			buf.writeVarInt(extraStaff);
 			buf.writeVarLong(upkeep);
 			BranchView.CODEC.apply(ByteBufCodecs.list()).encode(buf, branches);
+			ByteBufCodecs.optional(MatchView.CODEC).encode(buf, match);
 		}
 
 		private static View read(RegistryFriendlyByteBuf buf) {
 			return new View(buf.readUtf(), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(),
-					buf.readVarLong(), BranchView.CODEC.apply(ByteBufCodecs.list()).decode(buf));
+					buf.readVarLong(), BranchView.CODEC.apply(ByteBufCodecs.list()).decode(buf), ByteBufCodecs.optional(MatchView.CODEC).decode(buf));
 		}
 	}
 
@@ -115,6 +118,48 @@ public record CompanyS2C(long marketId, boolean enabled, CompanyRequestC2S.Actio
 			return new BranchView(buf.readVarLong(), ComponentSerialization.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(),
 					buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong());
 		}
+	}
+
+	/**
+	 * AF-5: a guild's challenge or the match against it.
+	 *
+	 * @param accepted  the match is going on (else it is an offer)
+	 * @param goal      copper to be sold to win
+	 * @param score     sold so far, less what was bought of the guild's goods (may be negative)
+	 * @param rival     what the guild has sold so far
+	 * @param days      days the match lasts
+	 * @param daysLeft  to answer, or of the match
+	 * @param goods     the goods that count at that market, the best sellers first
+	 */
+	public record MatchView(Identifier guild, long market, Component marketName, boolean accepted, long goal, long fee, long score, long rival, int days,
+			int daysLeft, List<MatchGood> goods) {
+		static final StreamCodec<RegistryFriendlyByteBuf, MatchView> CODEC = StreamCodec.ofMember(MatchView::write, MatchView::read);
+
+		private void write(RegistryFriendlyByteBuf buf) {
+			buf.writeIdentifier(guild);
+			buf.writeVarLong(market);
+			ComponentSerialization.STREAM_CODEC.encode(buf, marketName);
+			buf.writeBoolean(accepted);
+			buf.writeVarLong(goal);
+			buf.writeVarLong(fee);
+			buf.writeVarLong(score);
+			buf.writeVarLong(rival);
+			buf.writeVarInt(days);
+			buf.writeVarInt(daysLeft);
+			MatchGood.CODEC.apply(ByteBufCodecs.list()).encode(buf, goods);
+		}
+
+		private static MatchView read(RegistryFriendlyByteBuf buf) {
+			return new MatchView(buf.readIdentifier(), buf.readVarLong(), ComponentSerialization.STREAM_CODEC.decode(buf), buf.readBoolean(), buf.readVarLong(),
+					buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readVarInt(),
+					MatchGood.CODEC.apply(ByteBufCodecs.list()).decode(buf));
+		}
+	}
+
+	/** @param price what the market pays for the next one now (0: it takes no more for the moment) */
+	public record MatchGood(ItemStack stack, long price) {
+		static final StreamCodec<RegistryFriendlyByteBuf, MatchGood> CODEC = StreamCodec.composite(ItemStack.OPTIONAL_STREAM_CODEC, MatchGood::stack,
+				ByteBufCodecs.VAR_LONG, MatchGood::price, MatchGood::new);
 	}
 
 	/**

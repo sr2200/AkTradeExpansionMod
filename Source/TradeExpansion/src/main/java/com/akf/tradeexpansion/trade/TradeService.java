@@ -186,6 +186,7 @@ public final class TradeService {
 		boolean shortage = !buy && market.shortages().containsKey(goodsId); // before this sale may end it
 		Reputation.onTrade(market, player.getUUID(), total, shortage, now);
 		com.akf.tradeexpansion.company.CompanyService.onTrade(player, market, total, buy, shortage); // AF-4
+		com.akf.tradeexpansion.company.CompanyMatches.onTrade(player, market, goodsId, total, buy, now); // AF-5
 		Development.onTrade(market, player, total, now);
 		if (!buy) DemandService.onSold(player.level(), market, player, goodsId, units, now);
 		List<Market> affected = Propagation.apply(registry, market, goodsId, buy ? -units : units, now);

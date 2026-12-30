@@ -15,11 +15,13 @@ public final class RivalGuilds {
 	/**
 	 * @param groups goods groups (O-1) the guild deals in
 	 * @param weight how often it is chosen (0 = never)
+	 * @param strength AF-5: how much it sells in a match against a player's company (part of what is easily sold)
 	 */
-	public record Guild(List<Identifier> groups, int weight) {
+	public record Guild(List<Identifier> groups, int weight, double strength) {
 		public static final Codec<Guild> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Identifier.CODEC.listOf().fieldOf("groups").forGetter(Guild::groups),
-				Codec.intRange(0, 1000).optionalFieldOf("weight", 1).forGetter(Guild::weight)
+				Codec.intRange(0, 1000).optionalFieldOf("weight", 1).forGetter(Guild::weight),
+				Codec.doubleRange(0.01, 10).optionalFieldOf("strength", 0.7).forGetter(Guild::strength)
 		).apply(i, Guild::new));
 
 		/** The guild deals in this good (it is in one of its groups). */

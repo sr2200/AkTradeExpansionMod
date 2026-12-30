@@ -134,18 +134,16 @@ final class BoardTab {
 		return board == null ? 0 : boardEntry() != null ? boardEntry().goods().size() + 1 : companyRows() + board.newsCount() + board.markets().size();
 	}
 
-	/** AF (v1.99): 1 when the list starts with the shares at this market (a player's company is known here). */
+	/** AF (v1.99): rows at the top on the player's match (AF-5) and on the shares at this market. */
 	private int companyRows() {
-		return screen.company().boardLine() ? 1 : 0;
+		return screen.company().boardRows();
 	}
 
-	/** AF: the first row: who leads the trade of this village, and the player's own place. */
-	private void extractCompany(GuiGraphicsExtractor g, int bx, int rowY, boolean over, int mouseX, int mouseY) {
-		g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, over ? 0xFF6A6A7A : COLOR_NEWS_BG);
-		g.item(screen.company().boardIcon(), bx + 2, rowY + 1);
-		screen.fit(g, screen.company().boardText().getString(), bx + 20, rowY + 5, screen.listW - 30, COLOR_GOLD, true);
+	/** AF: the first rows: the player's match, and who leads the trade of this village. */
+	private void extractCompany(GuiGraphicsExtractor g, int row, int bx, int rowY, boolean over, int mouseX, int mouseY) {
+		screen.company().extractBoardRow(g, row, bx, rowY, screen.listW, over, COLOR_NEWS_BG);
 		if (over && mouseX < bx + screen.listW - SCROLLBAR_W) {
-			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(screen.company().boardTooltip()), Optional.empty(), mouseX, tooltipY(mouseY));
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(screen.company().boardTooltip(row)), Optional.empty(), mouseX, tooltipY(mouseY));
 		}
 	}
 
@@ -155,9 +153,11 @@ final class BoardTab {
 	 */
 	void clickRow(int index) {
 		if (board == null || boardMarket >= 0) return;
+		boolean match = screen.company().boardMatch(index); // AF-5
 		index -= companyRows();
 		if (index < 0) {
 			screen.openCompany();
+			if (match) screen.company().showMatch();
 			return;
 		}
 		if (Minecraft.getInstance().hasShiftDown()) {
@@ -229,7 +229,7 @@ final class BoardTab {
 				boolean over = mouseX >= bx && mouseX < bx + screen.listW && mouseY >= rowY && mouseY < rowY + ROW_H;
 				int at = screen.scroll + row - companyRows;
 				if (at < 0) {
-					extractCompany(g, bx, rowY, over, mouseX, mouseY);
+					extractCompany(g, screen.scroll + row, bx, rowY, over, mouseX, mouseY);
 					continue;
 				}
 				if (at < newsCount) {

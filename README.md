@@ -498,6 +498,10 @@ Minecraft Java Edition 26.4.1 向けの Fabric Mod です。コインと屋台�
 | 雇い人の売り買い・送り状のトロッコの売り | 0.1 |
 
 - 勢力が 10% で「**顔なじみ**」、30% で「**有力**」、50% で「**筆頭**」と呼ばれます。大きな村ほど、伸ばすのにたくさんの商いが要ります。今のところ、呼び名による特典はありません。
+- **商会との勝負**：支店のある村に通っていると、ときどき商会が勝負を挑んできます（チャット・掲示板・商会のページに出ます）。3日のうちに、商会のページの勝負の行を押して「**受ける**」か「**断る**」を選びます。断っても何も減りません。
+  - 7日のうちに、その村で相手の得意な品を、書いてある額まで売れば勝ちです。数えられるのは**自分で売った分だけ**で、同じ村で買った分は引かれます。数えられる品と今の売値は、勝負のページに出ます。
+  - 参加費は市場のレベル × 500c（目標の半分まで）で、商会の資金から払います。**勝つと3倍**になって戻り、勢力も大きく伸びます。相手の商会は7日間、その村の相場を動かさなくなり、次の流行でその品が人気になります。
+  - **負ける**と参加費は戻らず、次の流行でその品が不人気になります。評判や勢力は減りません。
 - 村の順位は商会のページと**掲示板**のいちばん上の行に、全部の支店の様子は**商人の手帳**の「雇い人」のページ（左下の「商会」）に出ます。維持費は朝の日報にも出ます。
 - **本店を移す**（2,000c）・支店を**閉める**・商会を**たたむ**こともできます。たたむと資金は全部戻りますが、創業と支店の費用は戻りません。
 
@@ -657,6 +661,7 @@ OP 権限が必要です（既定はレベル2。設定 `command.permissionLevel
 | `/aktradeex development add <発展度>` | 最寄りの市場の発展度を増やす（マイナスで減らす） |
 | `/aktradeex development complete` | 最寄りの市場の建設中の建物をすぐ完成させる（その場所が読み込まれている時） |
 | `/aktradeex rivals start` | 最寄りの市場を中心に、商会の動きを今すぐ1件始める |
+| `/aktradeex company challenge [商会]` | 最寄りの市場（自分の支店がある所）で、商会との勝負をすぐに申し込まれる。商会を省くと、その村で挑める商会から選ばれる |
 | `/aktradeex events start [<イベント>]` | 最寄りの市場を中心に、市場イベントを今日から1件始める（例：`ak_trade_expansion:bumper_harvest`。省くとその市場に合うものから選ぶ） |
 | `/aktradeex staff hurry` | 全員の雇い人の次の動き（到着・仕入れ・販売）を今にする |
 
@@ -715,7 +720,7 @@ JSON の中は、下の表の「キー」の `.` の前がカテゴリ、後ろ�
 | 市場プロファイル | `data/<namespace>/ak_trade_expansion/market_profile/<名前>.json` |
 | 村の建物 | `data/<namespace>/ak_trade_expansion/facility/<名前>.json`（建物の形は `data/<namespace>/structure/facility/<見た目>/<structure>.nbt`） |
 | 商品グループ | `data/<namespace>/ak_trade_expansion/goods_group/<名前>.json`（`{"goods": [商品ID, …]}`。表示名は言語ファイルの `goods_group.<namespace>.<名前>`） |
-| 商会 | `data/<namespace>/ak_trade_expansion/rival_guild/<名前>.json`（`{"groups": [商品グループID, …], "weight": 1}`。表示名は `rival_guild.<namespace>.<名前>`） |
+| 商会 | `data/<namespace>/ak_trade_expansion/rival_guild/<名前>.json`（`{"groups": [商品グループID, …], "weight": 1, "strength": 0.7}`。`strength` は自分の商会との勝負の強さで、省くと 0.7。表示名は `rival_guild.<namespace>.<名前>`） |
 | 名産品 | `data/<namespace>/ak_trade_expansion/specialty/<名前>.json`（`{"goods": 商品ID, "origins": [市場プロファイルID, …], "dimension": 産地の次元（省略するとオーバーワールド）}`。産地のプロファイルの市場だけが在庫を持ち、ほかの市場は距離に応じて高く買い取る（産地と違う次元の市場では `merchant.specialtyOtherDimensionMultiplier` の倍率）。商品の方は `auto_add` で市場に並べる） |
 | 市場イベント | `data/<namespace>/ak_trade_expansion/market_event/<名前>.json`（`goods`・`min_multiplier`／`max_multiplier`（値段の倍率）・`min_days`／`max_days`・`weight`（0 で起きない）・`stocks`（株の動き）。「[市場イベント](#市場イベント)」） |
 | 雨で安くなる品 | `data/<namespace>/ak_trade_expansion/rain_goods/<名前>.json`（`{"goods": [商品ID, …]}`。雨続きで基準価格が下がる品。「[天気](#天気)」） |
@@ -785,7 +790,7 @@ Gradle は JDK 25 で動かします。JDK の場所はパソコンごとに違�
 
 | クラス | 内容 |
 |---|---|
-| `TradeExpansionEvents` | `TRADE`：プレイヤーの取引が成立した後（プレイヤー・市場・商品・買ったか・数・合計）。`STAFF_TRADE`：雇い人が売り買いした後（持ち主・雇い人・市場・商品・数・合計）。`REQUEST_COMPLETED`：依頼を納品した後（品の依頼か運送か・市場・商品・数・報酬）。`COMPANY_CHANGED`（2.0.0 から）：プレイヤーが商会を興した・支店を出した・閉めた・本店を移した・たたんだ後。`MARKETS_CHANGED`：市場の相場や在庫などが変わった後（変わった市場の ID） |
+| `TradeExpansionEvents` | `TRADE`：プレイヤーの取引が成立した後（プレイヤー・市場・商品・買ったか・数・合計）。`STAFF_TRADE`：雇い人が売り買いした後（持ち主・雇い人・市場・商品・数・合計）。`REQUEST_COMPLETED`：依頼を納品した後（品の依頼か運送か・市場・商品・数・報酬）。`COMPANY_CHANGED`（2.0.0 から）：プレイヤーが商会を興した・支店を出した・閉めた・本店を移した・たたんだ後。`COMPANY_MATCH_ENDED`（2.0.0 から）：商会との勝負に勝った・負けた後。`MARKETS_CHANGED`：市場の相場や在庫などが変わった後（変わった市場の ID） |
 | `TradeExpansionApi` | 読み取り：市場の一覧・一番近い市場・半径内の市場、市場ごとの商品の買値・売値・在庫（評判の割引なし）、アイテムから商品 ID、市場の時計、口座の残高・持っている現金。書き換え：`recordExternalTrade`（ほかの Mod の店の売買を相場に反映する。アイテムとお金は動かさない）、`deposit`・`withdraw`（口座）、`giveCash`・`takeCash`（財布と硬貨）。プレイヤーに取引させるものはありません |
 | `ItemValuation` | 品の値付け：`ItemValuation.register(商品 ID, stack -> 倍率)` で、1つずつ付加情報の違う品（遺伝子を持つ株など）を、その商品として何倍の値段で買い取るか決めます（0 以下なら買い取らない）。共通の初期化で登録し、サーバーとクライアントで同じ答えを返してください（値段のプレビューにも使います）。市場のほかの商品にぴったり一致する品は、そちらの商品で売られます。商品は売るだけ（`buy: false`）にし、`"auto_add": []` を付けるとどの市場にも並びます |
 | `RequestProvider` | 依頼の種類：`RequestProvider.register(種類の ID, provider)` で、「寒さに強い赤い八重の株」のような依頼を市場に出せます。provider は出る確率・依頼の中身（題・絵のアイテム・数・値打ち）・受け付ける品を決め、報酬・難易度・期限・評判は普通の依頼と同じに計算されます。共通の初期化で登録してください（クライアントも持っている数を数えるのに使います） |

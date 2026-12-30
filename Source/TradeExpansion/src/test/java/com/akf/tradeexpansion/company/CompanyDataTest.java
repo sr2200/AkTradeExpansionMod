@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.SharedConstants;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,42 @@ class CompanyDataTest {
 		assertEquals(2, b2.bestTier);
 	}
 
+	/** AF-5: the match, its result and what it leaves behind. */
+	@Test
+	void matchesRoundTrip() {
+		Identifier guild = Identifier.parse("ak_trade_expansion:harvest"), food = Identifier.parse("ak_trade_expansion:food");
+		CompanyData data = new CompanyData();
+		CompanyData.Company c = new CompanyData.Company(A, "Steve", "暁商会", 12);
+		c.matches.current = new CompanyData.Match(guild, 7, 1_500, 500, 90_000);
+		c.matches.current.length = 168_000;
+		c.matches.current.score = -20;
+		c.matches.lastDay = 3;
+		c.matches.rollDay = 4;
+		c.matches.won = 2;
+		c.matches.lost = 1;
+		c.matches.beaten.add(guild);
+		c.matches.ended = new CompanyData.Ended(guild, CompanyData.Outcome.LOST, 0);
+		data.companies.put(A, c);
+		data.truces.add(new CompanyData.Truce(guild, 7, 19));
+		data.nextTrends.add(new CompanyData.NextTrend(7, food, true));
+
+		CompanyData again = parse(CompanyData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow());
+		CompanyData.Matches m = again.find(A).matches();
+		assertEquals(1_500, m.current().goal());
+		assertEquals(500, m.current().fee());
+		assertEquals(-20, m.current().score());
+		assertTrue(m.current().accepted());
+		assertEquals(90_000, m.current().end);
+		assertEquals(3, m.lastDay);
+		assertEquals(4, m.rollDay);
+		assertEquals(2, m.won());
+		assertEquals(1, m.lost());
+		assertEquals(java.util.List.of(guild), m.beaten());
+		assertEquals(c.matches.ended, m.ended);
+		assertEquals(data.truces, again.truces);
+		assertEquals(data.nextTrends, again.nextTrends);
+	}
+
 	/** Only the ids are needed: everything else has a default (F-1). */
 	@Test
 	void missingFieldsHaveDefaults() {
@@ -70,5 +107,6 @@ class CompanyDataTest {
 		assertEquals(0, c.funds());
 		assertEquals(-1, c.headquarters());
 		assertFalse(c.branch(3).closed());
+		assertNull(c.matches().current());
 	}
 }

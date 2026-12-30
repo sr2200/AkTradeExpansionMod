@@ -2,8 +2,8 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.211+26.4.1、2026-12-30 11:47、337 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、201 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.212+26.4.1、2026-12-30 12:22、338 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、202 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:20、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
@@ -13,7 +13,7 @@
 - クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:46、2 件中 0 件失敗
 - クライアント（AK Spare Earth）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:22、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.207+26.4.1、2026-12-30 10:05、2 件中 0 件失敗
-- チェックリスト 747 項目のうち、今回 自動で完了 254・一部を確認 416・失敗 0
+- チェックリスト 755 項目のうち、今回 自動で完了 254・一部を確認 423・失敗 0
 
 ## すべての項目
 
@@ -292,6 +292,7 @@
 | 71-2・71-3・71-4・71-7・71-8 | `company_found` | サーバー | ✔ | 位が見習い・評判が足りない・名前が空・お金が足りない時は創業を断られて何も減らず、条件がそろうと 5,000c で創業でき、2つ目は作れず、手に持った旗が紋になり、2つ目の村の支店は 2,000c、行商人は本店を入れて2つまで、大商人なら3つ目が 4,000c で出せ、資金の出し入れは支店のある村でだけでき、持っている額より多くは出せず、本店を移す（2,000c）・支店を閉める・名前を変える・たたむと資金が戻り、創業・支店・移転・閉鎖・たたむで API のイベントが来て、保存データを書き出して読み直しても残ること |
 | 71-6・71-9 | `company_share` | サーバー | ✔ | 本店の村で売る（1c で1点）・買う（0.5点）・品不足の品を売る（2点）・依頼（2点）・店の棚（0.25点）で商い点が増え、支店の無い村では増えず、1日 2,000 点で止まって次の日にまた増え、10日で半分になり、勢力が 10%・30%・50% になると一度だけ知らせが出て、村の順位に商会と8つの商会（扱う品のある所）が割合の大きい順に出て合計が 100% になり、ほかの人の商会は 10% から載り、手帳に商会のページが届くこと（雇い人とトロッコの点は見ていない） |
 | 71-5・71-7・71-8・71-9 | `company_upkeep` | サーバー | ✔ | 1日ごとに本店以外の支店1つにつき 80c が資金から引かれ（同じ日には一度だけ）、足りないと「休業」の知らせが出て点が増えず、雇い人の枠も戻り、資金を入れると今日の分を払って再開し、朝の日報の行に維持費と休業の数が出て、company.enabled を OFF にすると維持費も点も止まるが資金は引き出せ、市場が消えると費用の半分が資金に戻って支店が消え、本店の市場なら残った支店が本店になること |
+| 71-11・71-12・71-13・71-14・71-15・71-16 | `company_match` | サーバー | ✔ | 確率1の時、訪れた支店の村で商会が勝負を挑み、断ると何も減らず7日は挑まれないこと。資金が足りない・目標の違う古い画面の要求では受けられず、受けると参加費だけ資金が減ること。相手の品の売りが足され、買いは引かれ、ほかの品・ほかの村は数えず、受ける前の買い占めも引かれること。目標に届くと参加費の3倍と 1,000点が入り、その商会は7日間その村で動きを始めず、次の流行でその品が人気になること。7日で届かないと負けになり、不人気になること。市場が消える・OFF にすると参加費が戻ること（本人がいない時の知らせは見ていない） |
 | 61-1・61-3・61-4・61-5・61-6 | `shop_shelf_sales` | サーバー | ✔ | 店の棚を市場の中に置くと持ち主になって「村人の客が買いに来ます」が出て、右クリックで店の画面が開き、品を入れると相場の 105% の値段が付いて相場（市場の買値と売値の真ん中）とレベルが画面に送られ、1日たつと ShopMath の見込みどおりの数が売れて品が減り、手数料を引いた売上が貯まり、売れた商品の相場が下がり、相場の 1.5 倍の値段では1日たっても売れず、「相場に合わせる」を ON にすると相場が動いた時に値段が同じ割合で変わり、開き直すと「前に見てから N個売れて」が出て、「受け取る」で売上が財布に入って棚の売上が 0 になること（画面の見た目は見ていない。時間は市場の時計を進めた） |
 | 61-2・61-7・61-8 | `shop_shelf_owner` | サーバー | ✔ | 持ち主でない人が右クリックすると品を入れる画面ではなく買う画面が開き、壊す速さが 0 で、持ち主の画面からの要求でない値段の変更は効かず、棚はホッパーが使う Container ではなく、保存して読み直すと品・値段・売上・持ち主が残り、壊すと品と売上のコインが落ち、設定 shop.enabled を OFF にすると画面は開くが日がたっても売れないこと（ホッパーを実際に置いてはいない） |
 | 61-10・61-11・61-12 | `shop_shelf_buy` | サーバー | ✔ | 持ち主でない人が右クリックすると買う画面が開いて値段と在庫が送られ、1個・まとめて（あるだけ）・数を入れて買え、現金なら所持金から、カードなら口座からカード手数料込みで払い、品が持ち物に入って棚から減り、持ち主の売上に手数料 5% を引いた額が入って持ち主に「○○が…買いました」が出て、市場の相場は動かないこと。在庫より多い・値段や品が変わった・お金が足りない・カードが無い・持ち物がいっぱい・クリエイティブは断られて何も変わらないこと（画面の見た目は見ていない） |
@@ -556,6 +557,7 @@
 | 19-5 | `shrunk_screen_slots` | クライアント | ✔ | 1920×1080 で開いて小さくした交易画面で、見えている所をマウスでクリックすると、松明を売却枠に入れて、インベントリに戻せること |
 | 71-1 | `company_page` | クライアント | ✔ | 雇い人タブの「商会」で創業のページ（条件・費用）が出て、名前を打つ間は E で閉じず、「創業」で 5,000c 減って商会ができ、名前・紋・資金・村の順位が出て、「+1,000c」で資金が増え、支店の一覧・名前の変更・「たたむ」の確認に切り替わり、どれも3つの大きさ×日本語・英語で重ならないこと（位は切って見た。支店を出す・本店を移すボタンは見ていない） |
 | 71-9 | `company_page` | クライアント | ✔ | 掲示板の先頭に「村の勢力」の行が出て、押すと商会のページが開き、手帳の雇い人のページで「商会」に切り替えると支店の一覧が出て、どちらも重ならないこと（朝の日報は見ていない） |
+| 71-1・71-17 | `company_page` | クライアント | ✔ | 雇い人タブの「商会」で創業のページ（条件・費用）が出て、名前を打つ間は E で閉じず、「創業」で 5,000c 減って商会ができ、名前・紋・資金・村の順位が出て、「+1,000c」で資金が増え、支店の一覧・名前の変更・「たたむ」の確認に切り替わり、どれも3つの大きさ×日本語・英語で重ならないこと。商会の一覧と掲示板の先頭の勝負の行を押すと勝負のページが開き、「受ける」で参加費が減り、両方の売上が出ること（位は切って見た。支店を出す・本店を移すボタンは見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -1116,6 +1118,23 @@
 - 71-9 `company_page`：[layout_board_with_company_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_board_with_company_en_us_854x480_GUI_auto.png)
 - 71-9 `company_page`：[layout_notebook_company_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_company_ja_jp_854x480_GUI_auto.png)
 - 71-9 `company_page`：[layout_notebook_company_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_company_en_us_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[71-1_staff_with_switch.png](../../Source/TradeExpansion/build/autotest/screenshots/71-1_staff_with_switch.png)
+- 71-1・71-17 `company_page`：[layout_company_found_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_found_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_found_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_found_en_us_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_shares_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_shares_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_shares_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_shares_en_us_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_branches_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_branches_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_branches_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_branches_en_us_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_rename_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_rename_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_rename_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_rename_en_us_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_offer_row_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_row_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_offer_row_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_row_en_us_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_offer_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_offer_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_en_us_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_match_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_match_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_match_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_match_en_us_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_dissolve_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_dissolve_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17 `company_page`：[layout_company_dissolve_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_dissolve_en_us_854x480_GUI_auto.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

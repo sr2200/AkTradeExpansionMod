@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.quest;
 
+import com.akf.tradeexpansion.company.CompanyMatches;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.TrendMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
@@ -35,6 +36,7 @@ public final class TrendService {
 		if (period == market.trendPeriod()) return false;
 		market.setTrendPeriod(period);
 		roll(market, seed, period);
+		CompanyMatches.applyTrends(level.getServer(), market, new Random(seed ^ period)); // AF-5
 		market.trends().forEach((group, multiplier) -> TradeExpansionConfig.logPlay("Trend at market #{}: {} x{}", market.id(), group,
 				String.format(java.util.Locale.ROOT, "%.2f", multiplier)));
 		return true;
@@ -54,6 +56,23 @@ public final class TrendService {
 			Identifier pick = candidates.remove(random.nextInt(candidates.size()));
 			market.trends().put(pick, TrendMath.multiplier(random.nextDouble(), config.unpopularMin, config.unpopularMax));
 		}
+	}
+
+	/** AF-5: puts {@code group} in fashion or out of it in place of another one (nothing when the market lacks its goods). */
+	public static void force(Market market, Identifier group, boolean popular, Random random) {
+		TradeExpansionConfig.Trend config = TradeExpansionConfig.get().trend;
+		if ((popular ? config.popularCount : config.unpopularCount) <= 0 || !candidates(market, config.minGoods).contains(group)) return;
+		Map<Identifier, Double> trends = market.trends();
+		Double now = trends.get(group);
+		if (now != null && now > 1 == popular) return;
+		trends.remove(group);
+		trends.entrySet().stream().filter(e -> e.getValue() > 1 == popular).findFirst().map(Map.Entry::getKey).ifPresent(trends::remove);
+		trends.put(group, popular ? TrendMath.multiplier(random.nextDouble(), config.popularMin, config.popularMax)
+				: TrendMath.multiplier(random.nextDouble(), config.unpopularMin, config.unpopularMax));
+		Map<Identifier, Double> old = new LinkedHashMap<>(trends); // in fashion first
+		trends.clear();
+		old.forEach((g, m) -> { if (m > 1) trends.put(g, m); });
+		old.forEach(trends::putIfAbsent);
 	}
 
 	/** Groups with at least {@code minGoods} of the market's goods (no specials, auto_add or multi-item units), by id. */

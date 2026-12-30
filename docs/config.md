@@ -712,6 +712,11 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `company.halfLifeDays` | `10` | 0〜1000 | 村で貯めた商い点が半分に減るまでの日数（0 で減らない） | `"halfLifeDays": 20` |
 | `company.dailyPoints` | `2000` | 0〜1,000,000 | 1つの村で1日に貯まる商い点の上限 | `"dailyPoints": 5000` |
 | `company.rivalStrength` | `1.0` | 0〜100 | 村で勢力を争う8つの商会の点の倍率（小さいほど勢力を取りやすい） | `"rivalStrength": 0.5` |
+| `company.matchChancePerDay` | `0.3` | 0〜1 | 商会が勝負を挑んでくる1日の確率（0 で挑まれない） | `"matchChancePerDay": 0.1` |
+| `company.matchIntervalDays` | `7` | 0〜1000 | 勝負が終わってから（申し込みを断ってから）、次に挑まれるまでの最も短い日数 | `"matchIntervalDays": 14` |
+| `company.matchDays` | `7` | 1〜100 | 勝負の期間（日）。長いほど、売る額の目標も高くなる | `"matchDays": 5` |
+| `company.matchFee` | `500` | 0〜1,000,000,000 | 市場のレベル1つごとの参加費（c）。目標の半分を超えない。勝つと3倍になって戻る | `"matchFee": 200` |
+| `company.matchDifficulty` | `1.0` | 0.01〜100 | 勝つために売る額の倍率 | `"matchDifficulty": 0.5` |
 
 ## ログ・コマンド・バニラ（log / command / vanilla）
 

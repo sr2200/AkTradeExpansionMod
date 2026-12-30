@@ -314,6 +314,13 @@ section('自分の商会', all(/^COMPANY DAY (-?\d+) (\S+) upkeep=([\d,]+)c fund
 	for (const m of all(/ COMPANY (\w+) @market#(\d+) amount=([\d,]+c) funds=([\d,]+c) branches=(\d+)/)) p(`日${m.day ?? '?'} ${m[1]} 市場${m[2]} ${m[3]}（資金 ${m[4]}、支店 ${m[5]}）`);
 	for (const m of all(/^COMPANY SHARE (\S+) @market#(\d+) tier (\d) \(([\d.]+)%\)/)) p(`日${m.day ?? '?'} ${m[1]} 市場${m[2]} が「${['新参', '顔なじみ', '有力', '筆頭'][m[3]]}」に（${m[4]}%）`);
 });
+section('商会との勝負', all(/^COMPANY MATCH (\w+) (\S+) (\S+) @market#(\d+) goal=([\d,]+)c fee=([\d,]+)c score=(-?[\d,]+)c/), ms => {
+	const count = what => ms.filter(m => m[1] === what).length;
+	p(`申し込み ${count('OFFER')}、受けた ${count('ACCEPT')}、断った ${count('DECLINE')}、期限切れ ${count('EXPIRED')}、勝ち ${count('WON')}、負け ${count('LOST')}、取りやめ ${count('CANCELLED')}`);
+	for (const m of ms) if (['WON', 'LOST'].includes(m[1])) p(`日${m.day ?? '?'} ${m[2]} ${short(m[3])} 市場${m[4]}：${m[1] === 'WON' ? '勝ち' : '負け'}（売上 ${m[7]}／${m[5]}c、参加費 ${m[6]}c）`);
+	const offers = ms.filter(m => m[1] === 'OFFER');
+	if (offers.length) p(`目標額の平均 ${c(avg(offers.map(m => num(m[5]))))}`);
+});
 section('宝くじ', all(/ (LOTTERY_TICKET|SCRATCH_CARD)x(\d+) ([\d,]+)c/), ms => {
 	p(`買った：${ms.map(m => `${m[1] === 'SCRATCH_CARD' ? 'スクラッチ' : '券'} ${m[2]}枚 ${m[3]}c`).join('、')}`);
 	p(`抽選：${all(/^LOTTERY round (\d+) number (\S+) jackpot ([\d,]+c x\d+)/).map(m => `第${m[1]}回 ${m[2]}（1等 ${m[3]}）`).join('、') || 'まだ'}`);

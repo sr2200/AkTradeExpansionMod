@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.client;
 
 import com.akf.tradeexpansion.company.CompanyService;
 import com.akf.tradeexpansion.core.CompanyMath;
+import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.network.CompanyRequestC2S;
 import com.akf.tradeexpansion.network.CompanyRequestC2S.Action;
@@ -37,9 +38,10 @@ final class CompanyTab {
 	private static final int COLOR_OWN = 0xFF5A5A3A;
 	private static final int COLOR_HOVER = 0xFF9B9B9B;
 	private static final int COLOR_BAR = 0xFF6F7F9F;
+	private static final int COLOR_MATCH = 0xFF4A3A5A;
 
-	/** RENAME: the name box; CLOSE and DISSOLVE: asks once more. */
-	private enum Mode { PAGE, RENAME, CLOSE, DISSOLVE }
+	/** RENAME: the name box; CLOSE and DISSOLVE: asks once more; MATCH: the challenge of a guild or the match against it. */
+	private enum Mode { PAGE, RENAME, CLOSE, DISSOLVE, MATCH }
 
 	private final MarketScreen screen;
 	private CompanyS2C data;
@@ -67,6 +69,8 @@ final class CompanyTab {
 	private Button crestButton;
 	private Button listButton;
 	private Button dissolveButton;
+	private Button declineButton;
+	private Button backButton;
 
 	CompanyTab(MarketScreen screen) {
 		this.screen = screen;
@@ -97,6 +101,8 @@ final class CompanyTab {
 			screen.refreshButtons();
 		}, px, y + 122, 38);
 		dissolveButton = button(add, Component.translatable(K + "dissolve"), () -> mode(Mode.DISSOLVE), px + 40, y + 122, 38);
+		declineButton = button(add, Component.translatable(K + "match.decline"), () -> send(Action.MATCH_DECLINE, 0), px, y + 122, 38);
+		backButton = button(add, Component.translatable("gui.back"), () -> mode(Mode.PAGE), px + 40, y + 122, 38);
 	}
 
 	private static Button button(Consumer<AbstractWidget> add, Component text, Runnable action, int x, int y, int width) {
@@ -153,7 +159,17 @@ final class CompanyTab {
 		return company().flatMap(c -> c.branch(screen.marketId()));
 	}
 
+	private Optional<CompanyS2C.MatchView> match() {
+		return company().flatMap(CompanyS2C.View::match);
+	}
+
+	/** AF-5: the page of the challenge or the match (from the board). */
+	void showMatch() {
+		if (match().isPresent()) mode(Mode.MATCH);
+	}
+
 	private void mode(Mode newMode) {
+		if (newMode == Mode.MATCH || mode == Mode.MATCH) screen.resetScroll();
 		mode = newMode;
 		if (newMode == Mode.RENAME) nameBox.setValue(company().map(CompanyS2C.View::name).orElse(""));
 		screen.refreshButtons();
@@ -179,6 +195,7 @@ final class CompanyTab {
 			}
 			case CLOSE -> send(Action.CLOSE, 0);
 			case DISSOLVE -> send(Action.DISSOLVE, 0);
+			case MATCH -> match().filter(m -> !m.accepted()).ifPresent(m -> send(Action.MATCH_ACCEPT, m.goal()));
 			case PAGE -> {
 			}
 		}
@@ -198,7 +215,7 @@ final class CompanyTab {
 		if (fresh.action() != Action.LIST) {
 			pending = false;
 			if (fresh.result() == TradeResult.SUCCESS) {
-				mode = Mode.PAGE;
+				if (fresh.action() != Action.MATCH_ACCEPT) mode = Mode.PAGE;
 				nameBox.setFocused(false);
 				if (screen.getFocused() == nameBox) screen.setFocused(null);
 				screen.status(Component.translatable(K + "done." + fresh.action().name().toLowerCase(Locale.ROOT), CoinItem.formatCopper(fresh.amount())), true);
@@ -206,6 +223,7 @@ final class CompanyTab {
 				screen.status(Component.translatable(fresh.result().translationKey()), false);
 			}
 		}
+		if (mode == Mode.MATCH && match().isEmpty()) mode = Mode.PAGE;
 		if (mode == Mode.CLOSE && here().filter(b -> !b.headquarters()).isEmpty()) mode = Mode.PAGE;
 		screen.refreshButtons();
 	}
@@ -247,8 +265,12 @@ final class CompanyTab {
 		boolean asking = page && company.isPresent() && mode != Mode.PAGE;
 		boolean on = page && data.enabled();
 		nameBox.setVisible(founding || asking && mode == Mode.RENAME);
-		confirmButton.setVisible(founding || asking);
-		cancelButton.setVisible(asking);
+		boolean matching = asking && mode == Mode.MATCH;
+		boolean offered = matching && match().filter(m -> !m.accepted()).isPresent();
+		confirmButton.setVisible(founding || asking && !matching || offered);
+		cancelButton.setVisible(asking && !matching);
+		declineButton.setVisible(offered);
+		backButton.setVisible(matching);
 		CompanyS2C.BranchView here = page ? here().orElse(null) : null;
 		boolean money = main && (here != null || company.get().branches().isEmpty());
 		depositSmallButton.setVisible(money && on);
@@ -269,6 +291,17 @@ final class CompanyTab {
 			confirmButton.active = !pending && canFound();
 			return;
 		}
+		if (matching) {
+			CompanyS2C.MatchView m = match().orElseThrow();
+			boolean paid = company.get().funds() >= m.fee();
+			confirmButton.setMessage(Component.translatable(K + "match.accept", CoinItem.formatCopper(m.fee())));
+			confirmButton.setTooltip(Tooltip.create(Component.translatable(paid ? K + "match.accept.tooltip" : TradeResult.COMPANY_FUNDS.translationKey())));
+			confirmButton.active = !pending && paid;
+			declineButton.setTooltip(Tooltip.create(Component.translatable(K + "match.decline.tooltip")));
+			declineButton.active = !pending;
+			return;
+		}
+		confirmButton.setTooltip(null);
 		if (asking) {
 			confirmButton.setMessage(Component.translatable(K + switch (mode) {
 				case CLOSE -> "close.confirm";
@@ -319,7 +352,18 @@ final class CompanyTab {
 	/** Rows of the list, its title line included. */
 	int rowCount() {
 		if (data == null || company().isEmpty()) return 0;
-		return 1 + (branchList() ? company().get().branches().size() : data.shares().size());
+		if (mode == Mode.MATCH && match().isPresent()) return 3 + match().get().goods().size();
+		return 1 + matchRows() + (branchList() ? company().get().branches().size() : data.shares().size());
+	}
+
+	/** 1 when the list starts with the challenge or the match. */
+	private int matchRows() {
+		return match().isPresent() ? 1 : 0;
+	}
+
+	/** @param index the row clicked, with the rows scrolled away; the title line stays at the top */
+	void clickRow(int index) {
+		if (data != null && mode == Mode.PAGE && index == 1 && screen.scroll == 0) showMatch();
 	}
 
 	void extract(GuiGraphicsExtractor g, int lx, int ly, int listW, int rows, int scroll, int px, int y, int mouseX, int mouseY) {
@@ -334,21 +378,101 @@ final class CompanyTab {
 		}
 		CompanyS2C.View view = company().get();
 		g.fill(lx, ly, lx + listW, ly + ROW_H, COLOR_DARK);
+		if (mode == Mode.MATCH && view.match().isPresent()) {
+			extractMatch(g, font, view, view.match().get(), lx, ly, listW, rows, scroll, px, y, mouseX, mouseY);
+			return;
+		}
+		int first = matchRows();
+		if (first > 0 && scroll == 0) {
+			int ry = ly + ROW_H;
+			boolean over = mouseX >= lx && mouseX < lx + listW - SCROLLBAR_W && mouseY >= ry && mouseY < ry + ROW_H;
+			extractMatchRow(g, lx, ry, listW, over);
+			if (over) g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, screen.width, matchTooltip()), Optional.empty(), mouseX, mouseY);
+		}
 		if (branchList()) {
 			screen.fit(g, Component.translatable(K + "title.branches", view.branches().size(), view.limit()).getString(), lx + 4, ly + 5, listW - 14, COLOR_WHITE, true);
-			for (int row = 0; row < rows - 1 && scroll + row < view.branches().size(); row++) {
-				extractBranch(g, font, view.branches().get(scroll + row), lx, ly + (row + 1) * ROW_H, listW, mouseX, mouseY);
+			for (int row = Math.max(0, first - scroll); row < rows - 1 && scroll + row - first < view.branches().size(); row++) {
+				extractBranch(g, font, view.branches().get(scroll + row - first), lx, ly + (row + 1) * ROW_H, listW, mouseX, mouseY);
 			}
 		} else {
 			screen.fit(g, Component.translatable(K + "title.shares").getString(), lx + 4, ly + 5, listW - 14, COLOR_WHITE, true);
-			for (int row = 0; row < rows - 1 && scroll + row < data.shares().size(); row++) {
-				extractShare(g, font, scroll + row, lx, ly + (row + 1) * ROW_H, listW, mouseX, mouseY);
+			for (int row = Math.max(0, first - scroll); row < rows - 1 && scroll + row - first < data.shares().size(); row++) {
+				extractShare(g, font, scroll + row - first, lx, ly + (row + 1) * ROW_H, listW, mouseX, mouseY);
 			}
 			if (data.shares().isEmpty()) {
-				StaffTab.wrapped(g, font, Component.translatable(TradeResult.COMPANY_PLACE.translationKey()), lx + 4, ly + ROW_H + 4, listW - 14, 40, COLOR_WHITE);
+				StaffTab.wrapped(g, font, Component.translatable(TradeResult.COMPANY_PLACE.translationKey()), lx + 4, ly + (1 + first) * ROW_H + 4, listW - 14, 40, COLOR_WHITE);
 			}
 		}
 		extractPanel(g, font, view, px, y);
+	}
+
+	// ---- AF-5: the challenge and the match ----
+
+	/** One line on the challenge or the match (also on the board and in the notebook). */
+	static Component matchText(CompanyS2C.MatchView m) {
+		Component guild = RivalGuilds.name(m.guild());
+		return m.accepted() ? Component.translatable(K + "match.row", guild, CoinItem.formatCopper(m.score()), CoinItem.formatCopper(m.goal()), m.daysLeft())
+				: Component.translatable(K + "match.row.offer", guild, m.daysLeft());
+	}
+
+	static List<Component> matchTooltip(CompanyS2C.MatchView m) {
+		List<Component> tip = new ArrayList<>();
+		tip.add(Component.translatable(K + "match.title", RivalGuilds.name(m.guild()), m.marketName()).withStyle(ChatFormatting.GOLD));
+		if (m.accepted()) {
+			tip.add(Component.translatable(K + "match.own", CoinItem.formatCopper(m.score()), CoinItem.formatCopper(m.goal())));
+			tip.add(Component.translatable(K + "match.rival", CoinItem.formatCopper(m.rival())).withStyle(ChatFormatting.GRAY));
+			tip.add(Component.translatable(K + "match.left", m.daysLeft()).withStyle(ChatFormatting.GRAY));
+		} else {
+			tip.add(Component.translatable(K + "match.goal", m.days(), CoinItem.formatCopper(m.goal())));
+			tip.add(Component.translatable(K + "match.answer", m.daysLeft()).withStyle(ChatFormatting.GRAY));
+		}
+		return tip;
+	}
+
+	private List<Component> matchTooltip() {
+		List<Component> tip = matchTooltip(match().orElseThrow());
+		tip.add(Component.translatable(K + "match.open").withStyle(ChatFormatting.DARK_GRAY));
+		return tip;
+	}
+
+	private void extractMatchRow(GuiGraphicsExtractor g, int lx, int ry, int listW, boolean over) {
+		g.fill(lx, ry, lx + listW - SCROLLBAR_W, ry + ROW_H, over ? COLOR_HOVER : COLOR_MATCH);
+		g.item(new ItemStack(Items.GOAT_HORN), lx + 2, ry + 1);
+		screen.fit(g, matchText(match().orElseThrow()).getString(), lx + 21, ry + 5, listW - SCROLLBAR_W - 25, COLOR_GOLD, true);
+	}
+
+	private void extractMatch(GuiGraphicsExtractor g, Font font, CompanyS2C.View view, CompanyS2C.MatchView m, int lx, int ly, int listW, int rows, int scroll,
+			int px, int y, int mouseX, int mouseY) {
+		screen.fit(g, Component.translatable(K + "match.title", RivalGuilds.name(m.guild()), m.marketName()).getString(), lx + 4, ly + 5, listW - 14, COLOR_WHITE, true);
+		int right = lx + listW - SCROLLBAR_W;
+		for (int row = 0; row < rows - 1 && scroll + row < 2 + m.goods().size(); row++) {
+			int ry = ly + (row + 1) * ROW_H, index = scroll + row;
+			if (index < 2) {
+				long value = index == 0 ? m.score() : m.rival();
+				Component text = m.accepted() ? Component.translatable(K + (index == 0 ? "match.own" : "match.rival"), CoinItem.formatCopper(value), CoinItem.formatCopper(m.goal()))
+						: index == 0 ? Component.translatable(K + "match.goal", m.days(), CoinItem.formatCopper(m.goal()))
+						: Component.translatable(K + "match.prize", CoinItem.formatCopper(m.fee()), CoinItem.formatCopper(m.fee() * 3));
+				g.fill(lx, ry, right, ry + ROW_H, index == 0 ? COLOR_OWN : COLOR_MATCH);
+				if (m.accepted()) {
+					g.fill(lx, ry + ROW_H - 3, lx + (int) ((right - lx) * Math.clamp((double) value / m.goal(), 0, 1)), ry + ROW_H - 1, index == 0 ? COLOR_GOLD : COLOR_BAR);
+				}
+				screen.fit(g, text.getString(), lx + 4, ry + 4, right - lx - 8, index == 0 ? COLOR_GOLD : COLOR_WHITE, true);
+				continue;
+			}
+			CompanyS2C.MatchGood good = m.goods().get(index - 2);
+			boolean over = mouseX >= lx && mouseX < right && mouseY >= ry && mouseY < ry + ROW_H;
+			if (over) g.fill(lx, ry, right, ry + ROW_H, COLOR_HOVER);
+			g.item(good.stack(), lx + 2, ry + 1);
+			String price = good.price() > 0 ? CoinItem.formatCopper(good.price()) : Component.translatable(K + "match.full").getString();
+			int w = font.width(price);
+			g.text(font, price, right - 3 - w, ry + 5, good.price() > 0 ? COLOR_WHITE : COLOR_ORANGE);
+			screen.fit(g, good.stack().getHoverName().getString(), lx + 21, ry + 5, right - 9 - w - lx - 21, COLOR_WHITE, true);
+			if (over) g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, screen.width, List.of(good.stack().getHoverName(),
+					Component.translatable(K + "match.good.tooltip").withStyle(ChatFormatting.GRAY))), Optional.empty(), mouseX, mouseY);
+		}
+		screen.fit(g, Component.translatable(m.accepted() ? K + "match.left" : K + "match.answer", m.daysLeft()).getString(), px, y + 34, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable(K + "funds", CoinItem.formatCopper(view.funds())).getString(), px, y + 44, PANEL_W, COLOR_TEXT, false);
+		StaffTab.wrapped(g, font, Component.translatable(K + "match.rules"), px, y + 55, PANEL_W, m.accepted() ? 64 : 50, COLOR_DARK);
 	}
 
 	private void extractFounding(GuiGraphicsExtractor g, Font font, int lx, int ly, int listW, int rows, int px, int y) {
@@ -469,13 +593,37 @@ final class CompanyTab {
 
 	// ---- the bulletin board's line ----
 
+	/** The board's rows of this page: the challenge or match, then the shares at this market. */
+	int boardRows() {
+		return matchRows() + (boardLine() ? 1 : 0);
+	}
+
+	/** @return the row is the one of the challenge or match */
+	boolean boardMatch(int row) {
+		return row < matchRows();
+	}
+
+	List<Component> boardTooltip(int row) {
+		return boardMatch(row) ? matchTooltip() : boardTooltip();
+	}
+
+	void extractBoardRow(GuiGraphicsExtractor g, int row, int bx, int rowY, int listW, boolean over, int background) {
+		if (boardMatch(row)) {
+			extractMatchRow(g, bx, rowY, listW + SCROLLBAR_W, over);
+			return;
+		}
+		g.fill(bx, rowY, bx + listW, rowY + ROW_H, over ? 0xFF6A6A7A : background);
+		g.item(boardIcon(), bx + 2, rowY + 1);
+		screen.fit(g, boardText().getString(), bx + 20, rowY + 5, listW - 30, COLOR_GOLD, true);
+	}
+
 	/** The board has a line on the shares at this market: a player's company is known here. */
-	boolean boardLine() {
+	private boolean boardLine() {
 		return data != null && data.shares().stream().anyMatch(CompanyS2C.Share::player);
 	}
 
 	/** The leader at this market, and the place of the player's own company. */
-	Component boardText() {
+	private Component boardText() {
 		List<CompanyS2C.Share> shares = data.shares();
 		CompanyS2C.Share first = shares.getFirst();
 		for (int i = 1; i < shares.size(); i++) {
@@ -486,11 +634,11 @@ final class CompanyTab {
 		return Component.translatable(first.own() ? K + "board.leading" : K + "board", first.name(), percent(first.permille()));
 	}
 
-	ItemStack boardIcon() {
+	private ItemStack boardIcon() {
 		return data.shares().stream().filter(s -> s.player() && !s.crest().isEmpty()).findFirst().map(CompanyS2C.Share::crest).orElse(new ItemStack(Items.BELL));
 	}
 
-	List<Component> boardTooltip() {
+	private List<Component> boardTooltip() {
 		List<Component> tip = new ArrayList<>();
 		tip.add(Component.translatable(K + "title.shares").withStyle(ChatFormatting.GOLD));
 		for (int i = 0; i < data.shares().size(); i++) {

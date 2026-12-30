@@ -30,7 +30,10 @@ public record CompanyRequestC2S(long marketId, Action action, long amount, Strin
 		/** Takes the banner in the main hand (or the crest of the player's buildings, N-14) as the company's crest. */
 		CREST,
 		/** Gives the company up; its funds are paid out. */
-		DISSOLVE
+		DISSOLVE,
+		/** AF-5: takes a guild's challenge ({@code amount}: the goal shown, so that another one is not taken by mistake). */
+		MATCH_ACCEPT,
+		MATCH_DECLINE
 	}
 
 	private static final int MAX_NAME = 64;

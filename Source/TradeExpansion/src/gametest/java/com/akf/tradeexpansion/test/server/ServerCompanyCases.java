@@ -2,11 +2,16 @@ package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.api.TradeExpansionEvents;
 import com.akf.tradeexpansion.company.CompanyData;
+import com.akf.tradeexpansion.company.CompanyMatches;
 import com.akf.tradeexpansion.company.CompanyService;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.CompanyMath;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.data.RivalGuilds;
+import com.akf.tradeexpansion.rival.RivalService;
 import com.akf.tradeexpansion.network.CompanyRequestC2S;
 import com.akf.tradeexpansion.network.CompanyRequestC2S.Action;
 import com.akf.tradeexpansion.network.CompanyS2C;
@@ -39,6 +44,8 @@ final class ServerCompanyCases {
 	private static final int[] THREE = {0, 300, 600};
 	private static final List<TradeExpansionEvents.CompanyChanged> CHANGES = new ArrayList<>();
 	private static boolean listening;
+	private static final List<TradeExpansionEvents.CompanyMatchEnded> MATCHES = new ArrayList<>();
+	private static boolean matchListening;
 
 	static List<ServerCase> all() {
 		List<ServerCase> cases = new ArrayList<>();
@@ -48,7 +55,10 @@ final class ServerCompanyCases {
 						+ "資金の出し入れは支店のある村でだけでき、持っている額より多くは出せず、本店を移す（2,000c）・支店を閉める・名前を変える・"
 						+ "たたむと資金が戻り、創業・支店・移転・閉鎖・たたむで API のイベントが来て、保存データを書き出して読み直しても残ること",
 				ctx -> {
-					ctx.config(cfg -> cfg.wallet.capacity = 1_000_000);
+					ctx.config(cfg -> {
+						cfg.wallet.capacity = 1_000_000;
+						cfg.company.matchChancePerDay = 0; // 71-11 has its own case
+					});
 					ServerChapterCases.markets(ctx, THREE, ServerCompanyCases::found);
 				}));
 		cases.add(partial("company_share", List.of("71-6", "71-9"),
@@ -57,7 +67,10 @@ final class ServerCompanyCases {
 						+ "村の順位に商会と8つの商会（扱う品のある所）が割合の大きい順に出て合計が 100% になり、ほかの人の商会は 10% から載り、"
 						+ "手帳に商会のページが届くこと（雇い人とトロッコの点は見ていない）",
 				ctx -> {
-					ctx.config(cfg -> cfg.wallet.capacity = 1_000_000);
+					ctx.config(cfg -> {
+						cfg.wallet.capacity = 1_000_000;
+						cfg.company.matchChancePerDay = 0; // 71-11 has its own case
+					});
 					ServerChapterCases.markets(ctx, TWO, ServerCompanyCases::share);
 				}));
 		cases.add(partial("company_upkeep", List.of("71-5", "71-7", "71-8", "71-9"),
@@ -65,8 +78,23 @@ final class ServerCompanyCases {
 						+ "資金を入れると今日の分を払って再開し、朝の日報の行に維持費と休業の数が出て、company.enabled を OFF にすると維持費も点も止まるが"
 						+ "資金は引き出せ、市場が消えると費用の半分が資金に戻って支店が消え、本店の市場なら残った支店が本店になること",
 				ctx -> {
-					ctx.config(cfg -> cfg.wallet.capacity = 1_000_000);
+					ctx.config(cfg -> {
+						cfg.wallet.capacity = 1_000_000;
+						cfg.company.matchChancePerDay = 0; // 71-11 has its own case
+					});
 					ServerChapterCases.markets(ctx, THREE, ServerCompanyCases::upkeep);
+				}));
+		cases.add(partial("company_match", List.of("71-11", "71-12", "71-13", "71-14", "71-15", "71-16"),
+				"確率1の時、訪れた支店の村で商会が勝負を挑み、断ると何も減らず7日は挑まれないこと。資金が足りない・目標の違う古い画面の要求では受けられず、受けると参加費だけ資金が減ること。"
+						+ "相手の品の売りが足され、買いは引かれ、ほかの品・ほかの村は数えず、受ける前の買い占めも引かれること。目標に届くと参加費の3倍と 1,000点が入り、その商会は7日間その村で動きを始めず、"
+						+ "次の流行でその品が人気になること。7日で届かないと負けになり、不人気になること。市場が消える・OFF にすると参加費が戻ること（本人がいない時の知らせは見ていない）",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.wallet.capacity = 1_000_000;
+						cfg.company.matchChancePerDay = 0;
+						cfg.company.branchUpkeep = 0;
+					});
+					ServerChapterCases.markets(ctx, TWO, ServerCompanyCases::match);
 				}));
 		return cases;
 	}
@@ -284,6 +312,166 @@ final class ServerCompanyCases {
 		LedgerService.send(player, true);
 		CompanyS2C.View view = c.payloads(player, NotebookS2C.class).getLast().company().orElseThrow();
 		same("暁商会", view.name(), "the notebook's company");
+	}
+
+	private static void days(ServerCtx c, ServerPlayer player, int days) {
+		c.registry().addClockOffset(days * PriceModel.TICKS_PER_DAY);
+		c.forget(player);
+		CompanyService.update(c.server());
+	}
+
+	private static boolean told(ServerCtx c, ServerPlayer player, String what) {
+		return c.gotMessage(player, "message.ak_trade_expansion.company.match." + what);
+	}
+
+	/** A guild's challenge at the market, the first guild that can. */
+	private static CompanyData.Match challenge(ServerCtx c, ServerPlayer player, Market market) {
+		c.forget(player);
+		that(CompanyMatches.challenge(player, market, null) == null && told(c, player, "offer"), "no guild challenges the company");
+		return company(c, player).matches().current();
+	}
+
+	private static void match(ServerCtx c, ServerPlayer player, List<Market> markets) {
+		ready(c, player, markets);
+		if (!matchListening) {
+			matchListening = true;
+			TradeExpansionEvents.COMPANY_MATCH_ENDED.register(MATCHES::add);
+		}
+		MATCHES.clear();
+		Market a = markets.get(0), b = markets.get(1);
+		same(TradeResult.SUCCESS, ask(c, player, a, Action.FOUND, 0, "暁商会"), "founding");
+		same(TradeResult.SUCCESS, ask(c, player, a, Action.DEPOSIT, 100, ""), "funds");
+		CompanyData.Company co = company(c, player);
+
+		// 71-11: a challenge of its own, turned down, and none for a week
+		days(c, player, 1);
+		that(co.matches().current() == null, "a challenge with a chance of 0");
+		c.config(cfg -> cfg.company.matchChancePerDay = 1);
+		a.setLastVisit(MarketClock.now(c.level()));
+		days(c, player, 1);
+		CompanyData.Match offer = co.matches().current();
+		that(offer != null && offer.market() == a.id() && !offer.accepted() && told(c, player, "offer"), "no challenge at the village visited");
+		that(offer.goal() >= 10 && offer.fee() <= offer.goal() / 2 && offer.fee() <= 500L * a.level(), "goal %d, fee %d", offer.goal(), offer.fee());
+		same(TradeResult.SUCCESS, ask(c, player, a, Action.MATCH_DECLINE), "turning it down");
+		equal(100L, co.funds(), "funds after turning it down");
+		a.setLastVisit(MarketClock.now(c.level()));
+		days(c, player, 6);
+		that(co.matches().current() == null, "another challenge within a week");
+		a.setLastVisit(MarketClock.now(c.level()));
+		days(c, player, 1);
+		that(co.matches().current() != null, "no challenge after a week");
+		c.config(cfg -> cfg.company.matchChancePerDay = 0);
+		days(c, player, 3);
+		that(co.matches().current() == null && told(c, player, "expired"), "the offer did not run out");
+
+		// 71-12: accepting
+		ServerChapterCases.openAt(c, player, markets, 0);
+		CompanyData.Match m = challenge(c, player, a);
+		RivalGuilds.Guild guild = RivalGuilds.get(m.guild());
+		Identifier theirs = a.goods().keySet().stream().filter(guild::dealsIn).findFirst().orElseThrow();
+		Identifier other = a.goods().keySet().stream().filter(g -> !guild.dealsIn(g)).findFirst().orElseThrow();
+		long now = MarketClock.now(c.level());
+		CompanyMatches.onTrade(player, a, theirs, 30, true, now); // bought up before saying yes
+		CompanyMatches.onTrade(player, a, theirs, 50, false, now);
+		equal(0L, m.score(), "sales before accepting");
+		CompanyMatches.onTrade(player, a, theirs, 30, true, now);
+		equal(-30L, m.score(), "bought before accepting");
+		same(TradeResult.NOT_AVAILABLE, ask(c, player, a, Action.MATCH_ACCEPT, m.goal() + 1, ""), "accepting another goal");
+		same(TradeResult.SUCCESS, ask(c, player, a, Action.WITHDRAW), "taking the funds out");
+		if (m.fee() > 0) same(TradeResult.COMPANY_FUNDS, ask(c, player, a, Action.MATCH_ACCEPT, m.goal(), ""), "accepting without funds");
+		same(TradeResult.SUCCESS, ask(c, player, a, Action.DEPOSIT, 10_000, ""), "funds");
+		same(TradeResult.SUCCESS, ask(c, player, a, Action.MATCH_ACCEPT, m.goal(), ""), "accepting");
+		equal(10_000L - m.fee(), co.funds(), "funds after the fee");
+		same(TradeResult.NOT_AVAILABLE, ask(c, player, a, Action.MATCH_ACCEPT, m.goal(), ""), "accepting twice");
+		same(TradeResult.NOT_AVAILABLE, ask(c, player, a, Action.MATCH_DECLINE), "turning down an accepted match");
+		CompanyS2C.MatchView view = page(c, player).company().orElseThrow().match().orElseThrow();
+		that(view.accepted() && view.daysLeft() == 7 && view.rival() == 0 && view.goods().size() >= 3, "the page's match: %s", view);
+
+		// 71-13: what counts
+		CompanyMatches.onTrade(player, a, theirs, 5, false, now);
+		CompanyMatches.onTrade(player, a, other, 1_000_000, false, now);
+		CompanyMatches.onTrade(player, b, theirs, 1_000_000, false, now);
+		equal(-25L, m.score(), "score after a sale, other goods and another market");
+		ItemStack one = view.goods().getFirst().stack();
+		Identifier screen = a.goods().keySet().stream().filter(guild::dealsIn).filter(g -> com.akf.tradeexpansion.data.GoodsCatalog.get(g).buy() && a.good(g).stock() >= 2)
+				.findFirst().orElse(null);
+		that(!one.isEmpty(), "an empty good on the page");
+		if (screen != null) {
+			long paid = c.trade(player, a, screen, true, 1);
+			equal(-25L - paid, m.score(), "score after buying on the screen");
+			long got = c.trade(player, a, screen, false, 1);
+			equal(-25L - paid + got, m.score(), "score after selling on the screen");
+		}
+		days(c, player, 3);
+		ask(c, player, a, Action.LIST);
+		view = page(c, player).company().orElseThrow().match().orElseThrow();
+		equal(m.goal() * 3 / 7, view.rival(), "the guild's sales after three days");
+		equal(4, view.daysLeft(), "days left");
+		equal(1, CompanyService.reportLines(player).size(), "report lines");
+
+		// 71-14: won
+		long funds = co.funds();
+		co.branch(a.id()).setPoints(0, MarketClock.now(c.level()));
+		c.forget(player);
+		CompanyMatches.onTrade(player, a, theirs, m.goal() - m.score() - 1, false, MarketClock.now(c.level()));
+		that(co.matches().current() == m, "won with 1c missing");
+		CompanyMatches.onTrade(player, a, theirs, 1, false, MarketClock.now(c.level()));
+		that(co.matches().current() == null && told(c, player, "won") && co.matches().won() == 1, "not won");
+		same(List.of(m.guild()), co.matches().beaten(), "guilds beaten");
+		equal(funds + 3 * m.fee(), co.funds(), "funds after winning");
+		near(1_000, points(c, player, a), "points for winning");
+		long today = MarketClock.now(c.level()) / PriceModel.TICKS_PER_DAY;
+		that(CompanyMatches.truced(c.server(), a.id(), today).contains(m.guild()) && CompanyMatches.truced(c.server(), b.id(), today).isEmpty(), "no truce");
+		c.config(cfg -> cfg.rivals.maxActive = 100);
+		c.registry().campaigns().clear();
+		for (int i = 0; i < 40; i++) {
+			var campaign = RivalService.startNow(c.level(), c.registry(), a, MarketClock.now(c.level()) + i);
+			that(campaign == null || !campaign.guild().equals(m.guild()), "the beaten guild started a campaign");
+			c.registry().campaigns().clear();
+		}
+		trend(c, a, guild, true);
+		that(CompanyMatches.truced(c.server(), a.id(), today + 7).isEmpty(), "a truce without an end");
+
+		// 71-15: lost
+		ServerChapterCases.openAt(c, player, markets, 0);
+		m = challenge(c, player, a);
+		same(TradeResult.SUCCESS, ask(c, player, a, Action.MATCH_ACCEPT, m.goal(), ""), "accepting again");
+		funds = co.funds();
+		days(c, player, 7);
+		that(co.matches().current() == null && told(c, player, "lost") && co.matches().lost() == 1, "not lost");
+		equal(funds, co.funds(), "funds after losing");
+		trend(c, a, RivalGuilds.get(m.guild()), false);
+		same(List.of(true, false), MATCHES.stream().filter(e -> e.owner().equals(player.getUUID())).map(TradeExpansionEvents.CompanyMatchEnded::won).toList(), "API events");
+
+		// 71-16: called off
+		ServerChapterCases.openAt(c, player, markets, 0);
+		m = challenge(c, player, a);
+		same(TradeResult.SUCCESS, ask(c, player, a, Action.MATCH_ACCEPT, m.goal(), ""), "accepting a third time");
+		c.config(cfg -> cfg.company.enabled = false);
+		days(c, player, 0);
+		that(co.matches().current() == null && told(c, player, "cancelled"), "not called off");
+		equal(funds, co.funds(), "funds after it was called off");
+		c.config(cfg -> cfg.company.enabled = true);
+		ServerChapterCases.openAt(c, player, markets, 1);
+		same(TradeResult.SUCCESS, ask(c, player, b, Action.OPEN), "a branch");
+		m = challenge(c, player, b);
+		same(TradeResult.SUCCESS, ask(c, player, b, Action.MATCH_ACCEPT, m.goal(), ""), "accepting at the branch");
+		c.registry().remove(b.id());
+		days(c, player, 0);
+		that(co.matches().current() == null && told(c, player, "cancelled"), "not called off without its market");
+		equal(funds + 1_000, co.funds(), "funds with the fee and half the branch back");
+	}
+
+	/** At the next trends of the market a group of the guild is in fashion, or out of it (if the market has enough of its goods). */
+	private static void trend(ServerCtx c, Market market, RivalGuilds.Guild guild, boolean popular) {
+		c.registry().addClockOffset((long) (TradeExpansionConfig.get().trend.durationDays * PriceModel.TICKS_PER_DAY));
+		MarketUpkeep.touch(c.level(), market);
+		var goods = market.goods().keySet().stream().filter(guild::dealsIn).filter(g -> com.akf.tradeexpansion.data.GoodsCatalog.get(g).autoAdd().isEmpty()).toList();
+		boolean enough = guild.groups().stream().anyMatch(g -> goods.stream().filter(id -> com.akf.tradeexpansion.data.GoodsGroups.contains(g, id)).count() >= 3);
+		if (!enough) return;
+		that(market.trends().entrySet().stream().anyMatch(e -> guild.groups().contains(e.getKey()) && e.getValue() > 1 == popular),
+				"the guild's goods are not %s fashion: %s", popular ? "in" : "out of", market.trends());
+		equal(1L, market.trends().values().stream().filter(v -> v > 1).count(), "groups in fashion");
 	}
 
 	private static void nextDay(ServerCtx c, ServerPlayer player) {

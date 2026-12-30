@@ -76,4 +76,38 @@ class CompanyMathTest {
 		assertEquals(3, CompanyMath.extraStaff(7, 2));
 		assertEquals(0, CompanyMath.extraStaff(7, 0));
 	}
+
+	/** AF-5: the goal is the middle good's sales times the kinds the level allows, and the fee is at most half of it. */
+	@Test
+	void matchGoals() {
+		assertEquals(0, CompanyMath.matchGoal(java.util.List.of(), 5, 1));
+		assertEquals(1_500, CompanyMath.matchGoal(java.util.List.of(100L, 500L, 90_000L), 5, 1), "one dear good does not raise it");
+		java.util.List<Long> many = java.util.Collections.nCopies(30, 300L);
+		assertEquals(600, CompanyMath.matchGoal(many, 1, 0.5));
+		assertEquals(1_200, CompanyMath.matchGoal(many, 5, 0.5));
+		assertEquals(500, CompanyMath.matchFee(500, 1, 6_000));
+		assertEquals(2_500, CompanyMath.matchFee(500, 5, 6_000));
+		assertEquals(370, CompanyMath.matchFee(500, 5, 750));
+	}
+
+	@Test
+	void easySalesGrowWithTheDays() {
+		GoodParams p = new GoodParams(16, 32, 0.2, 32, 64, 16, 0.2, 5);
+		long day = CompanyMath.easySales(p, 1, 1), week = CompanyMath.easySales(p, 7, 1);
+		assertTrue(day > 100 && day < 32 * 16, "a day: " + day);
+		assertTrue(week > 2 * day && week < 7 * day, "a week: " + week);
+		// a price that never moves and a market that is never full: still an end
+		assertEquals(1_000 * 14, CompanyMath.easySales(new GoodParams(16, 32, 0.2, 32, 1e9, 16, 1, 1), 1, 1));
+	}
+
+	@Test
+	void guildSellsOnceADay() {
+		assertEquals(0, CompanyMath.guildSales(7_000, DAY - 1, 7 * DAY));
+		assertEquals(1_000, CompanyMath.guildSales(7_000, DAY, 7 * DAY));
+		assertEquals(6_000, CompanyMath.guildSales(7_000, 7 * DAY - 1, 7 * DAY));
+		assertEquals(7_000, CompanyMath.guildSales(7_000, 8 * DAY, 7 * DAY));
+		assertEquals(7, CompanyMath.daysLeft(0, 7 * DAY));
+		assertEquals(1, CompanyMath.daysLeft(7 * DAY - 1, 7 * DAY));
+		assertEquals(0, CompanyMath.daysLeft(8 * DAY, 7 * DAY));
+	}
 }

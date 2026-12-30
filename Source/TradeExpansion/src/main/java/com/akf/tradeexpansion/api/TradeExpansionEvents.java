@@ -150,6 +150,25 @@ public final class TradeExpansionEvents {
 		void onCompanyChanged(CompanyChanged change);
 	}
 
+	/**
+	 * A match of a player's company against a rival guild (design AF-5) was won or lost.
+	 *
+	 * @param owner    UUID of the company's founder
+	 * @param name     the company's name
+	 * @param guild    the rival guild
+	 * @param marketId the market they competed at
+	 * @param won      the company won
+	 * @since 2.0.0
+	 */
+	public record CompanyMatchEnded(MinecraftServer server, UUID owner, String name, Identifier guild, long marketId, boolean won) {
+	}
+
+	/** @since 2.0.0 */
+	@FunctionalInterface
+	public interface CompanyMatchEndedListener {
+		void onCompanyMatchEnded(CompanyMatchEnded match);
+	}
+
 	@FunctionalInterface
 	public interface MarketsChangedListener {
 		/**
@@ -186,6 +205,16 @@ public final class TradeExpansionEvents {
 	public static final Event<CompanyChangedListener> COMPANY_CHANGED = EventFactory.createArrayBacked(CompanyChangedListener.class,
 			listeners -> change -> {
 				for (CompanyChangedListener l : listeners) l.onCompanyChanged(change);
+			});
+
+	/**
+	 * After a match against a rival guild was won or lost, also while the owner is away (not when it was called off).
+	 *
+	 * @since 2.0.0
+	 */
+	public static final Event<CompanyMatchEndedListener> COMPANY_MATCH_ENDED = EventFactory.createArrayBacked(CompanyMatchEndedListener.class,
+			listeners -> match -> {
+				for (CompanyMatchEndedListener l : listeners) l.onCompanyMatchEnded(match);
 			});
 
 	/**

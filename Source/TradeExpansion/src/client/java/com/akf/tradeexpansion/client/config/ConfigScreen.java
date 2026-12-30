@@ -656,7 +656,12 @@ public final class ConfigScreen {
 				.option(intField("company.branchesPerStaff", d.company.branchesPerStaff, () -> edit.company.branchesPerStaff, v -> edit.company.branchesPerStaff = v, 0, 8))
 				.option(doubleField("company.halfLifeDays", d.company.halfLifeDays, () -> edit.company.halfLifeDays, v -> edit.company.halfLifeDays = v, 0, 1000))
 				.option(doubleField("company.dailyPoints", d.company.dailyPoints, () -> edit.company.dailyPoints, v -> edit.company.dailyPoints = v, 0, 1_000_000))
-				.option(doubleField("company.rivalStrength", d.company.rivalStrength, () -> edit.company.rivalStrength, v -> edit.company.rivalStrength = v, 0, 100));
+				.option(doubleField("company.rivalStrength", d.company.rivalStrength, () -> edit.company.rivalStrength, v -> edit.company.rivalStrength = v, 0, 100))
+				.option(doubleField("company.matchChancePerDay", d.company.matchChancePerDay, () -> edit.company.matchChancePerDay, v -> edit.company.matchChancePerDay = v, 0, 1))
+				.option(intField("company.matchIntervalDays", d.company.matchIntervalDays, () -> edit.company.matchIntervalDays, v -> edit.company.matchIntervalDays = v, 0, 1000))
+				.option(intField("company.matchDays", d.company.matchDays, () -> edit.company.matchDays, v -> edit.company.matchDays = v, 1, 100))
+				.option(longField("company.matchFee", d.company.matchFee, () -> edit.company.matchFee, v -> edit.company.matchFee = v, 0, 1_000_000_000L))
+				.option(doubleField("company.matchDifficulty", d.company.matchDifficulty, () -> edit.company.matchDifficulty, v -> edit.company.matchDifficulty = v, 0.01, 100));
 
 		// Client settings are always editable.
 		ConfigCategory.Builder client = category("client")

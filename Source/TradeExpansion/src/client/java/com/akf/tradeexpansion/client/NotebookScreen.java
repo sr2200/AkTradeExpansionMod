@@ -266,7 +266,7 @@ public class NotebookScreen extends Screen {
 			case TODAY, YESTERDAY -> pageGoods().size();
 			case DAYS -> data.days().size();
 			case PRICES -> selectedGoods == null ? 0 : priceRows(selectedGoods).size();
-			case STAFF -> companyShown() ? data.company().get().branches().size() : data.staff().size();
+			case STAFF -> companyShown() ? data.company().get().branches().size() + (data.company().get().match().isPresent() ? 1 : 0) : data.staff().size();
 			case RANK, ENCYCLOPEDIA, SURVEY -> 0;
 		};
 		int max = Math.max(0, total - visibleRows(tab == Tab.DAYS ? 1 : tab == Tab.STAFF ? companyShown() ? 2 : 0 : 3));
@@ -709,12 +709,19 @@ public class NotebookScreen extends Screen {
 				+ Component.translatable("screen.ak_trade_expansion.company.extra_staff", c.extraStaff()).getString(), nx, y + 13, x + w - nx, COLOR_MUTED);
 		int listY = y + 24;
 		int rows = visibleRows(2);
-		scroll = Math.clamp(scroll, 0, Math.max(0, c.branches().size() - rows));
-		for (int i = 0; i < rows && scroll + i < c.branches().size(); i++) {
-			com.akf.tradeexpansion.network.CompanyS2C.BranchView b = c.branches().get(scroll + i);
+		int first = c.match().isPresent() ? 1 : 0; // AF-5: the challenge or the match comes first
+		scroll = Math.clamp(scroll, 0, Math.max(0, first + c.branches().size() - rows));
+		for (int i = 0; i < rows && scroll + i < first + c.branches().size(); i++) {
 			int ry = listY + i * ROW_H;
 			boolean over = mouseX >= x && mouseX < x + w && mouseY >= ry && mouseY < ry + ROW_H;
 			if (over) g.fill(x, ry, x + w, ry + ROW_H, COLOR_HOVER);
+			if (scroll + i < first) {
+				g.item(new ItemStack(net.minecraft.world.item.Items.GOAT_HORN), x + 1, ry + 1);
+				fitText(g, CompanyTab.matchText(c.match().get()).getString(), x + 20, ry + 5, w - 24, COLOR_TEXT);
+				if (over) g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, CompanyTab.matchTooltip(c.match().get())), Optional.empty(), mouseX, mouseY);
+				continue;
+			}
+			com.akf.tradeexpansion.network.CompanyS2C.BranchView b = c.branches().get(scroll + i - first);
 			g.item(CompanyTab.icon(b), x + 1, ry + 1);
 			String text = CompanyTab.state(b).getString() + " " + CompanyTab.percent(b.permille());
 			int tw = font.width(text);
