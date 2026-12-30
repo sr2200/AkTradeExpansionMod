@@ -2,7 +2,7 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.218+26.4.1、2026-12-30 14:54、341 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.219+26.4.1、2026-12-30 15:19、341 件中 0 件失敗
 - クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、203 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:20、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
@@ -558,9 +558,9 @@
 | 66-6・66-7 | `picture_help` | クライアント | ✔ | 使い方の全部の章が 854×480・GUI 4 の日本語と英語で重ならず、設定で発展と雇い人を OFF にするとその章が出ないこと（ネザーの市場は見ていない） |
 | 40-14 | `picture_lectern` | クライアント | ✔ | 書見台の手帳を使うキーで開くと「書見台から取る」が出て、854×480・GUI 4 の日本語と英語で日報のボタンとぶつからず、アドベンチャーではそのボタンが出ないこと（書見台の本の見た目は画像） |
 | 19-5 | `shrunk_screen_slots` | クライアント | ✔ | 1920×1080 で開いて小さくした交易画面で、見えている所をマウスでクリックすると、松明を売却枠に入れて、インベントリに戻せること |
-| 71-9 | `company_page` | クライアント | ✔ | 掲示板の先頭に「村の勢力」の行が出て、押すと商会のページが開き、手帳の雇い人のページで「商会」に切り替えると支店の一覧が出て、どちらも重ならないこと（朝の日報は見ていない） |
+| 71-9 | `company_page` | クライアント | ✔ | 掲示板の先頭に「村の勢力」の行が出て、押すと商会のページが開き、手帳の「商会」のページに支店の一覧が出て、どちらも重ならないこと（朝の日報は見ていない） |
 | 71-27 | `staff_skill` | クライアント | ✔ | 全部 |
-| 71-1・71-17・71-23・71-35 | `company_page` | クライアント | ✔ | 雇い人タブの「商会」で創業のページ（条件・費用）が出て、名前を打つ間は E で閉じず、「創業」で 5,000c 減って商会ができ、名前・紋・資金・村の順位が出て、「+1,000c」で資金が増え、支店の一覧・名前の変更・「たたむ」の確認に切り替わり、どれも3つの大きさ×日本語・英語で重ならないこと。商会の一覧と掲示板の先頭の勝負の行を押すと勝負のページが開き、「受ける」で参加費が減り、両方の売上が出ること。格が題の右に出て、「次の流行」と「方針」の行を押すと品の種類を選ぶページになり、選ぶと行に出て、依頼タブに「注文」の行が出ること。格が「地域一番」なら「記念像を作る」の行が出て、確かめてから 50,000c で像が手に入ること（位は切って見た。支店を出す・本店を移すボタンは見ていない） |
+| 71-1・71-17・71-23・71-35 | `company_page` | クライアント | ✔ | 「商会」タブで創業のページ（条件・費用）が出て、名前を打つ間は E で閉じず、「創業」で 5,000c 減って商会ができ、名前・紋・資金・村の順位が出て、「+1,000c」で資金が増え、支店の一覧・名前の変更・「たたむ」の確認に切り替わり、どれも3つの大きさ×日本語・英語で重ならないこと。商会の一覧と掲示板の先頭の勝負の行を押すと勝負のページが開き、「受ける」で参加費が減り、両方の売上が出ること。格が題の右に出て、「次の流行」と「方針」の行を押すと品の種類を選ぶページになり、選ぶと行に出て、依頼タブに「注文」の行が出ること。格が「地域一番」なら「記念像を作る」の行が出て、確かめてから 50,000c で像が手に入ること（位は切って見た。支店を出す・本店を移すボタンは見ていない） |
 | 71-34 | `company_hall_pictures` | クライアント | ✔ | 平原の見た目の「商会の本店」を建てて、正面・中の壁の額縁・記念像の画像を撮り、額縁が勝った商会8つと本店の分あり、看板を使うと商会のページが開くこと（形と見た目は人が画像で見る。Lv2・Lv3 とほかの村の見た目は建物の画像にある） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
@@ -820,6 +820,7 @@
 - 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_town.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_town.png)
 - 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_town_building_.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_town_building_.png)
 - 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_staff.png)
+- 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_company.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_company.png)
 - 13-1 `config_save_applies`：[13-1_max_per_transaction_48.png](../../Source/TradeExpansion/build/autotest/screenshots/13-1_max_per_transaction_48.png)
 - 33-3 `special_settings`：[33-3_market_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/33-3_market_tab.png)
 - 13-6・13-8・13-9 `goods_manager`：[13-6_goods_added.png](../../Source/TradeExpansion/build/autotest/screenshots/13-6_goods_added.png)
@@ -977,11 +978,11 @@
 - 26-15・26-17 `staff_limit_and_other_market`：[26-17_limit.png](../../Source/TradeExpansion/build/autotest/screenshots/26-17_limit.png)
 - 26-15・26-17 `staff_limit_and_other_market`：[26-15_other_market.png](../../Source/TradeExpansion/build/autotest/screenshots/26-15_other_market.png)
 - 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__-1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__-1.png)
-- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__3.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__3.png)
-- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__4.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__4.png)
+- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__1.png)
+- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__2.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__2.png)
 - 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__-1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__-1.png)
-- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__3.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__3.png)
-- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__4.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__4.png)
+- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__1.png)
+- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__2.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__2.png)
 - 26-23 `staff_carrier_change`：[26-27_return_cargo.png](../../Source/TradeExpansion/build/autotest/screenshots/26-27_return_cargo.png)
 - 26-23 `staff_carrier_change`：[26-23_change_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-23_change_setup.png)
 - 26-23 `staff_carrier_change`：[26-23_changed.png](../../Source/TradeExpansion/build/autotest/screenshots/26-23_changed.png)
@@ -1125,7 +1126,7 @@
 - 71-27 `staff_skill`：[layout_71-27_notebook_en_us_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_notebook_en_us_854x480.png)
 - 71-27 `staff_skill`：[71-27_en_us_1920x1080_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_1920x1080_carrier.png)
 - 71-27 `staff_skill`：[71-27_en_us_1920x1080_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_1920x1080_clerk.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[71-1_staff_with_switch.png](../../Source/TradeExpansion/build/autotest/screenshots/71-1_staff_with_switch.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[71-1_company_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/71-1_company_tab.png)
 - 71-1・71-17・71-23・71-35 `company_page`：[layout_company_found_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_found_ja_jp_854x480_GUI_auto.png)
 - 71-1・71-17・71-23・71-35 `company_page`：[layout_company_found_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_found_en_us_854x480_GUI_auto.png)
 - 71-1・71-17・71-23・71-35 `company_page`：[layout_company_shares_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_shares_ja_jp_854x480_GUI_auto.png)

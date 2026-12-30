@@ -73,6 +73,10 @@ public final class LayoutCheck {
 		int base = TextRecorder.baseStratum(texts);
 		for (Text t : texts) {
 			if (t.stratum() != base || t.text().isBlank()) continue;
+			// A label that fits its own button: the recorded area may be wider than the letters (the empty part of a narrow
+			// letter such as "l" at the end) and reach the next button.
+			if (widgets.stream().anyMatch(w -> t.text().equals(w.label()) && t.x0() >= w.x0() && t.x0() < w.x1() && t.y0() >= w.y0() && t.y1() <= w.y1()
+					&& t.x0() + net.minecraft.client.Minecraft.getInstance().font.width(t.text()) <= w.x1())) continue;
 			for (Widget w : widgets) {
 				int dx = Math.min(t.x1(), w.x1()) - Math.max(t.x0(), w.x0());
 				int dy = Math.min(t.y1(), w.y1()) - Math.max(t.y0(), w.y0());

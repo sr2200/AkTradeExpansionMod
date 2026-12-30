@@ -81,6 +81,13 @@ final class ClientCompanyCases {
 	 * turns to the branches, renaming and giving up ask first. 71-9 (part): the board's first line and the notebook's page.
 	 * No text overlaps in Japanese and English at three sizes.
 	 */
+	/** Puts {@code stack} into the main hand; what was there (the coins given before, in an empty inventory) moves aside. */
+	private static void hold(ServerPlayer player, ItemStack stack) {
+		ItemStack was = player.getMainHandItem().copy();
+		player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+		if (!was.isEmpty()) player.getInventory().add(was);
+	}
+
 	/** Opens the company tab. @return its {@code CompanyTab} */
 	private static Object companyTabOf(ClientGameTestContext context, MarketScreen screen) {
 		Object tab = context.computeOnClient(c -> get(screen, "companyTab"));
@@ -129,7 +136,9 @@ final class ClientCompanyCases {
 			context.getInput().pressKey(options -> options.keyInventory); // "e" is typed, not "close"
 			context.waitTicks(2);
 			check(context.computeOnClient(c -> c.gui.screen()) == screen, "the inventory key closed the screen while typing");
-			s.world.getServer().runOnServer(server -> player(server).setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.BANNER.red())));
+			s.world.getServer().runOnServer(server -> hold(player(server), new ItemStack(Items.BANNER.red())));
+			context.waitTicks(2);
+			context.runOnClient(c -> set(screen, "payByCard", false)); // an earlier case may have left a card of an empty account
 			long money = serverMoney(s);
 			press(context, tab, "confirmButton");
 			for (int i = 0; i < 60 && company(s) == null; i++) context.waitTick();
@@ -310,6 +319,7 @@ final class ClientCompanyCases {
 			context.waitTicks(2);
 			MarketScreen again = ClientChecklistTests.openStall(s);
 			Object tab2 = companyTabOf(context, again);
+			context.runOnClient(c -> set(again, "payByCard", false));
 			press(context, tab2, "dissolveButton");
 			check(company(s) != null, "given up without asking");
 			layouts(context, result, "company_dissolve", problems);
@@ -377,7 +387,7 @@ final class ClientCompanyCases {
 			s.world.getServer().runOnServer(server -> {
 				ServerPlayer player = player(server);
 				Market market = market(server, stall);
-				player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.BANNER.blue()));
+				hold(player, new ItemStack(Items.BANNER.blue()));
 				com.akf.tradeexpansion.company.CompanyService.handle(player, new com.akf.tradeexpansion.network.CompanyRequestC2S(market.id(),
 						com.akf.tradeexpansion.network.CompanyRequestC2S.Action.FOUND, 0, "暁商会", false));
 				CompanyData.Company c = CompanyData.get(server).find(player.getUUID());

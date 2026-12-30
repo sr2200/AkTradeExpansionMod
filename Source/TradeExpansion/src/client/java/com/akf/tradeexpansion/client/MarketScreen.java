@@ -413,14 +413,17 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	/**
 	 * Makes tabs fit {@code room}: from widths of their labels and {@code padding} to widths at which {@link FittedButton}
-	 * draws every label at the same scale.
+	 * draws every label at the same scale; when they fit at full size, what is left is shared evenly.
 	 */
 	static void shrinkTabs(int[] widths, int padding, int room) {
 		int margins = 4; // of a button's label, both sides
 		int text = 0;
 		for (int w : widths) text += w - padding;
 		int left = Math.max(0, room - margins * widths.length);
-		for (int i = 0; i < widths.length; i++) widths[i] = margins + (widths[i] - padding) * left / Math.max(1, text);
+		for (int i = 0; i < widths.length; i++) {
+			int label = widths[i] - padding;
+			widths[i] = margins + (left >= text ? label + (left - text) / widths.length : label * left / text);
+		}
 	}
 
 	// ---- access for the staff tab (Q) ----
