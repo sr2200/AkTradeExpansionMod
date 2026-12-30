@@ -14,7 +14,6 @@ import com.akf.tradeexpansion.network.MapBuyC2S;
 import com.akf.tradeexpansion.network.QuestResultS2C;
 import com.akf.tradeexpansion.trade.TradeResult;
 import com.akf.tradeexpansion.trade.TradeService;
-import com.mojang.datafixers.util.Pair;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
@@ -39,7 +38,7 @@ import java.util.Set;
 
 /**
  * AB-14 (v1.44): the map shop of the request tab. Every market offers up to {@code adventure.mapOffers} explorer maps a
- * day, each to a structure of a different kind from {@code exploreStructures} that no map pointed to yet; the price grows
+ * day, each to a structure of a different kind from {@code exploreStructures} that was no target lately; the price grows
  * with the distance like the rewards of the explorations. The offers are not saved: they are made when the screen is
  * first opened on a day (one structure search each, at most {@code mapSearchesPerDay} a day on the whole server) and
  * kept in memory; a bought map leaves the offers for everybody.
@@ -100,28 +99,28 @@ public final class MapShop {
 		List<Offer> offers = new ArrayList<>();
 		for (Holder<Structure> structure : pool) {
 			if (offers.size() >= config.mapOffers || !takeSearch(today)) break;
-			Offer offer = find(level, market, structure);
+			Offer offer = find(level, market, structure, now);
 			if (offer != null) offers.add(offer);
 		}
 		OFFERS.put(market.id(), new Day(today, offers));
 		if (!offers.isEmpty()) TradeExpansion.LOGGER.info("Market #{} sells {} maps today", market.id(), offers.size());
 	}
 
-	private static Offer find(ServerLevel level, Market market, Holder<Structure> structure) {
+	private static Offer find(ServerLevel level, Market market, Holder<Structure> structure, long now) {
 		TradeExpansionConfig.Adventure config = config();
 		Identifier id = structure.unwrapKey().map(ResourceKey::identifier).orElse(null);
 		if (id == null) return null;
-		Pair<BlockPos, Holder<Structure>> found;
+		BlockPos found;
 		try {
-			found = AdventureService.findTarget(level, market, structure); // finding it marks it, so the next map goes elsewhere
+			found = AdventureService.findTarget(level, market, structure, 0, now);
 		} catch (RuntimeException e) {
 			TradeExpansion.LOGGER.warn("Map shop search for market #{} failed: {}", market.id(), e.toString());
 			return null;
 		}
 		if (found == null) return null;
-		double distance = market.horizontalDistanceTo(found.getFirst());
+		double distance = market.horizontalDistanceTo(found);
 		long price = AdventureMath.requestReward(config.mapPrice, distance, config.rewardPerThousandBlocks, config.rewardMaxMultiplier);
-		return price <= 0 ? null : new Offer(id, found.getFirst(), price);
+		return price <= 0 ? null : new Offer(id, found, price);
 	}
 
 	/** Uses one map shop search of the day; false when none is left. */
@@ -177,6 +176,7 @@ public final class MapShop {
 			ItemStack map = AdventureService.map(level, offer.target(), MapDecorationTypes.TARGET_X,
 					Component.translatable("item.ak_trade_expansion.ruin_map", AdventureNames.structure(offer.structure())));
 			Payments.payWhile(player, market, offer.price(), request.useCard(), () -> AdventureService.give(player, map));
+			TargetData.get(level.getServer()).add(market.dimension().identifier(), offer.structure(), offer.target(), now);
 			if (TradeExpansionConfig.get().log.trades) {
 				TradeExpansion.LOGGER.info("{} BUY MAP {} at {} @market#{} price={}{}", player.getPlainTextName(), offer.structure(),
 						offer.target().toShortString(), market.id(), CoinItem.formatCopper(offer.price()), request.useCard() ? " (card)" : "");

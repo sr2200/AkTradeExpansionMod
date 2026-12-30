@@ -1,6 +1,6 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4.1 / Fabric）
 
-- 版：v2.05（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q67 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-30
+- 版：v2.06（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q67 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-30
 - 対象：Minecraft Java Edition 26.4.1、Java 25（v1.00 までは 26.3、v1.01〜v1.94 は 26.4）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4、v1.95 で 26.4.1 に移した）：Fabric Loader 0.20.1、Fabric API 0.170.1+26.4.1（遊ぶ人に要るのは 0.169.3 以上のまま）、Loom 1.20-SNAPSHOT（実際に解決されたのは 1.20.2、`net.fabricmc.fabric-loom`）、Gradle 9.9.4、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
 - 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、村人と村の生産 AC、開拓地 AD（v1.54））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
@@ -996,6 +996,7 @@ MarketRegistry
 - 【v0.81】商人の手帳の帳簿は別の SavedData `ak_trade_expansion:ledger`（サーバー全体に1つ）：プレイヤーごとの仕入れ値・日ごとの記録・日報を出した日・日報を止めたか・価格メモ（項目は T-5）。【v1.09】図鑑の `seen_goods`、商人の位の `volume`・`requests`・`markets`・`rank`（W-1・W-2。どれも省略可能で、無い時は残っている記録から始める）。【v1.31】店の棚の `shop_takings`・`shop_customer_items`（AA-5。省略可能、無い時は 0）。
 - 【v1.62】測量した地図の買い取り（AB-20）で売った土地は別の SavedData `ak_trade_expansion:surveys`（サーバー全体に1つ）：`regions`（次元 `dimension`、32 × 32 チャンクの区画の `x`・`z`、売ったチャンクのビット `bits`（long 16個））。無い時は空。
 - 【v1.71】遠征（AB-22）の記録は別の SavedData `ak_trade_expansion:expeditions`（サーバー全体に1つ）：資源ワールドの次元ごとに今の世代の番号・見つけた構造物と人・地図を渡した依頼、まだ市場に知らせていない発見。【v1.74】その世代の野営地の市場の ID（省略可能な `camp`、AB-24）。世代の番号が変わったら、その次元の前の記録は捨てる。依頼の `adventure` には省略可能な `dimension`（行き先の次元）。
+- 【v2.06】冒険の依頼と買った地図が指した場所（AB-2）は別の SavedData `ak_trade_expansion:adventure_targets`（サーバー全体に1つ）：`targets`（場所ごとに1件：次元 `dimension`・構造物 `structure`・`x`・`z`・最後に出した市場の時計の時刻 `time`）
 - 【v1.75】資源ワールドの落とし物（AB-25）は別の SavedData `ak_trade_expansion:recoveries`（サーバー全体に1つ）：次の番号 `next_id` と、死んだ1回分ごとの `claims`（`id`・`player`・`dimension`・`generation`・`pos`・`kept`（回収屋が預かっているか）・`entities`（落ちているアイテムの UUID）・`items`・`fee`）。預かっている物はここにしか無い。
 - 【v1.89】市場の `last_relief`（最後に救援が届いた時の市場の時計）。省略可能（AB-7）。
 - 【v1.65】市場の `antique_day`（目利きが最後に骨董品を買った日）と `antiques_sold`（その日に買った数）。どちらも省略可能（AB-21）。
@@ -3545,7 +3546,7 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 | 【v1.75】落とし物の回収と保険（AB-25） | 資源ワールドで死んだ時、「遠征の保険証」があれば持ち物を全部預かってもらえ、無ければ市場でお金を払って拾ってきてもらえる |
 | 【v1.76】探検家を資源ワールドへ送る（AB-26） | 雇い人の探検家（Q-7）を、今の世代の資源ワールドにある遺跡へ送れる。途中で世界が作り直されると手ぶらで帰る |
 | 【v1.40】前線の市場（AB-11） | ネザー要塞・砦の遺跡・古代都市・森の洋館の近くの市場は前線の市場になり、食料・松明・矢などの補給品を高く買い取る |
-| 実装 | `adventure/AdventureService`（依頼を作る・地図・進み具合・襲撃・発見）、`adventure/AdventureNames`（構造物の名前・依頼の題・アイコン）、`adventure/Feat`（ニュース）、`core/AdventureMath`（報酬の計算）、`mixin/RaidMixin`（襲撃の勝ち）、`quest/Request.Adventure`、【v1.36】`adventure/ReliefService`（救援）・`adventure/RumorService`（うわさ）・`quest/Request.Relief`、【v1.37】`loot/AncientCoins`（古い金貨の戦利品）・`adventure/CollectorRequests`（収集家の依頼） |
+| 実装 | `adventure/AdventureService`（依頼を作る・地図・進み具合・襲撃・発見）、`adventure/AdventureNames`（構造物の名前・依頼の題・アイコン）、`adventure/Feat`（ニュース）、`core/AdventureMath`（報酬の計算）、`adventure/TargetData`・`core/TargetHistory`（前に出した場所と、次の行き先の選び方。v2.06）、`mixin/RaidMixin`（襲撃の勝ち）、`quest/Request.Adventure`、【v1.36】`adventure/ReliefService`（救援）・`adventure/RumorService`（うわさ）・`quest/Request.Relief`、【v1.37】`loot/AncientCoins`（古い金貨の戦利品）・`adventure/CollectorRequests`（収集家の依頼） |
 
 #### AB-2. 討伐の懸賞と探検の依頼
 
@@ -3553,7 +3554,7 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 |---|---|
 | 数 | 1市場に `adventure.requestsPerMarket`（既定 1）件。普通の依頼（`quest.maxPerMarket`、依頼所の追加も）・輸送依頼とは別に数える。依頼を入れ替える時（`quest.refreshDays` ごと、J章）に、空いた枠ごとに `requestChance`（既定 0.6）の確率で作る |
 | 種類 | `bountyShare`（既定 0.4）の確率で討伐の懸賞、ほかは探検の依頼。その次元で生成されない構造物（`ChunkGeneratorStructureState.getPlacementsForStructure` が空）は候補にしないので、片方の候補が無ければもう片方になる |
-| 目的地 | 探検は `exploreStructures`（既定：砂漠のピラミッド・ジャングルの寺院・イグルー・ウィッチの小屋・難破船・海底遺跡（冷たい海・暖かい海）・旅路の遺跡・試練の間・古代都市・海底神殿・森の洋館、ネザーではネザー要塞・砦の遺跡）、懸賞は `bountyStructures`（既定：略奪者の前哨基地）から1つ選び、市場の中心から `maxDistance`（既定 3,000 ブロック）が届く分だけ（構造物の配置間隔で数え、`searchRadiusChunks` 個まで）、バニラの探検家の地図と同じ探し方（`findNearestMapStructure`、まだ地図が指していない構造物）で探す（`AdventureService.findTarget`）。`minDistance`（既定 150 ブロック）より近いか、`maxDistance` より遠ければ作らない（【v1.85】前は遠さの上限が無く、13,527 ブロック先の依頼が出た） |
+| 目的地 | 探検は `exploreStructures`（既定：砂漠のピラミッド・ジャングルの寺院・イグルー・ウィッチの小屋・難破船・海底遺跡（冷たい海・暖かい海）・旅路の遺跡・試練の間・古代都市・海底神殿・森の洋館、ネザーではネザー要塞・砦の遺跡）、懸賞は `bountyStructures`（既定：略奪者の前哨基地）から1つ選び、市場の中心から `maxDistance`（既定 3,000 ブロック）が届く分だけ（構造物の配置間隔で数え、`searchRadiusChunks` 個まで）、バニラの探検家の地図と同じ探し方（`findNearestMapStructure`、まだ地図が指していない構造物）で探す（`AdventureService.findTarget`）。【v2.06】前の 30 日（`TargetHistory.AVOID_DAYS`）に冒険の依頼か買った地図が指した場所は避けて、次に近い場所を探す（1回に最大 8 か所）。ほかに無い時だけ、いちばん前に出した場所にもう一度出す（前の依頼がまだ残っているかもしれない `durationDays`（5日）のうちは出さず、依頼を作らない）。`minDistance`（既定 150 ブロック）より近いか、`maxDistance` より遠ければ作らない（【v1.85】前は遠さの上限が無く、13,527 ブロック先の依頼が出た） |
 | 探す回数 | 構造物を探す処理は重いので、サーバー全体で市場の時計の1日に `searchesPerDay`（既定 8）回まで。使い切った日は冒険の依頼を作らない（枠は次の入れ替えまで空く） |
 | 報酬 | `ceil(もと × min(rewardMaxMultiplier, 1 ＋ rewardPerThousandBlocks × 距離 ÷ 1000))`（`AdventureMath.requestReward`）。もとは探検 `exploreReward`（既定 150c）、懸賞 `bountyReward`（既定 250c）。既定では 500 ブロックで 1.5 倍、2000 ブロック以上で 3 倍。画面と受け取りでは、普通の依頼と同じく評判の上乗せ（M章）と豪商の上乗せ（W-1）が入る |
 | 難易度 | 報酬で ★1〜2（普通の依頼の `quest.difficultyThresholds`。★3 にはしないので、評判が低くても受けられる） |
@@ -3755,7 +3756,7 @@ ideas.md L章の「遺跡の地図を売る」。お金で遺跡の場所を買�
 | 保存・通信 | 品は保存しない（サーバーのメモリにだけ持ち、止めると消える。次に開いた時に別の遺跡でそろえ直す）。スナップショットに `maps`（構造物・中心からの位置・距離・値段）、`MapBuyC2S`、`QuestResultS2C` の種類 `BUY_MAP` を足したので `VersionCheck.PROTOCOL` を 10 にした（F-2） |
 | 実装 | `adventure/MapShop`（品をそろえる・買う）、`AdventureService.map`（地図を作る、探検の依頼と共通）、`network/MapBuyC2S`、`MarketSnapshotS2C.MapOfferView`、`client/QuestTab`（一覧の地図の行と右の欄） |
 
-- 探していない構造物を指すので、同じ遺跡の地図を何度も買うことはない。売れ残った品の構造物も「地図が指した」扱いになり、後の地図・探検の依頼の行き先にはならない（構造物はいくらでもあるので困らない）。
+- 前の 30 日に冒険の依頼か買った地図が指した場所は避ける（【v2.06】AB-2 の目的地と同じ）ので、同じ遺跡の地図を続けて買うことはない。売れ残った品の場所は記録しない（ゲーム本体の印が残っている間だけ、後の行き先から外れる）。
 - 「行ったことのある遺跡は安い」案は、入った遺跡を記録する仕組みが無いので入れていない（出土の記録と一緒に考える）。
 
 #### AB-15. 骨董品【v1.45 追加】
@@ -5235,6 +5236,7 @@ src/main/resources/
 | v2.03 | 2026-12-30 | 自分の商会の段階5 本店の建物・記念像・進捗・使い方の説明（AF-10。AF-7・AF-8・N-4・N-11・R章・F-2・G章）：格が「大手」で25種類目の建物「商会の本店」（本店の1日の商い点の上限 1.5倍、旗は商会の紋、額縁に商会の記録）、「地域一番」で記念像（50,000c、飾り）。進捗5つ（全部で69個）。「？」に「自分の商会」の章。設定 `company.hallDailyMultiplier`・`company.statueCost`、`VersionCheck.PROTOCOL` 38。これで AF章はすべて実装した |
 | v2.04 | 2026-12-30 | 自分の商会を独立したタブにした（AF-6・AF-10）：交易画面と手帳の「雇い人」の中での切り替えをやめ、どちらにも「商会」のタブを足した。通信と保存の形は同じ。あわせて、本店の市場が消えて休業中の支店が本店になった時にすぐ開くようにした（AF-3） |
 | v2.05 | 2026-12-30 | 勢力のつり合い（AF-4）：小さい村で1日で「筆頭」にならないように、レベル1〜4 の村の8つの商会の点を 1,000・2,000・3,500・5,500 から 2,500・3,500・5,000・6,500 に上げた（遊んだ記録から。レベル5は同じ） |
+| v2.06 | 2026-12-30 | 冒険の依頼と地図屋の行き先（AB-2・AB-14・F-1）：同じ場所に何度も出ていたのを直した（遊んだ記録では、懸賞の約半分が同じ前哨基地）。ゲーム本体の「地図が指した」印は、できあがったチャンクでは保存されず、読み込み直すと消えるため。出した場所を `adventure_targets` に覚え、30日は避ける。ほかに無い時だけ、いちばん前に出した場所にもう一度出す |
 | v1.75 | 2026-12-26 | 落とし物の回収と保険（AB-25 新設。AB-22・D-2・F-1・F-2・G章）：AK Spare Earth の資源ワールドで死んだ時、「遠征の保険証」があれば持ち物を落とさず預かってもらえ、無ければ市場で手数料を払って、残っている物を拾ってきてもらえる。保存に `recoveries`、`RecoverC2S`、`VersionCheck.PROTOCOL` 29 |
 | v1.74 | 2026-12-26 | 遠征の野営地（AB-24 新設。AB-22・D-1・D-3・F-1・G章・付録）：AK Spare Earth の資源ワールド・資源ネザーの世代ごとに1回、最初に入った人の近くに、補給品を高めに売り、見つけた物を安めに買い取る屋台と商人の野営地ができる。世代と一緒に消える |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |

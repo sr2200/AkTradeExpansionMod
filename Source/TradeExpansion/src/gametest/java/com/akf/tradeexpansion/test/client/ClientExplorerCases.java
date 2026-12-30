@@ -1,11 +1,13 @@
 package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.adventure.AdventureService;
+import com.akf.tradeexpansion.adventure.TargetData;
 import com.akf.tradeexpansion.client.MarketScreen;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.ExplorerMath;
 import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketOrigin;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.network.StaffS2C;
@@ -22,6 +24,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -280,18 +283,52 @@ final class ClientExplorerCases {
 					ServerLevel level = server.overworld();
 					var structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(Identifier.parse(id)).orElse(null);
 					if (structure == null || level.getChunkSource().getGeneratorState().getPlacementsForStructure(structure).isEmpty()) return null;
-					var target = AdventureService.findTarget(level, market, structure);
-					return target == null ? null : market.horizontalDistanceTo(target.getFirst());
+					BlockPos target = AdventureService.findTarget(level, market, structure, 0, MarketClock.now(level));
+					return target == null ? null : market.horizontalDistanceTo(target);
 				});
 				if (distance == null) continue;
 				targets++;
 				check(distance <= limit, "%s is a target %s blocks away", id, distance);
 			}
 			check(targets > 0, "no target for adventure requests within %s blocks of %s", limit, market.center());
+			notTheSamePlace(world, market);
 		} finally {
 			world.getServer().runOnServer(server -> ExplorerSites.clear());
 			world.close();
 		}
+	}
+
+	/** AB-2 (v2.06): a place that was a target is avoided, also after the game forgot that a map points to it. */
+	private static void notTheSamePlace(TestSingleplayerContext world, Market market) {
+		Identifier id = Identifier.withDefaultNamespace("ruined_portal"); // many near every place
+		BlockPos first = world.getServer().computeOnServer(server -> target(server, market, id));
+		check(first != null, "no %s near %s", id, market.center());
+		forgetMark(world, first, id);
+		BlockPos again = world.getServer().computeOnServer(server -> target(server, market, id));
+		check(first.equals(again), "the game did not forget the mark of %s: %s was found next", first, again);
+		forgetMark(world, first, id);
+		BlockPos other = world.getServer().computeOnServer(server -> {
+			TargetData.get(server).add(market.dimension().identifier(), id, first, MarketClock.now(server.overworld()));
+			return target(server, market, id);
+		});
+		AutotestReport.LOGGER.info("targets for {}: {}, then {}", id, first, other);
+		check(other != null && !other.equals(first), "the target after %s is %s", first, other);
+	}
+
+	private static BlockPos target(MinecraftServer server, Market market, Identifier id) {
+		ServerLevel level = server.overworld();
+		return AdventureService.findTarget(level, market, level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(id).orElseThrow(), 0,
+				MarketClock.now(level));
+	}
+
+	/** Takes back the mark "a map points here", like loading a chunk again that was not saved since. */
+	private static void forgetMark(TestSingleplayerContext world, BlockPos pos, Identifier id) {
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			var chunk = level.getChunk(pos.getX() >> 4, pos.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
+			chunk.getStartForStructure(level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValue(id)).setReferences(0);
+			level.onStructureStartsAvailable(chunk);
+		});
 	}
 
 	private static void resize(ClientGameTestContext context, int[] size) {

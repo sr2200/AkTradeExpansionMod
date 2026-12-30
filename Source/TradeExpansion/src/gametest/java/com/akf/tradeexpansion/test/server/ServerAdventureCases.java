@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.adventure.AdventureRelics;
 import com.akf.tradeexpansion.adventure.AdventureService;
 import com.akf.tradeexpansion.adventure.CollectorRequests;
 import com.akf.tradeexpansion.adventure.MapShop;
+import com.akf.tradeexpansion.adventure.TargetData;
 import com.akf.tradeexpansion.adventure.SurveyData;
 import com.akf.tradeexpansion.adventure.SurveyShop;
 import com.akf.tradeexpansion.adventure.AntiqueShop;
@@ -198,9 +199,9 @@ final class ServerAdventureCases {
 					equal(0, c.count(player, BuiltInRegistries.ITEM.getValue(dune)), "templates after the report with them");
 					that(c.balance(player) - before >= plainReward + 150, "the report with the template paid %d (plain %d)", c.balance(player) - before, plainReward);
 				})));
-		cases.add(partial("map_shop", List.of("63-32"),
+		cases.add(partial("map_shop", List.of("63-32", "63-72"),
 				"地図屋（市場に直接入れた品「砂漠のピラミッド 120c」）が、画面のスナップショットの地図の一覧に方角・距離・値段つきで出て、違う値段で買うと PRICE_CHANGED で何も取られず、"
-						+ "お金が足りないと INSUFFICIENT_FUNDS、正しい値段で買うと代金が財布から減って「遺跡の地図（砂漠のピラミッド）」が1枚もらえ、品が一覧から消えて、もう一度買うと NOT_AVAILABLE になること"
+						+ "お金が足りないと INSUFFICIENT_FUNDS、正しい値段で買うと代金が財布から減って「遺跡の地図（砂漠のピラミッド）」が1枚もらえ、品が一覧から消えて、もう一度買うと NOT_AVAILABLE になること。買った地図の場所が「前に出した場所」に1度だけ残り、保存し直しても残ること"
 						+ "（品が構造物を探して毎日そろう所・地図の見た目・画面のボタンは見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 					c.openStall(player, stall);
@@ -231,6 +232,12 @@ final class ServerAdventureCases {
 					that(map.get(DataComponents.ITEM_NAME) != null && map.get(DataComponents.ITEM_NAME).getContents() instanceof TranslatableContents t
 							&& t.getKey().equals("item.ak_trade_expansion.ruin_map"), "the map is named %s", map.get(DataComponents.ITEM_NAME));
 					that(MapShop.offers(market, now).isEmpty(), "the bought map is still offered: %s", MapShop.offers(market, now));
+					var dimension = market.dimension().identifier();
+					TargetData targets = TargetData.get(c.level().getServer());
+					targets.add(dimension, PYRAMID, target, now); // the same place again: kept once
+					var saved = TargetData.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, targets).getOrThrow();
+					var history = TargetData.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, saved).getOrThrow().history(dimension, PYRAMID);
+					equal(1, history.stream().filter(p -> p.x() == target.getX() && p.z() == target.getZ() && p.time() == now).count(), "notes of the bought map's place");
 					c.forget(player);
 					MapShop.buy(player, new MapBuyC2S(market.id(), PYRAMID, 120, false));
 					that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_AVAILABLE, "buying a sold map gave %s", ServerChapterCases.questResult(c, player));
