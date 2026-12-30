@@ -325,6 +325,10 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		cases.add(new ClientCase("reopen_world_keeps_market",List.of("4-3"), null, true, ClientTradeCases::reopenWorld));
 		cases.add(new ClientCase("reopen_world_keeps_town_and_staff", List.of("22-11", "22-40", "23-8", "24-8"), null, true, ClientReopenCases::townAndStaff,
 				List.of("26-18"), "運び屋（運送中）と、おまかせの運び屋（2種類の荷と帰り荷、休止中）の所持金・荷（種類ごと）・様子・ログが保存データでも雇い人タブでも同じで、運送中の運び屋が続きから行き先に着くこと（番頭は見ていない）"));
+		cases.add(new ClientCase("reopen_world_keeps_crest_and_figures", List.of("62-4"),
+				"Lv2 の銀行に掲げた商人の紋（黄地に赤十字・黒枠）が、ワールドを閉じて開き直しても建物の記録とすべての旗に残り、外すと建物の元の旗に戻ること（7つの見た目は looksLevel=2c の画像で見る）",
+				true, ClientReopenCases::crestAndFigures, List.of("56-2"),
+				"姿を隠した番頭がワールドを開き直しても隠れたままで、立つ場所を決めた番頭は同じ場所に立ち、雇い人タブの表示も同じこと"));
 		cases.add(new ClientCase("where_show_lines", List.of("11-2"),
 				"where show で、黄（同じ市場の範囲）・赤（新しい市場を作れない範囲）・青（数える範囲）の点がそれぞれの円の上に、地面（いちばん上のブロック＋0.3）に届き、where hide と30秒で止まること（緑の村の範囲は where_show_natural_village で見る。見やすさは画像で確認）",
 				true, ClientParticleCases::whereShow));

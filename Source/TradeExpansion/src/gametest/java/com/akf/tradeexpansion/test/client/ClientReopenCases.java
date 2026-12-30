@@ -326,6 +326,156 @@ final class ClientReopenCases {
 		if (staffFailed != null) throw new AlsoFailed(staffFailed);
 	}
 
+	/** Employees' villagers near the stall: where each stands, by employee id. */
+	private static Map<Integer, BlockPos> hands(MinecraftServer server, BlockPos stall) {
+		MarketRegistry registry = MarketRegistry.get(server);
+		com.akf.tradeexpansion.staff.HiredHands.update(server, registry);
+		Map<Integer, BlockPos> hands = new LinkedHashMap<>();
+		server.overworld().getEntitiesOfClass(com.akf.tradeexpansion.entity.HiredHandEntity.class, new net.minecraft.world.phys.AABB(stall).inflate(24), h -> !h.isRemoved())
+				.forEach(h -> hands.put(h.employeeId(), h.blockPosition()));
+		return hands;
+	}
+
+	private static void showEmployees(Session s) {
+		s.world.getServer().runOnServer(server -> {
+			var config = com.akf.tradeexpansion.config.ConfigManager.copy(com.akf.tradeexpansion.config.TradeExpansionConfig.get());
+			config.staff.showEmployees = true;
+			com.akf.tradeexpansion.config.ConfigManager.apply(config);
+		});
+	}
+
+	/** Banners of the building: {all, with its crest}. */
+	private static int[] banners(ServerLevel level, Facility f) {
+		int[] n = new int[2];
+		BoundingBox b = f.box();
+		for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+			if (!(level.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.AbstractBannerBlock banner)) continue;
+			n[0]++;
+			if (f.crest() != null && banner.getColor() == f.crest().base()
+					&& level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.BannerBlockEntity be && be.getPatterns().equals(f.crest().patterns())) n[1]++;
+		}
+		return n;
+	}
+
+	/**
+	 * 62-4 (the result): a level 2 bank with a merchant's crest keeps it, on its data and on every banner, after the world
+	 * is closed and opened again, and the crest is still taken down to the look's own banner. 56-2 / 56-3 (also): a hidden
+	 * employee stays hidden, and one with a chosen place stands there.
+	 */
+	static void crestAndFigures(Session s, CaseResult.Builder result, CaseResult.Builder also) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		ClientTownCases.Saved saved = ClientTownCases.save(s);
+		BlockPos stall = s.stall;
+		Identifier bank = ClientTownCases.id("bank");
+		net.minecraft.world.phys.Vec3 start = s.world.getServer().computeOnServer(server -> player(server).position());
+		BoundingBox[] site = new BoundingBox[1];
+		Throwable staffFailed = null;
+		try {
+			ClientStaffMoreCases.fresh(s, c -> c.showEmployees = true);
+			int[] before = s.world.getServer().computeOnServer(server -> {
+				ServerLevel level = server.overworld();
+				Market home = market(server, stall);
+				long now = MarketUpkeep.touch(level, home);
+				int dx = other(server, home).center().getX() >= stall.getX() ? -1 : 1;
+				BlockPos origin = ground(server, stall.getX() + 40 * dx, stall.getZ());
+				FacilityDefinition def = FacilityCatalog.get(bank);
+				var template = com.akf.tradeexpansion.development.FacilityBuilder.template(server, def, "plains", 2, false).orElseThrow();
+				var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings();
+				site[0] = template.getBoundingBox(settings, origin);
+				template.placeInWorld(level, origin, origin, settings, net.minecraft.util.RandomSource.create(1), net.minecraft.world.level.block.Block.UPDATE_ALL);
+				BlockPos sign = null;
+				for (BlockPos p : BlockPos.betweenClosed(site[0].minX(), site[0].minY(), site[0].minZ(), site[0].maxX(), site[0].maxY(), site[0].maxZ())) {
+					if (level.getBlockState(p).is(com.akf.tradeexpansion.registry.ModBlocks.FACILITY_SIGN)) sign = p.immutable();
+				}
+				check(sign != null, "the bank has no sign");
+				Facility f = new Facility(bank, FacilityKind.BANK);
+				f.start(origin, Rotation.NONE, origin, site[0], "plains", now, now);
+				f.complete(sign);
+				f.startUpgrade("a", false, now);
+				f.finishUpgrade(false);
+				var patterns = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BANNER_PATTERN);
+				f.setCrest(new com.akf.tradeexpansion.development.MerchantCrest.Crest(net.minecraft.world.item.DyeColor.YELLOW,
+						new net.minecraft.world.level.block.entity.BannerPatternLayers.Builder()
+								.add(patterns.getOrThrow(net.minecraft.world.level.block.entity.BannerPatterns.STRAIGHT_CROSS), net.minecraft.world.item.DyeColor.RED)
+								.add(patterns.getOrThrow(net.minecraft.world.level.block.entity.BannerPatterns.BORDER), net.minecraft.world.item.DyeColor.BLACK).build()));
+				home.facilities().put(bank, f);
+				com.akf.tradeexpansion.development.MerchantCrest.apply(level, f);
+				MarketRegistry.get(server).setDirty();
+				return banners(level, f);
+			});
+			check(before[0] > 0 && before[0] == before[1], "before closing the world %d of %d banners have the crest", before[1], before[0]);
+
+			// Two clerks: one hidden, one with a chosen place.
+			Object staff = openTab(s);
+			List<Identifier> goods = data(context, staff).clerkGoods();
+			ClientStaffMoreCases.request(s, StaffRequestC2S.Action.HIRE_CLERK, -1, goods.get(0), -1, 0, 0, 1, 0);
+			ClientStaffMoreCases.request(s, StaffRequestC2S.Action.HIRE_CLERK, -1, goods.get(1), -1, 0, 0, 1, 0);
+			check(waitClient(context, c -> ((StaffS2C) get(staff, "data")).staff().size() == 2, 60), "two clerks were not hired");
+			int hidden = data(context, staff).staff().get(0).id(), placed = data(context, staff).staff().get(1).id();
+			ClientStaffMoreCases.request(s, StaffRequestC2S.Action.HIDE, hidden, goods.get(0), -1, 0, 0, 0, 1);
+			context.setScreen(() -> null);
+			BlockPos place = s.world.getServer().computeOnServer(server -> {
+				BlockPos p = ground(server, stall.getX() - 9, stall.getZ() + 9);
+				Employee e = MarketRegistry.get(server).employees().stream().filter(x -> x.id() == placed).findFirst().orElseThrow();
+				set(e, "stand", p);
+				MarketRegistry.get(server).setDirty();
+				return p;
+			});
+			context.waitTicks(20);
+			Map<Integer, BlockPos> handsBefore = s.world.getServer().computeOnServer(server -> hands(server, stall));
+			check(handsBefore.equals(Map.of(placed, place)), "before closing the world the villagers stand at %s (#%d hidden, #%d at %s)", handsBefore, hidden, placed, place);
+
+			reopen(s);
+			showEmployees(s);
+			context.waitTicks(40);
+
+			int[] after = s.world.getServer().computeOnServer(server -> banners(server.overworld(), market(server, stall).facilities().get(bank)));
+			check(java.util.Arrays.equals(before, after), "after opening the world again %d of %d banners have the crest (%d before)", after[1], after[0], before[1]);
+			try {
+				Map<Integer, BlockPos> handsAfter = s.world.getServer().computeOnServer(server -> hands(server, stall));
+				check(handsAfter.equals(handsBefore), "the villagers stood at %s, after opening the world again %s", handsBefore, handsAfter);
+				Object tab = openTab(s);
+				check(view(context, tab, hidden).hidden() && !view(context, tab, placed).hidden(), "the staff tab does not say which one is hidden");
+				check(view(context, tab, placed).stand().equals(java.util.Optional.of(place)), "the staff tab's place: %s", view(context, tab, placed).stand());
+			} catch (AssertionError e) {
+				staffFailed = e;
+			}
+			context.setScreen(() -> null);
+
+			// How the banners look now, then the crest goes.
+			List<net.minecraft.world.phys.Vec3[]> flags = s.world.getServer().computeOnServer(server -> ClientLookCases.flags(server.overworld(), site[0]));
+			for (int k = 0; k < flags.size(); k++) {
+				ClientLookCases.view(s, flags.get(k)[0], flags.get(k)[1]);
+				screenshot(context, result, "62-4_crest_after_reopen_" + (k + 1));
+			}
+			int[] own = s.world.getServer().computeOnServer(server -> {
+				Facility f = market(server, stall).facilities().get(bank);
+				var crest = f.crest();
+				f.setCrest(null);
+				com.akf.tradeexpansion.development.MerchantCrest.apply(server.overworld(), f);
+				f.setCrest(crest);
+				return banners(server.overworld(), f);
+			});
+			check(own[0] == before[0] && own[1] == 0, "after taking the crest down %d of %d banners still have it (%d banners before)", own[1], own[0], before[0]);
+		} finally {
+			context.setScreen(() -> null);
+			s.world.getServer().runOnServer(server -> {
+				if (site[0] != null) {
+					BoundingBox b = site[0];
+					for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+						server.overworld().setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
+					}
+				}
+				player(server).teleportTo(start.x, start.y, start.z);
+			});
+			ClientTownCases.restore(s, saved, List.of("bank"), List.of());
+			cleanUp(s);
+			context.waitTicks(10);
+		}
+		if (staffFailed != null) throw new AlsoFailed(staffFailed);
+	}
+
 	private static void expect(ClientGameTestContext context, MarketScreen screen, String name, String status, List<String> problems) {
 		List<String> row = ClientTownCases.row(context, screen, name);
 		if (!row.contains(status)) problems.add("the row of " + name + " does not say \"" + status + "\": " + row);

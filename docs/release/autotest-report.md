@@ -2,8 +2,8 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.233+26.4.1、2026-12-30 17:18、345 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、205 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.235+26.4.1、2026-12-30 17:31、345 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、207 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:20、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
@@ -13,7 +13,7 @@
 - クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:46、2 件中 0 件失敗
 - クライアント（AK Spare Earth）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:22、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.207+26.4.1、2026-12-30 10:05、2 件中 0 件失敗
-- チェックリスト 776 項目のうち、今回 自動で完了 255・一部を確認 442・失敗 0
+- チェックリスト 776 項目のうち、今回 自動で完了 255・一部を確認 443・失敗 0
 
 ## すべての項目
 
@@ -372,7 +372,6 @@
 | 1-5 | `item_tooltips` | クライアント | ✔ | 全部 |
 | 21-2 | `cargo_tooltip` | クライアント | ✔ | 荷箱の説明に中身・届け先・場所（ネザーなら「（ネザー）」）・報酬と保証金・依頼元・残り時間が出ること |
 | 21-8 | `cargo_tooltip` | クライアント | ✔ | 期限を過ぎた荷箱の説明が赤い「期限切れ（届けられません）」になり、残り時間が消えること |
-| 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
 | 3-10 | `buy_with_screen_buttons` | クライアント | ✔ | 全部 |
 | 2-9・2-10 | `buy_with_screen_buttons` | クライアント | ✔ | 交易画面のボタン（数量 1・8＋・64、購入する）で、合計が数量で変わり、表示どおりの額で買えること（「最大」・財布へのお釣りは見ていない） |
 | 3-1 | `price_arrows` | クライアント | ✔ | 全部 |
@@ -477,10 +476,7 @@
 | 68-1 | `staff_explorer` | クライアント | ✔ | 「探検家を雇う」で遺跡の一覧（日数・成功の見込み、ツールチップに給金）が出て、遺跡を選ぶと説明と「雇う（500c）」が出て、押すと探検家を雇え、雇う欄・遺跡の一覧・説明・探検家の欄が3つの大きさ×日本語・英語で重ならないこと（出かけて帰る所・村人の姿は見ていない） |
 | 68-8・68-9・68-10 | `staff_explorer_extras` | クライアント | ✔ | 遺跡の一覧で、近くにある遺跡に「約 1,300 ブロック」のツールチップ、まだ探していない遺跡に「調べている…」、無い遺跡に灰色の「近くに無い」が出て、無い遺跡は押しても選べず、探検家の欄の「食料」で手持ちのパンを1回分預けると「食料 ×16」になり、一覧のツールチップに腕前と預かった食料が出て、「変更」の遺跡の一覧で腕前の分だけ成功の見込みが上がり、3つの大きさ×日本語・英語で重ならないこと（近くの遺跡はテストで決めた場所） |
 | 59-16 | `staff_share_orders` | クライアント | ✔ | 番頭の「注文」に「＋ 株を買う注文を足す」「＋ 株を売る注文を足す」が出て、商会を選ぶと株数・値段・手数料と給金こみの額の説明が出て、「注文する」で注文が一覧に出ること（クリックして変える所・雇い人の一覧のツールチップも）。注文の一覧・商会の一覧・説明・右の欄が3つの大きさ×日本語・英語で重ならないこと（画面のボタンで取り消す所は見ていない） |
-| 63-49・63-50・63-52・63-62 | `quest_survey` | クライアント | ✔ | 製図家を入れた市場で、依頼タブの最後の行に「測量した地図の買い取り」が出て、選ぶと右の欄に値段（100チャンクで50c・1枚1,000cまで）と、持っている市場から約1,500ブロックの全部埋めた地図の見積もり（1枚・64チャンク・遠さと次元で約1.75倍・約56c）が出て、「地図を売る」を押すと地図が無くなり「買い取れる地図を持っていない」になり、行と右の欄が3つの大きさ×日本語・英語で重ならないこと（本当に歩いて埋めた地図・写し・重なった地図は見ていない） |
-| 63-57・63-60 | `quest_antiques` | クライアント | ✔ | 司書の仕事を入れた市場（学びの村）で、依頼タブの最後の行に「骨董品の鑑定」が出て、選ぶと右の欄に「3品そろいで1.5倍」・今日の残り・持っている3品の見積もり（3個・そろい1組・1,912c）が出て、「骨董品を売る」を押すと3品が無くなり、行と右の欄（売れる時・持っていない時・今日はもう買わない時）が3つの大きさ×日本語・英語で重ならないこと（博物館のある村・出土の記録のある品は見ていない） |
 | 65-8 | `settlement_title` | クライアント | ✔ | サーバーで開拓地にした市場で、タイトルに「開拓地」、ツールチップに村人とベッドの今の数と要る数が出て、3つの大きさ・日本語と英語ではみ出さないこと（前線の市場・村の特徴の行が一緒に出る時は見ていない） |
-| 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 | `quest_adventure` | クライアント | ✔ | 冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、救援の依頼（12 / 40 届いたもの）が「救援：○○ ×28」と緑で出て、選ぶと集まった数と自分の数が出て、収集家の依頼（鍛冶型）が「収集家：」で始まり報酬があり、受けた遺跡の品の依頼で「持っている数：0 / 1」が出て、掲示板に5種類の冒険のニュース（測量も）・救援の呼びかけ・遠くの市場のうわさが出て、5つの大きさ×日本語・英語で文字とツールチップが重ならないこと（本当に生まれた依頼・地図・報告・届ける所は見ていない） |
 | 60-11 | `villager_friend_discount` | クライアント | ✔ | 村人（12-1 の農民）を住人にして仲を顔なじみ（段階1）にすると、取引画面のコインの値段が、市場の商品でない鐘は 5% 安く（切り上げ）なって金色で出て、市場の商品のパンは変わらず、エメラルドをもらう取引には値段が出ないこと（屋台のおまけは見ていない） |
 | 61-3・61-9 | `shop_screen` | クライアント | ✔ | 店の棚（サーバーで置いて品と売上を入れたもの）を開くと、右の欄に選んだ品の相場「相場：1個 ○c」と売上が出て、「早く売る」「ふつう」「高く売る」のボタンに相場の 95%・105%・120% の値段が出て、「高く売る」を押すとサーバーの値段がその値段になって値段の欄にも入り、5つの大きさ×日本語・英語で文字が重ならないこと（値段の入力・村人の客が買う所・受け取るボタンは見ていない） |
 | 61-1 | `shop_shelf_look` | クライアント | ✔ | 店の棚（サーバーで置いてプレイヤーの方に向けたもの）が専用のテクスチャ（天板・正面の緑の布と金貨・側面・奥の日よけ・並べた品）で描かれ、モデルが見つからない形になっていないこと（画像は人が見る。レシピは見ていない） |
@@ -568,6 +564,12 @@
 | 71-34 | `company_hall_pictures` | クライアント | ✔ | 平原の見た目の「商会の本店」を建てて、正面・中の壁の額縁・記念像の画像を撮り、額縁が勝った商会8つと本店の分あり、看板を使うと商会のページが開くこと（形と見た目は人が画像で見る。Lv2・Lv3 とほかの村の見た目は建物の画像にある） |
 | 55-1・55-5 | `staff_special_orders` | クライアント | ✔ | 番頭の「注文」から「＋ 注文を足す」→ 品 → 「注文する」で注文が1件入り、一覧の行に数と上限が出て、ボタンが「注文(1)」になり、ボタン・一覧・品の一覧・数と上限の設定の文字が日本語と英語・画面の大きさ3種で重ならない・はみ出さないこと。staff.clerkOrders が 0 だと「注文」のボタンが出ないこと（今日の掘り出し物の水色の行・運び屋に出ないこと・残った注文の取り消しは見ていない） |
 | 56-1・56-2 | `staff_figure_page` | クライアント | ✔ | 番頭の名前の右の「姿」のボタンで姿のページが開き、「姿を隠す」「場所を選ぶ」「自動の場所に戻す」「戻る」があり、「姿を隠す」でボタンが「姿を出す」に変わり、文字が日本語と英語・画面の大きさ3種で重ならない・はみ出さないこと（ほかの市場・辞めた雇い人に出ないことは見ていない） |
+| 63-49・63-50・63-52・63-62 | `quest_survey` | クライアント | ✔ | 製図家を入れた市場で、依頼タブの最後の行に「測量した地図の買い取り」が出て、選ぶと右の欄に値段（100チャンクで50c・1枚1,000cまで）と、持っている市場から約1,500ブロックの全部埋めた地図の見積もり（1枚・64チャンク・遠さと次元で約1.75倍・約56c）が出て、「地図を売る」を押すと地図が無くなり「買い取れる地図を持っていない」になり、行と右の欄が3つの大きさ×日本語・英語で重ならないこと（本当に歩いて埋めた地図・写し・重なった地図は見ていない） |
+| 63-57・63-60 | `quest_antiques` | クライアント | ✔ | 司書の仕事を入れた市場（学びの村）で、依頼タブの最後の行に「骨董品の鑑定」が出て、選ぶと右の欄に「3品そろいで1.5倍」・今日の残り・持っている3品の見積もり（3個・そろい1組・1,912c）が出て、「骨董品を売る」を押すと3品が無くなり、行と右の欄（売れる時・持っていない時・今日はもう買わない時）が3つの大きさ×日本語・英語で重ならないこと（博物館のある村・出土の記録のある品は見ていない） |
+| 62-4 | `reopen_world_keeps_crest_and_figures` | クライアント | ✔ | Lv2 の銀行に掲げた商人の紋（黄地に赤十字・黒枠）が、ワールドを閉じて開き直しても建物の記録とすべての旗に残り、外すと建物の元の旗に戻ること（7つの見た目は looksLevel=2c の画像で見る） |
+| 56-2 | `reopen_world_keeps_crest_and_figures` | クライアント | ✔ | 姿を隠した番頭がワールドを開き直しても隠れたままで、立つ場所を決めた番頭は同じ場所に立ち、雇い人タブの表示も同じこと |
+| 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
+| 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 | `quest_adventure` | クライアント | ✔ | 冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、救援の依頼（12 / 40 届いたもの）が「救援：○○ ×28」と緑で出て、選ぶと集まった数と自分の数が出て、収集家の依頼（鍛冶型）が「収集家：」で始まり報酬があり、受けた遺跡の品の依頼で「持っている数：0 / 1」が出て、掲示板に5種類の冒険のニュース（測量も）・救援の呼びかけ・遠くの市場のうわさが出て、5つの大きさ×日本語・英語で文字とツールチップが重ならないこと（本当に生まれた依頼・地図・報告・届ける所は見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -631,9 +633,6 @@
 - 1-5 `item_tooltips`：[1-5_card.png](../../Source/TradeExpansion/build/autotest/screenshots/1-5_card.png)
 - 21-2 `cargo_tooltip`：[21-2_cargo_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/21-2_cargo_tooltip.png)
 - 21-8 `cargo_tooltip`：[21-8_cargo_expired.png](../../Source/TradeExpansion/build/autotest/screenshots/21-8_cargo_expired.png)
-- 2-2 `placement_hint`：[2-2_hint_join.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_join.png)
-- 2-2 `placement_hint`：[2-2_hint_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_refused.png)
-- 2-2 `placement_hint`：[2-2_hint_new.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_new.png)
 - 3-10 `buy_with_screen_buttons`：[3-10_bulk_64.png](../../Source/TradeExpansion/build/autotest/screenshots/3-10_bulk_64.png)
 - 3-1 `price_arrows`：[3-1_price_up.png](../../Source/TradeExpansion/build/autotest/screenshots/3-1_price_up.png)
 - 3-1 `price_arrows`：[3-1_price_down.png](../../Source/TradeExpansion/build/autotest/screenshots/3-1_price_down.png)
@@ -909,30 +908,8 @@
 - 59-16 `staff_share_orders`：[layout_en_us_854x480_GUI_0_share_orders_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_share_orders_setup.png)
 - 59-16 `staff_share_orders`：[layout_en_us_854x480_GUI_0_share_orders_guilds_to_buy.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_share_orders_guilds_to_buy.png)
 - 59-16 `staff_share_orders`：[layout_en_us_854x480_GUI_0_share_orders_guilds_to_sell.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_share_orders_guilds_to_sell.png)
-- 63-49・63-50・63-52・63-62 `quest_survey`：[63-49_survey_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-49_survey_selected.png)
-- 63-49・63-50・63-52・63-62 `quest_survey`：[63-50_survey_sold.png](../../Source/TradeExpansion/build/autotest/screenshots/63-50_survey_sold.png)
-- 63-49・63-50・63-52・63-62 `quest_survey`：[layout_ja_jp_854x480_GUI_auto_survey.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_survey.png)
-- 63-49・63-50・63-52・63-62 `quest_survey`：[layout_en_us_854x480_GUI_auto_survey.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_survey.png)
-- 63-57・63-60 `quest_antiques`：[63-57_antiques_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-57_antiques_selected.png)
-- 63-57・63-60 `quest_antiques`：[63-57_antiques_sold.png](../../Source/TradeExpansion/build/autotest/screenshots/63-57_antiques_sold.png)
-- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_12_of_988.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_12_of_988.png)
-- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_0_of_6.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_0_of_6.png)
-- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_0_of_0.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_0_of_0.png)
-- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_12_of_988.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_12_of_988.png)
-- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_0_of_6.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_0_of_6.png)
-- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_0_of_0.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_0_of_0.png)
 - 65-8 `settlement_title`：[65-8_settlement_title_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/65-8_settlement_title_ja_jp.png)
 - 65-8 `settlement_title`：[65-8_settlement_title_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/65-8_settlement_title_en_us.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-1_adventure_rows.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_adventure_rows.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-3_explore_done.png](../../Source/TradeExpansion/build/autotest/screenshots/63-3_explore_done.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-1_bounty_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_bounty_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-10_relief_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-10_relief_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-16_collector_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-16_collector_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-17_relic_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-17_relic_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[69-7_expedition_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/69-7_expedition_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-7_board_feats_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_ja_jp.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-8_adventure_en.png](../../Source/TradeExpansion/build/autotest/screenshots/63-8_adventure_en.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-7_board_feats_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_en_us.png)
 - 60-11 `villager_friend_discount`：[60-11_friend_prices.png](../../Source/TradeExpansion/build/autotest/screenshots/60-11_friend_prices.png)
 - 61-3・61-9 `shop_screen`：[61-3_shop_screen.png](../../Source/TradeExpansion/build/autotest/screenshots/61-3_shop_screen.png)
 - 61-3・61-9 `shop_screen`：[61-9_shop_en.png](../../Source/TradeExpansion/build/autotest/screenshots/61-9_shop_en.png)
@@ -1182,6 +1159,32 @@
 - 56-1・56-2 `staff_figure_page`：[layout_en_us_854x480_GUI_0_figure_shown_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_figure_shown_page.png)
 - 56-1・56-2 `staff_figure_page`：[layout_ja_jp_854x480_GUI_0_figure_hidden_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_figure_hidden_page.png)
 - 56-1・56-2 `staff_figure_page`：[layout_en_us_854x480_GUI_0_figure_hidden_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_figure_hidden_page.png)
+- 63-49・63-50・63-52・63-62 `quest_survey`：[63-49_survey_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-49_survey_selected.png)
+- 63-49・63-50・63-52・63-62 `quest_survey`：[63-50_survey_sold.png](../../Source/TradeExpansion/build/autotest/screenshots/63-50_survey_sold.png)
+- 63-49・63-50・63-52・63-62 `quest_survey`：[layout_ja_jp_854x480_GUI_auto_survey.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_survey.png)
+- 63-49・63-50・63-52・63-62 `quest_survey`：[layout_en_us_854x480_GUI_auto_survey.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_survey.png)
+- 63-57・63-60 `quest_antiques`：[63-57_antiques_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-57_antiques_selected.png)
+- 63-57・63-60 `quest_antiques`：[63-57_antiques_sold.png](../../Source/TradeExpansion/build/autotest/screenshots/63-57_antiques_sold.png)
+- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_12_of_988.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_12_of_988.png)
+- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_0_of_6.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_0_of_6.png)
+- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_0_of_0.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_0_of_0.png)
+- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_12_of_988.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_12_of_988.png)
+- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_0_of_6.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_0_of_6.png)
+- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_0_of_0.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_0_of_0.png)
+- 62-4 `reopen_world_keeps_crest_and_figures`：[62-4_crest_after_reopen_1.png](../../Source/TradeExpansion/build/autotest/screenshots/62-4_crest_after_reopen_1.png)
+- 2-2 `placement_hint`：[2-2_hint_join.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_join.png)
+- 2-2 `placement_hint`：[2-2_hint_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_refused.png)
+- 2-2 `placement_hint`：[2-2_hint_new.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_new.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-1_adventure_rows.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_adventure_rows.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-3_explore_done.png](../../Source/TradeExpansion/build/autotest/screenshots/63-3_explore_done.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-1_bounty_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_bounty_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-10_relief_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-10_relief_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-16_collector_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-16_collector_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-17_relic_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-17_relic_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[69-7_expedition_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/69-7_expedition_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-7_board_feats_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_ja_jp.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-8_adventure_en.png](../../Source/TradeExpansion/build/autotest/screenshots/63-8_adventure_en.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-7_board_feats_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_en_us.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)
