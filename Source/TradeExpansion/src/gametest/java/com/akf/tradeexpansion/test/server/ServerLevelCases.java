@@ -341,6 +341,47 @@ final class ServerLevelCases {
 						that(!FacilityBuilder.clearDoorStep(c.level(), market, f), "%s: removed twice", kind);
 					}
 				})));
+		cases.add(partial("first_step_turned", List.of("45-3"),
+				"前の版で建てた2階建ての銀行と学舎（階段の1段目が奥を向き、学舎は横に椅子がある）の1段目が部屋の方へ向き、椅子が無くなること。2回目と、違うブロックの階段に替えてある時は何も変えないこと",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					builder(c, player, market);
+					for (String kind : List.of("bank", "school")) {
+						Identifier id = TradeExpansion.id(kind);
+						buildAndComplete(c, player, market, id);
+						Facility f = market.facilities().get(id);
+						f.startUpgrade("a", false, 0);
+						f.finishUpgrade(false);
+						f.startUpgrade("a", true, 0);
+						f.finishUpgrade(true);
+						var facing = net.minecraft.world.level.block.StairBlock.FACING;
+						var template = FacilityBuilder.template(c.server(), com.akf.tradeexpansion.data.FacilityCatalog.get(id), f).orElseThrow();
+						var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setRotation(f.rotation());
+						template.placeInWorld(c.level(), f.origin(), f.origin(), settings, net.minecraft.util.RandomSource.create(1), 2);
+						// the way up in the world: the look's steps go to the back (south before turning)
+						var up = f.rotation().rotate(net.minecraft.core.Direction.SOUTH);
+						var side = f.rotation().rotate(net.minecraft.core.Direction.EAST);
+						net.minecraft.core.BlockPos step = null;
+						for (var p : net.minecraft.core.BlockPos.betweenClosed(f.box().minX(), f.origin().getY() + 1, f.box().minZ(), f.box().maxX(), f.origin().getY() + 1, f.box().maxZ())) {
+							var s = c.level().getBlockState(p);
+							var next = c.level().getBlockState(p.relative(up).above());
+							if (s.getBlock() instanceof net.minecraft.world.level.block.StairBlock && s.getValue(facing) == side && next.is(s.getBlock())
+									&& next.getValue(facing) == up) step = p.immutable();
+						}
+						that(step != null, "%s has no first step facing its side wall", kind);
+						var now = c.level().getBlockState(step);
+						that(!FacilityBuilder.turnFirstStep(c.level(), market, f), "%s: a new building was changed", kind);
+						var beside = step.relative(side.getOpposite());
+						c.level().setBlock(step, now.setValue(facing, up), 2);
+						if (kind.equals("school")) c.level().setBlock(beside, now.setValue(facing, up.getOpposite()), 2);
+						that(FacilityBuilder.turnFirstStep(c.level(), market, f), "%s: the old step stayed", kind);
+						that(c.level().getBlockState(step).getValue(facing) == side, "%s: the step is %s", kind, c.level().getBlockState(step));
+						that(c.level().getBlockState(beside).getCollisionShape(c.level(), beside).max(net.minecraft.core.Direction.Axis.Y) < 0.2, "%s: beside the step is %s", kind,
+								c.level().getBlockState(beside));
+						that(!FacilityBuilder.turnFirstStep(c.level(), market, f), "%s: turned twice", kind);
+						c.level().setBlock(step, net.minecraft.world.level.block.Blocks.BLACKSTONE_STAIRS.defaultBlockState().setValue(facing, up), 2);
+						that(!FacilityBuilder.turnFirstStep(c.level(), market, f), "%s: a player's stair was turned", kind);
+					}
+				})));
 		cases.add(partial("museum_frames", List.of("63-36"),
 				"博物館に古い金貨・骨董品（砂の王の杯）・そのほかの遺物（試練の鍵）を寄贈でき、部門「古銭・骨董品」「そのほかの遺物」に数えられること。"
 						+ "寄贈した品が博物館の中の壁に固定の額縁で掛かり（展示と同じ数・同じ品）、プレイヤーが叩いても額縁が壊れず品が落ちないこと。"
