@@ -126,7 +126,7 @@ final class ClientLookCases {
 	}
 
 	/** Eye and target for a wall banner of each side of the building it hangs towards, and a standing one: close, a little from the side. */
-	private static List<Vec3[]> flags(ServerLevel level, BoundingBox b) {
+	static List<Vec3[]> flags(ServerLevel level, BoundingBox b) {
 		java.util.Map<net.minecraft.core.Direction, Vec3[]> found = new java.util.EnumMap<>(net.minecraft.core.Direction.class);
 		for (BlockPos p : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
 			var state = level.getBlockState(p);

@@ -84,6 +84,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** Notes and warnings on the light right panel. */
 	static final int COLOR_PANEL_NOTE = 0xFF606060;
 	static final int COLOR_PANEL_WARN = 0xFFA02020;
+	/** Prices on the light right panel ({@link #COLOR_GOLD} cannot be read on it). */
+	static final int COLOR_PANEL_GOLD = 0xFF7A5000;
 	private static final int TAB_W = 32;
 
 	private static final int COLOR_BG = 0xFFC6C6C6;

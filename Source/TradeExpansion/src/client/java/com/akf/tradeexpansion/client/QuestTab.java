@@ -482,10 +482,10 @@ final class QuestTab {
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.rate", CoinItem.formatCopper(Math.round(view.perChunk() * 100))).getString(),
 				px, y + 56, PANEL_W, COLOR_TEXT, false);
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.max", CoinItem.formatCopper(Math.round(view.maxPerMap()))).getString(),
-				px, y + 65, PANEL_W, COLOR_GRAY, false);
+				px, y + 65, PANEL_W, COLOR_PANEL_NOTE, false);
 		if (appraisal == null || appraisal.maps() == 0) {
 			Component line = Component.translatable(appraisal == null ? "screen.ak_trade_expansion.quest.survey.appraising" : "screen.ak_trade_expansion.quest.survey.none");
-			g.textWithWordWrap(screen.screenFont(), line, px, y + 78, PANEL_W, COLOR_GRAY, false);
+			g.textWithWordWrap(screen.screenFont(), line, px, y + 78, PANEL_W, COLOR_PANEL_NOTE, false);
 			return;
 		}
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.maps", appraisal.maps()).getString(), px, y + 78, PANEL_W, COLOR_TEXT, false);
@@ -494,7 +494,7 @@ final class QuestTab {
 		boolean far = !times.equals("1"); // v1.69: the distance and the dimension
 		if (far) screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.far", times).getString(), px, y + 96, PANEL_W, COLOR_TEXT, false);
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.price", CoinItem.formatCopper(appraisal.price())).getString(),
-				px, y + (far ? 108 : 99), PANEL_W, COLOR_GOLD, false);
+				px, y + (far ? 108 : 99), PANEL_W, COLOR_PANEL_GOLD, false);
 	}
 
 	/** AB-21 (v1.65): the appraiser's row, at row {@code index} (after the surveyed maps). */
@@ -522,19 +522,19 @@ final class QuestTab {
 		twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.antiques").getString(), px + 18, y + 36, PANEL_W - 18, COLOR_TEXT);
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.antiques.set", multiplier(view.set())).getString(), px, y + 56, PANEL_W, COLOR_TEXT, false);
 		if (antiqueAppraisal == null) {
-			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.antiques.appraising"), px, y + 78, PANEL_W, COLOR_GRAY, false);
+			g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.antiques.appraising"), px, y + 78, PANEL_W, COLOR_PANEL_NOTE, false);
 			return;
 		}
-		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.antiques.left", antiqueAppraisal.left()).getString(), px, y + 65, PANEL_W, COLOR_GRAY, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.antiques.left", antiqueAppraisal.left()).getString(), px, y + 65, PANEL_W, COLOR_PANEL_NOTE, false);
 		if (antiqueAppraisal.items() == 0) {
 			g.textWithWordWrap(screen.screenFont(), Component.translatable(antiqueAppraisal.left() == 0 ? "screen.ak_trade_expansion.quest.antiques.full"
-					: "screen.ak_trade_expansion.quest.antiques.none"), px, y + 78, PANEL_W, COLOR_GRAY, false);
+					: "screen.ak_trade_expansion.quest.antiques.none"), px, y + 78, PANEL_W, COLOR_PANEL_NOTE, false);
 			return;
 		}
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.antiques.items", antiqueAppraisal.items()).getString(), px, y + 78, PANEL_W, COLOR_TEXT, false);
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.antiques.sets", antiqueAppraisal.sets()).getString(), px, y + 87, PANEL_W, COLOR_TEXT, false);
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.survey.price", CoinItem.formatCopper(antiqueAppraisal.price())).getString(),
-				px, y + 99, PANEL_W, COLOR_GOLD, false);
+				px, y + 99, PANEL_W, COLOR_PANEL_GOLD, false);
 	}
 
 	/** AB-25 (v1.75): the row of the player's lost things, at row {@code index}. */
@@ -707,7 +707,7 @@ final class QuestTab {
 				px, y + 56, PANEL_W, COLOR_TEXT, false);
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.map.price", CoinItem.formatCopper(m.price())).getString(),
 				px, y + 66, PANEL_W, COLOR_TEXT, false);
-		g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.map.hint"), px, y + 78, PANEL_W, COLOR_GRAY, false);
+		g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.quest.map.hint"), px, y + 78, PANEL_W, COLOR_PANEL_NOTE, false);
 	}
 
 	/**
@@ -756,7 +756,10 @@ final class QuestTab {
 	 * viewing player got (raiders defeated, done).
 	 */
 	private void extractAdventurePanel(GuiGraphicsExtractor g, int px, int y, RequestView r, Request.Adventure a, int mouseX, int mouseY) {
-		String title = AdventureNames.title(r.request()).getString();
+		// The line below says which resource world: the long name was cut here (854x480 in English).
+		String title = (a.kind() == Request.Adventure.Kind.EXPEDITION && a.dimension().isPresent()
+				? AdventureNames.structure(r.request().goods())
+				: AdventureNames.title(r.request())).getString();
 		if (r.escort().isPresent()) title += " → " + r.escort().get().destinationName().getString(); // AB-17
 		twoLineText(g, title, px + 18, y + 36, PANEL_W - 18, COLOR_TEXT);
 		Player player = screen.player();
@@ -793,13 +796,13 @@ final class QuestTab {
 		} else if (a.kind() == Request.Adventure.Kind.ESCORT) { // AB-17 (v1.58)
 			String key = r.accepted() ? "screen.ak_trade_expansion.quest.adventure.escort.go"
 					: r.request().escortTaken() ? "screen.ak_trade_expansion.quest.adventure.escort.taken" : "screen.ak_trade_expansion.quest.adventure.hint.escort";
-			twoLineText(g, Component.translatable(key).getString(), px, y + 84, PANEL_W, r.accepted() ? 0xFFA02020 : COLOR_GRAY);
+			twoLineText(g, Component.translatable(key).getString(), px, y + 84, PANEL_W, r.accepted() ? 0xFFA02020 : COLOR_PANEL_NOTE);
 		} else if (doneByMe(r, player)) {
 			twoLineText(g, Component.translatable(a.kind() == Request.Adventure.Kind.RELIC ? "screen.ak_trade_expansion.quest.adventure.relic_done"
 					: "screen.ak_trade_expansion.quest.adventure.done").getString(), px, y + 84, PANEL_W, 0xFF207020);
 		} else if (!r.accepted()) {
 			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.hint." + a.kind().getSerializedName(),
-					r.request().quantity()).getString(), px, y + 84, PANEL_W, COLOR_GRAY);
+					r.request().quantity()).getString(), px, y + 84, PANEL_W, COLOR_PANEL_NOTE);
 		} else if (a.kind() == Request.Adventure.Kind.RELIC && player != null) { // AB-10: how many relics are in hand
 			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.adventure.relics", relicsHeld(r, player), r.request().quantity())
 					.getString(), px, y + 84, PANEL_W, 0xFFA02020, false);
@@ -857,7 +860,7 @@ final class QuestTab {
 			int needed = screen.snapshot().reputation().hardQuestLevel();
 			twoLineText(g, Component.translatable("screen.ak_trade_expansion.quest.locked", reputationName(needed)).getString(), px, y + 103, PANEL_W, COLOR_WARNING);
 		} else if (r.request().taken() && !r.accepted()) {
-			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.cargo.carrying").getString(), px, y + 104, PANEL_W, COLOR_GRAY, false);
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.quest.cargo.carrying").getString(), px, y + 104, PANEL_W, COLOR_PANEL_NOTE, false);
 		}
 	}
 }
