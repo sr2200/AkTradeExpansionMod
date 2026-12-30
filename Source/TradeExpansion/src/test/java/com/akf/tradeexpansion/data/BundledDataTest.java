@@ -207,13 +207,13 @@ class BundledDataTest {
 		return map;
 	}
 
-	/** N-4 (v0.38, v0.50, v0.51, mint, v0.79): the twenty-three facilities, one per kind, each with its structure in every style it falls back to. */
+	/** N-4 (v0.38, v0.50, v0.51, mint, v0.79): the twenty-five facilities, one per kind, each with its structure in every style it falls back to. */
 	@Test
 	void facilitiesDecode() throws IOException {
 		Map<String, FacilityDefinition> facilities = decodeAll("facility", FacilityDefinition.CODEC);
-		assertEquals(24, facilities.size());
-		assertEquals(24, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
-		assertEquals(24, FacilityKind.builtIns().size());
+		assertEquals(25, facilities.size());
+		assertEquals(25, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
+		assertEquals(25, FacilityKind.builtIns().size());
 		assertEquals(6, facilities.get("harbor").landRows());
 		assertEquals(-1, facilities.get("bank").landRows());
 		for (Map.Entry<String, FacilityDefinition> e : facilities.entrySet()) {
@@ -311,7 +311,7 @@ class BundledDataTest {
 		try (var walk = Files.walk(Path.of("src/main/resources/data/ak_trade_expansion/structure/facility"))) {
 			files = walk.filter(p -> p.toString().endsWith(".nbt")).toList();
 		}
-		assertEquals(7 * 168, files.size());
+		assertEquals(7 * 175, files.size());
 		List<String> wrong = new java.util.ArrayList<>();
 		for (Path file : files) {
 			net.minecraft.nbt.CompoundTag tag = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());

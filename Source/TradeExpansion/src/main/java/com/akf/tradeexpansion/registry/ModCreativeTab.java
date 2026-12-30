@@ -28,6 +28,7 @@ public final class ModCreativeTab {
 					output.accept(ModBlocks.SIGNPOST);
 					output.accept(ModBlocks.STATION);
 					output.accept(ModBlocks.SHOP_SHELF);
+					output.accept(ModBlocks.COMPANY_STATUE); // AF-10
 					for (CoinType type : CoinType.values()) {
 						output.accept(ModItems.coin(type));
 					}

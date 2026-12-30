@@ -39,7 +39,7 @@ public record CompanyS2C(long marketId, boolean enabled, CompanyRequestC2S.Actio
 	 * @param branchCost what the next branch costs
 	 */
 	public record Terms(boolean place, boolean reputation, boolean rank, int minLevel, long foundingCost, long branchCost, long moveCost, long upkeep,
-			int branchesPerStaff) {
+			int branchesPerStaff, long statueCost) {
 		private void write(RegistryFriendlyByteBuf buf) {
 			buf.writeBoolean(place);
 			buf.writeBoolean(reputation);
@@ -50,11 +50,12 @@ public record CompanyS2C(long marketId, boolean enabled, CompanyRequestC2S.Actio
 			buf.writeVarLong(moveCost);
 			buf.writeVarLong(upkeep);
 			buf.writeVarInt(branchesPerStaff);
+			buf.writeVarLong(statueCost);
 		}
 
 		private static Terms read(RegistryFriendlyByteBuf buf) {
 			return new Terms(buf.readBoolean(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(),
-					buf.readVarLong(), buf.readVarLong(), buf.readVarInt());
+					buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readVarLong());
 		}
 	}
 

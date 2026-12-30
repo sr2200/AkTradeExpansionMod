@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.registry;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.block.CompanyStatueBlockEntity;
 import com.akf.tradeexpansion.block.MarketStallBlockEntity;
 import com.akf.tradeexpansion.block.ShopShelfBlockEntity;
 import com.akf.tradeexpansion.block.StationBlockEntity;
@@ -23,6 +24,11 @@ public final class ModBlockEntities {
 	public static final BlockEntityType<ShopShelfBlockEntity> SHOP_SHELF = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, TradeExpansion.id("shop_shelf"),
 			FabricBlockEntityTypeBuilder.create(ShopShelfBlockEntity::new, ModBlocks.SHOP_SHELF).build());
+
+	/** AF-10 (v2.03): whose statue it is. */
+	public static final BlockEntityType<CompanyStatueBlockEntity> COMPANY_STATUE = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, TradeExpansion.id("company_statue"),
+			FabricBlockEntityTypeBuilder.create(CompanyStatueBlockEntity::new, ModBlocks.COMPANY_STATUE).build());
 
 	private ModBlockEntities() {
 	}

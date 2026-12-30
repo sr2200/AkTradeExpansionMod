@@ -30,6 +30,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -105,7 +106,7 @@ public final class CompanyService {
 			branch.day = day;
 			branch.today = 0;
 		}
-		double counted = CompanyMath.accepted(points, branch.today, config().dailyPoints);
+		double counted = CompanyMath.accepted(points, branch.today, CompanyHall.dailyPoints(company, market));
 		if (counted <= 0) return;
 		branch.today += counted;
 		addPoints(server, data, company, branch, market, counted, now);
@@ -162,6 +163,7 @@ public final class CompanyService {
 			if (c == null) continue;
 			charge(server, data, c, player);
 			CompanyRanks.update(registry, data, c, player, MarketClock.now(server.overworld())); // AF-8
+			CompanyHall.advancements(registry, c, player); // AF-10
 		}
 	}
 
@@ -330,12 +332,21 @@ public final class CompanyService {
 				if (crest == null) yield new Outcome(TradeResult.COMPANY_NO_BANNER);
 				c.crest = crest;
 				data.setDirty();
+				CompanyHall.changeCrest(server, c);
 				yield new Outcome(TradeResult.SUCCESS);
 			}
 			case MATCH_ACCEPT -> new Outcome(CompanyMatches.accept(server, data, c, request.amount()), request.amount());
 			case MATCH_DECLINE -> new Outcome(CompanyMatches.decline(server, data, c));
 			case POLICY -> new Outcome(CompanyRanks.choosePolicy(player, data, c, market, request.name()));
 			case TREND -> new Outcome(CompanyRanks.chooseTrend(player, data, c, market, request.name()));
+			case STATUE -> {
+				if (c.rank < CompanyMath.RANK_MAX) yield new Outcome(TradeResult.COMPANY_STATUE);
+				long cost = config().statueCost;
+				if (!Payments.pay(player, market, cost, card)) yield new Outcome(TradeResult.INSUFFICIENT_FUNDS);
+				player.getInventory().placeItemBackInInventory(CompanyHall.statue(c, RivalService.day(MarketClock.now(server.overworld()))), Prediction.SERVER_ONLY);
+				log(player, "STATUE", market, cost, c);
+				yield new Outcome(TradeResult.SUCCESS, cost);
+			}
 			case DISSOLVE -> {
 				long funds = c.funds;
 				data.companies.remove(c.owner);
@@ -477,6 +488,7 @@ public final class CompanyService {
 	}
 
 	private static void changed(MinecraftServer server, Company c, TradeExpansionEvents.CompanyChange change, long market) {
+		CompanyHall.sync(server, c.owner); // AF-10: its records
 		TradeExpansionEvents.COMPANY_CHANGED.invoker().onCompanyChanged(new TradeExpansionEvents.CompanyChanged(server, c.owner, c.name, change, market));
 	}
 
@@ -495,7 +507,7 @@ public final class CompanyService {
 		long now = MarketClock.now(server.overworld());
 		boolean ranked = !MerchantRanks.enabled() || MerchantRanks.rank(server, player.getUUID()) >= MerchantRanks.PEDDLER;
 		CompanyS2C.Terms terms = new CompanyS2C.Terms(market != null && placeAllowed(market), market != null && reputationEnough(player, market, now), ranked,
-				cfg.minReputationLevel, cfg.foundingCost, c == null ? 0 : nextCost(c), cfg.moveCost, cfg.branchUpkeep, cfg.branchesPerStaff);
+				cfg.minReputationLevel, cfg.foundingCost, c == null ? 0 : nextCost(c), cfg.moveCost, cfg.branchUpkeep, cfg.branchesPerStaff, cfg.statueCost);
 		ServerPlayNetworking.send(player, new CompanyS2C(marketId, cfg.enabled, action, result, amount, terms, view(server, player.getUUID()),
 				market == null || !cfg.enabled || !placeAllowed(market) ? List.of() : shares(data, market, player.getUUID(), now),
 				cfg.enabled ? CompanyRanks.choices(player.level(), data, c, market, now) : Optional.empty()));
@@ -515,7 +527,7 @@ public final class CompanyService {
 			if (m == null) continue;
 			double points = b.points(now, config().halfLifeDays), rest = rest(data, m, b, now), share = CompanyMath.share(points, rest);
 			branches.add(new CompanyS2C.BranchView(b.market, MarketNames.name(m), b.market == c.headquarters, b.closed, (int) (share * 1000),
-					CompanyMath.tier(share), Math.round(points), Math.round(b.today(day)), Math.round(config().dailyPoints), CompanyMath.toNextTier(points, rest), Optional.ofNullable(b.policy)));
+					CompanyMath.tier(share), Math.round(points), Math.round(b.today(day)), Math.round(CompanyHall.dailyPoints(c, m)), CompanyMath.toNextTier(points, rest), Optional.ofNullable(b.policy)));
 		}
 		branches.sort(Comparator.comparing((CompanyS2C.BranchView b) -> !b.headquarters())); // stable: the rest oldest first
 		return Optional.of(new CompanyS2C.View(c.name, banner(c.crest), c.funds, limit(server, c), extraStaff(c), upkeep(c), branches, CompanyMatches.view(server, c),

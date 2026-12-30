@@ -162,7 +162,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		cases.add(new ClientCase("sell_all_limits_and_other_player", List.of("18-4", "18-5"), null, true, ClientSellAllCases::limitsAndOtherPlayer));
 		cases.add(new ClientCase("goods_order", List.of("31-1"), null, true, ClientDisplayCases::goodsOrder));
 		cases.add(new ClientCase("town_tab", List.of("22-20", "22-21", "31-3"), null, true, ClientDisplayCases::townTab,
-				List.of("28-1", "29-1", "34-1", "34-2"), "噴水広場・公園を含む24種類の建物が出て、入りきらない時はホイールでスクロールでき、スクロールした後もクリックで正しい建物が選ばれること。行のツールチップに大きさ、選んだ建物の名前の右に大きさが出て、マウスで詳しい大きさが出ること（倉庫で。砂漠と平原の高さの違い・行の見え方は画像で見る）"));
+				List.of("28-1", "29-1", "34-1", "34-2"), "噴水広場・公園を含む25種類の建物が出て、入りきらない時はホイールでスクロールでき、スクロールした後もクリックで正しい建物が選ばれること。行のツールチップに大きさ、選んだ建物の名前の右に大きさが出て、マウスで詳しい大きさが出ること（倉庫で。砂漠と平原の高さの違い・行の見え方は画像で見る）"));
 		cases.add(new ClientCase("exchange_tab", List.of("8-6"), null, true, ClientDisplayCases::exchange));
 		cases.add(new ClientCase("wallet_screen", List.of("7-4"), null, true, ClientDisplayCases::wallet));
 		cases.add(new ClientCase("wallet_offhand_and_limits", List.of("7-12"), null, true, ClientWindowCases::wallet));
@@ -212,9 +212,11 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				List.of("58-2"), "銀行タブの宝くじの「1枚」で 100c 減って券が1枚入ること（10枚・ツールチップ・お金が足りない時は見ていない）"));
 		cases.add(new ClientCase("stocks_tab", List.of("59-1", "59-8"), null, true, ClientStockCases::stocksTab, // Y
 				List.of("59-2", "59-3", "59-10"), "銀行タブの株で商会を選んで「1株買う」と株価と手数料が減って1株持ち、「1,000c分買う」で手数料込みで 1,000c に収まるだけの株が増え、「全部売る」で持ち株が無くなること（10株・上限・お金が足りない時・押せない時のツールチップは見ていない）"));
-		cases.add(new ClientCase("company_page", List.of("71-1", "71-17", "71-23"), "雇い人タブの「商会」で創業のページ（条件・費用）が出て、名前を打つ間は E で閉じず、「創業」で 5,000c 減って商会ができ、名前・紋・資金・村の順位が出て、「+1,000c」で資金が増え、支店の一覧・名前の変更・「たたむ」の確認に切り替わり、どれも3つの大きさ×日本語・英語で重ならないこと。商会の一覧と掲示板の先頭の勝負の行を押すと勝負のページが開き、「受ける」で参加費が減り、両方の売上が出ること。格が題の右に出て、「次の流行」と「方針」の行を押すと品の種類を選ぶページになり、選ぶと行に出て、依頼タブに「注文」の行が出ること（位は切って見た。支店を出す・本店を移すボタンは見ていない）",
+		cases.add(new ClientCase("company_page", List.of("71-1", "71-17", "71-23", "71-35"), "雇い人タブの「商会」で創業のページ（条件・費用）が出て、名前を打つ間は E で閉じず、「創業」で 5,000c 減って商会ができ、名前・紋・資金・村の順位が出て、「+1,000c」で資金が増え、支店の一覧・名前の変更・「たたむ」の確認に切り替わり、どれも3つの大きさ×日本語・英語で重ならないこと。商会の一覧と掲示板の先頭の勝負の行を押すと勝負のページが開き、「受ける」で参加費が減り、両方の売上が出ること。格が題の右に出て、「次の流行」と「方針」の行を押すと品の種類を選ぶページになり、選ぶと行に出て、依頼タブに「注文」の行が出ること。格が「地域一番」なら「記念像を作る」の行が出て、確かめてから 50,000c で像が手に入ること（位は切って見た。支店を出す・本店を移すボタンは見ていない）",
 				true, ClientCompanyCases::companyPage, // AF (v1.99)
 				List.of("71-9"), "掲示板の先頭に「村の勢力」の行が出て、押すと商会のページが開き、手帳の雇い人のページで「商会」に切り替えると支店の一覧が出て、どちらも重ならないこと（朝の日報は見ていない）"));
+		cases.add(new ClientCase("company_hall_pictures", List.of("71-34"), "平原の見た目の「商会の本店」を建てて、正面・中の壁の額縁・記念像の画像を撮り、額縁が勝った商会8つと本店の分あり、看板を使うと商会のページが開くこと（形と見た目は人が画像で見る。Lv2・Lv3 とほかの村の見た目は建物の画像にある）",
+				true, ClientCompanyCases::companyHall)); // AF-10 (v2.03)
 		cases.add(new ClientCase("board_news_stocks", List.of("59-15"), null, true, ClientStockCases::boardNewsStocks)); // Y (v1.32)
 		cases.add(new ClientCase("exchange_refused_and_fee", List.of("8-7"), null, true, ClientRefusalCases::exchange));
 		cases.add(new ClientCase("exchange_fee_from_server", List.of("35-1"),
@@ -418,7 +420,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 	/** The pictures of the buildings (runClientGameTestLooks; a person looks at them). */
 	private static List<ClientCase> looksCases() {
 		return List.of(new ClientCase("building_looks", List.of("22-50", "22-52", "22-53", "22-54", "22-55", "22-56", "28-2", "28-3", "28-4", "28-5", "28-6", "29-2", "29-14"),
-				"24種類の建物を7種類の見た目で、完成の時と同じく構造物を置いて、正面の斜め上から撮った画像（161枚、look_<見た目>_<建物>.png）があり、どの建物にも看板があること（材料と形の見た目・扉や窓や屋根の向き・水の張り方は画像で見る。向きは1つ。鐘を鳴らせる・寝られる・村人が来るは見ていない）",
+				"25種類の建物を7種類の見た目で、完成の時と同じく構造物を置いて、正面の斜め上から撮った画像（175枚、look_<見た目>_<建物>.png）があり、どの建物にも看板があること（材料と形の見た目・扉や窓や屋根の向き・水の張り方は画像で見る。向きは1つ。鐘を鳴らせる・寝られる・村人が来るは見ていない）",
 				true, ClientLookCases::buildings));
 	}
 

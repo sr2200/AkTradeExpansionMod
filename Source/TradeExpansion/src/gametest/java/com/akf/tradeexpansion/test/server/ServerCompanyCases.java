@@ -109,7 +109,166 @@ final class ServerCompanyCases {
 					});
 					ServerChapterCases.markets(ctx, THREE, ServerCompanyCases::ranks);
 				}));
+		cases.add(partial("company_hall", List.of("71-29", "71-30", "71-31", "71-32", "71-33"),
+				"「商会の本店」は、商会が無い・格が中堅・この村が本店でない時は断られて建たず、本店の村で格が大手なら建ち、商会の紋の旗が掛かり、勝った商会と支店の品が名前つきの額縁に出ること。"
+						+ "本店の1日の商い点の上限が 2,000 から 3,000 に増えること。勝負に勝つと額縁が増え、紋を変えると建物の旗も変わり、看板を使うと記録の1行が出て商会のページが開き、たたむと額縁が無くなること。"
+						+ "記念像は格が大手では断られ、地域一番なら 50,000c で名前つきの像が手に入り、置いて右クリックすると名前が出て、壊すと同じ名前と説明の像が戻ること。進捗5つが取れること。"
+						+ "company.enabled を OFF にすると、建てていない本店は一覧に出ないこと（見た目と、ほかの人の商会への効果は見ていない）",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.wallet.capacity = 1_000_000;
+						cfg.company.matchChancePerDay = 0;
+						cfg.company.branchUpkeep = 0;
+					});
+					ServerDevelopmentCases.town(ctx, ServerCompanyCases::hall);
+				}));
 		return cases;
+	}
+
+	private static List<String> framed(ServerCtx c, com.akf.tradeexpansion.development.Facility f) {
+		return com.akf.tradeexpansion.company.CompanyHall.frames(c.level(), f.box()).stream()
+				.map(frame -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(frame.getItem().getItem()).getPath()).sorted().toList();
+	}
+
+	/** Banners of the colour in the building's box. */
+	private static int banners(ServerCtx c, com.akf.tradeexpansion.development.Facility f, net.minecraft.world.item.DyeColor colour) {
+		var box = f.box();
+		int n = 0;
+		for (var p : net.minecraft.core.BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+			if (c.level().getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.AbstractBannerBlock b && b.getColor() == colour) n++;
+		}
+		return n;
+	}
+
+	private static void hold(ServerPlayer player, ItemStack stack) {
+		player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+	}
+
+	/** AF-10: the hall at the headquarters and the statue. */
+	private static void hall(ServerCtx c, ServerPlayer player, Market market, net.minecraft.core.BlockPos stall) {
+		Identifier id = com.akf.tradeexpansion.TradeExpansion.id("company_hall");
+		c.atCleanUp(() -> CompanyData.get(c.server()).all().removeIf(co -> co.owner().equals(player.getUUID())));
+		ServerDevelopmentCases.builder(c, player, market);
+		c.command(player, "aktradeex reputation set 400");
+		rank(c, player, MerchantRanks.GREAT);
+		c.emptyInventory(player);
+		c.giveMoney(player, 200_000);
+
+		// 71-29: who may build it
+		same(TradeResult.COMPANY_HALL, ServerDevelopmentCases.build(c, player, market, id), "building without a company");
+		hold(player, new ItemStack(Items.BANNER.red()));
+		ServerAdvancementCases.notYet(c, player, "company_founded");
+		same(TradeResult.SUCCESS, ask(c, player, market, Action.FOUND, 0, "暁商会"), "founding");
+		CompanyData.Company co = company(c, player);
+		days(c, player, 0);
+		ServerAdvancementCases.done(c, player, "company_founded", "after founding");
+		com.akf.tradeexpansion.company.CompanyRanks.set(player, 2);
+		same(TradeResult.COMPANY_HALL, ServerDevelopmentCases.build(c, player, market, id), "building at the second rank");
+		com.akf.tradeexpansion.company.CompanyRanks.set(player, 3);
+		long headquarters = co.headquarters();
+		field(co, "headquarters", headquarters + 1_000_000);
+		same(TradeResult.COMPANY_HALL, ServerDevelopmentCases.build(c, player, market, id), "building away from the headquarters");
+		field(co, "headquarters", headquarters);
+		c.config(cfg -> cfg.company.enabled = false);
+		that(ServerDevelopmentCases.view(c, player, stall).facilities().stream().noneMatch(f -> f.id().equals(id.toString())), "the hall is listed with companies off");
+		c.config(cfg -> cfg.company.enabled = true);
+		that(ServerDevelopmentCases.view(c, player, stall).facilities().stream().anyMatch(f -> f.id().equals(id.toString())), "the hall is not listed");
+
+		// 71-31: the most points a day before and after
+		CompanyData.Branch branch = co.branch(market.id());
+		co.matches().beaten().add(com.akf.tradeexpansion.TradeExpansion.id("harvest"));
+		days(c, player, 1);
+		CompanyService.onTrade(player, market, market.goods().keySet().iterator().next(), 100_000, false, false);
+		near(2_000, branch.today(com.akf.tradeexpansion.rival.RivalService.day(MarketClock.now(c.level()))), "points of a day without the hall");
+		ServerAdvancementCases.notYet(c, player, "company_hall");
+		ServerDevelopmentCases.buildAndComplete(c, player, market, id);
+		var f = market.facilities().get(id);
+		CompanyService.onTrade(player, market, market.goods().keySet().iterator().next(), 100_000, false, false);
+		near(3_000, branch.today(com.akf.tradeexpansion.rival.RivalService.day(MarketClock.now(c.level()))), "points of a day with the hall");
+		ask(c, player, market, Action.LIST);
+		equal(3_000L, page(c, player).company().orElseThrow().branches().getFirst().cap(), "the limit on the page");
+		days(c, player, 0);
+		ServerAdvancementCases.done(c, player, "company_hall", "after building the hall");
+
+		// 71-30: the crest and the records
+		that(banners(c, f, net.minecraft.world.item.DyeColor.RED) >= 3, "%d banners of the company", banners(c, f, net.minecraft.world.item.DyeColor.RED));
+		same(List.of("bell", "hay_block"), framed(c, f), "the frames");
+		for (var frame : com.akf.tradeexpansion.company.CompanyHall.frames(c.level(), f.box())) {
+			that(frame.getItem().has(net.minecraft.core.component.DataComponents.CUSTOM_NAME), "%s has no name", frame.getItem());
+		}
+		same(TradeResult.SUCCESS, ask(c, player, market, Action.DEPOSIT, 10_000, ""), "funds");
+		CompanyData.Match m = challenge(c, player, market);
+		if (m.guild().getPath().equals("harvest")) co.matches().beaten().clear();
+		same(TradeResult.SUCCESS, ask(c, player, market, Action.MATCH_ACCEPT, m.goal(), ""), "accepting");
+		RivalGuilds.Guild guild = RivalGuilds.get(m.guild());
+		CompanyMatches.onTrade(player, market, market.goods().keySet().stream().filter(guild::dealsIn).findFirst().orElseThrow(), m.goal(), false, MarketClock.now(c.level()));
+		days(c, player, 0);
+		that(co.matches().beaten().contains(m.guild()), "the match was not won");
+		equal(1 + co.matches().beaten().size(), framed(c, f).size(), "frames after winning");
+		ServerAdvancementCases.done(c, player, "company_match_won", "after winning");
+		hold(player, new ItemStack(Items.BANNER.blue()));
+		same(TradeResult.SUCCESS, ask(c, player, market, Action.CREST), "another crest");
+		that(banners(c, f, net.minecraft.world.item.DyeColor.BLUE) >= 3 && banners(c, f, net.minecraft.world.item.DyeColor.RED) == 0, "the hall kept the old crest");
+		hold(player, ItemStack.EMPTY);
+		player.closeContainer();
+		com.akf.tradeexpansion.company.CompanyHall.frames(c.level(), f.box()).getFirst().discard(); // a lost frame comes back
+		c.forget(player);
+		player.teleportTo(f.core().getX() + 0.5, f.core().getY(), f.core().getZ() + 0.5);
+		c.click(player, f.core(), net.minecraft.core.Direction.UP);
+		that(c.gotMessage(player, "message.ak_trade_expansion.company.hall.record"), "the sign tells nothing: %s", c.messages(player));
+		that(player.containerMenu instanceof com.akf.tradeexpansion.menu.MarketMenu menu && menu.initialTab().equals("company"), "the sign did not open the company page");
+		equal(1 + co.matches().beaten().size(), framed(c, f).size(), "frames after using the sign");
+		player.closeContainer();
+
+		// 71-32: the statue
+		same(TradeResult.COMPANY_STATUE, askAt(c, player, market, Action.STATUE), "a statue at the third rank");
+		com.akf.tradeexpansion.company.CompanyRanks.set(player, 4);
+		co.matches().beaten().clear();
+		co.matches().beaten().addAll(RivalGuilds.all().keySet());
+		days(c, player, 0);
+		ServerAdvancementCases.done(c, player, "company_top", "at the top rank");
+		ServerAdvancementCases.done(c, player, "company_all_beaten", "after beating every guild");
+		long money = c.balance(player);
+		same(TradeResult.SUCCESS, askAt(c, player, market, Action.STATUE), "a statue");
+		equal(50_000L, money - c.balance(player), "price of the statue");
+		var item = com.akf.tradeexpansion.registry.ModBlocks.COMPANY_STATUE.asItem();
+		ItemStack statue = player.getInventory().getNonEquipmentItems().stream().filter(s -> s.is(item)).findFirst().orElseThrow().copy();
+		that(statue.getHoverName().getString().contains("暁商会") || statue.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME), "the statue has no name");
+		c.emptyInventory(player);
+		player.closeContainer();
+		var at = stall.offset(3, 0, 3);
+		hold(player, statue.copy());
+		player.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5);
+		c.click(player, at.below(), net.minecraft.core.Direction.UP);
+		that(c.level().getBlockState(at).is(com.akf.tradeexpansion.registry.ModBlocks.COMPANY_STATUE), "the statue was not placed: %s", c.level().getBlockState(at));
+		hold(player, ItemStack.EMPTY);
+		c.forget(player);
+		c.click(player, at, net.minecraft.core.Direction.SOUTH);
+		that(c.gotMessage(player, "company.ak_trade_expansion.statue"), "the statue tells nothing: %s", c.messages(player));
+		hold(player, new ItemStack(Items.IRON_PICKAXE));
+		that(ServerDevelopmentCases.breakBlock(player, at), "the statue does not break");
+		var dropped = c.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(3));
+		List<ItemStack> drops = dropped.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem).map(ItemStack::copy).toList();
+		dropped.forEach(net.minecraft.world.entity.Entity::discard);
+		that(drops.size() == 1 && ItemStack.isSameItemSameComponents(drops.getFirst(), statue), "broken, it gives %s, not %s", drops, statue);
+
+		same(TradeResult.SUCCESS, askAt(c, player, market, Action.DISSOLVE), "giving it up");
+		equal(0, framed(c, f).size(), "frames without a company");
+	}
+
+	private static TradeResult askAt(ServerCtx c, ServerPlayer player, Market market, Action action) {
+		ServerDevelopmentCases.ensureOpen(c, player, market);
+		return ask(c, player, market, action);
+	}
+
+	private static void field(Object of, String name, Object value) {
+		try {
+			var field = of.getClass().getDeclaredField(name);
+			field.setAccessible(true);
+			field.set(of, value);
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("cannot set " + name, e);
+		}
 	}
 
 	private static com.akf.tradeexpansion.quest.Request order(Market market) {

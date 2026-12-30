@@ -235,6 +235,7 @@ public final class CompanyMatches {
 			if (won) {
 				c.matches.won++;
 				if (!c.matches.beaten.contains(m.guild)) c.matches.beaten.add(m.guild);
+				CompanyHall.sync(server, c.owner); // AF-10
 				data.truces.add(new Truce(m.guild, m.market, today + TRUCE_DAYS));
 				Branch branch = c.branch(m.market);
 				if (branch != null && market != null) CompanyService.addPoints(server, data, c, branch, market, CompanyMath.MATCH_POINTS, now);

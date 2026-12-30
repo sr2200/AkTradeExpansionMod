@@ -1,0 +1,29 @@
+{
+  "kind": "company_hall",
+  "order": 25,
+  "icon": "minecraft:gold_block",
+  "cost": 3000,
+  "structure": "company_hall",
+  "wanted": [
+    {
+      "item": "minecraft:stone_bricks",
+      "count": 128,
+      "value": 2
+    },
+    {
+      "item": "minecraft:gold_block",
+      "count": 4,
+      "value": 300
+    },
+    {
+      "tag": "minecraft:banners",
+      "count": 6,
+      "value": 20
+    },
+    {
+      "item": "minecraft:lantern",
+      "count": 16,
+      "value": 6
+    }
+  ]
+}

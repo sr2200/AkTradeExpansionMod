@@ -1051,12 +1051,16 @@ public final class TradeExpansionConfig {
 		public long matchFee = 500;
 		/** AF-5: multiplier of what must be sold to win. */
 		public double matchDifficulty = 1.0;
+		/** AF-10: the day's trade points of the branch at a headquarters with the company's hall × this (more at its higher levels). */
+		public double hallDailyMultiplier = 1.5;
+		/** AF-10: copper for a statue of the company (0 = free). */
+		public long statueCost = 50_000;
 
 		public Company() {
 		}
 
 		Company(boolean enabled, long foundingCost, int minReputationLevel, long branchCost, int maxBranches, long branchUpkeep, long moveCost, int branchesPerStaff, double halfLifeDays, double dailyPoints, double rivalStrength,
-				double matchChancePerDay, int matchIntervalDays, int matchDays, long matchFee, double matchDifficulty) {
+				double matchChancePerDay, int matchIntervalDays, int matchDays, long matchFee, Later later) {
 			this.enabled = enabled;
 			this.foundingCost = foundingCost;
 			this.minReputationLevel = minReputationLevel;
@@ -1072,7 +1076,20 @@ public final class TradeExpansionConfig {
 			this.matchIntervalDays = matchIntervalDays;
 			this.matchDays = matchDays;
 			this.matchFee = matchFee;
-			this.matchDifficulty = matchDifficulty;
+			this.matchDifficulty = later.matchDifficulty();
+			this.hallDailyMultiplier = later.hallDailyMultiplier();
+			this.statueCost = later.statueCost();
+		}
+
+		/** A codec group holds 16 fields at most: the rest, in the same JSON object. */
+		private record Later(double matchDifficulty, double hallDailyMultiplier, long statueCost) {
+			static MapCodec<Later> codec(Company d) {
+				return RecordCodecBuilder.mapCodec(i -> i.group(
+						Codec.DOUBLE.fieldOf("matchDifficulty").orElse(d.matchDifficulty).forGetter(Later::matchDifficulty),
+						Codec.DOUBLE.fieldOf("hallDailyMultiplier").orElse(d.hallDailyMultiplier).forGetter(Later::hallDailyMultiplier),
+						Codec.LONG.fieldOf("statueCost").orElse(d.statueCost).forGetter(Later::statueCost)
+				).apply(i, Later::new));
+			}
 		}
 
 		static final Codec<Company> CODEC = RecordCodecBuilder.create(i -> {
@@ -1093,7 +1110,7 @@ public final class TradeExpansionConfig {
 					Codec.INT.fieldOf("matchIntervalDays").orElse(d.matchIntervalDays).forGetter(c -> c.matchIntervalDays),
 					Codec.INT.fieldOf("matchDays").orElse(d.matchDays).forGetter(c -> c.matchDays),
 					Codec.LONG.fieldOf("matchFee").orElse(d.matchFee).forGetter(c -> c.matchFee),
-					Codec.DOUBLE.fieldOf("matchDifficulty").orElse(d.matchDifficulty).forGetter(c -> c.matchDifficulty)
+					Later.codec(d).forGetter(c -> new Later(c.matchDifficulty, c.hallDailyMultiplier, c.statueCost))
 			).apply(i, Company::new);
 		});
 	}

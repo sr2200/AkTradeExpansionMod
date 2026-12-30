@@ -179,7 +179,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private final QuestTab questTab = new QuestTab(this);
 	/** A-4 (v1.55): the "how to play" help, over the list and the right panel. */
 	private final HelpPanel help = new HelpPanel(this, c -> !(c.id().equals("town") && snapshot != null && !townAvailable())
-			&& !(c.id().equals("staff") && snapshot != null && !staffAvailable()));
+			&& !((c.id().equals("staff") || c.id().equals("company")) && snapshot != null && !staffAvailable()));
 	private Button helpButton;
 	/** Visibility of the screen's other widgets when the help opened, given back when it closes. */
 	private final Map<net.minecraft.client.gui.components.AbstractWidget, Boolean> hiddenByHelp = new HashMap<>();
@@ -216,6 +216,11 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				staffPreselect = -1;
 			}
 		}
+		// AF-10: the sign of a company's hall opens the company page.
+		if (menu.initialTab().equals("company")) {
+			tab = Tab.STAFF;
+			companyFirst = true;
+		}
 		// A-4 (v1.55): until the help is opened once, the status row points to the "?" button.
 		if (TradeExpansionConfig.get().client.helpHint) status = Component.translatable("screen.ak_trade_expansion.help.hint");
 	}
@@ -223,6 +228,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** v0.83: the employee to select when the screen opens on the staff tab (-1: none), and whether it was asked for. */
 	private int staffPreselect = -1;
 	private boolean staffOpened;
+	/** AF-10: the staff tab opens on its company page. */
+	private boolean companyFirst;
 
 	/** A-4: the sizes that follow the layout. */
 	private void applyLayout(MarketLayout l) {
@@ -361,7 +368,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				hiddenByHelp.put(widget, widget.isVisible());
 			}
 		}
-		help.open(tab.key, first);
+		help.open(tab == Tab.STAFF && companyTab.shown() ? "company" : tab.key, first);
 		if (first) {
 			// The hint has done its job: it is not shown again (kept in the client settings, all worlds).
 			saveClientSettings(c -> c.helpHint = false);
@@ -872,6 +879,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		if (tab == Tab.STAFF && !staffOpened) {
 			staffOpened = true;
 			staffTab.open(staffPreselect);
+			if (companyFirst) companyTab.show();
 		}
 		tabButtons.forEach((t, b) -> b.active = t != tab);
 		tabButtons.get(Tab.BANK).setVisible(bankAvailable());

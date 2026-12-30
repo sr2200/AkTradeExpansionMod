@@ -54,6 +54,7 @@ public final class CompanyRanks {
 		CompanyS2C.Standing s = standing(registry, data, c, now);
 		int rank = CompanyMath.rank(c.rank, s.branches(), s.influential(), s.leading(), s.beaten());
 		if (rank == c.rank) return;
+		int before = c.rank;
 		c.rank = rank;
 		data.setDirty();
 		TradeExpansionConfig.logPlay("COMPANY RANK {} {} branches={} influential={} leading={} beaten={}", c.ownerName, rank, s.branches(), s.influential(),
@@ -62,6 +63,13 @@ public final class CompanyRanks {
 				Component.translatable("company.ak_trade_expansion.rank." + rank)).withStyle(ChatFormatting.GOLD));
 		if (rank == CompanyMath.RANK_POLICY) {
 			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.company.rank.policy").withStyle(ChatFormatting.GOLD));
+		}
+		// AF-10: what the ranks above bring
+		if (before < CompanyMath.RANK_HALL && rank >= CompanyMath.RANK_HALL) {
+			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.company.rank.hall").withStyle(ChatFormatting.GOLD));
+		}
+		if (rank == CompanyMath.RANK_MAX) {
+			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.company.rank.statue").withStyle(ChatFormatting.GOLD));
 		}
 	}
 

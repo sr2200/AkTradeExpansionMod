@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.api.TradeExpansionApi;
 import com.akf.tradeexpansion.block.FacilitySignBlock;
 import com.akf.tradeexpansion.block.MarketStallBlockEntity;
+import com.akf.tradeexpansion.company.CompanyHall;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DevelopmentMath;
 import com.akf.tradeexpansion.core.FacilityLevelMath;
@@ -186,6 +187,7 @@ public final class FacilityBuilder {
 		if (def == null) return Outcome.fail(TradeResult.NOT_AVAILABLE);
 		Facility existing = market.facilities().get(id);
 		if (existing != null && existing.state() != Facility.State.DESTROYED) return Outcome.fail(TradeResult.ALREADY_BUILT);
+		if (def.kind() == FacilityKind.COMPANY_HALL && !CompanyHall.allowed(level.getServer(), player.getUUID(), market)) return Outcome.fail(TradeResult.COMPANY_HALL);
 		if (constructing(market) >= c.maxConcurrentBuilds) return Outcome.fail(TradeResult.BUILD_LIMIT);
 		if (Reputation.level(market, player.getUUID(), now) < c.buildReputationLevel) return Outcome.fail(TradeResult.REPUTATION_TOO_LOW);
 		if (!materialsReady(market, id)) return Outcome.fail(TradeResult.MATERIALS_MISSING);
@@ -261,6 +263,7 @@ public final class FacilityBuilder {
 			var book = com.akf.tradeexpansion.notebook.Ledger.get(level.getServer()).find(player.getUUID());
 			facility.setCrest(book == null ? null : book.crest());
 		}
+		if (def.kind() == FacilityKind.COMPANY_HALL) CompanyHall.crest(level.getServer(), player.getUUID()).ifPresent(facility::setCrest); // AF-10: the company's
 		facility.setBuilder(player.getUUID(), player.getPlainTextName());
 		if (look != null) facility.setTall(false);
 		market.facilities().put(id, facility);
@@ -497,6 +500,7 @@ public final class FacilityBuilder {
 		facility.complete(core);
 		market.clearDonations(facility.id());
 		com.akf.tradeexpansion.adventure.Museum.syncFrames(level, market, facility); // AB-12 (v1.46): a rebuilt museum's exhibits
+		CompanyHall.completed(level, market, facility); // AF-10
 		boolean callVillagers = facility.kind() == FacilityKind.INN && !facility.villagersCalled();
 		if (callVillagers) facility.setVillagersCalled();
 		if (facility.kind() == FacilityKind.QUEST_HALL) market.setLastRequestRefresh(Long.MIN_VALUE); // new slots fill at once
@@ -523,6 +527,7 @@ public final class FacilityBuilder {
 		if (facility == null || !facility.complete()) return Outcome.fail(TradeResult.NOT_BUILT);
 		if (facility.level() >= FacilityLevelMath.MAX_LEVEL) return Outcome.fail(TradeResult.MAX_LEVEL);
 		if (facility.upgrading()) return Outcome.fail(TradeResult.ALREADY_BUILT);
+		if (def.kind() == FacilityKind.COMPANY_HALL && !CompanyHall.allowed(level.getServer(), player.getUUID(), market)) return Outcome.fail(TradeResult.COMPANY_HALL);
 		if (facility.level() == 1 && branch != 0 && branch != 1) return Outcome.fail(TradeResult.INVALID_REQUEST);
 		if (constructing(market) >= c.maxConcurrentBuilds) return Outcome.fail(TradeResult.BUILD_LIMIT);
 		if (Reputation.level(market, player.getUUID(), now) < c.buildReputationLevel) return Outcome.fail(TradeResult.REPUTATION_TOO_LOW);
@@ -641,6 +646,7 @@ public final class FacilityBuilder {
 		facility.finishUpgrade(tall);
 		market.clearDonations(facility.id());
 		com.akf.tradeexpansion.adventure.Museum.syncFrames(level, market, facility); // AB-12 (v1.46): walls may have moved
+		CompanyHall.syncFrames(level, facility); // AF-10
 		if (facility.kind() == FacilityKind.INN) {
 			// more villagers come to a bigger inn: those its new strength adds
 			int base = Development.config().innVillagers;
@@ -711,6 +717,7 @@ public final class FacilityBuilder {
 	static void destroyed(ServerLevel level, Market market, Facility facility) {
 		if (!facility.complete()) return;
 		com.akf.tradeexpansion.adventure.Museum.removeFrames(level, facility); // AB-12 (v1.46)
+		CompanyHall.removeFrames(level, facility); // AF-10
 		facility.destroy();
 		TradeExpansion.LOGGER.info("Facility {} of market #{} destroyed", facility.id(), market.id());
 		changed(level, market, Component.translatable("message.ak_trade_expansion.facility.destroyed", MarketNames.name(market),
@@ -792,6 +799,10 @@ public final class FacilityBuilder {
 		if (facility.kind() == FacilityKind.MUSEUM) {
 			com.akf.tradeexpansion.adventure.Museum.syncFrames(level, market, facility); // v1.46: frames lost or not hung yet
 			player.sendSystemMessage(com.akf.tradeexpansion.adventure.Museum.progress(market));
+		}
+		if (facility.kind() == FacilityKind.COMPANY_HALL) { // AF-10
+			CompanyHall.syncFrames(level, facility);
+			CompanyHall.record(level.getServer(), facility).ifPresent(player::sendSystemMessage);
 		}
 	}
 

@@ -8,6 +8,7 @@ import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.network.CompanyRequestC2S;
 import com.akf.tradeexpansion.network.CompanyRequestC2S.Action;
 import com.akf.tradeexpansion.network.CompanyS2C;
+import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -45,11 +46,11 @@ final class CompanyTab {
 	private static final int COLOR_TREND = 0xFF5A4A2A;
 	private static final int COLOR_PICKED = 0xFF6F6F9F;
 
-	/** RENAME: the name box; CLOSE and DISSOLVE: asks once more; MATCH: the challenge of a guild or the match against it; POLICY and TREND (AF-8): a goods group is picked from the list. */
-	private enum Mode { PAGE, RENAME, CLOSE, DISSOLVE, MATCH, POLICY, TREND }
+	/** RENAME: the name box; CLOSE and DISSOLVE: asks once more; MATCH: the challenge of a guild or the match against it; POLICY and TREND (AF-8): a goods group is picked from the list; STATUE (AF-10): asks before buying one. */
+	private enum Mode { PAGE, RENAME, CLOSE, DISSOLVE, MATCH, POLICY, TREND, STATUE }
 
 	/** The rows before the list that open a page of their own. */
-	private enum Top { MATCH, POLICY, TREND }
+	private enum Top { MATCH, POLICY, TREND, STATUE }
 
 	private final MarketScreen screen;
 	private CompanyS2C data;
@@ -231,6 +232,7 @@ final class CompanyTab {
 			}
 			case CLOSE -> send(Action.CLOSE, 0);
 			case DISSOLVE -> send(Action.DISSOLVE, 0);
+			case STATUE -> send(Action.STATUE, 0);
 			case MATCH -> match().filter(m -> !m.accepted()).ifPresent(m -> send(Action.MATCH_ACCEPT, m.goal()));
 			case POLICY, TREND -> {
 				if (canPick()) send(mode == Mode.POLICY ? Action.POLICY : Action.TREND, 0, picked.toString());
@@ -357,6 +359,7 @@ final class CompanyTab {
 			confirmButton.setMessage(Component.translatable(K + switch (mode) {
 				case CLOSE -> "close.confirm";
 				case DISSOLVE -> "dissolve.confirm";
+				case STATUE -> "statue.confirm";
 				default -> "rename.confirm";
 			}));
 			confirmButton.active = !pending && (mode != Mode.RENAME || named());
@@ -416,6 +419,7 @@ final class CompanyTab {
 			if (!c.trends().isEmpty()) list.add(Top.TREND);
 			if (!c.groups().isEmpty()) list.add(Top.POLICY);
 		});
+		if (data.enabled() && company().filter(c -> c.standing().rank() >= CompanyMath.RANK_MAX).isPresent()) list.add(Top.STATUE);
 		return list;
 	}
 
@@ -433,6 +437,7 @@ final class CompanyTab {
 				case MATCH -> showMatch();
 				case POLICY -> mode(Mode.POLICY);
 				case TREND -> mode(Mode.TREND);
+				case STATUE -> mode(Mode.STATUE);
 			}
 		} else if (picking() && row < groups().size()) {
 			picked = groups().get(row).group();
@@ -516,12 +521,21 @@ final class CompanyTab {
 					.withStyle(met ? ChatFormatting.GREEN : ChatFormatting.GRAY));
 		}
 		if (s.rank() + 1 == CompanyMath.RANK_POLICY) tip.add(Component.translatable(K + "rank.policy").withStyle(ChatFormatting.YELLOW));
+		if (s.rank() + 1 == CompanyMath.RANK_HALL) tip.add(Component.translatable(K + "rank.hall").withStyle(ChatFormatting.YELLOW));
+		if (s.rank() + 1 == CompanyMath.RANK_MAX) tip.add(Component.translatable(K + "rank.statue").withStyle(ChatFormatting.YELLOW));
 		return tip;
 	}
 
 	private void extractTop(GuiGraphicsExtractor g, Top top, int lx, int ry, int listW, boolean over) {
 		if (top == Top.MATCH) {
 			extractMatchRow(g, lx, ry, listW, over);
+			return;
+		}
+		if (top == Top.STATUE) {
+			g.fill(lx, ry, lx + listW - SCROLLBAR_W, ry + ROW_H, over ? COLOR_HOVER : COLOR_OWN);
+			g.item(new ItemStack(ModBlocks.COMPANY_STATUE), lx + 2, ry + 1);
+			screen.fit(g, Component.translatable(K + "statue.row", CoinItem.formatCopper(data.terms().statueCost())).getString(), lx + 21, ry + 5,
+					listW - SCROLLBAR_W - 25, COLOR_WHITE, true);
 			return;
 		}
 		boolean trend = top == Top.TREND;
@@ -538,6 +552,11 @@ final class CompanyTab {
 	private List<Component> topTooltip(Top top) {
 		if (top == Top.MATCH) return matchTooltip();
 		List<Component> tip = new ArrayList<>();
+		if (top == Top.STATUE) {
+			tip.add(Component.translatable(K + "statue.rules"));
+			tip.add(Component.translatable(K + "top.open").withStyle(ChatFormatting.DARK_GRAY));
+			return tip;
+		}
 		CompanyS2C.Choices c = choices().orElseThrow();
 		if (top == Top.TREND) {
 			tip.add(Component.translatable(K + "trend.rules"));
@@ -667,7 +686,8 @@ final class CompanyTab {
 		}
 		if (mode != Mode.PAGE) {
 			StaffTab.wrapped(g, font, mode == Mode.CLOSE ? Component.translatable(K + "close.ask")
-					: Component.translatable(K + "dissolve.ask", CoinItem.formatCopper(view.funds())), px, y + 38, PANEL_W, 66, COLOR_WARNING);
+					: mode == Mode.STATUE ? Component.translatable(K + "statue.ask", CoinItem.formatCopper(data.terms().statueCost()))
+					: Component.translatable(K + "dissolve.ask", CoinItem.formatCopper(view.funds())), px, y + 38, PANEL_W, 66, mode == Mode.STATUE ? COLOR_TEXT : COLOR_WARNING);
 			return;
 		}
 		int nx = px;

@@ -37,7 +37,9 @@ public record CompanyRequestC2S(long marketId, Action action, long amount, Strin
 		/** AF-8: the goods group {@code name} becomes the policy of the branch at this market. */
 		POLICY,
 		/** AF-8: the goods group {@code name} is to be in fashion next at this market. */
-		TREND
+		TREND,
+		/** AF-10: buys a statue of the company. */
+		STATUE
 	}
 
 	private static final int MAX_NAME = 256;

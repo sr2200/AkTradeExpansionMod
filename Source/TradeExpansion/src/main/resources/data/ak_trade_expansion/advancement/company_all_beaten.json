@@ -1,0 +1,31 @@
+{
+  "parent": "ak_trade_expansion:company_match_won",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "company_all_beaten"
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "minecraft:golden_sword"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.company_all_beaten.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.company_all_beaten.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 200
+  }
+}

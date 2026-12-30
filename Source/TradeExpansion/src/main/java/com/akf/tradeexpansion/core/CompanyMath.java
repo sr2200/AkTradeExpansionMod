@@ -22,6 +22,9 @@ public final class CompanyMath {
 	/** AF-3: branches (the headquarters too) by the merchant's rank. */
 	private static final int[] BRANCHES = {2, 2, 4, 6, 8};
 
+	/** AF-10: from this rank a company may build its hall at its headquarters. */
+	public static final int RANK_HALL = 3;
+
 	private CompanyMath() {
 	}
 

@@ -1,0 +1,32 @@
+{
+  "parent": "ak_trade_expansion:company_hall",
+  "criteria": {
+    "done": {
+      "trigger": "ak_trade_expansion:trade_event",
+      "conditions": {
+        "event": "company_rank",
+        "min": 4
+      }
+    }
+  },
+  "display": {
+    "icon": {
+      "id": "ak_trade_expansion:company_statue"
+    },
+    "title": {
+      "translate": "advancements.ak_trade_expansion.company_top.title"
+    },
+    "description": {
+      "translate": "advancements.ak_trade_expansion.company_top.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 200
+  }
+}

@@ -245,7 +245,7 @@ public final class Museum {
 	}
 
 	/** Free places for a frame: eye level (2 above the floor) first, then one higher; in a stable order. */
-	private static List<Map.Entry<BlockPos, net.minecraft.core.Direction>> slots(ServerLevel level, net.minecraft.world.level.levelgen.structure.BoundingBox box, Set<BlockPos> taken) {
+	public static List<Map.Entry<BlockPos, net.minecraft.core.Direction>> slots(ServerLevel level, net.minecraft.world.level.levelgen.structure.BoundingBox box, Set<BlockPos> taken) {
 		List<Map.Entry<BlockPos, net.minecraft.core.Direction>> out = new ArrayList<>();
 		for (int dy = 2; dy <= 3; dy++) {
 			int y = box.minY() + dy;

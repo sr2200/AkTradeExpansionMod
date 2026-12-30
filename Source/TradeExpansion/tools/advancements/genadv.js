@@ -167,6 +167,17 @@ const ADVANCEMENTS = [
     ja: ['学芸員', '博物館に遺物を寄贈する'], en: ['Curator', 'Donate a relic to a museum'] },
   { id: 'museum_collection', parent: 'museum_donated', icon: 'minecraft:item_frame', criterion: event('museum_collection'), frame: 'challenge', xp: 100,
     ja: ['収蔵品の完成', '博物館の展示の1つの部門をすべてそろえる'], en: ['Complete Collection', 'Complete one section of a museum'] },
+  // v2.03 (AF-10): the player's own company
+  { id: 'company_founded', parent: 'rank_peddler', icon: 'minecraft:writable_book', criterion: event('company_rank', 1), xp: 30,
+    ja: ['のれんを掲げる', '自分の商会を興す'], en: ['Hanging Out a Sign', 'Found your own company'] },
+  { id: 'company_match_won', parent: 'company_founded', icon: 'minecraft:goat_horn', criterion: event('company_beaten', 1), frame: 'goal', xp: 50,
+    ja: ['商売がたき', '商会との勝負に勝つ'], en: ['Friendly Competition', 'Win a match against a guild'] },
+  { id: 'company_hall', parent: 'company_founded', icon: 'minecraft:gold_block', criterion: event('company_hall'), frame: 'goal', xp: 50,
+    ja: ['本店の構え', '商会の本店の建物を建てる'], en: ['A House of Our Own', 'Build your company\'s hall'] },
+  { id: 'company_top', parent: 'company_hall', icon: `${NS}:company_statue`, criterion: event('company_rank', 4), frame: 'challenge', xp: 200,
+    ja: ['地域一番の商会', '自分の商会の格を「地域一番」に上げる'], en: ['Best in the Region', 'Raise your company to the top rank'] },
+  { id: 'company_all_beaten', parent: 'company_match_won', icon: 'minecraft:golden_sword', criterion: event('company_all_beaten'), frame: 'challenge', xp: 200,
+    ja: ['向かうところ敵なし', 'すべての商会に、1回ずつ勝負で勝つ'], en: ['Unrivalled', 'Beat every guild in a match'] },
 ];
 
 const key = (id, part) => `advancements.${NS}.${id}.${part}`;

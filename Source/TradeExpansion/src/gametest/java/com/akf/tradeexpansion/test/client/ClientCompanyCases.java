@@ -216,6 +216,30 @@ final class ClientCompanyCases {
 			context.waitTicks(3);
 			layouts(context, result, "company_policy_chosen", problems);
 
+			// AF-10: the top rank brings the row of the statue, which asks first
+			s.world.getServer().runOnServer(server -> {
+				com.akf.tradeexpansion.company.CompanyRanks.set(player(server), 4);
+				WalletService.give(player(server), 60_000);
+				com.akf.tradeexpansion.company.CompanyService.send(player(server), market(server, stall));
+			});
+			context.waitTicks(30); // the advancements of the rank: their toasts slide in over the screen's edge
+			context.runOnClient(c -> c.gui.toastManager().clear());
+			context.waitTicks(2);
+			shows(context, text(K + "statue.row", "50,000c"));
+			layouts(context, result, "company_top_rank", problems);
+			clickAt(context, rowX, rowY + 2 * rowH);
+			context.waitTicks(3);
+			shows(context, text(K + "statue.confirm"));
+			layouts(context, result, "company_statue", problems);
+			long before = serverMoney(s);
+			press(context, tab, "confirmButton");
+			for (int i = 0; i < 60 && serverMoney(s) == before; i++) context.waitTick();
+			check(before - serverMoney(s) == 50_000, "the statue took %dc", before - serverMoney(s));
+			check(s.world.getServer().computeOnServer(server -> player(server).getInventory().getNonEquipmentItems().stream().anyMatch(i -> i.is(com.akf.tradeexpansion.registry.ModBlocks.COMPANY_STATUE.asItem()))),
+					"no statue in the inventory");
+			context.waitTicks(3);
+			shows(context, text(K + "done.statue", "50,000c"));
+
 			// The order of the village on the request tab
 			s.world.getServer().runOnServer(server -> {
 				Market market = market(server, stall);
@@ -298,6 +322,9 @@ final class ClientCompanyCases {
 			s.world.getServer().runOnServer(server -> {
 				ServerPlayer player = player(server);
 				CompanyData.get(server).all().removeIf(c -> c.owner().equals(player.getUUID()));
+				for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+					if (player.getInventory().getItem(i).is(com.akf.tradeexpansion.registry.ModBlocks.COMPANY_STATUE.asItem())) player.getInventory().setItem(i, ItemStack.EMPTY);
+				}
 				player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held[0]);
 				market(server, stall).setStanding(standing[0] != null ? standing[0]
 						: new Market.Standing(player.getUUID(), 0, MarketClock.now(server.overworld())));
@@ -306,5 +333,135 @@ final class ClientCompanyCases {
 			context.waitTicks(2);
 		}
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	/**
+	 * 71-34 (pictures): the hall of a company built at the stall's market, from the front and inside with the frames of its
+	 * records, a statue beside it; the hall's sign opens the company page.
+	 */
+	static void companyHall(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		BlockPos stall = s.stall;
+		TradeExpansionConfig[] old = new TradeExpansionConfig[1];
+		ClientTownCases.Saved saved = ClientTownCases.save(s);
+		net.minecraft.resources.Identifier id = com.akf.tradeexpansion.TradeExpansion.id("company_hall");
+		ItemStack[] held = new ItemStack[1];
+		BlockPos[] statue = new BlockPos[1];
+		com.akf.tradeexpansion.development.Facility[] hall = new com.akf.tradeexpansion.development.Facility[1];
+		s.world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			old[0] = ConfigManager.copy(TradeExpansionConfig.get());
+			TradeExpansionConfig config = ConfigManager.copy(old[0]);
+			config.merchant.ranks = false;
+			config.development.requireMaterials = false;
+			ConfigManager.apply(config);
+			held[0] = player.getMainHandItem().copy();
+			WalletService.give(player, 5_000);
+		});
+		try {
+			context.setScreen(() -> null);
+			context.waitTicks(2);
+			s.world.getServer().runOnServer(server -> {
+				ServerPlayer player = player(server);
+				Market market = market(server, stall);
+				long now = MarketClock.now(server.overworld());
+				market.setStanding(new Market.Standing(player.getUUID(), 400, now));
+				market.setDevelopment(100_000, now);
+			});
+			MarketScreen screen = ClientChecklistTests.openStall(s);
+			s.world.getServer().runOnServer(server -> {
+				ServerPlayer player = player(server);
+				Market market = market(server, stall);
+				player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.BANNER.blue()));
+				com.akf.tradeexpansion.company.CompanyService.handle(player, new com.akf.tradeexpansion.network.CompanyRequestC2S(market.id(),
+						com.akf.tradeexpansion.network.CompanyRequestC2S.Action.FOUND, 0, "暁商会", false));
+				CompanyData.Company c = CompanyData.get(server).find(player.getUUID());
+				check(c != null, "no company was founded");
+				com.akf.tradeexpansion.company.CompanyRanks.set(player, 4);
+				c.matches().beaten().addAll(com.akf.tradeexpansion.data.RivalGuilds.all().keySet());
+				var outcome = com.akf.tradeexpansion.development.FacilityBuilder.build(player, server.overworld(), market, id, MarketClock.now(server.overworld()));
+				check(outcome.result() == com.akf.tradeexpansion.trade.TradeResult.SUCCESS, "building the hall gave %s", outcome.result());
+				com.akf.tradeexpansion.development.FacilityBuilder.completeNow(server.overworld(), market);
+				hall[0] = market.facilities().get(id);
+				check(com.akf.tradeexpansion.company.CompanyHall.frames(server.overworld(), hall[0].box()).size() == c.matches().beaten().size() + 1, "%d frames",
+						com.akf.tradeexpansion.company.CompanyHall.frames(server.overworld(), hall[0].box()).size());
+				var facing = com.akf.tradeexpansion.development.SiteFinder.facing(hall[0].rotation());
+				BlockPos front = hall[0].front();
+				statue[0] = new BlockPos(front.getX(), hall[0].box().minY() + 1, front.getZ()).relative(facing, 2).relative(facing.getClockWise(), 3);
+				server.overworld().setBlockAndUpdate(statue[0], com.akf.tradeexpansion.registry.ModBlocks.COMPANY_STATUE.defaultBlockState()
+						.setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, facing));
+			});
+			context.setScreen(() -> null);
+			s.world.getServer().runCommand("time set 6000");
+			s.world.getServer().runCommand("weather clear");
+			s.world.getServer().runCommand("gamemode spectator @a");
+			context.getInput().resizeWindow(1280, 720);
+			context.runOnClient(client -> {
+				client.resizeGui();
+				if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
+			});
+			var box = hall[0].box();
+			var facing = com.akf.tradeexpansion.development.SiteFinder.facing(hall[0].rotation());
+			var side = facing.getClockWise();
+			var center = new net.minecraft.world.phys.Vec3((box.minX() + box.maxX() + 1) / 2.0, box.minY() + 4, (box.minZ() + box.maxZ() + 1) / 2.0);
+			java.util.function.BiFunction<double[], net.minecraft.world.phys.Vec3, net.minecraft.world.phys.Vec3> at = (d, from) -> from.add(
+					facing.getStepX() * d[0] + side.getStepX() * d[1], d[2], facing.getStepZ() * d[0] + side.getStepZ() * d[1]);
+			ClientLookCases.view(s, at.apply(new double[] {15, 6, 4}, center), center);
+			screenshot(context, result, "71-34_hall_front");
+			var inside = new net.minecraft.world.phys.Vec3(center.x, box.minY() + 2.6, center.z);
+			ClientLookCases.view(s, at.apply(new double[] {2, 0, 0}, inside), at.apply(new double[] {-3, 0, -0.3}, inside));
+			screenshot(context, result, "71-34_hall_back_wall");
+			ClientLookCases.view(s, at.apply(new double[] {-1, 3, 0}, inside), at.apply(new double[] {0, -4, -0.3}, inside));
+			screenshot(context, result, "71-34_hall_side_wall");
+			var figure = net.minecraft.world.phys.Vec3.atCenterOf(statue[0]).add(0, 0.4, 0);
+			ClientLookCases.view(s, at.apply(new double[] {3, 1, 0.6}, figure), figure);
+			screenshot(context, result, "71-34_statue");
+
+			// The sign opens the company page
+			context.getInput().resizeWindow(854, 480);
+			context.runOnClient(client -> {
+				client.resizeGui();
+				if (client.gui.hud.isHidden()) client.gui.hud.toggle();
+			});
+			s.world.getServer().runCommand("gamemode survival @a");
+			BlockPos sign = hall[0].core().relative(facing, 2);
+			teleport(s, sign.getX() + 0.5, sign.getY(), sign.getZ() + 0.5);
+			s.world.getServer().runOnServer(server -> {
+				ServerPlayer player = player(server);
+				com.akf.tradeexpansion.development.FacilityBuilder.useSign(player, server.overworld(), hall[0].core(),
+						server.overworld().getBlockState(hall[0].core()));
+			});
+			context.waitForScreen(MarketScreen.class);
+			context.waitTicks(10);
+			MarketScreen page = (MarketScreen) context.computeOnClient(client -> client.gui.screen());
+			check(context.computeOnClient(c -> String.valueOf(get(page, "tab")).equals("STAFF") && (Boolean) get(get(page, "companyTab"), "shown")),
+					"the sign did not open the company page");
+			screenshot(context, result, "71-34_sign_page");
+		} finally {
+			context.setScreen(() -> null);
+			context.getInput().resizeWindow(854, 480);
+			context.runOnClient(client -> {
+				client.resizeGui();
+				if (client.gui.hud.isHidden()) client.gui.hud.toggle();
+			});
+			s.world.getServer().runCommand("gamemode survival @a");
+			s.world.getServer().runOnServer(server -> {
+				ServerPlayer player = player(server);
+				CompanyData.get(server).all().removeIf(c -> c.owner().equals(player.getUUID()));
+				if (hall[0] != null) {
+					com.akf.tradeexpansion.company.CompanyHall.removeFrames(server.overworld(), hall[0]);
+					var b = hall[0].box();
+					for (BlockPos q : BlockPos.betweenClosed(b.minX(), b.minY() + 1, b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+						server.overworld().setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+					}
+				}
+				if (statue[0] != null) server.overworld().setBlock(statue[0], net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+				player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held[0]);
+				ConfigManager.apply(old[0]);
+			});
+			ClientTownCases.restore(s, saved, List.of("company_hall"), List.of());
+			teleport(s, stall.getX() + 0.5, stall.getY(), stall.getZ() + 2.5);
+		}
 	}
 }

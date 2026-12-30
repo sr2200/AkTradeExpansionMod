@@ -749,6 +749,36 @@
     "built=true,facing=west,kind=other": {
       "model": "ak_trade_expansion:block/facility_sign_other",
       "y": 270
+    },
+    "built=false,facing=north,kind=company_hall": {
+      "model": "ak_trade_expansion:block/facility_sign_construction"
+    },
+    "built=true,facing=north,kind=company_hall": {
+      "model": "ak_trade_expansion:block/facility_sign_company_hall"
+    },
+    "built=false,facing=east,kind=company_hall": {
+      "model": "ak_trade_expansion:block/facility_sign_construction",
+      "y": 90
+    },
+    "built=true,facing=east,kind=company_hall": {
+      "model": "ak_trade_expansion:block/facility_sign_company_hall",
+      "y": 90
+    },
+    "built=false,facing=south,kind=company_hall": {
+      "model": "ak_trade_expansion:block/facility_sign_construction",
+      "y": 180
+    },
+    "built=true,facing=south,kind=company_hall": {
+      "model": "ak_trade_expansion:block/facility_sign_company_hall",
+      "y": 180
+    },
+    "built=false,facing=west,kind=company_hall": {
+      "model": "ak_trade_expansion:block/facility_sign_construction",
+      "y": 270
+    },
+    "built=true,facing=west,kind=company_hall": {
+      "model": "ak_trade_expansion:block/facility_sign_company_hall",
+      "y": 270
     }
   }
 }

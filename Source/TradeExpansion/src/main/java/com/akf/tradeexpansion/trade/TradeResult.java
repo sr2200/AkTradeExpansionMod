@@ -94,7 +94,11 @@ public enum TradeResult {
 	/** AF: the company's funds do not hold that much. */
 	COMPANY_FUNDS,
 	/** AF: no banner in the hand, and no crest on a building. */
-	COMPANY_NO_BANNER;
+	COMPANY_NO_BANNER,
+	/** AF-10: the hall is for a company of the third rank with its headquarters at the market. */
+	COMPANY_HALL,
+	/** AF-10: the statue is for a company of the top rank. */
+	COMPANY_STATUE;
 
 	public static final StreamCodec<ByteBuf, TradeResult> STREAM_CODEC =
 			ByteBufCodecs.VAR_INT.map(i -> values()[i], TradeResult::ordinal);
