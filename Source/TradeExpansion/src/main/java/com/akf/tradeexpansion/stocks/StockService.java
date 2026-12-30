@@ -133,6 +133,7 @@ public final class StockService {
 		Map<Identifier, Double> extra = events ? eventMoves(registry, data, today) : new HashMap<>();
 		TradeExpansionConfig.Stocks c = config();
 		Set<Identifier> guilds = new LinkedHashSet<>(RivalGuilds.all().keySet());
+		StringBuilder parts = new StringBuilder(); // for the log: what moved each price today
 		for (Identifier id : guilds) {
 			StockData.Guild g = data.guild(id);
 			// Y-5: the volume level since the last move against the usual level
@@ -144,8 +145,12 @@ public final class StockService {
 			g.usualLevel = StockMath.nextUsualLevel(g.usualLevel, level, days);
 			g.usualVolume = StockMath.nextUsualVolume(g.usualVolume, perDay, days);
 			g.volume = 0;
+			double gaussian = overworld.getRandom().nextGaussian();
+			parts.append(' ').append(id.getPath()).append('=').append(String.format(java.util.Locale.ROOT, "%.1f/%.1f/%.1f/%.1f",
+					100 * c.campaignSensitivity * change.getOrDefault(id, 0.0), 100 * extra.getOrDefault(id, 0.0), 100 * volumeMove,
+					100 * c.dailyVolatility * Math.sqrt(days) * gaussian));
 			g.log = StockMath.nextLog(g.log, days, change.getOrDefault(id, 0.0), c.campaignSensitivity, extra.getOrDefault(id, 0.0) + volumeMove,
-					c.dailyVolatility, overworld.getRandom().nextGaussian());
+					c.dailyVolatility, gaussian);
 			g.history.add(price(data, id));
 			while (g.history.size() > StockData.HISTORY) g.history.removeFirst();
 		}
@@ -155,6 +160,7 @@ public final class StockService {
 			StringBuilder sb = new StringBuilder();
 			for (Identifier id : guilds) sb.append(' ').append(id.getPath()).append('=').append(price(data, id));
 			TradeExpansion.LOGGER.info("STOCKS day {}:{}", today, sb);
+			TradeExpansion.LOGGER.info("STOCKS parts day {} (campaign/event/volume/drift, %):{}", today, parts);
 		}
 	}
 

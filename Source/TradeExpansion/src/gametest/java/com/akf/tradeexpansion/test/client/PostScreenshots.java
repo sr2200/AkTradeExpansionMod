@@ -91,6 +91,11 @@ final class PostScreenshots {
 			});
 			world.getServer().runCommand("time set 6000");
 			world.getServer().runCommand("weather clear");
+			if (System.getProperty("ak.shots.only", "").equals("staff")) {
+				staffShots(context, world, dir, failed);
+				check(failed.isEmpty(), "screenshots not taken: %s (see the log)", failed);
+				return;
+			}
 			Village village = world.getServer().computeOnServer(PostScreenshots::prepareVillage);
 			AutotestReport.LOGGER.info("SHOTS village stall at {} facing {}, market #{}", village.stall(), village.facing(), village.market());
 
@@ -116,6 +121,84 @@ final class PostScreenshots {
 			});
 		}
 		check(failed.isEmpty(), "screenshots not taken: %s (see the log)", failed);
+	}
+
+	/**
+	 * Checklist 43-10 (not for the download page; -Pautotest.shotsOnly=staff): six clerks each at the stalls of the
+	 * nearest villages, where they stand by themselves, from two sides above; the log says what each stands on.
+	 */
+	private static void staffShots(ClientGameTestContext context, TestSingleplayerContext world, Path dir, List<String> failed) {
+		int[][] from = {{0, 0}, {800, 0}, {0, 800}, {-800, 0}, {0, -800}, {1600, 0}, {-1600, 0}, {0, 1600}};
+		List<BlockPos> seen = new ArrayList<>();
+		int number = 0;
+		for (int[] f : from) {
+			if (number >= 5) break;
+			BlockPos stall = world.getServer().computeOnServer(server -> {
+				ServerLevel level = server.overworld();
+				var villages = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(StructureTags.VILLAGE);
+				var near = level.getChunkSource().getGenerator().findNearestMapStructure(level, villages, level.getRespawnData().pos().offset(f[0], 0, f[1]), 60, false);
+				if (near == null || seen.contains(near.getFirst())) return null;
+				seen.add(near.getFirst());
+				BlockPos found = findStall(level, near.getFirst());
+				return found != null ? found : putStallBuilding(level, near.getFirst());
+			});
+			if (stall == null) continue;
+			int village = ++number;
+			shot(failed, "staff_" + village, () -> {
+				world.getServer().runCommand("gamemode spectator @a");
+				world.getServer().runCommand(String.format(Locale.ROOT, "tp @a %d %d %d", stall.getX(), stall.getY() + 12, stall.getZ()));
+				context.waitTicks(60);
+				BlockPos center = world.getServer().computeOnServer(server -> {
+					ServerLevel level = server.overworld();
+					Market market = ((MarketStallBlockEntity) level.getBlockEntity(stall)).resolveMarket(level).market();
+					MarketRegistry registry = MarketRegistry.get(server);
+					Identifier good = market.regularGoods().getFirst();
+					ServerPlayer player = player(server);
+					for (int i = 0; i < 6; i++) {
+						registry.employees().add(clerk(registry.takeEmployeeId(), player, market.id(), good, MarketClock.now(level)));
+					}
+					com.akf.tradeexpansion.staff.HiredHands.update(server, registry);
+					return market.center();
+				});
+				context.waitTicks(20);
+				Vec3 target = Vec3.atCenterOf(center);
+				world.getServer().runOnServer(server -> {
+					ServerLevel level = server.overworld();
+					var hands = level.getEntitiesOfClass(com.akf.tradeexpansion.entity.HiredHandEntity.class, new AABB(center).inflate(12));
+					AutotestReport.LOGGER.info("SHOTS staff village {} at {} ({}): {} of 6 stand there", village, center.toShortString(),
+							FacilityBuilder.style(level, center), hands.size());
+					for (var hand : hands) {
+						BlockPos p = hand.blockPosition();
+						AutotestReport.LOGGER.info("SHOTS staff {} on {} dx {} dy {} dz {} (from the stall {} {})", village, level.getBlockState(p.below()),
+								p.getX() - center.getX(), p.getY() - center.getY(), p.getZ() - center.getZ(), p.getX() - stall.getX(), p.getZ() - stall.getZ());
+					}
+				});
+				Direction facing = world.getServer().computeOnServer(server -> server.overworld().getBlockState(stall).getValue(HorizontalDirectionalBlock.FACING));
+				double front = Math.toDegrees(Math.atan2(facing.getStepZ(), facing.getStepX()));
+				for (int side = 0; side < 2; side++) {
+					double yaw = front + 30 + side * 180;
+					Vec3 eye = world.getServer().computeOnServer(server -> findView(server.overworld(), target, yaw, new double[] {9, 11, 7}, new double[] {9, 12}));
+					view(context, world, eye, target);
+					save(context, dir, "staff_" + village + (side == 0 ? "a" : "b"));
+				}
+			});
+		}
+		check(number > 0, "no village found around spawn");
+	}
+
+	/** Employee.hire is the mod's own; the employee needs no trade screen, reputation or fee this way. */
+	private static com.akf.tradeexpansion.staff.Employee clerk(int id, ServerPlayer owner, long market, Identifier good, long now) {
+		for (var m : com.akf.tradeexpansion.staff.Employee.class.getDeclaredMethods()) {
+			if (!m.getName().equals("hire")) continue;
+			try {
+				m.setAccessible(true);
+				return (com.akf.tradeexpansion.staff.Employee) m.invoke(null, id, owner.getUUID(), owner.getPlainTextName(),
+						com.akf.tradeexpansion.staff.Employee.Role.CLERK, market, good, -1L, 0, 1L, 1L, now, 24_000L);
+			} catch (ReflectiveOperationException e) {
+				throw new AssertionError(e);
+			}
+		}
+		throw new AssertionError("no Employee.hire");
 	}
 
 	private interface Shot {
@@ -191,7 +274,8 @@ final class PostScreenshots {
 		StructureTemplate template = level.getServer().getStructureTemplateManager()
 				.get(Identifier.fromNamespaceAndPath("ak_trade_expansion", "village/plains/market_stall")).orElseThrow();
 		BlockPos ground = ground(level.getServer(), center.getX() + 12, center.getZ());
-		var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings();
+		var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings()
+				.addProcessor(net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor.INSTANCE); // as in a village
 		template.placeInWorld(level, ground.below(), ground.below(), settings, level.getRandom(), 3);
 		for (BlockPos p : BlockPos.betweenClosed(ground.below(), ground.offset(template.getSize().getX(), template.getSize().getY(), template.getSize().getZ()))) {
 			if (level.getBlockState(p).is(ModBlocks.MARKET_STALL)) return p.immutable();

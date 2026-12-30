@@ -812,6 +812,45 @@ final class ServerWorldCases {
 				that(select(menu, BREAD).isEmpty(), "the result shows without cash or card");
 			});
 		}));
+		cases.add(partial("villager_card_near_bank", List.of("12-14"),
+				"カードの手数料が 10% でも、銀行の建物のある市場の近く（64ブロック以内）では村人へのカード払いに手数料が付かず、建物が工事中・こわれた時は付くこと",
+				ctx -> {
+			ctx.config(cfg -> {
+				cfg.bank.minMarketLevel = 1;
+				cfg.bank.cardTransactionFee = 0.1;
+			});
+			ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+				c.emptyInventory(player);
+				c.openStall(player, stall);
+				c.giveMoney(player, 20_000);
+				BankService.handle(player, new BankRequestC2S(market.id(), BankRequestC2S.Action.DEPOSIT, 10_000));
+				BankService.handle(player, new BankRequestC2S(market.id(), BankRequestC2S.Action.ISSUE_CARD, 0));
+				that(BankService.hasValidCard(player), "no valid card");
+				player.closeContainer();
+				WalletService.pay(player, c.balance(player));
+				Villager v = farmer(c, stall.east(4));
+				long price = buyBreadByCard(c, player, v, true, "without a bank building");
+				that(price > 0, "bread has no price");
+				Identifier id = com.akf.tradeexpansion.TradeExpansion.id("bank");
+				var bank = new com.akf.tradeexpansion.development.Facility(id, com.akf.tradeexpansion.development.FacilityKind.BANK);
+				BlockPos core = stall.above(6);
+				long now = MarketUpkeep.touch(c.level(), market);
+				bank.start(core, net.minecraft.world.level.block.Rotation.NONE, core, new net.minecraft.world.level.levelgen.structure.BoundingBox(core),
+						"plains", now, now + 48_000);
+				c.level().setBlock(core, com.akf.tradeexpansion.registry.ModBlocks.FACILITY_SIGN.defaultBlockState()
+						.setValue(com.akf.tradeexpansion.block.FacilitySignBlock.BUILT, true), 2);
+				c.atCleanUp(() -> {
+					market.facilities().remove(id);
+					c.level().setBlock(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+				});
+				market.facilities().put(id, bank);
+				buyBreadByCard(c, player, v, true, "while the bank is being built");
+				bank.complete(core);
+				buyBreadByCard(c, player, v, false, "near the bank building");
+				market.facilities().remove(id);
+				buyBreadByCard(c, player, v, true, "after the bank is gone");
+			});
+		}));
 		cases.add(partial("villager_bread_above_market",List.of("12-8"), "パン6個の代金が、市場の売値と基準価格×1.4 より安くないこと（農民の本物の取引表は見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
 					Identifier bread = Identifier.parse("ak_trade_expansion:bread");
@@ -999,5 +1038,21 @@ final class ServerWorldCases {
 					that(discounted < normal, "the hero of the village pays %dc (normally %dc)", discounted, normal);
 					equal((long) v.getOffers().get(BELL).getCostA().getCount() * TradeExpansionConfig.get().villager.emeraldPrice, discounted, "coin price after the discount");
 				})));
+	}
+
+	/** Buys bread once by card with no cash and checks what the account paid. @return the price without the fee */
+	private static long buyBreadByCard(ServerCtx c, ServerPlayer player, Villager v, boolean fee, String when) {
+		MerchantMenu menu = openMerchant(c, player, v);
+		long price = VillagerCoins.price(player, BREAD);
+		long charge = fee ? price + (long) Math.ceil(price * 0.1) : price;
+		equal(charge, VillagerCoins.cardCharge(player, price), "card charge " + when);
+		long before = bank(player);
+		that(select(menu, BREAD).is(Items.BREAD), "the bread does not show %s", when);
+		menu.clicked(2, 0, ContainerInput.PICKUP, player);
+		that(menu.getCarried().is(Items.BREAD), "no bread was taken %s", when);
+		equal(before - charge, bank(player), "account " + when);
+		menu.setCarried(ItemStack.EMPTY);
+		player.closeContainer();
+		return price;
 	}
 }

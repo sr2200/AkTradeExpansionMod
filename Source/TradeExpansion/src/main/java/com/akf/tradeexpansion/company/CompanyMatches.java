@@ -128,7 +128,7 @@ public final class CompanyMatches {
 		Collections.shuffle(places, random);
 		for (Place place : places) {
 			Match match = make(place.market, place.guild, now);
-			if (match == null) continue;
+			if (match == null || match.goal < config().matchMinGoal) continue; // v2.10: too little to be a match
 			offer(registry, data, c, player, match);
 			return;
 		}

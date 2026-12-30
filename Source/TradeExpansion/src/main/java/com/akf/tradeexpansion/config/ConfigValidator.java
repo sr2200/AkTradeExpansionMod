@@ -195,6 +195,7 @@ public final class ConfigValidator {
 		co.matchDays = clamp("company.matchDays", co.matchDays, 1, 100);
 		co.matchFee = clamp("company.matchFee", co.matchFee, 0, 1_000_000_000L);
 		co.matchDifficulty = clamp("company.matchDifficulty", co.matchDifficulty, 0.01, 100);
+		co.matchMinGoal = clamp("company.matchMinGoal", co.matchMinGoal, 0, 1_000_000_000L);
 		co.hallDailyMultiplier = clamp("company.hallDailyMultiplier", co.hallDailyMultiplier, 1, 10);
 		co.statueCost = clamp("company.statueCost", co.statueCost, 0, 1_000_000_000L);
 		TradeExpansionConfig.Residents rs = c.residents; // Z

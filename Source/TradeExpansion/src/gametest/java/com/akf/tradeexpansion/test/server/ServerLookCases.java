@@ -69,6 +69,9 @@ final class ServerLookCases {
 		cases.add(partial("upstairs_reachable", List.of("45-3"),
 				"2階建ての Lv3（木組みの家8種・銀行・鋳造所・商人組合の会館・村役場・依頼所）を7種類の見た目と4つの向きで置き、プレイヤーと同じ大きさの箱（幅 0.6・高さ 1.8）を、段差は 0.6 まで歩いて・1.25 まで跳んで動かすと、入口から2階の床まで行けること（階段の途中で頭がつかえない。依頼所ははしご）。宿屋の2階にもベッドがあること（村の見た目。寝られるか・本当に歩いて上がれるかはゲームの中で見る）",
 				ServerLookCases::upstairs));
+		cases.add(partial("player_walks_upstairs", List.of("45-3"),
+				"2階建ての Lv3 14種類×7種類の見た目で、本物のプレイヤーの動き（ゲームの当たり判定と段差）で入口から2階まで歩いて上がれること（依頼所ははしご）。2階の床の穴のいちばん深い所へ落ちても落下のけがが無いこと。宿屋の2階のベッドの1つまで歩いて行けて、右クリックで「遠すぎる」「ふさがれている」と断られないこと（村の見た目）",
+				ServerLookCases::walkUpstairs));
 		cases.add(partial("building_parts_by_style",List.of("29-14", "22-52", "22-53", "22-55", "22-56", "28-6"),
 				"7種類の見た目それぞれに25種類の建物の構造物があり（平原に代わらない）、看板（建物の目印）が1つずつあること。宿屋は村の見た目でベッド4つ・ネザーとエンドはベッドなしでカーペット、煙突に火の付いた焚き火（エンドはエンドロッド）。依頼所と時計塔に鐘、時計塔にボタンと避雷針、見張り塔にはしご・旗・松明、酒場に吊り看板とろうそく、市場にハチの巣（bee_nest）と飾り壺、劇場と祭りの広場に旗、祭りの広場にろうそくのケーキ、銀行に鉄格子、温泉にソウルサンド、鋳造所に溶鉱炉・金床・鍛冶台と煙突の火（エンドはエンドロッド）、駅舎にレールと鐘、目利きの店にアメジストの塊・模様入りの本棚・書見台、問屋にチェスト・干し草、商人組合の会館にエメラルドブロック・旗・ろうそく、礼拝堂に鐘・ろうそく・色付きガラス、村役場に旗・書見台・本棚、職人の工房に金床・作業台・石切台と煙突の火、学舎に本棚・書見台・ろうそく、博物館に飾り壺・スケルトンの頭蓋骨・アメジストの塊・書見台・旗。噴水広場はネザーで溶岩・ほかは水、公園はネザーで真紅のキノコと溶岩・エンドでコーラスとエンドロッド・村で葉（材料の見た目、鐘を鳴らせる・寝られる・村人が来るは見ていない）",
 				ServerLookCases::parts));
@@ -385,6 +388,97 @@ final class ServerLookCases {
 		ctx.later(1, c -> that(failed.isEmpty(), "the way up to the second storey: %s", failed));
 	}
 
+	/** 45-3: the way {@link Walker} finds, walked by a real player entity; the holes in the upper floor; the inn's beds. */
+	private static void walkUpstairs(ServerCtx ctx) {
+		prepare(ctx);
+		List<String> failed = new ArrayList<>();
+		double[] deepest = { 0 };
+		ctx.later(1, first -> {
+			var player = first.player(base(first).offset(-3, 0, -3));
+			for (String style : STYLES) {
+				ctx.later(1, c -> {
+					List<Placed> placed = placeAll(c, style, Rotation.NONE, 3, true);
+					try {
+						for (Placed p : placed) {
+							FacilityKind kind = FacilityCatalog.get(p.id()).kind();
+							if (!STOREYS.contains(kind)) continue;
+							String where = style + " " + p.id().getPath();
+							Walker w = new Walker(c.level(), p.box().minY());
+							double floor = p.box().minY() + UPPER_FLOOR + 1;
+							if (w.explore(p.box(), n -> false) != null) {
+								failed.add(where + ": no door on the ground");
+								continue;
+							}
+							List<double[]> way = w.way(n -> n[1] >= floor - Walker.E && n[1] < floor + 0.5);
+							String result = way == null ? "no way up" : follow(player, way);
+							if (result != null) failed.add(where + ": " + result);
+							double drop = w.deepestDrop(floor);
+							deepest[0] = Math.max(deepest[0], drop);
+							if (drop > player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SAFE_FALL_DISTANCE)) {
+								failed.add(where + String.format(": a fall of %.2f from the second storey hurts", drop));
+							}
+							if (kind == FacilityKind.INN && !style.equals("nether") && !style.equals("end")) {
+								String bed = toBed(c, player, w, p.box());
+								if (bed != null) failed.add(where + ": " + bed);
+							}
+						}
+					} finally {
+						player.snapTo(base(c).getX() - 3, base(c).getY(), base(c).getZ() - 3);
+						clear(c, placed);
+					}
+				});
+			}
+			ctx.later(1, c -> {
+				com.akf.tradeexpansion.TradeExpansion.LOGGER.info("Deepest fall from a second storey: {} blocks", deepest[0]);
+				that(failed.isEmpty(), "walking up to the second storey: %s", failed);
+			});
+		});
+	}
+
+	/** Moves {@code player} along {@code way} with the game's own collisions. @return where it got stuck, or null */
+	private static String follow(net.minecraft.server.level.ServerPlayer player, List<double[]> way) {
+		var self = net.minecraft.world.entity.MoverType.SELF;
+		double[] start = way.getFirst();
+		player.snapTo(start[0], start[1], start[2]);
+		for (double[] n : way) {
+			double up = n[1] - player.getY();
+			// A jump, or a ladder; lower steps are the game's to climb while walking.
+			boolean climbs = up > 0 && Math.abs(n[0] - player.getX()) < 0.05 && Math.abs(n[2] - player.getZ()) < 0.05;
+			if (climbs || up > player.maxUpStep()) player.move(self, new net.minecraft.world.phys.Vec3(0, climbs ? up : up + 0.01, 0));
+			player.setOnGround(true);
+			player.move(self, new net.minecraft.world.phys.Vec3(n[0] - player.getX(), 0, n[2] - player.getZ()));
+			double down = n[1] - player.getY();
+			if (down < 0) player.move(self, new net.minecraft.world.phys.Vec3(0, down, 0));
+			if (Math.abs(player.getX() - n[0]) > 0.05 || Math.abs(player.getZ() - n[2]) > 0.05 || Math.abs(player.getY() - n[1]) > 0.1) {
+				return String.format("the player is at %.2f %.2f %.2f instead of %.2f %.2f %.2f", player.getX(), player.getY(), player.getZ(), n[0], n[1], n[2]);
+			}
+		}
+		return null;
+	}
+
+	/** Walks to a bed on the second storey and right-clicks it. @return why no bed there can be used, or null */
+	private static String toBed(ServerCtx c, net.minecraft.server.level.ServerPlayer player, Walker w, BoundingBox b) {
+		String why = "no bed on the second storey";
+		for (BlockPos q : BlockPos.betweenClosed(b.minX(), b.minY() + UPPER_FLOOR + 1, b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+			BlockState s = c.level().getBlockState(q);
+			if (!(s.getBlock() instanceof BedBlock) || s.getValue(BedBlock.PART) != BedPart.HEAD) continue;
+			BlockPos bed = q.immutable();
+			List<double[]> way = w.way(n -> Math.abs(n[1] - bed.getY()) < 0.7
+					&& Math.abs(n[0] - bed.getX() - 0.5) <= 1.5 && Math.abs(n[2] - bed.getZ() - 0.5) <= 1.5);
+			why = way == null ? "no way to the bed at " + bed.toShortString() : follow(player, way);
+			if (why != null) continue;
+			c.forget(player);
+			c.emptyHand(player);
+			c.click(player, bed, net.minecraft.core.Direction.UP);
+			boolean slept = player.isSleeping();
+			if (slept) player.stopSleepInBed(true, true);
+			// By day the bed answers "you can sleep only at night", which comes after the checks of the place.
+			if (slept || c.gotMessage(player, "block.minecraft.bed.no_sleep")) return null;
+			why = "the bed at " + bed.toShortString() + " answered " + c.messages(player);
+		}
+		return why;
+	}
+
 	/**
 	 * A rough walk of a player's body (0.6 wide, 1.8 high) over the block shapes, on a grid of quarter blocks: it steps up
 	 * 0.6 as it walks (vanilla's step height) or 1.25 with a jump, rising in place first so that the head must be free,
@@ -398,6 +492,9 @@ final class ServerLookCases {
 
 		private final ServerLevel level;
 		private final double bottom;
+		/** Every place reached, as {gridX, gridZ, steps up, index of the place before it (-1: a start)}. */
+		private final List<long[]> nodes = new ArrayList<>();
+		private final java.util.Set<String> seen = new java.util.HashSet<>();
 
 		private Walker(ServerLevel level, double bottom) {
 			this.level = level;
@@ -408,43 +505,78 @@ final class ServerLookCases {
 		static String upstairs(ServerLevel level, BoundingBox box) {
 			Walker w = new Walker(level, box.minY());
 			double goal = box.minY() + UPPER_FLOOR + 1;
-			java.util.ArrayDeque<long[]> queue = new java.util.ArrayDeque<>();
-			java.util.Set<String> seen = new java.util.HashSet<>();
+			String none = w.explore(box, n -> n[1] >= goal - E && n[1] < goal + 0.5);
+			if (none != null) return none;
+			if (w.way(n -> n[1] >= goal - E && n[1] < goal + 0.5) != null) return null;
+			double highest = w.nodes.stream().mapToDouble(n -> n[2] * STEP).max().orElse(box.minY());
+			return String.format("could not get higher than %.2f over the ground (the floor of the second storey is at %d)", highest - box.minY(), UPPER_FLOOR);
+		}
+
+		/** Walks everywhere from the doors on the ground until {@code done} ({x, feet, z}) holds. @return why it cannot start, or null */
+		String explore(BoundingBox box, java.util.function.Predicate<double[]> done) {
 			// Seeds: the middle of the blocks on both sides of each door on the ground (a door is open to go through).
 			for (BlockPos q : BlockPos.betweenClosed(box.minX(), box.minY() + 1, box.minZ(), box.maxX(), box.minY() + 1, box.maxZ())) {
 				if (!level.getBlockState(q).is(BlockTags.DOORS)) continue;
 				for (int[] d : DIRECTIONS) {
 					double x = q.getX() + d[0] + 0.5, z = q.getZ() + d[1] + 0.5;
-					double feet = w.settle(x, box.minY() + 1 + 2 * STEP, z); // over a rug, under a lantern hanging low
-					if (w.free(x, feet, z)) w.add(queue, seen, x, z, feet);
+					double feet = settle(x, box.minY() + 1 + 2 * STEP, z); // over a rug, under a lantern hanging low
+					if (free(x, feet, z)) add(-1, x, z, feet);
 				}
 			}
-			if (queue.isEmpty()) return "no door on the ground";
-			double highest = box.minY();
-			while (!queue.isEmpty()) {
-				long[] n = queue.poll();
+			if (nodes.isEmpty()) return "no door on the ground";
+			for (int i = 0; i < nodes.size(); i++) {
+				long[] n = nodes.get(i);
 				double x = n[0] * GRID, z = n[1] * GRID, feet = n[2] * STEP;
-				highest = Math.max(highest, feet);
-				if (feet >= goal - E && feet < goal + 0.5) return null;
+				if (done.test(new double[] { x, feet, z })) return null;
 				for (int[] d : DIRECTIONS) {
 					double nx = x + d[0] * GRID, nz = z + d[1] * GRID;
 					if (nx < box.minX() - 1 || nx > box.maxX() + 2 || nz < box.minZ() - 1 || nz > box.maxZ() + 2) continue;
 					for (double lift : new double[] { WALK, JUMP }) {
-						double to = w.move(x, z, feet, nx, nz, lift);
-						if (!Double.isNaN(to) && to <= box.maxY()) w.add(queue, seen, nx, nz, to);
+						double to = move(x, z, feet, nx, nz, lift);
+						if (!Double.isNaN(to) && to <= box.maxY()) add(i, nx, nz, to);
 					}
 				}
 				// Ladders: on one, the body climbs.
-				if (level.getBlockState(BlockPos.containing(x, feet + E, z)).is(BlockTags.CLIMBABLE) && w.free(x, feet + 0.5, z)) {
-					w.add(queue, seen, x, z, feet + 0.5);
+				if (level.getBlockState(BlockPos.containing(x, feet + E, z)).is(BlockTags.CLIMBABLE) && free(x, feet + 0.5, z)) {
+					add(i, x, z, feet + 0.5);
 				}
 			}
-			return String.format("could not get higher than %.2f over the ground (the floor of the second storey is at %d)", highest - box.minY(), UPPER_FLOOR);
+			return null;
 		}
 
-		private void add(java.util.ArrayDeque<long[]> queue, java.util.Set<String> seen, double x, double z, double feet) {
+		/** The way from a door to the first place reached for which {@code goal} ({x, feet, z}) holds, or null. */
+		List<double[]> way(java.util.function.Predicate<double[]> goal) {
+			for (int i = 0; i < nodes.size(); i++) {
+				if (!goal.test(at(i))) continue;
+				java.util.LinkedList<double[]> way = new java.util.LinkedList<>();
+				for (int k = i; k >= 0; k = (int) nodes.get(k)[3]) way.addFirst(at(k));
+				return way;
+			}
+			return null;
+		}
+
+		/** The deepest fall of one move off the second storey's {@code floor}. */
+		double deepestDrop(double floor) {
+			double deepest = 0;
+			for (long[] n : nodes) {
+				double x = n[0] * GRID, z = n[1] * GRID, feet = n[2] * STEP;
+				if (Math.abs(feet - floor) > E) continue;
+				for (int[] d : DIRECTIONS) {
+					double to = move(x, z, feet, x + d[0] * GRID, z + d[1] * GRID, WALK);
+					if (!Double.isNaN(to)) deepest = Math.max(deepest, feet - to);
+				}
+			}
+			return deepest;
+		}
+
+		private double[] at(int i) {
+			long[] n = nodes.get(i);
+			return new double[] { n[0] * GRID, n[2] * STEP, n[1] * GRID };
+		}
+
+		private void add(int before, double x, double z, double feet) {
 			long gx = Math.round(x / GRID), gz = Math.round(z / GRID), f = Math.round(feet / STEP);
-			if (seen.add(gx + "," + gz + "," + f)) queue.add(new long[] { gx, gz, f });
+			if (seen.add(gx + "," + gz + "," + f)) nodes.add(new long[] { gx, gz, f, before });
 		}
 
 		private AABB body(double x, double feet, double z) {
