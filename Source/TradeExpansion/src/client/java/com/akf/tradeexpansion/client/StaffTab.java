@@ -341,16 +341,6 @@ final class StaffTab {
 		return null;
 	}
 
-	/** The list with nobody chosen (AF: where the switch to the company page has its place). */
-	boolean idle() {
-		return mode == Mode.LIST && selectedView() == null;
-	}
-
-	/** AF: staff is off and the player has nobody left: this page is of no use. */
-	boolean useless() {
-		return data != null && !data.info().enabled() && data.staff().isEmpty();
-	}
-
 	// ---- packets and actions ----
 
 	void open() {

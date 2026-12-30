@@ -234,6 +234,20 @@ section('自分で売り買い', all(/ (SELL|BUY) (\S+) x(\d+) @market#(\d+) tot
 	}
 });
 
+section('品ごとの稼ぎ（自分の売却。値段の付けすぎを探す）', all(/ SELL (\S+) x(\d+) @market#\d+ total=([\d,]+)c/).filter(m => !/STAFF/.test(m.input)), ms => {
+	const total = sum(ms.map(m => num(m[3])));
+	const goods = [...new Set(ms.map(m => m[1]))].map(g => {
+		const v = ms.filter(m => m[1] === g), units = sum(v.map(m => Number(m[2]))), money = sum(v.map(m => num(m[3])));
+		const byDay = new Map();
+		for (const m of v) if (m.day != null) byDay.set(m.day, (byDay.get(m.day) ?? 0) + num(m[3]));
+		return {g, units, money, days: byDay.size, best: Math.max(0, ...byDay.values())};
+	}).sort((a, b) => b.money - a.money);
+	for (const x of goods.slice(0, 15)) {
+		p(`${short(x.g)}：${c(x.money)}（全体の ${(x.money / total * 100).toFixed(1)}%）、${x.units}個、1個 ${(x.money / x.units).toFixed(1)}c${price[x.g] ? `・基準 ${price[x.g]}c` : ''}、`
+			+ `売った日 ${x.days}日、多い日 ${c(x.best)}`);
+	}
+});
+
 const posted = kind => all(new RegExp(`posts an? (${kind}) request: (?:.*reward ([\\d,]+)c)?`));
 section('依頼（ふつう・輸送）', all(/ DELIVER (CARGO )?(\S+) x(\d+) .*(?:reward|paid)=([\d,]+)c/), ms => {
 	const cargo = ms.filter(m => m[1]), plain = ms.filter(m => !m[1]);

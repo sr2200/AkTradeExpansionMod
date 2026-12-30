@@ -36,6 +36,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -113,17 +114,24 @@ public final class CompanyMatches {
 		if (m.lastDay != Long.MIN_VALUE && today - m.lastDay < config().matchIntervalDays) return;
 		Random random = new Random((server.overworld().getSeed() ^ today * 0x9E3779B97F4A7C15L) + c.owner.hashCode() * 0x2545F4914F6CDD1DL);
 		if (random.nextDouble() >= config().matchChancePerDay) return;
-		List<Match> choices = new ArrayList<>();
+		record Place(Market market, Identifier guild) {
+		}
+		List<Place> places = new ArrayList<>();
 		for (Branch b : c.branches) {
 			Market market = registry.get(b.market);
 			if (market == null || b.closed || !RivalMath.visitedLately(market.lastVisit(), today, RivalService.RECENT_DAYS)) continue;
 			for (Map.Entry<Identifier, RivalGuilds.Guild> e : RivalGuilds.all().entrySet()) {
-				if (e.getValue().weight() <= 0) continue;
-				Match match = make(market, e.getKey(), now);
-				if (match != null) choices.add(match);
+				if (e.getValue().weight() > 0) places.add(new Place(market, e.getKey()));
 			}
 		}
-		if (!choices.isEmpty()) offer(registry, data, c, player, choices.get(random.nextInt(choices.size())));
+		// Any of the possible ones, alike; the goal takes some counting, so no more of them than needed.
+		Collections.shuffle(places, random);
+		for (Place place : places) {
+			Match match = make(place.market, place.guild, now);
+			if (match == null) continue;
+			offer(registry, data, c, player, match);
+			return;
+		}
 	}
 
 	private static void offer(MarketRegistry registry, CompanyData data, Company c, ServerPlayer player, Match match) {

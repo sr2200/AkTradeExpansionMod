@@ -795,8 +795,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				rc.hardQuestLevel, rc.specialBonusLevel);
 		return new MarketSnapshotS2C(market.id(), market.center(), gameTime, market.level(), views, requests,
 				TradeExpansionConfig.get().trade.bulkDiscount(), reputation, developmentView(market, player, gameTime), TrendView.of(market),
-				!market.isCamp() && (TradeExpansionConfig.get().staff.enabled || TradeExpansionConfig.get().company.enabled
-						|| com.akf.tradeexpansion.company.CompanyData.get(player.level().getServer()).find(uuid) != null || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid))), MintView.of(market),
+				!market.isCamp() && (TradeExpansionConfig.get().staff.enabled
+						|| registry.employees().stream().anyMatch(e -> e.owner().equals(uuid))), MintView.of(market),
 				OutlookView.of(player.level(), market, gameTime), market.isCamp() ? Frontier.CAMP : market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime),
 				com.akf.tradeexpansion.market.VillageWork.trait(market), CartView.of(registry, market, gameTime),
 				SettlementView.of(market, player), SurveyView.of(market), AntiqueView.of(market),

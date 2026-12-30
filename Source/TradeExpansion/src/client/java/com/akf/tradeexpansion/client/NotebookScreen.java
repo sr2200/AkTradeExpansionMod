@@ -43,7 +43,7 @@ import java.util.Optional;
  * </ul>
  */
 public class NotebookScreen extends Screen {
-	private enum Tab { TODAY, YESTERDAY, DAYS, PRICES, STAFF, RANK, ENCYCLOPEDIA, SURVEY }
+	private enum Tab { TODAY, YESTERDAY, DAYS, PRICES, STAFF, COMPANY, RANK, ENCYCLOPEDIA, SURVEY }
 
 	private static final int COLOR_PAGE = 0xFFEDE3C8;
 	private static final int COLOR_EDGE = 0xFF6B4423;
@@ -85,8 +85,6 @@ public class NotebookScreen extends Screen {
 	private int surveyZoom = 1;
 	private SurveyMath.ChunkSet surveyed;
 	private List<int[]> surveyRuns;
-	/** AF (v1.99): the staff page shows the player's company instead of the employees. */
-	private boolean companyPage;
 	/** Width of the "take" button in the bottom row (0: not shown). */
 	private int takeWidth;
 
@@ -108,16 +106,19 @@ public class NotebookScreen extends Screen {
 		panelH = Math.min(230, height - 16);
 		left = (width - panelW) / 2;
 		top = (height - panelH) / 2;
-		Tab[] tabs = Tab.values();
-		int tabW = Math.min(80, (panelW - 12 - 2 * (tabs.length - 1)) / tabs.length);
-		for (int i = 0; i < tabs.length; i++) {
-			Tab t = tabs[i];
-			Button b = FittedButton.create(Component.translatable("screen.ak_trade_expansion.notebook.tab." + t.name().toLowerCase(java.util.Locale.ROOT)),
+		if (tab == Tab.COMPANY && data.company().isEmpty()) tab = Tab.TODAY; // given up meanwhile
+		List<Tab> tabs = java.util.Arrays.stream(Tab.values()).filter(t -> t != Tab.COMPANY || data.company().isPresent()).toList();
+		int[] tabW = tabWidths(tabs);
+		int tx = left + 6;
+		for (int i = 0; i < tabs.size(); i++) {
+			Tab t = tabs.get(i);
+			Button b = FittedButton.create(tabName(t),
 					btn -> {
 						tab = t;
 						scroll = 0;
 						rebuildWidgets();
-					}, left + 6 + i * (tabW + 2), top + 4, tabW, 18);
+					}, tx, top + 4, tabW[i], 18);
+			tx += tabW[i] + 2;
 			b.active = tab != t;
 			addRenderableWidget(b);
 		}
@@ -143,17 +144,31 @@ public class NotebookScreen extends Screen {
 					? "screen.ak_trade_expansion.notebook.report.tooltip" : "screen.ak_trade_expansion.notebook.report.disabled")));
 			addRenderableWidget(reportButton);
 		}
-		if (tab == Tab.STAFF && data.company().isPresent()) { // AF
-			addRenderableWidget(FittedButton.create(Component.translatable(companyPage ? "screen.ak_trade_expansion.company.to_staff" : "screen.ak_trade_expansion.company.to_company"), b -> {
-				companyPage = !companyPage;
-				scroll = 0;
-				rebuildWidgets();
-			}, left + 6, top + panelH - 22, 80, 18));
-		}
 		if (selectedGoods == null) {
 			List<GoodsRow> rows = goodsRows();
 			if (!rows.isEmpty()) selectedGoods = rows.getFirst().goods();
 		}
+	}
+
+	private static Component tabName(Tab t) {
+		return Component.translatable("screen.ak_trade_expansion.notebook.tab." + t.name().toLowerCase(java.util.Locale.ROOT));
+	}
+
+	/** Tabs of one width, or, when a label does not fit that, as wide as their labels need. */
+	private int[] tabWidths(List<Tab> tabs) {
+		int room = panelW - 12 - 2 * (tabs.size() - 1);
+		int same = Math.min(80, room / tabs.size());
+		int[] widths = tabs.stream().mapToInt(t -> font.width(tabName(t)) + 4).toArray();
+		int total = java.util.Arrays.stream(widths).sum();
+		if (java.util.Arrays.stream(widths).allMatch(w -> w <= same)) {
+			java.util.Arrays.fill(widths, same);
+		} else if (total > room) {
+			MarketScreen.shrinkTabs(widths, 4, room);
+		} else {
+			int extra = (room - total) / widths.length;
+			for (int i = 0; i < widths.length; i++) widths[i] += extra;
+		}
+		return widths;
 	}
 
 	@Override
@@ -266,10 +281,11 @@ public class NotebookScreen extends Screen {
 			case TODAY, YESTERDAY -> pageGoods().size();
 			case DAYS -> data.days().size();
 			case PRICES -> selectedGoods == null ? 0 : priceRows(selectedGoods).size();
-			case STAFF -> companyShown() ? data.company().get().branches().size() + (data.company().get().match().isPresent() ? 1 : 0) : data.staff().size();
+			case STAFF -> data.staff().size();
+			case COMPANY -> data.company().map(c -> c.branches().size() + (c.match().isPresent() ? 1 : 0)).orElse(0);
 			case RANK, ENCYCLOPEDIA, SURVEY -> 0;
 		};
-		int max = Math.max(0, total - visibleRows(tab == Tab.DAYS ? 1 : tab == Tab.STAFF ? companyShown() ? 2 : 0 : 3));
+		int max = Math.max(0, total - visibleRows(tab == Tab.DAYS ? 1 : tab == Tab.STAFF ? 0 : tab == Tab.COMPANY ? 2 : 3));
 		scroll = Math.clamp(scroll + step, 0, max);
 		return true;
 	}
@@ -315,9 +331,9 @@ public class NotebookScreen extends Screen {
 			case YESTERDAY -> extractDay(g, mouseX, mouseY, data.today() - 1);
 			case DAYS -> extractDays(g, mouseX, mouseY);
 			case PRICES -> extractPrices(g, mouseX, mouseY);
-			case STAFF -> {
-				if (companyShown()) extractCompany(g, mouseX, mouseY);
-				else extractStaff(g, mouseX, mouseY);
+			case STAFF -> extractStaff(g, mouseX, mouseY);
+			case COMPANY -> {
+				if (data.company().isPresent()) extractCompany(g, mouseX, mouseY);
 			}
 			case RANK -> extractRank(g, mouseX, mouseY);
 			case ENCYCLOPEDIA -> extractEncyclopedia(g, mouseX, mouseY);
@@ -683,10 +699,6 @@ public class NotebookScreen extends Screen {
 			lines.add(Component.translatable("screen.ak_trade_expansion.notebook.staff.hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
 			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, lines), Optional.empty(), mouseX, mouseY);
 		}
-	}
-
-	private boolean companyShown() {
-		return companyPage && data.company().isPresent();
 	}
 
 	/** AF (v1.99): the player's company: its name, funds and upkeep, and one row per branch (details in the tooltip). */

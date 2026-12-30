@@ -842,7 +842,9 @@ final class ServerCompanyCases {
 		that(co.branch(third.id()) == null && c.gotMessage(player, "message.ak_trade_expansion.company.gone"), "the branch outlived its market");
 		equal(2_000L - (co.branch(b.id()).closed() ? 0 : 80), co.funds(), "half of 4,000c came back (and a day's upkeep was paid)");
 		c.registry().remove(a.id());
+		field(co.branch(b.id()), "closed", true);
 		CompanyService.update(c.server());
 		equal(b.id(), co.headquarters(), "the headquarters after its market was gone");
+		that(!co.branch(b.id()).closed(), "the new headquarters stayed closed");
 	}
 }

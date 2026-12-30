@@ -81,6 +81,17 @@ final class ClientCompanyCases {
 	 * turns to the branches, renaming and giving up ask first. 71-9 (part): the board's first line and the notebook's page.
 	 * No text overlaps in Japanese and English at three sizes.
 	 */
+	/** Opens the company tab. @return its {@code CompanyTab} */
+	private static Object companyTabOf(ClientGameTestContext context, MarketScreen screen) {
+		Object tab = context.computeOnClient(c -> get(screen, "companyTab"));
+		check(waitClient(context, c -> get(tab, "data") != null, 60), "no company data");
+		context.waitTicks(2);
+		context.clickScreenButton("screen.ak_trade_expansion.tab.company");
+		context.waitTicks(3);
+		check(context.computeOnClient(c -> String.valueOf(get(screen, "tab")).equals("COMPANY")), "the company tab did not open");
+		return tab;
+	}
+
 	static void companyPage(Session s, CaseResult.Builder result, CaseResult.Builder also) {
 		ClientGameTestContext context = s.context;
 		ClientChecklistTests.ensureStall(s);
@@ -105,11 +116,8 @@ final class ClientCompanyCases {
 			context.setScreen(() -> null);
 			context.waitTicks(2);
 			MarketScreen screen = ClientChecklistTests.openStall(s);
-			ClientStaffCases.staffTabOf(context, screen);
-			Object tab = context.computeOnClient(c -> get(screen, "companyTab"));
-			screenshot(context, result, "71-1_staff_with_switch");
-			press(context, tab, "switchButton");
-			check(waitClient(context, c -> (Boolean) get(tab, "shown") && get(tab, "data") != null, 60), "no company page");
+			Object tab = companyTabOf(context, screen);
+			screenshot(context, result, "71-1_company_tab");
 			shows(context, text(K + "need.rank"), text(K + "found", "5,000c"), text(K + "name"));
 			check(!context.computeOnClient(c -> ((AbstractWidget) get(tab, "confirmButton")).active), "\"創業\" can be pressed without a name");
 			layouts(context, result, "company_found", problems);
@@ -262,7 +270,7 @@ final class ClientCompanyCases {
 			context.waitTicks(3);
 			shows(context, text("screen.ak_trade_expansion.quest.order.panel"));
 			layouts(context, result, "company_order", problems);
-			ClientStaffCases.staffTabOf(context, screen);
+			companyTabOf(context, screen);
 			s.world.getServer().runOnServer(server -> set(CompanyData.get(server).find(player(server).getUUID()), "funds", 1_000L));
 
 			try {
@@ -280,18 +288,16 @@ final class ClientCompanyCases {
 				context.waitTicks(4);
 				clickAt(context, x, y + constant(MarketScreen.class, "ROW_H"));
 				context.waitTicks(4);
-				check(context.computeOnClient(c -> String.valueOf(get(screen, "tab")).equals("STAFF") && (Boolean) get(tab, "shown")),
+				check(context.computeOnClient(c -> String.valueOf(get(screen, "tab")).equals("COMPANY")),
 						"the board's line did not open the company page");
 
-				// The notebook's staff page
+				// The notebook's company page
 				context.setScreen(() -> null);
 				context.waitTicks(2);
 				s.world.getServer().runOnServer(server -> LedgerService.send(player(server), true));
 				context.waitForScreen(NotebookScreen.class);
 				context.waitTicks(3);
-				clickWidget(context, text("screen.ak_trade_expansion.notebook.tab.staff"));
-				context.waitTicks(2);
-				clickWidget(context, text(K + "to_company"));
+				clickWidget(context, text("screen.ak_trade_expansion.notebook.tab.company"));
 				context.waitTicks(2);
 				shows(context, text(K + "title.branches", 1, 8), text(K + "extra_staff", 0));
 				layouts(context, also, "notebook_company", problems);
@@ -303,9 +309,7 @@ final class ClientCompanyCases {
 			context.setScreen(() -> null);
 			context.waitTicks(2);
 			MarketScreen again = ClientChecklistTests.openStall(s);
-			ClientStaffCases.staffTabOf(context, again);
-			Object tab2 = context.computeOnClient(c -> get(again, "companyTab"));
-			press(context, tab2, "switchButton");
+			Object tab2 = companyTabOf(context, again);
 			press(context, tab2, "dissolveButton");
 			check(company(s) != null, "given up without asking");
 			layouts(context, result, "company_dissolve", problems);
@@ -435,7 +439,7 @@ final class ClientCompanyCases {
 			context.waitForScreen(MarketScreen.class);
 			context.waitTicks(10);
 			MarketScreen page = (MarketScreen) context.computeOnClient(client -> client.gui.screen());
-			check(context.computeOnClient(c -> String.valueOf(get(page, "tab")).equals("STAFF") && (Boolean) get(get(page, "companyTab"), "shown")),
+			check(context.computeOnClient(c -> String.valueOf(get(page, "tab")).equals("COMPANY")),
 					"the sign did not open the company page");
 			screenshot(context, result, "71-34_sign_page");
 		} finally {

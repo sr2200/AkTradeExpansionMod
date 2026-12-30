@@ -1306,9 +1306,13 @@ final class ClientTownCases {
 	// ---- 22-9 / 26-20 / 24-7 tabs turned off
 
 	private static boolean tabShown(ClientGameTestContext context, String tab) {
+		return context.computeOnClient(c -> tabShownNow(c, tab));
+	}
+
+	private static boolean tabShownNow(net.minecraft.client.Minecraft c, String tab) {
 		String key = "screen." + NS + ".tab." + tab;
-		return context.computeOnClient(c -> c.gui.screen().children().stream().anyMatch(ch -> ch instanceof AbstractWidget w && w.isVisible()
-				&& w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key)));
+		return c.gui.screen().children().stream().anyMatch(ch -> ch instanceof AbstractWidget w && w.isVisible()
+				&& w.getMessage().getContents() instanceof TranslatableContents t && t.getKey().equals(key));
 	}
 
 	private static MarketScreen reopen(Session s) {
@@ -1335,11 +1339,13 @@ final class ClientTownCases {
 			check(!tabShown(context, "town"), "the development tab shows with development.enabled off");
 			screenshot(context, result, "22-9_no_town_tab");
 
-			config(s, c -> {
-				c.staff.enabled = false;
-				c.company.enabled = false; // AF: the tab also has the company page
-			});
+			config(s, c -> c.staff.enabled = false);
 			reopen(s);
+			check(waitClient(context, c -> tabShownNow(c, "company"), 60), "the company tab is gone with staff.enabled off"); // AF: a tab of its own
+			config(s, c -> c.company.enabled = false);
+			reopen(s);
+			context.waitTicks(3);
+			check(!tabShown(context, "company"), "the company tab shows with company.enabled off (no company)");
 			check(!tabShown(context, "staff"), "the staff tab shows with staff.enabled off (no employees)");
 			s.world.getServer().runOnServer(server -> {
 				ServerPlayer player = player(server);

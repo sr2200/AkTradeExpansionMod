@@ -29,7 +29,7 @@ import java.util.List;
  * @param rank          W-1: the player's merchant's rank and what it takes to rise
  * @param encyclopedia  W-2: the goods encyclopedia by category
  * @param survey        AB-20 (v1.69): the land sold maps showed, around the player
- * @param company       AF (v1.99): the player's company, on the staff page
+ * @param company       AF (v1.99): the player's company, on a page of its own
  */
 public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled, long today, List<DayView> days, List<NoteView> notes,
 		List<StaffS2C.View> staff, boolean lectern, RankView rank, List<CategoryView> encyclopedia, SurveyView survey,

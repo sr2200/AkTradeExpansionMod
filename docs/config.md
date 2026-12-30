@@ -653,7 +653,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `staff.enabled` | `true` | true / false | 雇い人を使う。OFF にすると雇えず、雇い人は止まり、「雇い人」タブも出ない（`company.enabled` が ON の間は商会のために出る。まだ雇い人がいる人にも出て、所持金と品の受け取り・解雇ができる） | `"enabled": false` |
+| `staff.enabled` | `true` | true / false | 雇い人を使う。OFF にすると雇えず、雇い人は止まり、「雇い人」タブも出ない（まだ雇い人がいる人にも出て、所持金と品の受け取り・解雇ができる） | `"enabled": false` |
 | `staff.maxPerPlayer` | `3` | 0〜50 | 1人が同時に雇える人数（辞めた雇い人は数えない） | `"maxPerPlayer": 5` |
 | `staff.minReputationLevel` | `2` | 0〜5 | 雇うのに必要な、その村での評判のレベル（2＝常連。評判が OFF の時は条件なし） | `"minReputationLevel": 0` |
 | `staff.carrierHireFee` / `staff.clerkHireFee` | `300` / `300` | 0〜100000000 | 運び屋・番頭の契約金（銅換算。固定の給金がある時は最初の1日の分を含む） | `"carrierHireFee": 1000` |

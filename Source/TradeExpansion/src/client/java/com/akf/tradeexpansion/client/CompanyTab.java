@@ -33,7 +33,7 @@ import java.util.function.Consumer;
 
 import static com.akf.tradeexpansion.client.MarketScreen.*;
 
-/** The company page of the staff tab (design AF-6): founding, funds, branches and the shares of the trade at this market. */
+/** The company tab (design AF-6; until v2.03 a page of the staff tab): founding, funds, branches and the shares of the trade at this market. */
 final class CompanyTab {
 	static final String K = "screen.ak_trade_expansion.company.";
 	/** Ticks between requests while the page is shown (points change with trades and time). */
@@ -54,8 +54,6 @@ final class CompanyTab {
 
 	private final MarketScreen screen;
 	private CompanyS2C data;
-	/** The staff tab shows this page, not the employees. */
-	private boolean shown;
 	private Mode mode = Mode.PAGE;
 	/** AF-8: the goods group picked on the POLICY or TREND page. */
 	private Identifier picked;
@@ -66,7 +64,6 @@ final class CompanyTab {
 	private String typed = "";
 
 	private EditBox nameBox;
-	private Button switchButton;
 	private Button confirmButton;
 	private Button cancelButton;
 	private Button depositSmallButton;
@@ -94,7 +91,6 @@ final class CompanyTab {
 		nameBox.setValue(typed);
 		nameBox.setResponder(text -> typed = text);
 		add.accept(nameBox);
-		switchButton = button(add, Component.empty(), this::toggle, px, y + 137, PANEL_W);
 		confirmButton = button(add, Component.empty(), this::confirm, px, y + 107, PANEL_W);
 		cancelButton = button(add, Component.translatable("gui.cancel"), () -> mode(Mode.PAGE), px, y + 122, PANEL_W);
 		depositSmallButton = button(add, Component.empty(), () -> send(Action.DEPOSIT, shift() ? 1_000 : 100), px, y + 62, 38);
@@ -128,29 +124,11 @@ final class CompanyTab {
 
 	// ---- state ----
 
-	/** The staff tab was chosen: the employees first. */
-	void reset() {
-		shown = false;
-		mode = Mode.PAGE;
-	}
-
-	/** Shows this page (the tab is the staff tab). */
-	void show() {
-		shown = true;
+	/** The tab was chosen. */
+	void open() {
 		mode = Mode.PAGE;
 		refresh = 0;
 		send(Action.LIST, 0);
-	}
-
-	private void toggle() {
-		if (shown) shown = false;
-		else show();
-		screen.resetScroll();
-		screen.refreshButtons();
-	}
-
-	boolean shown() {
-		return shown;
 	}
 
 	CompanyS2C data() {
@@ -276,7 +254,7 @@ final class CompanyTab {
 	}
 
 	void tick(boolean tabShown) {
-		if (tabShown && shown && ++refresh >= REFRESH_TICKS) {
+		if (tabShown && ++refresh >= REFRESH_TICKS) {
 			refresh = 0;
 			if (!pending) send(Action.LIST, 0);
 		}
@@ -294,18 +272,10 @@ final class CompanyTab {
 
 	// ---- widgets ----
 
-	/**
-	 * @param tabShown   the staff tab is open and nothing covers it
-	 * @param staffIdle  the staff page shows its list with nobody chosen (where the switch has its place)
-	 * @param staffEmpty staff is off and the player has no employees: only this page is of use
-	 */
-	void updateButtons(boolean tabShown, boolean staffIdle, boolean staffEmpty) {
+	/** @param tabShown the tab is open and nothing covers it */
+	void updateButtons(boolean tabShown) {
 		if (nameBox == null) return;
-		if (shown && data != null && !available()) shown = false;
-		if (tabShown && !shown && staffEmpty && available()) shown = true;
-		boolean page = tabShown && shown && data != null;
-		switchButton.setVisible(tabShown && !staffEmpty && available() && (shown || staffIdle));
-		switchButton.setMessage(Component.translatable(shown ? K + "to_staff" : K + "to_company"));
+		boolean page = tabShown && data != null;
 		Optional<CompanyS2C.View> company = company();
 		boolean founding = page && company.isEmpty();
 		boolean main = page && company.isPresent() && mode == Mode.PAGE;

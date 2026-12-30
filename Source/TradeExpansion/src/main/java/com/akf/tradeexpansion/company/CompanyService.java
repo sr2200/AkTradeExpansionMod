@@ -173,8 +173,12 @@ public final class CompanyService {
 			c.branches.remove(b);
 			long back = b.paid / 2;
 			c.funds += back;
-			if (c.headquarters == b.market) c.headquarters = c.branches.isEmpty() ? -1 : c.branches.getFirst().market;
+			if (c.headquarters == b.market) {
+				c.headquarters = c.branches.isEmpty() ? -1 : c.branches.getFirst().market;
+				if (!c.branches.isEmpty()) c.branches.getFirst().closed = false; // the headquarters has no upkeep
+			}
 			data.setDirty();
+			CompanyHall.sync(server, c.owner); // AF-10: its records
 			TradeExpansionConfig.logPlay("COMPANY GONE {} @market#{} refund={}", c.ownerName, b.market, CoinItem.formatCopper(back));
 			ServerPlayer player = server.getPlayerList().getPlayer(c.owner);
 			if (player != null) {

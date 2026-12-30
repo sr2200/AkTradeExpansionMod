@@ -55,7 +55,7 @@ public final class MarketAccess {
 		BankService.sendAccount(player);
 		LotteryService.send(player); // X: the bank tab's lottery
 		StockService.send(player); // Y: the bank tab's shares
-		com.akf.tradeexpansion.company.CompanyService.send(player, market); // AF: the staff tab's company page
+		com.akf.tradeexpansion.company.CompanyService.send(player, market); // AF: the company tab
 		TradeAdvancements.checkMarket(player, market, now); // R: progress made before
 		TradeAdvancements.checkWealth(player);
 	}
