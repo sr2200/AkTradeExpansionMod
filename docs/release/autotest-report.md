@@ -2,8 +2,8 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.230+26.4.1、2026-12-30 16:48、345 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、203 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.233+26.4.1、2026-12-30 17:18、345 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、205 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:20、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
@@ -13,7 +13,7 @@
 - クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:46、2 件中 0 件失敗
 - クライアント（AK Spare Earth）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:22、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.207+26.4.1、2026-12-30 10:05、2 件中 0 件失敗
-- チェックリスト 776 項目のうち、今回 自動で完了 255・一部を確認 440・失敗 0
+- チェックリスト 776 項目のうち、今回 自動で完了 255・一部を確認 442・失敗 0
 
 ## すべての項目
 
@@ -181,7 +181,7 @@
 | 22-33・22-34 | `facility_destroyed_and_rebuilt` | サーバー | ✔ | 看板以外を壊しても効果は消えず、看板を壊すと「壊れました」が届いて効果が消え、半分の発展度で別の場所に建て直せて、宿屋は建て直しても村人が来ないこと（一覧の表示は見ていない） |
 | 22-37 | `no_site` | サーバー | ✔ | 全部 |
 | 22-37b | `site_radius_by_level` | サーバー | ✔ | 全部 |
-| 22-37c | `site_search_time` | サーバー | ✔ | 既定の設定（半径32＋レベルごとに8）の市場レベル5で、半径64の中が杭で全部埋まっている時に「建てる場所がありません」になり、その場所探しにかかった時間をログに出すこと（重さの判定はしない。混んだ本物の村では測っていない） |
+| 22-37c | `site_search_time` | サーバー | ✔ | 既定の設定（半径32＋レベルごとに8）の市場レベル5で、半径64の中が杭で全部埋まっている時と、空き地の全部が低い葉の屋根で覆われている時（どの場所も最後まで調べる、家が並ぶ村より重い条件）に「建てる場所がありません」になり、その場所探しにかかった時間をログに出すこと（重さの判定はしない。混んだ本物の村では測っていない） |
 | 22-57 | `tall_buildings_among_trees` | サーバー | ✔ | 屋台から7ブロックの所から14ブロックおきに木（幹5段・葉の幅5・高さ7。葉と葉の間は9ブロック）が生えた村（既定の設定、市場レベル1）でも、9×9の倉庫と宿屋、背の高い見張り塔（高さ21）と時計塔（高さ22）が「建てる場所がありません」にならずに建ち、木の幹と葉を1つも壊さないこと（本物の村の木や家の近くでは見ていない） |
 | 22-39 | `protect_facilities` | サーバー | ✔ | 全部 |
 | 22-35 | `site_stakes` | サーバー | ✔ | 「杭をもらう」で杭が1本手に入り、持っている時はもらえない。市場の近くに置くと建設予定地になり、遠くに置くと建設予定地にならないこと。置いた時はチャットに何も出ず、杭を右クリックすると建物の一覧（遠い杭は「市場がありません」）が届くこと（パーティクルの枠は見ていない） |
@@ -566,6 +566,8 @@
 | 71-27 | `staff_skill` | クライアント | ✔ | 全部 |
 | 71-1・71-17・71-23・71-35 | `company_page` | クライアント | ✔ | 「商会」タブで創業のページ（条件・費用）が出て、名前を打つ間は E で閉じず、「創業」で 5,000c 減って商会ができ、名前・紋・資金・村の順位が出て、「+1,000c」で資金が増え、支店の一覧・名前の変更・「たたむ」の確認に切り替わり、どれも3つの大きさ×日本語・英語で重ならないこと。商会の一覧と掲示板の先頭の勝負の行を押すと勝負のページが開き、「受ける」で参加費が減り、両方の売上が出ること。格が題の右に出て、「次の流行」と「方針」の行を押すと品の種類を選ぶページになり、選ぶと行に出て、依頼タブに「注文」の行が出ること。格が「地域一番」なら「記念像を作る」の行が出て、確かめてから 50,000c で像が手に入ること（位は切って見た。支店を出す・本店を移すボタンは見ていない） |
 | 71-34 | `company_hall_pictures` | クライアント | ✔ | 平原の見た目の「商会の本店」を建てて、正面・中の壁の額縁・記念像の画像を撮り、額縁が勝った商会8つと本店の分あり、看板を使うと商会のページが開くこと（形と見た目は人が画像で見る。Lv2・Lv3 とほかの村の見た目は建物の画像にある） |
+| 55-1・55-5 | `staff_special_orders` | クライアント | ✔ | 番頭の「注文」から「＋ 注文を足す」→ 品 → 「注文する」で注文が1件入り、一覧の行に数と上限が出て、ボタンが「注文(1)」になり、ボタン・一覧・品の一覧・数と上限の設定の文字が日本語と英語・画面の大きさ3種で重ならない・はみ出さないこと。staff.clerkOrders が 0 だと「注文」のボタンが出ないこと（今日の掘り出し物の水色の行・運び屋に出ないこと・残った注文の取り消しは見ていない） |
+| 56-1・56-2 | `staff_figure_page` | クライアント | ✔ | 番頭の名前の右の「姿」のボタンで姿のページが開き、「姿を隠す」「場所を選ぶ」「自動の場所に戻す」「戻る」があり、「姿を隠す」でボタンが「姿を出す」に変わり、文字が日本語と英語・画面の大きさ3種で重ならない・はみ出さないこと（ほかの市場・辞めた雇い人に出ないことは見ていない） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -1166,6 +1168,20 @@
 - 71-34 `company_hall_pictures`：[71-34_hall_side_wall.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_hall_side_wall.png)
 - 71-34 `company_hall_pictures`：[71-34_statue.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_statue.png)
 - 71-34 `company_hall_pictures`：[71-34_sign_page.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_sign_page.png)
+- 55-1・55-5 `staff_special_orders`：[55-1_order_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/55-1_order_setup.png)
+- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_panel.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_panel.png)
+- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_list.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_list.png)
+- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_setup.png)
+- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_goods.png)
+- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_panel.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_panel.png)
+- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_list.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_list.png)
+- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_setup.png)
+- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_goods.png)
+- 56-1・56-2 `staff_figure_page`：[56-1_button.png](../../Source/TradeExpansion/build/autotest/screenshots/56-1_button.png)
+- 56-1・56-2 `staff_figure_page`：[layout_ja_jp_854x480_GUI_0_figure_shown_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_figure_shown_page.png)
+- 56-1・56-2 `staff_figure_page`：[layout_en_us_854x480_GUI_0_figure_shown_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_figure_shown_page.png)
+- 56-1・56-2 `staff_figure_page`：[layout_ja_jp_854x480_GUI_0_figure_hidden_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_figure_hidden_page.png)
+- 56-1・56-2 `staff_figure_page`：[layout_en_us_854x480_GUI_0_figure_hidden_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_figure_hidden_page.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

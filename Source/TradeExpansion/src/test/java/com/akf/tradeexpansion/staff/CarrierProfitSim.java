@@ -202,6 +202,8 @@ final class CarrierProfitSim {
 	final List<Carrier> carriers = new ArrayList<>();
 	/** The time now (days). */
 	double clock;
+	/** Units the carriers bought and sold at each market (index) in one day; the day is the first index. */
+	final int[][] daily = new int[(int) DAYS + 1][];
 
 	CarrierProfitSim(Mkt[] markets, double distance, boolean backhaul, boolean roam, Params params, Random r) {
 		this.markets = markets;
@@ -333,6 +335,8 @@ final class CarrierProfitSim {
 	/** A trade at market {@code mi}: X moves by {@code dx} there and by dx × w at the others (C-2). */
 	void move(int mi, int g, double dx, double dStock, double now) {
 		for (Mkt m : markets) m.touch(now);
+		if (daily[(int) now] == null) daily[(int) now] = new int[markets.length];
+		daily[(int) now][mi] += (int) Math.abs(dStock);
 		Mkt m = markets[mi];
 		GoodState s = m.states[g];
 		s.setPressure(m.params(g).clampPressure(s.pressure() + dx));

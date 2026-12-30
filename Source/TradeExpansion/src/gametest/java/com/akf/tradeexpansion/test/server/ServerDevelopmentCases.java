@@ -809,7 +809,7 @@ final class ServerDevelopmentCases {
 				market.setLevel(level);
 			});
 		}));
-		cases.add(partial("site_search_time", List.of("22-37c"), "既定の設定（半径32＋レベルごとに8）の市場レベル5で、半径64の中が杭で全部埋まっている時に「建てる場所がありません」になり、その場所探しにかかった時間をログに出すこと（重さの判定はしない。混んだ本物の村では測っていない）",
+		cases.add(partial("site_search_time", List.of("22-37c"), "既定の設定（半径32＋レベルごとに8）の市場レベル5で、半径64の中が杭で全部埋まっている時と、空き地の全部が低い葉の屋根で覆われている時（どの場所も最後まで調べる、家が並ぶ村より重い条件）に「建てる場所がありません」になり、その場所探しにかかった時間をログに出すこと（重さの判定はしない。混んだ本物の村では測っていない）",
 				ctx -> town(ctx, (c, player, market, stall) -> {
 					builder(c, player, market);
 					int level = market.level();
@@ -837,6 +837,25 @@ final class ServerDevelopmentCases {
 							TradeExpansion.LOGGER.info("[autotest] site search for {} over radius 64 with nothing free: {} ms ({} positions)",
 									id, micros / 1000.0, DevelopmentMath.siteOffsets(64, 2, Development.config().siteSearchLimit).size());
 							that(r == TradeResult.NO_SITE, "building %s with nothing free within 64 blocks gave %s", id, r);
+						}
+						// Worse than houses: flat free ground everywhere, looked at in full at every place, under a low roof of leaves.
+						posts.forEach((p, was) -> c.level().setBlock(p, was, 2 | 16));
+						posts.clear();
+						int roof = center.getY() + 3;
+						for (int dx = -76; dx <= 76; dx++) {
+							for (int dz = -76; dz <= 76; dz++) {
+								BlockPos p = new BlockPos(center.getX() + dx, roof, center.getZ() + dz);
+								BlockState was = c.level().getBlockState(p);
+								if (!was.isAir()) continue;
+								posts.put(p, was);
+								c.level().setBlock(p, Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), 2 | 16);
+							}
+						}
+						for (Identifier id : List.of(QUEST_HALL, WAREHOUSE)) {
+							long start = System.nanoTime();
+							TradeResult r = build(c, player, market, id);
+							TradeExpansion.LOGGER.info("[autotest] site search for {} over radius 64 under leaves: {} ms", id, (System.nanoTime() - start) / 1000 / 1000.0);
+							that(r == TradeResult.NO_SITE, "building %s under leaves gave %s", id, r);
 						}
 						that(points(c, market) == points && market.facilities().isEmpty(), "the build with no site changed something");
 					} finally {
