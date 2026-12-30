@@ -529,6 +529,14 @@ class BundledDataTest {
 		// D-5 (v0.57): grade, 1 when omitted
 		assertEquals(1, goods.get("bread").grade());
 		assertEquals(5, goods.get("diamond_sword").grade());
+		// K (v2.08): shortage_weight, 1 when omitted; both fields survive a round trip
+		assertEquals(1.0, goods.get("bread").shortageWeight());
+		GoodsDefinition rare = GoodsDefinition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString(
+				"{\"item\": \"minecraft:poppy\", \"base_price\": 6, \"grade\": 3, \"shortage_weight\": 0.25}")).getOrThrow();
+		assertEquals(0.25, rare.shortageWeight());
+		assertEquals(rare, GoodsDefinition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+				GoodsDefinition.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, rare).getOrThrow()).getOrThrow());
+		assertEquals(3, rare.grade());
 		assertEquals(5, goods.get("elytra").grade());
 		assertEquals(4, goods.get("diamond").grade());
 		for (Map.Entry<String, GoodsDefinition> e : goods.entrySet()) {

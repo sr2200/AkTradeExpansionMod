@@ -163,4 +163,9 @@ public final class VillageWorkMath {
 	public static double shortageSkipChance(double multiplier) {
 		return multiplier <= 1.0 ? 0.0 : 1.0 - 1.0 / multiplier;
 	}
+
+	/** K (v2.08): as {@link #shortageSkipChance(double)}, for a good picked only {@code weight} (0..1) as often as the others. */
+	public static double shortageSkipChance(double multiplier, double weight) {
+		return 1.0 - (1.0 - shortageSkipChance(multiplier)) * Math.clamp(weight, 0.0, 1.0);
+	}
 }

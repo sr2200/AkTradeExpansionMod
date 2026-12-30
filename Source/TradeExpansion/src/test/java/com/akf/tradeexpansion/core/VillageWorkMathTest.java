@@ -74,5 +74,10 @@ class VillageWorkMathTest {
 	void shortageSkip() {
 		assertEquals(0.0, VillageWorkMath.shortageSkipChance(1.0), 1e-9);
 		assertEquals(0.5, VillageWorkMath.shortageSkipChance(2.0), 1e-9);
+		// v2.08: the weight of the good: a quarter as often, on top of the villagers' work; 0 = never
+		assertEquals(0.0, VillageWorkMath.shortageSkipChance(1.0, 1.0), 1e-9);
+		assertEquals(0.75, VillageWorkMath.shortageSkipChance(1.0, 0.25), 1e-9);
+		assertEquals(0.875, VillageWorkMath.shortageSkipChance(2.0, 0.25), 1e-9);
+		assertEquals(1.0, VillageWorkMath.shortageSkipChance(1.0, 0.0), 1e-9);
 	}
 }
