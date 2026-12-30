@@ -34,6 +34,20 @@ class StockMathTest {
 		assertEquals(0.3, StockMath.score(true, -50, 8, 1, 0.3), 1e-9);
 	}
 
+	/** Y-2 (v2.07): goods already cheap (or dear) when the campaign begins do not change its score. */
+	@Test
+	void thePriceBeforeTheCampaignDoesNotCount() {
+		double tau = 8;
+		double expected = StockMath.expectedPressure(tau, 2, 0.25, 10, 13, 10 * T);
+		for (double before : new double[] {-5, 0, 5}) {
+			for (boolean buying : new boolean[] {true, false}) {
+				double pressure = before + (buying ? -expected : expected);
+				assertEquals(before, StockMath.pressureBefore(buying, pressure, expected), 1e-9);
+				assertEquals(0, StockMath.score(buying, pressure - StockMath.pressureBefore(buying, pressure, expected), tau, expected, 0.3), 1e-9);
+			}
+		}
+	}
+
 	/** After the last push the expectation only recovers. */
 	@Test
 	void expectedAfterTheEnd() {

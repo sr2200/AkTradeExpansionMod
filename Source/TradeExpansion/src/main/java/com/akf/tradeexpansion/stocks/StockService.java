@@ -8,6 +8,8 @@ import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.GoodState;
+import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.RivalMath;
 import com.akf.tradeexpansion.core.StaffMath;
 import com.akf.tradeexpansion.core.StockMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
@@ -176,20 +178,32 @@ public final class StockService {
 			GoodParams p = center == null ? null : center.params(c.goods());
 			if (state != null && p != null) {
 				// v1.26: what the center can feel: weakened by its watchtower, and no further than the pressure limit
+				double weight = RivalService.weight(registry, center, c);
+				double limit = c.buying() ? -p.minPressure() : p.maxPressure();
+				if (!data.isTracked(c.id())) {
+					// v2.07: the first look: what players and events had done to the price before is not the guild's doing
+					double own = StockMath.reachablePressure(
+							StockMath.expectedPressure(p.elasticity(), p.halfLifeDays(), c.impact(), c.startDay(), c.endDay(), now), weight, limit);
+					data.bases.put(c.id(), new StockData.Base(StockMath.pressureBefore(c.buying(), state.pressure(), own), now));
+				}
+				StockData.Base first = data.bases.get(c.id());
+				double base = first == null ? 0 : first.pressure() * RivalMath.decay((now - first.time()) / (double) PriceModel.TICKS_PER_DAY, p.halfLifeDays());
+				double room = c.buying() ? limit + base : limit - base; // how far the guild can still push it
 				double expected = StockMath.reachablePressure(
-						StockMath.expectedPressure(p.elasticity(), p.halfLifeDays(), expectedImpact, c.startDay(), c.endDay(), now),
-						RivalService.weight(registry, center, c), c.buying() ? -p.minPressure() : p.maxPressure());
-				double s = StockMath.score(c.buying(), state.pressure(), p.elasticity(), expected, cap);
+						StockMath.expectedPressure(p.elasticity(), p.halfLifeDays(), expectedImpact, c.startDay(), c.endDay(), now), weight, room);
+				double s = StockMath.score(c.buying(), state.pressure() - base, p.elasticity(), expected, cap);
 				change.merge(c.guild(), s - data.trackedScore(c.id()), Double::sum);
 				data.tracked.put(c.id(), s);
 			}
 			if (today >= c.endDay() || state == null || p == null) {
 				data.tracked.remove(c.id());
+				data.bases.remove(c.id());
 				data.done.add(c.id());
 			}
 		}
 		data.done.retainAll(present);
 		data.tracked.keySet().retainAll(present);
+		data.bases.keySet().retainAll(present);
 		return change;
 	}
 

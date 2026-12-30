@@ -70,6 +70,10 @@ public final class StockData extends SavedData {
 		}
 	}
 
+	/** A pressure and the time it was measured at (market-clock ticks); it recovers from then on. */
+	record Base(double pressure, long time) {
+	}
+
 	/** A player's shares of one guild and what they cost in all. */
 	public static final class Holding {
 		int shares;
@@ -102,10 +106,12 @@ public final class StockData extends SavedData {
 		).apply(i, EventEntry::new));
 	}
 
-	private record Tracked(int campaign, double score) {
+	private record Tracked(int campaign, double score, double base, long baseTime) {
 		static final Codec<Tracked> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.INT.fieldOf("campaign").forGetter(Tracked::campaign),
-				Codec.DOUBLE.optionalFieldOf("score", 0.0).forGetter(Tracked::score)
+				Codec.DOUBLE.optionalFieldOf("score", 0.0).forGetter(Tracked::score),
+				Codec.DOUBLE.optionalFieldOf("base", 0.0).forGetter(Tracked::base),
+				Codec.LONG.optionalFieldOf("base_time", 0L).forGetter(Tracked::baseTime)
 		).apply(i, Tracked::new));
 	}
 
@@ -144,6 +150,8 @@ public final class StockData extends SavedData {
 	final Map<Identifier, Guild> guilds = new LinkedHashMap<>();
 	/** Campaign id → its score of the last update. */
 	final Map<Integer, Double> tracked = new HashMap<>();
+	/** Y-2 (v2.07): campaign id → the pressure of its good before it began (a campaign tracked before v2.07 has none). */
+	final Map<Integer, Base> bases = new HashMap<>();
 	/** Campaigns scored for the last time (dropped when the campaign itself is dropped). */
 	final java.util.Set<Integer> done = new java.util.TreeSet<>();
 	/** Y-4: market event id → the share of its stock move already given. */
@@ -164,7 +172,10 @@ public final class StockData extends SavedData {
 			guild.usualLevel = g.usualLevel().orElse(Double.NaN);
 			guilds.put(g.id(), guild);
 		}
-		s.tracked().forEach(t -> tracked.put(t.campaign(), t.score()));
+		s.tracked().forEach(t -> {
+			tracked.put(t.campaign(), t.score());
+			if (t.base() != 0) bases.put(t.campaign(), new Base(t.base(), t.baseTime()));
+		});
 		done.addAll(s.done());
 		s.events().forEach(e -> events.put(e.event(), e.applied()));
 		for (Holder h : s.holders()) {
@@ -185,7 +196,10 @@ public final class StockData extends SavedData {
 		guilds.forEach((id, guild) -> g.add(new GuildEntry(id, guild.log, List.copyOf(guild.history), guild.volume, guild.usualVolume,
 				Double.isFinite(guild.usualLevel) ? java.util.Optional.of(guild.usualLevel) : java.util.Optional.empty())));
 		List<Tracked> t = new ArrayList<>();
-		tracked.forEach((id, score) -> t.add(new Tracked(id, score)));
+		tracked.forEach((id, score) -> {
+			Base base = bases.getOrDefault(id, new Base(0, 0));
+			t.add(new Tracked(id, score, base.pressure(), base.time()));
+		});
 		List<Holder> h = new ArrayList<>();
 		holders.forEach((uuid, map) -> {
 			List<HoldingEntry> list = new ArrayList<>();

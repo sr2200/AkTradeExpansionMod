@@ -316,6 +316,15 @@ section('競り', all(/Auction of (\S+) @market#\d+ ended: (.+) for ([\d,]+)c/),
 });
 
 section('商会の株', all(/^STOCKS day \d+: (.*)/), ms => {
+	const jumps = [], last = {};
+	for (const m of ms) {
+		const day = m[0].match(/day (\d+)/)[1];
+		for (const [, g, v] of m[1].matchAll(/([\w:]+)=([\d,]+)/g)) {
+			if (last[g] && Math.abs(num(v) / last[g] - 1) >= 0.15) jumps.push(`日${day} ${short(g)} ${last[g]} → ${v}c`);
+			last[g] = num(v);
+		}
+	}
+	p(`1日に15%以上動いた日：${jumps.join('、') || 'なし'}`);
 	const prices = {};
 	for (const m of ms) for (const [, g, v] of m[1].matchAll(/([\w:]+)=([\d,]+)/g)) (prices[g] ??= []).push(num(v));
 	for (const [g, v] of Object.entries(prices)) p(`${short(g)}：${v[0]} → ${v.at(-1)}c（${Math.min(...v)}〜${Math.max(...v)}、平均 ${avg(v).toFixed(0)}）`);
