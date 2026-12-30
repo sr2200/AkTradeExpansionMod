@@ -280,6 +280,8 @@ const facilities = {
 	school: { w: 9, d: 9, wall: 4, tall: true },
 	// v1.40 (AB-12)
 	museum: { w: 9, d: 9, wall: 4, tall: true },
+	// v2.03 (AF-10)
+	company_hall: { w: 11, d: 9, wall: 4, tall: true },
 };
 
 /** Stairs and slabs from the stem of their block ids: minecraft:spruce -> minecraft:spruce_stairs. */
@@ -1041,8 +1043,8 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 	 * v0.87 stone building (bank, mint, guild hall, town hall): as in the timber houses the side walls stand one block in
 	 * (x0 = 1, x1 = W - 2), so that the eaves hang over them; in that strip stand columns at the corners (and in the
 	 * middle from 9 deep) and stone sills under the side windows. A porch of columns (cfg.porch) at z = 0 carries the
-	 * front of the roof, the front wall with the door and a keystone (cfg.accent) over it stands at z = 1, and a step
-	 * leads up to the door. Corner columns, a base course, windows (cfg.win), the cornice on top (and between the
+	 * front of the roof, the front wall with the door and a keystone (cfg.accent) over it stands at z = 1; the cell in
+	 * front of the door stays empty (the floor is level with the ground, v1.98). Corner columns, a base course, windows (cfg.win), the cornice on top (and between the
 	 * storeys), a ceiling. @return the room (L..R, fz < z < bz)
 	 */
 	function stoneBody(cfg) {
@@ -1079,7 +1081,6 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 		}
 		door(mid, fz);
 		set(mid, wall - 1, fz, block(cfg.accent));
-		set(mid, 1, 0, stair(m.bankRoof, 'south')); // a step up to the door
 		for (const cy of storey ? [wall, top] : [wall]) for (let x = x0 + 1; x < x1; x++) for (let z = fz + 1; z < bz; z++) set(x, cy, z, block(m.ceiling));
 		if (storey) upperStorey(fz, bz);
 		// Lanterns under the front of the roof, beside the outer columns.
@@ -1671,13 +1672,14 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 	function stoneHall() {
 		const guild = kind === 'guild_hall';
 		const museum = kind === 'museum';
+		const company = kind === 'company_hall';
 		const r = stoneBody({
 			porch: W >= 9 ? [0, 2, W - 3, W - 1] : [0, W - 1], win: m.window,
 			accent: guild ? 'minecraft:emerald_block' : museum ? 'minecraft:chiseled_quartz_block' : 'minecraft:gold_block',
 			frontWindows: [2, W - 3], backWindows: [2, W - 3], sideWindows: [3, D - 3],
 			floor: (x, z) => (x + z) % 2 ? m.bankChecker : m.bankFloor,
 		});
-		if (guild || museum) hipRoof(0, 0, W - 1, D - 1, top, m.bankRoof, m.cornice);
+		if (guild || museum || company) hipRoof(0, 0, W - 1, D - 1, top, m.bankRoof, m.cornice);
 		else {
 			hipRoof(0, 0, W - 1, D - 1, top, m.bankRoof, m.cornice, 3);
 			// Cupola on the flat top: posts at the corners, the bell, a roof of slabs and a lantern on it.
@@ -1689,7 +1691,27 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 			set(c, fy + 3, c, lantern(false));
 		}
 		sign();
-		if (guild) {
+		if (company) {
+			// AF-10: a raised front over the porch with three banners side by side (they get the company's crest), a gold block
+			// on top; inside a table with chairs and candles, a rug to the sign, chests and a pile of gold at the back. The walls
+			// stay free for the frames with the company's records.
+			const colour = (m.carpet || 'minecraft:red_carpet').replace('_carpet', '');
+			for (let x = mid - 2; x <= mid + 2; x++) for (let y = top + 1; y <= top + 4; y++) set(x, y, 1, block(y === top + 4 ? m.cornice : m.stone));
+			for (let x = mid - 1; x <= mid + 1; x++) set(x, top + 3, 0, state(colour + '_wall_banner', { facing: 'north' }));
+			set(mid, top + 5, 1, block('minecraft:gold_block'));
+			for (const x of [mid - 2, mid + 2]) set(x, top + 5, 1, lantern(false));
+			for (const x of [mid - 1, mid + 1]) set(x, wall - 1, 0, state(colour + '_wall_banner', { facing: 'north' }));
+			for (let z = r.fz + 1; z < D - 2; z++) set(mid, 1, z, block(m.carpet));
+			for (const z of [4, 5]) set(r.L + 1, 1, z, block(m.counter));
+			set(r.L + 1, 1, 3, stair(m.bench, 'north'));
+			set(r.L + 1, 1, 6, stair(m.bench, 'south'));
+			set(r.L + 1, 2, 4, state('minecraft:candle', { candles: '3', lit: 'true' }));
+			if (m.pot) set(r.L + 1, 2, 5, block(m.pot));
+			set(mid - 1, 1, D - 2, state('minecraft:chest', { facing: 'north' }));
+			set(mid + 1, 1, D - 2, block('minecraft:gold_block'));
+			set(mid + 1, 2, D - 2, state('minecraft:light_weighted_pressure_plate', { power: '0' })); // low, so that no frame hangs on it
+			for (const x of [mid - 2, mid + 2]) set(x, wall - 1, 4, lantern(true));
+		} else if (guild) {
 			// A long table with chairs and candles, green banners, bookshelves, a chest and a cask at the back.
 			for (let z = 3; z <= 5; z++) {
 				set(mid, 1, z, block(m.counter));
@@ -1773,7 +1795,6 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 			}
 		}
 		door(mid, fz);
-		set(mid, 1, 0, stair(m.bankRoof, 'south')); // a step up to the door
 		// Gable roof (ridge from front to back), gables of stone with a small window at the front.
 		for (let k = 0; k < mid; k++) {
 			const y = wall + 1 + k;
@@ -1863,7 +1884,6 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 		}
 		door(mid, fz);
 		door(mid, bz);
-		set(mid, 1, 0, stair(m.bankRoof, 'south')); // a step up to the door
 		for (let x = x0 + 1; x < x1; x++) for (let z = fz + 1; z < bz; z++) set(x, wall, z, block(m.ceiling));
 		hipRoof(0, 0, W - 1, bz, wall, m.bankRoof, m.cornice);
 		// Inside: benches along the left wall, the ticket counter on the right.
@@ -1911,7 +1931,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 	}
 
 	const shapes = { bank, mint, fountain, park, clock_tower: clockTower, watchtower, market_hall: marketHall, harbor, theater, hot_spring: hotSpring, festival,
-		station, guild_hall: stoneHall, town_hall: stoneHall, museum: stoneHall, chapel };
+		station, guild_hall: stoneHall, town_hall: stoneHall, museum: stoneHall, company_hall: stoneHall, chapel };
 	(shapes[kind] || house)();
 	if (lv >= 2) levelExtras();
 	if (lv >= 2) decorate();
@@ -2110,7 +2130,7 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 		if (corners.every(([x, z]) => floorSpot(x, z) && free(x, 2, z))) for (const [x, z] of corners) set(x, 1, z, lantern(false));
 		for (const [x, z] of [[mid, D - 1], [0, Math.floor(D / 2)], [W - 1, Math.floor(D / 2)]]) postLantern(x, z);
 		// Stone buildings: the block over their door at the ends of the porch.
-		const accent = { bank: 'minecraft:gold_block', town_hall: 'minecraft:gold_block', guild_hall: 'minecraft:emerald_block', museum: 'minecraft:chiseled_quartz_block',
+		const accent = { bank: 'minecraft:gold_block', town_hall: 'minecraft:gold_block', guild_hall: 'minecraft:emerald_block', museum: 'minecraft:chiseled_quartz_block', company_hall: 'minecraft:gold_block',
 			mint: 'minecraft:waxed_chiseled_copper' }[kind];
 		// v0.87: the porch columns carry the roof; the top of the outer ones is the accent
 		if (accent) for (const x of [0, W - 1]) if (idAt(x, top - 1, 0) === m.column) set(x, top - 1, 0, block(accent));

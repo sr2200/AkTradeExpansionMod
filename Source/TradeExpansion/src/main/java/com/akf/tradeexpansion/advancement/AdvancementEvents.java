@@ -101,6 +101,14 @@ public interface AdvancementEvents {
 	/** AD (v1.54): a settlement the player founded became an ordinary market. */
 	String SETTLEMENT_GROWN = "settlement_grown";
 
+	/** AF-10 (v2.03): the rank of the player's company (1..4). */
+	String COMPANY_RANK = "company_rank";
+	/** AF-10: built the company's hall. */
+	String COMPANY_HALL = "company_hall";
+	/** AF-10: guilds the player's company has beaten in a match; COMPANY_ALL_BEATEN: every one there is. */
+	String COMPANY_BEATEN = "company_beaten";
+	String COMPANY_ALL_BEATEN = "company_all_beaten";
+
 	Set<String> ALL = Set.of(TRADE, BULK_BUY, SELL_STOPPED, SHORTAGE_SOLD, RIVAL_SOLD, MARKETS, TRADE_NETHER, TRADE_END, WEALTH,
 			BANK_DEPOSIT, CARD_ISSUED, QUEST_DELIVERED, CARGO_DELIVERED, REPUTATION, DONATED, FACILITIES, FACILITY_KINDS,
 			FACILITY_LEVEL, FACILITY_TALL, FACILITIES_MAX_LEVEL, STAFF_HIRED, STAFF_PROFIT, ROUTE_OPENED, RAILWAY_RUN, ROUTES,
@@ -108,5 +116,5 @@ public interface AdvancementEvents {
 			SHARES_BOUGHT, STOCK_PROFIT, LOTTERY_BOUGHT, LOTTERY_WON, LOTTERY_FIRST_PRIZE,
 			CREST_RAISED,
 			VILLAGE_FOUND, RAID_DEFENDED, EXPLORED, BOUNTY_DONE, RELIEF_GIVEN, FRONTIER_SUPPLIED, MUSEUM_DONATED, MUSEUM_COLLECTION,
-			SETTLEMENT_FOUNDED, SETTLEMENT_GROWN);
+			SETTLEMENT_FOUNDED, SETTLEMENT_GROWN, COMPANY_RANK, COMPANY_HALL, COMPANY_BEATEN, COMPANY_ALL_BEATEN);
 }

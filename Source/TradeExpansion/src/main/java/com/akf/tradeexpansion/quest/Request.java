@@ -35,10 +35,11 @@ import java.util.UUID;
  *                   {@code quantity} the kills a bounty needs (1 to explore)
  * @param relief     AB-7 (v1.36): present for a relief request: anyone may deliver part of {@code quantity}; it lasts until
  *                   all were delivered
+ * @param orderFor   AF-8 (v2.01): present for an order to a player's company: only its owner sees and delivers it
  */
 public record Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
 		Optional<Transport> transport, Optional<Custom> custom, Optional<Identifier> event, Optional<Asker> resident,
-		Optional<Adventure> adventure, Optional<Relief> relief) {
+		Optional<Adventure> adventure, Optional<Relief> relief, Optional<UUID> orderFor) {
 	/**
 	 * AB-7 (v1.36): what the players delivered to a relief request so far.
 	 *
@@ -349,13 +350,36 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 			Identifier.CODEC.optionalFieldOf("event").forGetter(Request::event),
 			Asker.CODEC.optionalFieldOf("resident").forGetter(Request::resident),
 			Adventure.CODEC.optionalFieldOf("adventure").forGetter(Request::adventure),
-			Relief.CODEC.optionalFieldOf("relief").forGetter(Request::relief)
+			Relief.CODEC.optionalFieldOf("relief").forGetter(Request::relief),
+			UUIDUtil.CODEC.optionalFieldOf("order_for").forGetter(Request::orderFor)
 	).apply(i, Request::new));
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, Request> STREAM_CODEC = StreamCodec.ofMember(Request::write, Request::read);
 
 	public Request {
 		accepted = List.copyOf(accepted);
+	}
+
+	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
+			Optional<Transport> transport, Optional<Custom> custom, Optional<Identifier> event, Optional<Asker> resident,
+			Optional<Adventure> adventure, Optional<Relief> relief) {
+		this(id, goods, quantity, reward, deadline, difficulty, accepted, transport, custom, event, resident, adventure, relief, Optional.empty());
+	}
+
+	/** AF-8: an order to the company of {@code owner}. */
+	public static Request order(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, UUID owner) {
+		return new Request(id, goods, quantity, reward, deadline, difficulty, List.of(), Optional.empty(), Optional.empty(), Optional.empty(),
+				Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(owner));
+	}
+
+	/** AF-8: an order to a player's company. */
+	public boolean isOrder() {
+		return orderFor.isPresent();
+	}
+
+	/** AF-8: the player may see and deliver it: everything but the orders to other companies. */
+	public boolean isFor(UUID player) {
+		return orderFor.isEmpty() || orderFor.get().equals(player);
 	}
 
 	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty, List<UUID> accepted,
@@ -390,7 +414,7 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 
 	/** AB-7: this request with what was delivered so far. */
 	public Request withRelief(Relief state) {
-		return new Request(id, goods, quantity, reward, deadline, difficulty, accepted, transport, custom, event, resident, adventure, Optional.of(state));
+		return new Request(id, goods, quantity, reward, deadline, difficulty, accepted, transport, custom, event, resident, adventure, Optional.of(state), orderFor);
 	}
 
 	/** AB-2: a bounty or exploration request for the structure {@code structure}. */
@@ -406,7 +430,7 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 
 	/** AB-2: this request with another adventure state (kills, players who did it). */
 	public Request withAdventure(Adventure state) {
-		return new Request(id, goods, quantity, reward, deadline, difficulty, accepted, transport, custom, event, resident, Optional.of(state), relief);
+		return new Request(id, goods, quantity, reward, deadline, difficulty, accepted, transport, custom, event, resident, Optional.of(state), relief, orderFor);
 	}
 
 	public Request(int id, Identifier goods, int quantity, long reward, long deadline, int difficulty) {
@@ -462,12 +486,12 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 		if (accepted.contains(player)) return this;
 		List<UUID> players = new ArrayList<>(accepted);
 		players.add(player);
-		return new Request(id, goods, quantity, reward, deadline, difficulty, players, transport, custom, event, resident, adventure, relief);
+		return new Request(id, goods, quantity, reward, deadline, difficulty, players, transport, custom, event, resident, adventure, relief, orderFor);
 	}
 
 	/** The same request with another reward (the reward a player sees with their reputation bonus). */
 	public Request withReward(long newReward) {
-		return new Request(id, goods, quantity, newReward, deadline, difficulty, accepted, transport, custom, event, resident, adventure, relief);
+		return new Request(id, goods, quantity, newReward, deadline, difficulty, accepted, transport, custom, event, resident, adventure, relief, orderFor);
 	}
 
 	private void write(RegistryFriendlyByteBuf buf) {
@@ -484,6 +508,7 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 		ByteBufCodecs.optional(Asker.STREAM_CODEC).encode(buf, resident);
 		ByteBufCodecs.optional(Adventure.STREAM_CODEC).encode(buf, adventure);
 		ByteBufCodecs.optional(Relief.STREAM_CODEC).encode(buf, relief);
+		ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC).encode(buf, orderFor);
 	}
 
 	private static Request read(RegistryFriendlyByteBuf buf) {
@@ -491,6 +516,7 @@ public record Request(int id, Identifier goods, int quantity, long reward, long 
 				buf.readVarInt(), UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf),
 				ByteBufCodecs.optional(Transport.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Custom.STREAM_CODEC).decode(buf),
 				ByteBufCodecs.optional(Identifier.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Asker.STREAM_CODEC).decode(buf),
-				ByteBufCodecs.optional(Adventure.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Relief.STREAM_CODEC).decode(buf));
+				ByteBufCodecs.optional(Adventure.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(Relief.STREAM_CODEC).decode(buf),
+				ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC).decode(buf));
 	}
 }

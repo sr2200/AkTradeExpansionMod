@@ -131,7 +131,20 @@ final class BoardTab {
 
 	/** Number of rows of the list (for scrolling): a market's goods list has a header line, so it counts one more row. */
 	int rowCount() {
-		return board == null ? 0 : boardEntry() != null ? boardEntry().goods().size() + 1 : board.newsCount() + board.markets().size();
+		return board == null ? 0 : boardEntry() != null ? boardEntry().goods().size() + 1 : companyRows() + board.newsCount() + board.markets().size();
+	}
+
+	/** AF (v1.99): rows at the top on the player's match (AF-5) and on the shares at this market. */
+	private int companyRows() {
+		return screen.company().boardRows();
+	}
+
+	/** AF: the first rows: the player's match, and who leads the trade of this village. */
+	private void extractCompany(GuiGraphicsExtractor g, int row, int bx, int rowY, boolean over, int mouseX, int mouseY) {
+		screen.company().extractBoardRow(g, row, bx, rowY, screen.listW, over, COLOR_NEWS_BG);
+		if (over && mouseX < bx + screen.listW - SCROLLBAR_W) {
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(screen.company().boardTooltip(row)), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
 	}
 
 	/**
@@ -140,6 +153,13 @@ final class BoardTab {
 	 */
 	void clickRow(int index) {
 		if (board == null || boardMarket >= 0) return;
+		boolean match = screen.company().boardMatch(index); // AF-5
+		index -= companyRows();
+		if (index < 0) {
+			screen.openCompany();
+			if (match) screen.company().showMatch();
+			return;
+		}
 		if (Minecraft.getInstance().hasShiftDown()) {
 			Identifier guild = board.newsGuild(index);
 			if (guild != null && screen.openStocks(guild)) return;
@@ -192,22 +212,28 @@ final class BoardTab {
 		}
 		BoardS2C.Entry entry = boardEntry();
 		if (entry == null) {
-			if (board.markets().isEmpty() && board.newsCount() == 0) {
+			if (board.markets().isEmpty() && board.newsCount() == 0 && companyRows() == 0) {
 				g.textWithWordWrap(screen.screenFont(), Component.translatable("screen.ak_trade_expansion.board.none", board.radius()),
 						bx + 4, by + 4, screen.listW - 8, COLOR_WHITE, false);
 				return;
 			}
 			BoardS2C.Entry hovered = null;
 			int newsCount = board.newsCount();
+			int companyRows = companyRows(); // AF (v1.99)
 			int lotCount = board.lots().size(); // AE (v1.59)
 			int eventCount = board.events().size();
 			int moveCount = board.moves().size();
 			int featCount = board.feats().size(); // AB-5 (v1.35)
-			for (int row = 0; row < screen.rows && screen.scroll + row < newsCount + board.markets().size(); row++) {
+			for (int row = 0; row < screen.rows && screen.scroll + row < companyRows + newsCount + board.markets().size(); row++) {
 				int rowY = by + row * ROW_H;
 				boolean over = mouseX >= bx && mouseX < bx + screen.listW && mouseY >= rowY && mouseY < rowY + ROW_H;
-				if (screen.scroll + row < newsCount) {
-					int index = screen.scroll + row;
+				int at = screen.scroll + row - companyRows;
+				if (at < 0) {
+					extractCompany(g, screen.scroll + row, bx, rowY, over, mouseX, mouseY);
+					continue;
+				}
+				if (at < newsCount) {
+					int index = at;
 					if (index < lotCount) {
 						extractLot(g, board.lots().get(index), bx, rowY, over, mouseX, mouseY);
 						continue;
@@ -220,7 +246,7 @@ final class BoardTab {
 					} else extractNews(g, board.news().get(index - eventCount - moveCount - featCount), bx, rowY, over, mouseX, mouseY);
 					continue;
 				}
-				BoardS2C.Entry e = board.markets().get(screen.scroll + row - newsCount);
+				BoardS2C.Entry e = board.markets().get(at - newsCount);
 				if (over) {
 					hovered = e;
 					g.fill(bx, rowY, bx + screen.listW, rowY + ROW_H, 0xFF9B9B9B);

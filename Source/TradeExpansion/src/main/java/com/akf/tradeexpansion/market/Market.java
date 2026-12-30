@@ -817,6 +817,11 @@ public final class Market {
 		shortageEnd = time;
 	}
 
+	/** The game time the running trends end at. */
+	public long trendEnd() {
+		return trendEnd;
+	}
+
 	public void setTrendEnd(long time) {
 		trendEnd = time;
 	}

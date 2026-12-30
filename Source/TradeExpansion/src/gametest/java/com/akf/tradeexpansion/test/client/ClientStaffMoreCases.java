@@ -532,7 +532,7 @@ final class ClientStaffMoreCases {
 			String resting = prefix(K + "status.resting");
 			String row = status(context, screen, staff, id);
 			check(row.contains(resting) && row.contains(suffix(K + "status.resting")), "the row does not say \"%sN%s\": %s", resting, suffix(K + "status.resting"), row);
-			String chatStart = text("staff." + NS + ".chat", net.minecraft.network.chat.Component.translatable("staff." + NS + ".role.carrier"), "");
+			String chatStart = text("staff." + NS + ".chat", net.minecraft.network.chat.Component.translatable("staff." + NS + ".role.carrier"), "").replace("：", ""); // then its name (AF-9)
 			String accident = prefix(LOG + "accident");
 			check(waitClient(context, c -> ClientStaffCases.chat(c).stream().map(m -> m.content().getString())
 					.anyMatch(t -> t.startsWith(chatStart) && t.contains(accident)), 60), "no chat line \"%s%s…\"", chatStart, accident);

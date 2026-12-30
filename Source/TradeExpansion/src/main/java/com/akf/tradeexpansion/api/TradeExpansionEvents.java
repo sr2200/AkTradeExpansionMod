@@ -60,7 +60,7 @@ public final class TradeExpansionEvents {
 		 * Goes on expeditions to a kind of structure and brings back finds (Q-7); it buys food at its home market before
 		 * each expedition.
 		 *
-		 * @since 1.1.0
+		 * @since 2.0.0
 		 */
 		EXPLORER
 	}
@@ -94,14 +94,14 @@ public final class TradeExpansionEvents {
 		 * A bounty or exploration request reported at the market that posted it (AB-2): {@code goods} is the structure's
 		 * id, {@code item} {@code minecraft:filled_map}, {@code quantity} the raiders defeated (1 for an exploration).
 		 *
-		 * @since 1.1.0
+		 * @since 2.0.0
 		 */
 		ADVENTURE,
 		/**
 		 * A relief request filled (AB-7): fired once, for the player who delivered the last units; {@code quantity} is the
 		 * whole quantity and {@code reward} what that player got for their last delivery.
 		 *
-		 * @since 1.1.0
+		 * @since 2.0.0
 		 */
 		RELIEF
 	}
@@ -122,6 +122,51 @@ public final class TradeExpansionEvents {
 	@FunctionalInterface
 	public interface RequestCompletedListener {
 		void onRequestCompleted(RequestCompleted request);
+	}
+
+	/**
+	 * What happened to a player's company (design AF).
+	 *
+	 * @since 2.0.0
+	 */
+	public enum CompanyChange {
+		FOUNDED, BRANCH_OPENED, BRANCH_CLOSED, HEADQUARTERS_MOVED, DISSOLVED
+	}
+
+	/**
+	 * A player founded or changed their company (design AF).
+	 *
+	 * @param owner    UUID of its founder
+	 * @param name     the company's name
+	 * @param marketId the market of the branch (DISSOLVED: where it was given up)
+	 * @since 2.0.0
+	 */
+	public record CompanyChanged(MinecraftServer server, UUID owner, String name, CompanyChange change, long marketId) {
+	}
+
+	/** @since 2.0.0 */
+	@FunctionalInterface
+	public interface CompanyChangedListener {
+		void onCompanyChanged(CompanyChanged change);
+	}
+
+	/**
+	 * A match of a player's company against a rival guild (design AF-5) was won or lost.
+	 *
+	 * @param owner    UUID of the company's founder
+	 * @param name     the company's name
+	 * @param guild    the rival guild
+	 * @param marketId the market they competed at
+	 * @param won      the company won
+	 * @since 2.0.0
+	 */
+	public record CompanyMatchEnded(MinecraftServer server, UUID owner, String name, Identifier guild, long marketId, boolean won) {
+	}
+
+	/** @since 2.0.0 */
+	@FunctionalInterface
+	public interface CompanyMatchEndedListener {
+		void onCompanyMatchEnded(CompanyMatchEnded match);
 	}
 
 	@FunctionalInterface
@@ -149,6 +194,27 @@ public final class TradeExpansionEvents {
 	public static final Event<RequestCompletedListener> REQUEST_COMPLETED = EventFactory.createArrayBacked(RequestCompletedListener.class,
 			listeners -> request -> {
 				for (RequestCompletedListener l : listeners) l.onRequestCompleted(request);
+			});
+
+	/**
+	 * After a player founded a company, opened, closed or moved a branch, or gave the company up. Not fired when a branch
+	 * goes because its market is gone.
+	 *
+	 * @since 2.0.0
+	 */
+	public static final Event<CompanyChangedListener> COMPANY_CHANGED = EventFactory.createArrayBacked(CompanyChangedListener.class,
+			listeners -> change -> {
+				for (CompanyChangedListener l : listeners) l.onCompanyChanged(change);
+			});
+
+	/**
+	 * After a match against a rival guild was won or lost, also while the owner is away (not when it was called off).
+	 *
+	 * @since 2.0.0
+	 */
+	public static final Event<CompanyMatchEndedListener> COMPANY_MATCH_ENDED = EventFactory.createArrayBacked(CompanyMatchEndedListener.class,
+			listeners -> match -> {
+				for (CompanyMatchEndedListener l : listeners) l.onCompanyMatchEnded(match);
 			});
 
 	/**

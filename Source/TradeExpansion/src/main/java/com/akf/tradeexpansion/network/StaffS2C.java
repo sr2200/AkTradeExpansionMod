@@ -154,13 +154,16 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 	 * @param food       v1.68: food items left with an explorer
 	 * @param skill      v1.68: how much less an explorer fails than a new one (0–1)
 	 * @param shareOrders Y-6 (v1.77): a clerk's orders of guild shares
+	 * @param name       AF-9 (v2.02): index of its name ({@code ResidentMath.nameKey})
+	 * @param level      AF-9: how skilled a carrier or clerk is (0 .. {@code StaffMath.SKILL_MAX}); {@code commission} counts it,
+	 *                   {@code travelMultiplier} does not
 	 */
 	public record View(int id, int role, long home, Component homeName, boolean atHome, Identifier goods, Identifier item, int unit,
 			long destination, Component destinationName, int distance, int quantity, long buyLimit, long sellLimit, long purse, int stock,
 			int phase, boolean paused, int status, long phaseStart, long nextTime, long wage, long earned, long spent, long wages, long lost,
 			int trips, int sold, List<Component> log, boolean auto, int kinds, int returnItems, double travelMultiplier,
 			double accidentMultiplier, boolean roam, double commission, List<OrderView> orders, int boughtItems, boolean hidden,
-			Optional<net.minecraft.core.BlockPos> stand, int food, double skill, List<ShareOrderView> shareOrders) {
+			Optional<net.minecraft.core.BlockPos> stand, int food, double skill, List<ShareOrderView> shareOrders, int name, int level) {
 		void write(RegistryFriendlyByteBuf buf) {
 			buf.writeVarInt(id);
 			buf.writeVarInt(role);
@@ -208,6 +211,8 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 			buf.writeDouble(skill);
 			buf.writeVarInt(shareOrders.size());
 			for (ShareOrderView o : shareOrders) ShareOrderView.CODEC.encode(buf, o);
+			buf.writeVarInt(name);
+			buf.writeVarInt(level);
 		}
 
 		static View read(RegistryFriendlyByteBuf buf) {
@@ -246,7 +251,7 @@ public record StaffS2C(long marketId, int action, Optional<TradeResult> result, 
 					sellLimit, purse, stock, phase, paused, status, phaseStart, nextTime, wage, earned, spent, wages, lost, trips, sold, log, buf.readBoolean(),
 					buf.readVarInt(), buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readBoolean(), buf.readDouble(), readOrders(buf),
 					buf.readVarInt(), buf.readBoolean(), ByteBufCodecs.optional(net.minecraft.core.BlockPos.STREAM_CODEC).decode(buf),
-					buf.readVarInt(), buf.readDouble(), readShareOrders(buf));
+					buf.readVarInt(), buf.readDouble(), readShareOrders(buf), buf.readVarInt(), buf.readVarInt());
 		}
 
 		private static List<ShareOrderView> readShareOrders(RegistryFriendlyByteBuf buf) {

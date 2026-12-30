@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.client;
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.core.ExplorerMath;
 import com.akf.tradeexpansion.core.PriceModel;
+import com.akf.tradeexpansion.core.ResidentMath;
 import com.akf.tradeexpansion.core.StaffMath;
 import com.akf.tradeexpansion.core.StockMath;
 import com.akf.tradeexpansion.data.MarketEvents;
@@ -1233,8 +1234,8 @@ final class StaffTab {
 		Component text = mode == Mode.PICK_SHARE
 				? Component.translatable(shareSell ? "screen.ak_trade_expansion.staff.shares.pick.sell" : "screen.ak_trade_expansion.staff.shares.pick.buy")
 				: mode == Mode.PICK_ORDER ? Component.translatable("screen.ak_trade_expansion.staff.orders.pick")
-				: shares ? Component.translatable("screen.ak_trade_expansion.staff.orders.hint.shares", percent(data.info().clerkCommission()), percent(data.info().shareCommission()))
-				: Component.translatable("screen.ak_trade_expansion.staff.orders.hint", percent(data.info().clerkCommission()));
+				: shares ? Component.translatable("screen.ak_trade_expansion.staff.orders.hint.shares", percent(v.commission()), percent(data.info().shareCommission()))
+				: Component.translatable("screen.ak_trade_expansion.staff.orders.hint", percent(v.commission()));
 		// Up to the back button (y + 137).
 		wrapped(g, font, text, px, y + 58, PANEL_W, 77, COLOR_DARK);
 	}
@@ -1256,7 +1257,8 @@ final class StaffTab {
 					CoinItem.formatCopper(good.price())).withColor(cheap ? COLOR_GREEN : COLOR_ORANGE));
 		}
 		if (good != null) lines.add(Component.translatable("screen.ak_trade_expansion.staff.order.summary.estimate", CoinItem.formatCopper(good.estimate())));
-		lines.add(Component.translatable("screen.ak_trade_expansion.staff.order.summary.pay", percent(data.info().clerkCommission())));
+		StaffS2C.View clerk = orderView(); // AF-9: its own share (less for a skilled one)
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.order.summary.pay", percent(clerk != null ? clerk.commission() : data.info().clerkCommission())));
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.order.summary.take").withStyle(ChatFormatting.GRAY));
 		return lines;
 	}
@@ -1408,7 +1410,7 @@ final class StaffTab {
 				if (v != null) {
 					ItemStack stack = stack(v.item());
 					g.item(stack, px, y + 34);
-					screen.fit(g, role(v.role()).getString(), px + 18, y + 34, PANEL_W - 18, COLOR_TEXT, false);
+					screen.fit(g, personName(v).getString(), px + 18, y + 34, PANEL_W - 18, COLOR_TEXT, false);
 					screen.fit(g, goodsName(v, stack).getString(), px + 18, y + 43, PANEL_W - 18, COLOR_DARK, false);
 				}
 			}
@@ -1434,7 +1436,7 @@ final class StaffTab {
 			StatusText status = statusText(v);
 			int statusWidth = font.width(status.text());
 			g.text(font, status.text(), lx + listW - 9 - statusWidth, ry + 5, status.color());
-			String label = role(v.role()).getString() + "：" + goodsName(v, stack).getString()
+			String label = titledName(v).getString() + "：" + goodsName(v, stack).getString()
 					+ (v.role() == CARRIER ? " → " + destinationLabel(v).getString() : "");
 			if (!v.atHome()) label += " ＠" + v.homeName().getString();
 			screen.fit(g, label, lx + 20, ry + 5, listW - 34 - statusWidth, v.phase() == PHASE_QUIT ? COLOR_GRAY : COLOR_WHITE, true);
@@ -1476,7 +1478,7 @@ final class StaffTab {
 	static List<Component> tooltip(StaffS2C.View v) {
 		List<Component> lines = new ArrayList<>();
 		ItemStack stack = stack(v.item());
-		lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.title", role(v.role()), goodsName(v, stack)));
+		lines.add(Component.translatable("screen.ak_trade_expansion.staff.tooltip.title", titledName(v), goodsName(v, stack)));
 		String status = STATUSES[Math.clamp(v.status(), 0, STATUSES.length - 1)];
 		boolean expedition = status.equals("no_site") && Explorers.expeditionKind(v.goods()) != null; // AB-26 (v1.76)
 		lines.add(Component.translatable("screen.ak_trade_expansion.staff.hint." + status + (expedition ? ".expedition" : "")).withStyle(ChatFormatting.GRAY));
@@ -1493,6 +1495,7 @@ final class StaffTab {
 			}
 			return lines;
 		}
+		lines.addAll(skillLines(v)); // AF-9
 		if (v.role() == CARRIER) {
 			lines.add(v.auto()
 					? Component.translatable("screen.ak_trade_expansion.staff.tooltip.route.auto", destinationLabel(v), v.distance(), v.quantity(), v.kinds())
@@ -1532,6 +1535,22 @@ final class StaffTab {
 		return lines;
 	}
 
+	/** AF-9: how skilled a carrier or clerk is, what that brings, and what the next step needs. */
+	private static List<Component> skillLines(StaffS2C.View v) {
+		boolean carrier = v.role() == CARRIER;
+		String key = "screen.ak_trade_expansion.staff.tooltip.level";
+		List<Component> lines = new ArrayList<>();
+		double gain = 1 - (carrier ? StaffMath.carrierPace(v.level()) : StaffMath.clerkShare(v.level()));
+		lines.add(v.level() <= 0 ? Component.translatable(key, v.level(), StaffMath.SKILL_MAX)
+				: Component.translatable(key + (carrier ? ".carrier" : ".clerk"), v.level(), StaffMath.SKILL_MAX, percent(gain)));
+		long next = carrier ? StaffMath.carrierToNext(v.trips()) : StaffMath.clerkToNext(v.earned());
+		if (next > 0) {
+			lines.add(Component.translatable(key + (carrier ? ".next.carrier" : ".next.clerk"), carrier ? next : CoinItem.formatCopper(next))
+					.withStyle(ChatFormatting.GRAY));
+		}
+		return lines;
+	}
+
 	private void extractHirePanel(GuiGraphicsExtractor g, Font font, int px, int y) {
 		StaffS2C.Info info = data.info();
 		long hired = data.staff().stream().filter(v -> v.phase() != PHASE_QUIT).count();
@@ -1547,7 +1566,7 @@ final class StaffTab {
 	 * Draws {@code text} wrapped within {@code width} × {@code height}: shrunk (down to 60%) when the lines do not fit,
 	 * and only then cut with "…".
 	 */
-	private static void wrapped(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color) {
+	static void wrapped(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color) {
 		float scale = 1.0f;
 		List<FormattedCharSequence> lines = font.split(text, width);
 		while (lines.size() * font.lineHeight * scale > height && scale > 0.6f) {
@@ -1603,7 +1622,7 @@ final class StaffTab {
 		ItemStack stack = stack(v.item());
 		g.item(stack, px, y + 34);
 		int nameW = PANEL_W - 18 - (figureButton != null && figureButton.isVisible() ? 18 : 0); // v1.12: room for the villager's button
-		screen.fit(g, role(v.role()).getString(), px + 18, y + 34, nameW, COLOR_TEXT, false);
+		screen.fit(g, personName(v).getString(), px + 18, y + 34, nameW, COLOR_TEXT, false);
 		screen.fit(g, goodsName(v, stack).getString(), px + 18, y + 43, nameW, COLOR_DARK, false);
 		StatusText status = statusText(v);
 		screen.fit(g, status.text(), px, y + 53, PANEL_W, status.color() == COLOR_RED ? COLOR_WARNING : status.color() == COLOR_GREEN ? COLOR_OK
@@ -1790,7 +1809,10 @@ final class StaffTab {
 	 */
 	private net.minecraft.network.chat.MutableComponent travelLine(int distance, double travelMultiplier, double accidentMultiplier) {
 		StaffS2C.Info info = data.info();
-		long ticks = StaffMath.travelTicks(distance, info.blocksPerDay(), travelMultiplier);
+		StaffS2C.View working = changedView(); // AF-9: a carrier hired already may be faster
+		if (working == null && editing >= 0) working = data.staff().stream().filter(v -> v.id() == editing).findFirst().orElse(null);
+		double pace = working == null ? 1 : StaffMath.carrierPace(working.level());
+		long ticks = StaffMath.travelTicks(distance, info.blocksPerDay(), travelMultiplier * pace);
 		double chance = StaffMath.accidentChance(distance, info.accidentBase(), info.accidentPerThousand(), info.accidentMax()) * accidentMultiplier;
 		return Component.translatable("screen.ak_trade_expansion.staff.travel", minutes(ticks), percent(chance));
 	}
@@ -1875,6 +1897,9 @@ final class StaffTab {
 			if (hiringCarrier && info.carrierWage() > 0) {
 				lines.add(Component.translatable("screen.ak_trade_expansion.staff.summary.cost.carrier_wage", CoinItem.formatCopper(info.carrierWage())));
 			}
+			lines.add(hiringCarrier // AF-9
+					? Component.translatable("screen.ak_trade_expansion.staff.summary.skill.carrier", percent(1 - StaffMath.carrierPace(StaffMath.SKILL_MAX)))
+					: Component.translatable("screen.ak_trade_expansion.staff.summary.skill.clerk", percent(1 - StaffMath.clerkShare(StaffMath.SKILL_MAX))));
 			lines.add(Component.translatable(hiringCarrier ? "screen.ak_trade_expansion.staff.summary.purse.carrier"
 					: "screen.ak_trade_expansion.staff.summary.purse.clerk").withStyle(ChatFormatting.GRAY));
 		}
@@ -1986,6 +2011,16 @@ final class StaffTab {
 
 	private static ItemStack stack(Identifier item) {
 		return new ItemStack(BuiltInRegistries.ITEM.getValue(item));
+	}
+
+	/** AF-9: its name alone (the narrow right panel: the list beside it says what it does). */
+	private static Component personName(StaffS2C.View v) {
+		return Component.translatable(ResidentMath.nameKey(v.name()));
+	}
+
+	/** AF-9: "carrier Hanna". */
+	static Component titledName(StaffS2C.View v) {
+		return Component.translatable("staff.ak_trade_expansion.named", role(v.role()), personName(v));
 	}
 
 	static Component role(int role) {

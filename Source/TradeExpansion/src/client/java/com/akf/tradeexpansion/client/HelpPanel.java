@@ -36,6 +36,7 @@ final class HelpPanel {
 			new Chapter("reputation", Set.of()),
 			new Chapter("town", Set.of("town")),
 			new Chapter("staff", Set.of("staff")),
+			new Chapter("company", Set.of("company")),
 			new Chapter("routes", Set.of()),
 			new Chapter("more", Set.of()));
 

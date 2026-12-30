@@ -69,6 +69,7 @@ public class TradeExpansion implements ModInitializer {
 		CoachService.register(); // C-8: the coach
 		LotteryService.register(); // X: the lottery draws
 		StockService.register(); // Y: guild share prices
+		com.akf.tradeexpansion.company.CompanyService.register(); // AF: the players' companies
 		ResidentService.register(); // Z: named residents
 		com.akf.tradeexpansion.market.MarketFactory.register(); // D-4 (v1.86): staple goods for older worlds
 		com.akf.tradeexpansion.market.SettlementService.register(); // AD (v1.54): settlements founded with a permit

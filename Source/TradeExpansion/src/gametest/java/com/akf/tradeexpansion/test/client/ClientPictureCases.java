@@ -310,17 +310,19 @@ final class ClientPictureCases {
 			config(s, c -> {
 				c.development.enabled = false;
 				c.staff.enabled = false;
+				c.company.enabled = false; // the staff tab stays while companies are on (AF-6)
 			});
 			MarketScreen screen = ClientDisplayCases.reopen(s);
 			clickWidget(context, "?");
 			context.waitTicks(2);
 			List<String> ids = context.computeOnClient(c -> ((List<?>) call(call(screen, "help"), "visible")).stream().map(ch -> (String) get(ch, "id")).toList());
-			check(!ids.contains("town") && !ids.contains("staff") && ids.contains("reputation"), "66-7: the chapters are %s", ids);
+			check(!ids.contains("town") && !ids.contains("staff") && !ids.contains("company") && ids.contains("reputation"), "66-7: the chapters are %s", ids);
 			ClientChecklistTests.checkLayout(context, result, "66-7_help_without_tabs ja_jp", true, problems, null);
 		} finally {
 			config(s, c -> {
 				c.development.enabled = true;
 				c.staff.enabled = true;
+				c.company.enabled = true;
 			});
 			reset(context);
 		}

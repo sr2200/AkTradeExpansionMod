@@ -8,13 +8,16 @@ import com.akf.tradeexpansion.api.TradeExpansionApi;
 import com.akf.tradeexpansion.api.TradeExpansionEvents;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.bank.Payments;
+import com.akf.tradeexpansion.company.CompanyOrders;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.CompanyMath;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.QuestMath;
 import com.akf.tradeexpansion.core.ResidentMath;
 import com.akf.tradeexpansion.core.WeatherMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.data.GoodsGroups;
 import com.akf.tradeexpansion.development.Development;
 import com.akf.tradeexpansion.development.FacilityBonuses;
 import com.akf.tradeexpansion.development.FacilityEffects;
@@ -60,6 +63,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Delivery requests (design J): markets post up to {@code quest.maxPerMarket} requests, refilled every
@@ -85,6 +89,7 @@ public final class QuestService {
 		boolean changed = market.requests().removeIf(r -> r.deadline() < now);
 		// S-8: a request whose kind is gone (its mod was removed) cannot be delivered any more.
 		changed |= market.requests().removeIf(r -> r.isCustom() && RequestProviders.get(r.goods()) == null);
+		changed |= CompanyOrders.prune(level.getServer(), market); // AF-8
 		long interval = Math.round(config.refreshDays * PriceModel.TICKS_PER_DAY);
 		if (market.lastRequestRefresh() != Long.MIN_VALUE && now - market.lastRequestRefresh() < interval) return changed;
 		market.setLastRequestRefresh(now);
@@ -96,7 +101,7 @@ public final class QuestService {
 		maxRequests += FacilityBonuses.extraRequestSlots(market); // N-12 (v0.98)
 		int maxTransport = config.transportPerMarket + (hall ? FacilityEffects.count(market, FacilityKind.QUEST_HALL, 1, dev.questHallExtraTransport) : 0);
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
-		while (market.requests().stream().filter(r -> !r.isTransport() && !r.isAdventure() && !r.isRelief()).count() < maxRequests) {
+		while (market.requests().stream().filter(r -> !r.isTransport() && !r.isAdventure() && !r.isRelief() && !r.isOrder()).count() < maxRequests) {
 			Request request = createForEvent(registry, market, random, now); // V-6 (v1.06)
 			if (request == null) request = createCustom(market, random, now);
 			if (request == null) request = create(registry, market, random, now);
@@ -114,6 +119,7 @@ public final class QuestService {
 			}
 		}
 		changed |= AdventureService.fill(level.getServer(), market, random, now); // AB-2 (v1.35)
+		changed |= CompanyOrders.fill(level.getServer(), market, random, now); // AF-8 (v2.01)
 		return changed;
 	}
 
@@ -252,6 +258,30 @@ public final class QuestService {
 		return request;
 	}
 
+	/**
+	 * AF-8 (v2.01): an order to the company of {@code owner} for goods of {@code group}, more of them and better paid than an
+	 * ordinary request. Never goods this market sells to players (buying them here to deliver them here would pay);
+	 * {@code null} when the group has no others.
+	 */
+	public static Request createOrder(MarketRegistry registry, Market market, Identifier group, UUID owner, Random random, long now) {
+		Set<Identifier> taken = requestedGoods(market);
+		List<Identifier> pool = new ArrayList<>();
+		for (Map.Entry<Identifier, GoodsDefinition> e : GoodsCatalog.all().entrySet()) {
+			GoodsDefinition def = e.getValue();
+			if (!GoodsGroups.contains(group, e.getKey()) || taken.contains(e.getKey()) || !requestable(def)) continue;
+			if (market.good(e.getKey()) == null || !def.buy()) pool.add(e.getKey());
+		}
+		if (pool.isEmpty()) return null;
+		pool.sort(Identifier::compareTo);
+		Identifier goodsId = pool.get(random.nextInt(pool.size()));
+		int quantity = CompanyMath.orderQuantity(GoodsCatalog.get(goodsId).targetStock(), random.nextDouble());
+		double value = requestPrice(registry, market, goodsId, now) * quantity;
+		int difficulty = QuestMath.difficulty(value, thresholds());
+		long reward = Math.max(1, Math.round(QuestMath.reward(value, difficulty, multipliers()) * CompanyMath.ORDER_REWARD));
+		long deadline = now + Math.round(config().durationDays * PriceModel.TICKS_PER_DAY);
+		return Request.order(market.takeRequestId(), goodsId, quantity, reward, deadline, difficulty, owner);
+	}
+
 	private static Request create(MarketRegistry registry, Market market, Random random, long now) {
 		TradeExpansionConfig.Quest config = config();
 		Set<Identifier> taken = requestedGoods(market);
@@ -351,7 +381,7 @@ public final class QuestService {
 		List<Request> requests = market.requests();
 		for (int i = 0; i < requests.size(); i++) {
 			Request r = requests.get(i);
-			if (r.id() != request.requestId()) continue;
+			if (r.id() != request.requestId() || !r.isFor(player.getUUID())) continue;
 			if (r.isTransport()) {
 				takeCargo(player, registry, market, i, request.useCard(), now);
 				return;
@@ -575,7 +605,7 @@ public final class QuestService {
 			MarketMenu menu = (MarketMenu) player.containerMenu;
 			long now = MarketClock.now(player.level());
 			refresh(player.level(), market, now);
-			Request target = market.requests().stream().filter(r -> r.id() == request.requestId() && !r.isTransport()).findFirst().orElse(null);
+			Request target = market.requests().stream().filter(r -> r.id() == request.requestId() && !r.isTransport() && r.isFor(player.getUUID())).findFirst().orElse(null);
 			if (target != null && target.isAdventure()) { // AB-2 (v1.35): report a bounty or an exploration
 				reward = report(player, registry, market, target, menu.sellSlot(), request.useCard(), request.withBonus(), now);
 				ServerPlayNetworking.send(player, new QuestResultS2C(reward == -2 ? TradeResult.INSUFFICIENT_ITEMS : reward < 0 ? TradeResult.NOT_DONE_YET : TradeResult.SUCCESS,
@@ -628,7 +658,7 @@ public final class QuestService {
 				if (TradeExpansionConfig.get().log.trades) {
 					TradeExpansion.LOGGER.info("{} DELIVER {} x{} @market#{} reward={}{}{}{}", player.getPlainTextName(), custom ? target.goods() : itemId,
 							target.quantity(), market.id(), CoinItem.formatCopper(reward), request.useCard() ? " (card)" : "",
-							custom ? " item=" + itemId : "", target.event().map(e -> " event=" + e).orElse(""));
+							custom ? " item=" + itemId : "", target.isOrder() ? " order" : target.event().map(e -> " event=" + e).orElse(""));
 				}
 				TradeService.broadcast(player.level().getServer(), registry, Set.of(market.id()), now);
 				TradeExpansionEvents.REQUEST_COMPLETED.invoker().onRequestCompleted(new TradeExpansionEvents.RequestCompleted(

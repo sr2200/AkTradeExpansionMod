@@ -207,13 +207,13 @@ class BundledDataTest {
 		return map;
 	}
 
-	/** N-4 (v0.38, v0.50, v0.51, mint, v0.79): the twenty-three facilities, one per kind, each with its structure in every style it falls back to. */
+	/** N-4 (v0.38, v0.50, v0.51, mint, v0.79): the twenty-five facilities, one per kind, each with its structure in every style it falls back to. */
 	@Test
 	void facilitiesDecode() throws IOException {
 		Map<String, FacilityDefinition> facilities = decodeAll("facility", FacilityDefinition.CODEC);
-		assertEquals(24, facilities.size());
-		assertEquals(24, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
-		assertEquals(24, FacilityKind.builtIns().size());
+		assertEquals(25, facilities.size());
+		assertEquals(25, facilities.values().stream().map(FacilityDefinition::kind).distinct().count());
+		assertEquals(25, FacilityKind.builtIns().size());
 		assertEquals(6, facilities.get("harbor").landRows());
 		assertEquals(-1, facilities.get("bank").landRows());
 		for (Map.Entry<String, FacilityDefinition> e : facilities.entrySet()) {
@@ -311,7 +311,7 @@ class BundledDataTest {
 		try (var walk = Files.walk(Path.of("src/main/resources/data/ak_trade_expansion/structure/facility"))) {
 			files = walk.filter(p -> p.toString().endsWith(".nbt")).toList();
 		}
-		assertEquals(7 * 168, files.size());
+		assertEquals(7 * 175, files.size());
 		List<String> wrong = new java.util.ArrayList<>();
 		for (Path file : files) {
 			net.minecraft.nbt.CompoundTag tag = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
@@ -326,6 +326,46 @@ class BundledDataTest {
 			if (count.values().stream().anyMatch(n -> n > 1) || count.getOrDefault("fisherman", 0) != (harbor ? 1 : 0)) wrong.add(file + " " + count);
 		}
 		assertTrue(wrong.isEmpty(), "job site blocks: " + wrong);
+	}
+
+	/**
+	 * N-5 (v1.98): players can walk through every door on the ground floor of the buildings: nothing solid stands in front
+	 * of it or behind it (a stair in front of the door once kept everybody out of the stone buildings). The ladder of the
+	 * watchtower begins right behind its door.
+	 */
+	@Test
+	void facilityDoorsAreFree() throws IOException {
+		List<Path> files;
+		try (var walk = Files.walk(Path.of("src/main/resources/data/ak_trade_expansion/structure/facility"))) {
+			files = walk.filter(p -> p.toString().endsWith(".nbt")).toList();
+		}
+		Map<String, int[]> steps = Map.of("north", new int[] {0, -1}, "south", new int[] {0, 1}, "east", new int[] {1, 0}, "west", new int[] {-1, 0});
+		List<String> wrong = new java.util.ArrayList<>();
+		int doors = 0;
+		for (Path file : files) {
+			net.minecraft.nbt.CompoundTag tag = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+			net.minecraft.nbt.ListTag palette = tag.getListOrEmpty("palette"), blocks = tag.getListOrEmpty("blocks");
+			Map<List<Integer>, net.minecraft.nbt.CompoundTag> grid = new java.util.HashMap<>();
+			for (int i = 0; i < blocks.size(); i++) {
+				net.minecraft.nbt.CompoundTag block = blocks.getCompoundOrEmpty(i);
+				net.minecraft.nbt.ListTag pos = block.getListOrEmpty("pos");
+				grid.put(List.of(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0)), palette.getCompoundOrEmpty(block.getIntOr("state", -1)));
+			}
+			for (var e : grid.entrySet()) {
+				// the lower halves on the floor (y = 0 is the floor itself)
+				net.minecraft.nbt.CompoundTag properties = e.getValue().getCompoundOrEmpty("properties");
+				if (e.getKey().get(1) != 1 || !e.getValue().getStringOr("id", "").endsWith("_door") || !properties.getStringOr("half", "").equals("lower")) continue;
+				doors++;
+				int[] step = steps.get(properties.getStringOr("facing", ""));
+				for (int side : new int[] {-1, 1}) for (int y = 1; y <= 2; y++) {
+					net.minecraft.nbt.CompoundTag there = grid.get(List.of(e.getKey().get(0) + side * step[0], y, e.getKey().get(2) + side * step[1]));
+					String id = there == null ? "minecraft:air" : there.getStringOr("id", "");
+					if (!id.matches("minecraft:(air|ladder|\\w+_carpet|\\w+_wall_banner)")) wrong.add(file + " y=" + y + " " + id);
+				}
+			}
+		}
+		assertTrue(doors > 500, "doors found: " + doors);
+		assertTrue(wrong.isEmpty(), "blocked doors: " + wrong);
 	}
 
 	/**

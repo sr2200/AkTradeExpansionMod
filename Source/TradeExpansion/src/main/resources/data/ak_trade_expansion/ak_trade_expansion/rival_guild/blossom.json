@@ -3,5 +3,6 @@
     "ak_trade_expansion:flowers",
     "ak_trade_expansion:specialty"
   ],
-  "weight": 1
+  "weight": 1,
+  "strength": 0.5
 }

@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.advancement.TradeAdvancements;
 import com.akf.tradeexpansion.api.TradeExpansionApi;
 import com.akf.tradeexpansion.block.FacilitySignBlock;
 import com.akf.tradeexpansion.block.MarketStallBlockEntity;
+import com.akf.tradeexpansion.company.CompanyHall;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DevelopmentMath;
 import com.akf.tradeexpansion.core.FacilityLevelMath;
@@ -43,8 +44,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -182,6 +187,7 @@ public final class FacilityBuilder {
 		if (def == null) return Outcome.fail(TradeResult.NOT_AVAILABLE);
 		Facility existing = market.facilities().get(id);
 		if (existing != null && existing.state() != Facility.State.DESTROYED) return Outcome.fail(TradeResult.ALREADY_BUILT);
+		if (def.kind() == FacilityKind.COMPANY_HALL && !CompanyHall.allowed(level.getServer(), player.getUUID(), market)) return Outcome.fail(TradeResult.COMPANY_HALL);
 		if (constructing(market) >= c.maxConcurrentBuilds) return Outcome.fail(TradeResult.BUILD_LIMIT);
 		if (Reputation.level(market, player.getUUID(), now) < c.buildReputationLevel) return Outcome.fail(TradeResult.REPUTATION_TOO_LOW);
 		if (!materialsReady(market, id)) return Outcome.fail(TradeResult.MATERIALS_MISSING);
@@ -257,6 +263,7 @@ public final class FacilityBuilder {
 			var book = com.akf.tradeexpansion.notebook.Ledger.get(level.getServer()).find(player.getUUID());
 			facility.setCrest(book == null ? null : book.crest());
 		}
+		if (def.kind() == FacilityKind.COMPANY_HALL) CompanyHall.crest(level.getServer(), player.getUUID()).ifPresent(facility::setCrest); // AF-10: the company's
 		facility.setBuilder(player.getUUID(), player.getPlainTextName());
 		if (look != null) facility.setTall(false);
 		market.facilities().put(id, facility);
@@ -409,9 +416,41 @@ public final class FacilityBuilder {
 				} else if (facility.complete() && facility.core() != null && level.isLoaded(facility.core())
 						&& !level.getBlockState(facility.core()).is(ModBlocks.FACILITY_SIGN)) {
 					destroyed(level, market, facility); // removed without a block update we saw (e.g. by another mod)
+				} else if (facility.complete() && !facility.doorStepChecked()
+						&& level.hasChunksAt(facility.box().minX(), facility.box().minZ(), facility.box().maxX(), facility.box().maxZ())) {
+					facility.setDoorStepChecked();
+					clearDoorStep(level, market, facility);
 				}
 			}
 		}
+	}
+
+	/**
+	 * N-5 (v1.98): the stone buildings of v0.87–v1.97 had a stair in front of the door, as high as the door's lower half, so
+	 * nobody could get in. Takes it away from buildings that already stand: only a stair of the building's own kind, facing
+	 * the door, where the look now has nothing. Looks of other mods are left alone. @return whether a step was removed
+	 */
+	public static boolean clearDoorStep(ServerLevel level, Market market, Facility facility) {
+		FacilityDefinition def = FacilityCatalog.get(facility.id());
+		if (def == null || facility.look() != null) return false;
+		StructureTemplate template = template(level.getServer(), def, facility).orElse(null);
+		if (template == null) return false;
+		java.util.Map<BlockPos, BlockState> look = blocks(template, facility);
+		boolean removed = false;
+		for (java.util.Map.Entry<BlockPos, BlockState> e : look.entrySet()) {
+			BlockState door = e.getValue();
+			if (!(door.getBlock() instanceof DoorBlock) || door.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER
+					|| e.getKey().getY() != facility.origin().getY() + 1) continue;
+			BlockPos front = e.getKey().relative(door.getValue(DoorBlock.FACING).getOpposite());
+			BlockState there = level.getBlockState(front);
+			if (!look.getOrDefault(front, Blocks.AIR.defaultBlockState()).isAir() || !(there.getBlock() instanceof StairBlock)
+					|| there.getValue(StairBlock.HALF) != Half.BOTTOM || there.getValue(StairBlock.FACING) != door.getValue(DoorBlock.FACING)
+					|| look.values().stream().noneMatch(s -> s.is(there.getBlock()))) continue;
+			level.setBlock(front, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			TradeExpansion.LOGGER.info("Facility {} of market #{}: removed the step blocking the door at {}", facility.id(), market.id(), front);
+			removed = true;
+		}
+		return removed;
 	}
 
 	/** Completes every construction of the market now ({@code /aktradeex development complete}). @return how many */
@@ -461,6 +500,7 @@ public final class FacilityBuilder {
 		facility.complete(core);
 		market.clearDonations(facility.id());
 		com.akf.tradeexpansion.adventure.Museum.syncFrames(level, market, facility); // AB-12 (v1.46): a rebuilt museum's exhibits
+		CompanyHall.completed(level, market, facility); // AF-10
 		boolean callVillagers = facility.kind() == FacilityKind.INN && !facility.villagersCalled();
 		if (callVillagers) facility.setVillagersCalled();
 		if (facility.kind() == FacilityKind.QUEST_HALL) market.setLastRequestRefresh(Long.MIN_VALUE); // new slots fill at once
@@ -487,6 +527,7 @@ public final class FacilityBuilder {
 		if (facility == null || !facility.complete()) return Outcome.fail(TradeResult.NOT_BUILT);
 		if (facility.level() >= FacilityLevelMath.MAX_LEVEL) return Outcome.fail(TradeResult.MAX_LEVEL);
 		if (facility.upgrading()) return Outcome.fail(TradeResult.ALREADY_BUILT);
+		if (def.kind() == FacilityKind.COMPANY_HALL && !CompanyHall.allowed(level.getServer(), player.getUUID(), market)) return Outcome.fail(TradeResult.COMPANY_HALL);
 		if (facility.level() == 1 && branch != 0 && branch != 1) return Outcome.fail(TradeResult.INVALID_REQUEST);
 		if (constructing(market) >= c.maxConcurrentBuilds) return Outcome.fail(TradeResult.BUILD_LIMIT);
 		if (Reputation.level(market, player.getUUID(), now) < c.buildReputationLevel) return Outcome.fail(TradeResult.REPUTATION_TOO_LOW);
@@ -605,6 +646,7 @@ public final class FacilityBuilder {
 		facility.finishUpgrade(tall);
 		market.clearDonations(facility.id());
 		com.akf.tradeexpansion.adventure.Museum.syncFrames(level, market, facility); // AB-12 (v1.46): walls may have moved
+		CompanyHall.syncFrames(level, facility); // AF-10
 		if (facility.kind() == FacilityKind.INN) {
 			// more villagers come to a bigger inn: those its new strength adds
 			int base = Development.config().innVillagers;
@@ -675,6 +717,7 @@ public final class FacilityBuilder {
 	static void destroyed(ServerLevel level, Market market, Facility facility) {
 		if (!facility.complete()) return;
 		com.akf.tradeexpansion.adventure.Museum.removeFrames(level, facility); // AB-12 (v1.46)
+		CompanyHall.removeFrames(level, facility); // AF-10
 		facility.destroy();
 		TradeExpansion.LOGGER.info("Facility {} of market #{} destroyed", facility.id(), market.id());
 		changed(level, market, Component.translatable("message.ak_trade_expansion.facility.destroyed", MarketNames.name(market),
@@ -756,6 +799,10 @@ public final class FacilityBuilder {
 		if (facility.kind() == FacilityKind.MUSEUM) {
 			com.akf.tradeexpansion.adventure.Museum.syncFrames(level, market, facility); // v1.46: frames lost or not hung yet
 			player.sendSystemMessage(com.akf.tradeexpansion.adventure.Museum.progress(market));
+		}
+		if (facility.kind() == FacilityKind.COMPANY_HALL) { // AF-10
+			CompanyHall.syncFrames(level, facility);
+			CompanyHall.record(level.getServer(), facility).ifPresent(player::sendSystemMessage);
 		}
 	}
 

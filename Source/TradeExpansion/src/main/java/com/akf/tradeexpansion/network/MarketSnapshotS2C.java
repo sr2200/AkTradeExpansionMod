@@ -780,6 +780,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		});
 		List<RequestView> requests = new ArrayList<>();
 		for (Request r : market.requests()) {
+			if (!r.isFor(uuid)) continue; // AF-8: an order to another player's company
 			GoodsDefinition def = r.isCustom() || r.isAdventure() ? null : GoodsCatalog.get(r.goods());
 			if (def == null && !r.isCustom() && !r.isAdventure()) continue;
 			// S-8: another mod's kind shows its icon; AB-2: an adventure a map (exploration) or a crossbow (bounty)
@@ -794,7 +795,8 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 				rc.hardQuestLevel, rc.specialBonusLevel);
 		return new MarketSnapshotS2C(market.id(), market.center(), gameTime, market.level(), views, requests,
 				TradeExpansionConfig.get().trade.bulkDiscount(), reputation, developmentView(market, player, gameTime), TrendView.of(market),
-				!market.isCamp() && (TradeExpansionConfig.get().staff.enabled || registry.employees().stream().anyMatch(e -> e.owner().equals(uuid))), MintView.of(market),
+				!market.isCamp() && (TradeExpansionConfig.get().staff.enabled
+						|| registry.employees().stream().anyMatch(e -> e.owner().equals(uuid))), MintView.of(market),
 				OutlookView.of(player.level(), market, gameTime), market.isCamp() ? Frontier.CAMP : market.isFrontier() ? market.frontier() : "", MapOfferView.of(market, gameTime),
 				com.akf.tradeexpansion.market.VillageWork.trait(market), CartView.of(registry, market, gameTime),
 				SettlementView.of(market, player), SurveyView.of(market), AntiqueView.of(market),
@@ -883,6 +885,7 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		for (java.util.Map.Entry<Identifier, FacilityDefinition> e : FacilityCatalog.all().entrySet()) {
 			FacilityDefinition def = e.getValue();
 			Facility f = market.facilities().get(e.getKey());
+			if (f == null && def.kind() == FacilityKind.COMPANY_HALL && !TradeExpansionConfig.get().company.enabled) continue; // AF-10
 			// v0.58: the size of the look it has (under construction or built) or would get here (also a rebuild)
 			String style = f != null && f.state() != Facility.State.DESTROYED ? f.style() : placeStyle;
 			// N-11 (v0.86): the size of the look of its level

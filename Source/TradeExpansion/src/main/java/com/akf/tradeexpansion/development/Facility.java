@@ -144,6 +144,8 @@ public final class Facility {
 	private java.util.UUID builder;
 	private String builderName = "";
 	private MerchantCrest.Crest crest;
+	/** v1.98: the old step in front of the door was looked for since the world was opened (not saved). */
+	private boolean doorStepChecked;
 
 	public Facility(Identifier id, FacilityKind kind) {
 		this.id = id;
@@ -304,6 +306,14 @@ public final class Facility {
 
 	public void setCrest(MerchantCrest.Crest crest) {
 		this.crest = crest;
+	}
+
+	public boolean doorStepChecked() {
+		return doorStepChecked;
+	}
+
+	public void setDoorStepChecked() {
+		this.doorStepChecked = true;
 	}
 
 	public boolean villagersCalled() {

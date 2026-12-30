@@ -130,7 +130,7 @@ final class ClientLookCases {
 		return new Vec3[] {eye, center};
 	}
 
-	private static void view(Session s, Vec3 eye, Vec3 target) {
+	static void view(Session s, Vec3 eye, Vec3 target) {
 		Vec3 d = target.subtract(eye);
 		float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90);
 		float pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)));
@@ -145,8 +145,8 @@ final class ClientLookCases {
 	}
 
 	/**
-	 * 22-50〜22-56, 28-2〜28-6, 29-2, 29-14 (pictures): each of the 23 buildings in each of the 7 looks, placed as built,
-	 * taken from its front (168 pictures: look_&lt;look&gt;_&lt;building&gt;.png); every building has its sign.
+	 * 22-50〜22-56, 28-2〜28-6, 29-2, 29-14 (pictures): each of the 25 buildings in each of the 7 looks, placed as built,
+	 * taken from its front (175 pictures: look_&lt;look&gt;_&lt;building&gt;.png); every building has its sign.
 	 */
 	static void buildings(Session s, CaseResult.Builder result) {
 		ClientGameTestContext context = s.context;

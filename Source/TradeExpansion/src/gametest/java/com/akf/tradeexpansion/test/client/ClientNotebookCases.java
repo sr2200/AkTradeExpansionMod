@@ -121,7 +121,7 @@ final class ClientNotebookCases {
 			// today's figures are yesterday's.
 			NotebookS2C original = context.computeOnClient(c -> (NotebookS2C) get(c.gui.screen(), "data"));
 			NotebookS2C nextDay = new NotebookS2C(false, original.reportOn(), original.reportEnabled(),
-					original.today() + 1, original.days(), original.notes(), original.staff(), original.lectern(), original.rank(), original.encyclopedia(), original.survey());
+					original.today() + 1, original.days(), original.notes(), original.staff(), original.lectern(), original.rank(), original.encyclopedia(), original.survey(), original.company());
 			context.runOnClient(c -> ((NotebookScreen) c.gui.screen()).update(nextDay));
 			context.waitTicks(2);
 			List<String> shifted = strings(TextRecorder.capture(context));

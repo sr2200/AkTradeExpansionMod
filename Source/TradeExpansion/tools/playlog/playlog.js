@@ -160,6 +160,7 @@ const days = [...new Set(server.map(l => l.day).filter(d => d != null))];
 
 /** Base price of each item, from the goods of this repository. */
 const GOODS = path.join(__dirname, '..', '..', 'src', 'main', 'resources', 'data', MOD, MOD, 'goods');
+const JA = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/main/resources/assets', MOD, 'lang/ja_jp.json'), 'utf8'));
 const price = {};
 for (const f of list(GOODS)) {
 	const g = JSON.parse(fs.readFileSync(path.join(GOODS, f), 'utf8'));
@@ -230,6 +231,20 @@ section('自分で売り買い', all(/ (SELL|BUY) (\S+) x(\d+) @market#(\d+) tot
 	for (const side of ['SELL', 'BUY']) {
 		const v = ms.filter(m => m[1] === side);
 		p(`${side === 'SELL' ? '売った' : '買った'}：${v.length}回、${c(sum(v.map(m => num(m[5]))))}。品ごとの回数：${count(v.map(m => short(m[2])))}`);
+	}
+});
+
+section('品ごとの稼ぎ（自分の売却。値段の付けすぎを探す）', all(/ SELL (\S+) x(\d+) @market#\d+ total=([\d,]+)c/).filter(m => !/STAFF/.test(m.input)), ms => {
+	const total = sum(ms.map(m => num(m[3])));
+	const goods = [...new Set(ms.map(m => m[1]))].map(g => {
+		const v = ms.filter(m => m[1] === g), units = sum(v.map(m => Number(m[2]))), money = sum(v.map(m => num(m[3])));
+		const byDay = new Map();
+		for (const m of v) if (m.day != null) byDay.set(m.day, (byDay.get(m.day) ?? 0) + num(m[3]));
+		return {g, units, money, days: byDay.size, best: Math.max(0, ...byDay.values())};
+	}).sort((a, b) => b.money - a.money);
+	for (const x of goods.slice(0, 15)) {
+		p(`${short(x.g)}：${c(x.money)}（全体の ${(x.money / total * 100).toFixed(1)}%）、${x.units}個、1個 ${(x.money / x.units).toFixed(1)}c${price[x.g] ? `・基準 ${price[x.g]}c` : ''}、`
+			+ `売った日 ${x.days}日、多い日 ${c(x.best)}`);
 	}
 });
 
@@ -306,6 +321,33 @@ section('商会の株', all(/^STOCKS day \d+: (.*)/), ms => {
 	p(`買った ${buys.length}回 ${c(sum(buys.map(m => num(m[1]))))}、売った ${sells.length}回 ${c(sum(sells.map(m => num(m[1]))))}`);
 	p(`今の持ち株：買値 ${c(sum(held.map(s => s.cost)))}、値打ち ${c(sum(held.map(s => s.shares * price[s.guild])))}`);
 });
+section('自分の商会', all(/^COMPANY DAY (-?\d+) (\S+) upkeep=([\d,]+)c funds=([\d,]+)c shares(.*)/), ms => {
+	const shares = {};
+	for (const m of ms) for (const [, market, v] of m[5].matchAll(/#(\d+)=([\d.]+)%/g)) (shares[`${m[2]} 市場${market}`] ??= []).push(+v);
+	for (const [who, v] of Object.entries(shares)) p(`${who} の勢力：${v[0]}% → ${v.at(-1)}%（${v.length}日、最大 ${Math.max(...v)}%、平均 ${avg(v).toFixed(1)}%）`);
+	p(`維持費 ${c(sum(ms.map(m => num(m[3]))))}（${ms.length}日）、最後の資金 ${ms.at(-1)[4]}c、休業のあった日 ${ms.filter(m => m[5].includes('(closed)')).length}`);
+	for (const m of all(/ COMPANY (\w+) @market#(\d+) amount=([\d,]+c) funds=([\d,]+c) branches=(\d+)/)) p(`日${m.day ?? '?'} ${m[1]} 市場${m[2]} ${m[3]}（資金 ${m[4]}、支店 ${m[5]}）`);
+	for (const m of all(/^COMPANY SHARE (\S+) @market#(\d+) tier (\d) \(([\d.]+)%\)/)) p(`日${m.day ?? '?'} ${m[1]} 市場${m[2]} が「${['新参', '顔なじみ', '有力', '筆頭'][m[3]]}」に（${m[4]}%）`);
+});
+section('商会との勝負', all(/^COMPANY MATCH (\w+) (\S+) (\S+) @market#(\d+) goal=([\d,]+)c fee=([\d,]+)c score=(-?[\d,]+)c/), ms => {
+	const count = what => ms.filter(m => m[1] === what).length;
+	p(`申し込み ${count('OFFER')}、受けた ${count('ACCEPT')}、断った ${count('DECLINE')}、期限切れ ${count('EXPIRED')}、勝ち ${count('WON')}、負け ${count('LOST')}、取りやめ ${count('CANCELLED')}`);
+	for (const m of ms) if (['WON', 'LOST'].includes(m[1])) p(`日${m.day ?? '?'} ${m[2]} ${short(m[3])} 市場${m[4]}：${m[1] === 'WON' ? '勝ち' : '負け'}（売上 ${m[7]}／${m[5]}c、参加費 ${m[6]}c）`);
+	const offers = ms.filter(m => m[1] === 'OFFER');
+	if (offers.length) p(`目標額の平均 ${c(avg(offers.map(m => num(m[5]))))}`);
+});
+section('商会の格と注文', all(/^COMPANY (RANK|POLICY|TREND|ORDER|HALL) (\S+) (.*)/), ms => {
+	const kind = what => ms.filter(m => m[1] === what);
+	for (const m of kind('RANK')) p(`日${m.day ?? '?'} ${m[2]} の格が「${['', '新興', '中堅', '大手', '地域一番'][+m[3][0]]}」に`);
+	for (const m of ms) if (['POLICY', 'TREND'].includes(m[1])) {
+		const [, market, group] = m[3].match(/@market#(\d+) (\S+)/);
+		p(`日${m.day ?? '?'} ${m[2]} 市場${market} の${m[1] === 'POLICY' ? '方針' : '次の流行'}：${short(group)}`);
+	}
+	for (const m of kind('HALL')) p(`日${m.day ?? '?'} ${m[2]} 市場${m[3].match(/#(\d+)/)[1]} に商会の本店が完成（Lv${m[3].match(/lv=(\d)/)[1]}）`);
+	const orders = kind('ORDER').map(m => m[3].match(/@market#(\d+) (\S+) x(\d+) reward=([\d,]+)c/)).filter(Boolean);
+	const done = all(/ DELIVER \S+ x\d+ @market#\d+ reward=([\d,]+)c.* order$/);
+	if (orders.length) p(`注文 ${orders.length}件（報酬の平均 ${c(Math.round(avg(orders.map(m => num(m[4])))))}）、届けた ${done.length}件 ${c(sum(done.map(m => num(m[1]))))}。${count(orders.map(m => short(m[2])))}`);
+});
 section('宝くじ', all(/ (LOTTERY_TICKET|SCRATCH_CARD)x(\d+) ([\d,]+)c/), ms => {
 	p(`買った：${ms.map(m => `${m[1] === 'SCRATCH_CARD' ? 'スクラッチ' : '券'} ${m[2]}枚 ${m[3]}c`).join('、')}`);
 	p(`抽選：${all(/^LOTTERY round (\d+) number (\S+) jackpot ([\d,]+c x\d+)/).map(m => `第${m[1]}回 ${m[2]}（1等 ${m[3]}）`).join('、') || 'まだ'}`);
@@ -322,11 +364,15 @@ section('雇い人', markets.employees ?? [], es => {
 		const s = e.stats ?? {}, held = value(e), d = Math.max(1, (now - (s.hired ?? now)) / 24000);
 		const gain = (s.earned ?? 0) - (s.spent ?? 0) - (s.wages ?? 0) + held;
 		const role = e.settings?.role;
-		p(`#${e.id} ${role} ${short(e.settings?.goods)}：雇って ${d.toFixed(0)}日、往復 ${s.trips ?? 0}回、売上 ${c(s.earned ?? 0)}・仕入れ ${c(s.spent ?? 0)}・給金 ${c(s.wages ?? 0)}`
+		const steps = {carrier: [10, 30, 60, 100, 150], clerk: [5000, 15000, 40000, 80000, 150000]}[role]; // AF-9 (StaffMath)
+		const name = s.name >= 0 ? JA[`resident.${MOD}.name.${s.name}`] : null;
+		p(`#${e.id} ${role} ${short(e.settings?.goods)}${name ? `「${name}」` : ''}${steps ? `・腕 ${steps.filter(x => (role === 'clerk' ? s.earned ?? 0 : s.trips ?? 0) >= x).length}` : ''}：雇って ${d.toFixed(0)}日、往復 ${s.trips ?? 0}回、売上 ${c(s.earned ?? 0)}・仕入れ ${c(s.spent ?? 0)}・給金 ${c(s.wages ?? 0)}`
 			+ (role === 'explorer' ? `、持ち帰り ${s.sold ?? 0}品・失敗 ${s.lost ?? 0}` : `、差し引き ${c(gain)}（1日 ${c(gain / d)}${role === 'clerk' ? '。仕入れ値は入っていない' : ''}）`));
 		const last = (e.log ?? []).map(x => x.key);
 		if (last.length) p(`　最近の出来事：${count(last)}`);
 	}
+	const ups = all(/ \((carrier|clerk) #(\d+)\) SKILL (\d+)/);
+	if (ups.length) p(`腕が上がった：${ups.map(m => `#${m[2]} → ${m[3]}`).join('、')}`);
 });
 section('運び屋の往復・探検家の帰り（ログ）', all(/ TRIP \d+ market#| BACK from /), () => {
 	const keeps = all(/ \(carrier #(\d+)\) KEEPS (\d+) items of return cargo/);

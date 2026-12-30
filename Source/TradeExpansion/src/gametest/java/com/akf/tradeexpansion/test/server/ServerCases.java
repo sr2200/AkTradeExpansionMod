@@ -411,6 +411,7 @@ public final class ServerCases {
 		cases.addAll(ServerMerchantCases.all()); // W (v1.09): specialties, the encyclopedia, the merchant's rank
 		cases.addAll(ServerLotteryCases.all()); // X (v1.17): the lottery
 		cases.addAll(ServerStockCases.all()); // Y (v1.18): guild shares
+		cases.addAll(ServerCompanyCases.all()); // AF (v1.99): the players' companies
 		cases.addAll(ServerShopCases.all()); // AA (v1.28): player shops
 		cases.addAll(ServerSettlementCases.all()); // AD (v1.54): settlements
 		cases.addAll(ServerAdventureCases.all()); // AB (v1.35): adventures

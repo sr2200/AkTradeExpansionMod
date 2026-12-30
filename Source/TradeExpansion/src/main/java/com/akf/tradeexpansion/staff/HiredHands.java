@@ -149,9 +149,10 @@ public final class HiredHands {
 		return false;
 	}
 
-	/** "Alex's carrier (iron ingot)". */
+	/** "Alex's carrier Hanna (iron ingot)" (AF-9: with its name). */
 	static Component name(Employee e) {
-		return Component.translatable("entity.ak_trade_expansion.hired_hand.name", e.ownerName, StaffService.roleName(e.role), StaffService.itemName(e.goods));
+		return Component.translatable("entity.ak_trade_expansion.hired_hand.name", e.ownerName, StaffService.roleName(e.role), StaffService.itemName(e.goods),
+				StaffService.personName(e));
 	}
 
 	/**

@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.registry;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.block.CompanyStatueBlock;
 import com.akf.tradeexpansion.block.ConstructionMarkerBlock;
 import com.akf.tradeexpansion.block.FacilitySignBlock;
 import com.akf.tradeexpansion.block.MarketStallBlock;
@@ -77,6 +78,16 @@ public final class ModBlocks {
 					.mapColor(MapColor.WOOD)
 					.strength(2.5f, 1200.0f)
 					.sound(BlockSoundSets.WOOD)
+					.pushReaction(PushReaction.IMMOVEABLE)
+					.noOcclusion()));
+
+	/** AF-10 (v2.03): the statue of a company of the top rank, bought on the company page. Tough: it was expensive. */
+	public static final CompanyStatueBlock COMPANY_STATUE = register("company_statue",
+			new CompanyStatueBlock(BlockBehaviour.Properties.of()
+					.setId(blockKey("company_statue"))
+					.mapColor(MapColor.GOLD)
+					.strength(2.0f, 1200.0f)
+					.sound(BlockSoundSets.METAL)
 					.pushReaction(PushReaction.IMMOVEABLE)
 					.noOcclusion()));
 

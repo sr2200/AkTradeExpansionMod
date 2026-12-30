@@ -1,5 +1,6 @@
 package com.akf.tradeexpansion.rival;
 
+import com.akf.tradeexpansion.company.CompanyMatches;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.DistanceModel;
 import com.akf.tradeexpansion.core.GoodParams;
@@ -24,6 +25,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * Rival guilds (design O): campaigns are rolled once a day for the whole world (O-3) and applied lazily to each market
@@ -60,7 +62,7 @@ public final class RivalService {
 			Random random = new Random(level.getSeed() ^ (d * 0x2545F4914F6CDD1DL) ^ 0x7A3C1F0BL);
 			if (random.nextDouble() >= config().chancePerDay) continue;
 			if (active(registry, d).size() >= config().maxActive) continue;
-			Campaign campaign = roll(registry, null, d, random);
+			Campaign campaign = roll(level, registry, null, d, random);
 			if (campaign == null) continue;
 			registry.campaigns().add(campaign);
 			logCampaign(campaign);
@@ -78,7 +80,7 @@ public final class RivalService {
 		long today = day(now);
 		// Spread the seed: seeds a tick apart would give java.util.Random almost the same first draws (the same center).
 		long seed = (level.getSeed() ^ now ^ registry.campaigns().size()) * 0x9E3779B97F4A7C15L;
-		Campaign campaign = roll(registry, center, today, new Random(seed ^ (seed >>> 31)));
+		Campaign campaign = roll(level, registry, center, today, new Random(seed ^ (seed >>> 31)));
 		if (campaign == null) return null;
 		registry.campaigns().add(campaign);
 		logCampaign(campaign);
@@ -96,7 +98,7 @@ public final class RivalService {
 	 * is drawn from the markets near ({@code board.radius}) a market players visited lately, or from all markets when
 	 * no market qualifies there.
 	 */
-	private static Campaign roll(MarketRegistry registry, Market fixedCenter, long day, Random random) {
+	private static Campaign roll(ServerLevel level, MarketRegistry registry, Market fixedCenter, long day, Random random) {
 		TradeExpansionConfig.Rivals c = config();
 		List<Market> markets = new ArrayList<>(fixedCenter != null ? List.of(fixedCenter) : registry.all());
 		if (fixedCenter == null) markets.removeIf(Market::isCamp); // AB-24
@@ -114,6 +116,8 @@ public final class RivalService {
 			goods.removeIf(g -> running.stream().anyMatch(other -> other.goods().equals(g) && near(registry, m, other)));
 			// V-3: nor a good a market event near here is moving (news pointing opposite ways side by side)
 			goods.removeIf(g -> EventService.blocksRival(registry, m, g, day));
+			Set<Identifier> truced = CompanyMatches.truced(level.getServer(), m.id(), day); // AF-5: beaten here lately
+			if (!truced.isEmpty()) goods.removeIf(g -> pickableGuilds(g, truced).isEmpty());
 			if (goods.isEmpty()) continue;
 			centers.add(m);
 			choices.add(goods);
@@ -131,7 +135,7 @@ public final class RivalService {
 		Market center = centers.get(index);
 		List<Identifier> goods = choices.get(index);
 		Identifier good = goods.get(random.nextInt(goods.size()));
-		Identifier guild = pickGuild(good, random);
+		Identifier guild = pickGuild(good, CompanyMatches.truced(level.getServer(), center.id(), day), random);
 		if (guild == null) return null;
 		boolean buying = random.nextBoolean();
 		int days = c.minDays + random.nextInt(Math.max(1, c.maxDays - c.minDays + 1));
@@ -160,23 +164,23 @@ public final class RivalService {
 			GoodsDefinition def = GoodsCatalog.get(goodsId);
 			if (def == null || !def.buy() || !def.sell() || def.unit() != 1 || def.autoAdd().isPresent()) continue;
 			if (market.isSpecial(goodsId) || market.params(goodsId) == null) continue;
-			if (pickableGuilds(goodsId).isEmpty()) continue;
+			if (pickableGuilds(goodsId, Set.of()).isEmpty()) continue;
 			list.add(goodsId);
 		}
 		list.sort(Comparator.comparing(Identifier::toString));
 		return list;
 	}
 
-	private static List<Map.Entry<Identifier, RivalGuilds.Guild>> pickableGuilds(Identifier goodsId) {
+	private static List<Map.Entry<Identifier, RivalGuilds.Guild>> pickableGuilds(Identifier goodsId, Set<Identifier> without) {
 		List<Map.Entry<Identifier, RivalGuilds.Guild>> list = new ArrayList<>();
 		for (Map.Entry<Identifier, RivalGuilds.Guild> e : RivalGuilds.all().entrySet()) {
-			if (e.getValue().weight() > 0 && e.getValue().dealsIn(goodsId)) list.add(e);
+			if (e.getValue().weight() > 0 && e.getValue().dealsIn(goodsId) && !without.contains(e.getKey())) list.add(e);
 		}
 		return list;
 	}
 
-	private static Identifier pickGuild(Identifier goodsId, Random random) {
-		List<Map.Entry<Identifier, RivalGuilds.Guild>> guilds = pickableGuilds(goodsId);
+	private static Identifier pickGuild(Identifier goodsId, Set<Identifier> without, Random random) {
+		List<Map.Entry<Identifier, RivalGuilds.Guild>> guilds = pickableGuilds(goodsId, without);
 		int total = guilds.stream().mapToInt(e -> e.getValue().weight()).sum();
 		if (total <= 0) return null;
 		int r = random.nextInt(total);

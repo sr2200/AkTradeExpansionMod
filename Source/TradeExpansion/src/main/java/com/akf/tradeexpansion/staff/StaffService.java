@@ -150,7 +150,7 @@ public final class StaffService {
 		e.stand = pos.immutable();
 		registry.setDirty();
 		HiredHands.update(sp.level().getServer(), registry);
-		sp.sendSystemMessage(Component.translatable("staff.ak_trade_expansion.pick.done", roleName(e.role), pos.getX(), pos.getY(), pos.getZ())
+		sp.sendSystemMessage(Component.translatable("staff.ak_trade_expansion.pick.done", titledName(e), pos.getX(), pos.getY(), pos.getZ())
 				.withStyle(ChatFormatting.GOLD));
 		return net.minecraft.world.InteractionResult.SUCCESS;
 	}
@@ -222,7 +222,7 @@ public final class StaffService {
 	private static double commissionRate(Employee e, Market home) {
 		return switch (e.role) {
 			case CARRIER -> Math.clamp(config().carrierCommission, 0.0, 1.0);
-			case CLERK -> clerkCommission(home);
+			case CLERK -> clerkCommission(home) * StaffMath.clerkShare(e.skill()); // AF-9
 			case EXPLORER -> 0;
 		};
 	}
@@ -318,7 +318,8 @@ public final class StaffService {
 		Deal deal = sell(server, registry, home, e, e.stock, now, changes);
 		if (deal.units() > 0) {
 			// v0.83: the clerk's pay is a share of what it sold (StaffMath.commission rounds down)
-			long commission = StaffMath.commission(deal.total(), clerkCommission(home));
+			long commission = StaffMath.commission(deal.total(), commissionRate(e, home));
+			int skill = e.skill();
 			e.stock -= deal.units();
 			e.purse += deal.total() - commission;
 			e.earned += deal.total();
@@ -326,6 +327,7 @@ public final class StaffService {
 			e.sold += deal.units();
 			LedgerService.onStaff(server, e.owner, deal.total() - commission); // T: the goods were left with it
 			logSale(e, now, deal);
+			learned(server, registry, e, home, skill, now); // AF-9
 		}
 		if (e.stock <= 0) {
 			log(e, now, "clerk_sold_out", e.goods, -1);
@@ -350,7 +352,7 @@ public final class StaffService {
 		if (level == null) return Employee.Status.NOT_DEALT;
 		MarketUpkeep.touch(level, home); // today's specials are chosen when the day changes
 		Employee.Status result = Employee.Status.WAIT_SPECIAL;
-		double rate = clerkCommission(home);
+		double rate = commissionRate(e, home);
 		for (Employee.Order o : e.orders) {
 			if (o.remaining <= 0) continue;
 			GoodsDefinition def = GoodsCatalog.get(o.goods);
@@ -561,6 +563,7 @@ public final class StaffService {
 				double distance = destination == null ? 0 : MarketRegistry.linkedDistance(home, destination);
 				if (e.loaded() && accident(server, registry, e, distance, now, changes)) return;
 				sellReturnCargo(server, registry, home, e, now, changes); // v0.54: part of this round trip
+				int skill = e.skill();
 				e.trips++;
 				// v0.48.1: the carrier's pay is a share of the round trip's profit (nothing without profit).
 				long profit = e.tripRevenue - e.tripCost;
@@ -572,6 +575,7 @@ public final class StaffService {
 				TradeExpansionConfig.logPlay("{} (carrier #{}) TRIP {} market#{} -> market#{} profit={} commission={} day={}", e.ownerName, e.id, e.trips, home.id(),
 						destination == null ? -1 : destination.id(), profit - commission, commission,
 						String.format(java.util.Locale.ROOT, "%.2f", now / (double) PriceModel.TICKS_PER_DAY));
+				learned(server, registry, e, home, skill, now); // AF-9
 				ServerPlayer owner = profit - commission > 0 ? server.getPlayerList().getPlayer(e.owner) : null;
 				if (owner != null) TradeAdvancements.event(owner, TradeAdvancements.STAFF_PROFIT, profit - commission); // R
 				e.tripRevenue = 0;
@@ -588,11 +592,23 @@ public final class StaffService {
 		}
 	}
 
+	/** AF-9: tells the owner of a carrier or clerk that it got better at its work (its skill was {@code before}). */
+	private static void learned(MinecraftServer server, MarketRegistry registry, Employee e, Market home, int before, long now) {
+		int skill = e.skill();
+		if (skill <= before) return;
+		// the value that got better, in tenths of a percent: how much faster a carrier is, the share a clerk takes
+		long value = Math.round((e.role == Employee.Role.CARRIER ? 1 - StaffMath.carrierPace(skill) : commissionRate(e, home)) * 1000);
+		log(e, now, e.role == Employee.Role.CARRIER ? "skill_carrier" : "skill_clerk", null, -1, skill, value);
+		notify(server, e, describe(registry, e, e.log.getLast()));
+		TradeExpansionConfig.logPlay("{} ({} #{}) SKILL {}", e.ownerName, e.role.name().toLowerCase(java.util.Locale.ROOT), e.id, skill);
+	}
+
 	private static void depart(Employee e, Employee.Phase phase, Market home, Market destination, long now) {
 		double distance = home == null || destination == null ? 0 : MarketRegistry.linkedDistance(home, destination);
 		e.phase = phase;
 		e.phaseStart = now;
-		e.nextTime = now + StaffMath.travelTicks(distance, config().carrierBlocksPerDay, harbor(home, destination)); // v0.51: by water
+		e.nextTime = now + StaffMath.travelTicks(distance, config().carrierBlocksPerDay,
+				harbor(home, destination) * StaffMath.carrierPace(e.skill())); // v0.51: by water; AF-9: a skilled one is faster
 	}
 
 	/**
@@ -640,10 +656,10 @@ public final class StaffService {
 				StaffMath.BuyPlan plan = plan(home, m, goodsId, quantity, buyLimit, funds, when);
 				out = plan == null || plan.units() <= 0 ? 0 : Math.max(0, expectedProfit(home, m, plan));
 			}
-			long back = Math.max(0, returnPlan(m, home, quantity, funds, when.after(travel(home, m))).profit());
+			long back = Math.max(0, returnPlan(m, home, quantity, funds, when.after(travel(home, m, when.pace()))).profit());
 			long profit = out + back;
 			if (profit <= 0) continue;
-			double days = 2.0 * travel(home, m) / PriceModel.TICKS_PER_DAY;
+			double days = 2.0 * travel(home, m, when.pace()) / PriceModel.TICKS_PER_DAY;
 			options.add(new RoamOption(m, profit, StaffMath.perDay(profit, days)));
 		}
 		options.sort(Comparator.comparingDouble((RoamOption o) -> -o.perDay()).thenComparingLong(o -> o.market().id()));
@@ -832,11 +848,13 @@ public final class StaffService {
 	/**
 	 * v1.88: when a carrier buys, and what its owner's other carriers are taking to each market (market id → goods → units):
 	 * those goods are sold there too, so what they do to the price counts as done.
+	 *
+	 * @param pace AF-9: the multiplier of the carrier's travel time (its skill)
 	 */
-	private record Forecast(long time, Map<Long, Map<Identifier, Integer>> coming) {
+	private record Forecast(long time, double pace, Map<Long, Map<Identifier, Integer>> coming) {
 		/** The same, {@code ticks} later. */
 		Forecast after(long ticks) {
-			return new Forecast(time + ticks, coming);
+			return new Forecast(time + ticks, pace, coming);
 		}
 
 		int units(Market market, Identifier goodsId) {
@@ -847,14 +865,16 @@ public final class StaffService {
 	/** The forecast for a carrier of {@code owner}; {@code self}: its id, whose own cargo does not count (-1: a new one). */
 	private static Forecast forecast(MarketRegistry registry, UUID owner, int self, long now) {
 		Map<Long, Map<Identifier, Integer>> coming = new HashMap<>();
+		double pace = 1;
 		for (Employee o : registry.employees()) {
+			if (o.id == self) pace = StaffMath.carrierPace(o.skill());
 			if (o.id == self || o.role != Employee.Role.CARRIER || o.quit() || !o.owner.equals(owner)) continue;
 			if (o.paused && o.phase == Employee.Phase.HOME) continue; // its cargo goes nowhere
 			if (o.auto()) for (Employee.CargoLine line : o.cargo) coming(coming, o.destination, line.goods, line.units);
 			else coming(coming, o.destination, o.goods, o.stock);
 			for (Employee.CargoLine line : o.returnCargo) coming(coming, o.home, line.goods, line.units);
 		}
-		return new Forecast(now, coming);
+		return new Forecast(now, pace, coming);
 	}
 
 	private static void coming(Map<Long, Map<Identifier, Integer>> coming, long market, Identifier goodsId, int units) {
@@ -867,9 +887,9 @@ public final class StaffService {
 		return p == null ? null : StaffMath.withSpread(p, config().carrierSpreadMultiplier);
 	}
 
-	/** Travel time of one way between the two markets (ticks). */
-	private static long travel(Market home, Market destination) {
-		return StaffMath.travelTicks(MarketRegistry.linkedDistance(home, destination), config().carrierBlocksPerDay, harbor(home, destination));
+	/** Travel time of one way between the two markets (ticks), for a carrier of {@code pace} ({@link StaffMath#carrierPace}). */
+	private static long travel(Market home, Market destination, double pace) {
+		return StaffMath.travelTicks(MarketRegistry.linkedDistance(home, destination), config().carrierBlocksPerDay, harbor(home, destination) * pace);
 	}
 
 	private static double accidentChance(Market home, Market destination) {
@@ -930,7 +950,7 @@ public final class StaffService {
 		if (max <= 0) return StaffMath.BuyPlan.NONE;
 		double keep = 1 - accidentChance(home, destination) * lostShare();
 		double step = config().carrierPriceImpact;
-		GoodParams there = carrierParams(destination, goodsId, when.time() + travel(home, destination), coming);
+		GoodParams there = carrierParams(destination, goodsId, when.time() + travel(home, destination, when.pace()), coming);
 		return StaffMath.planBuy(carrierParams(home, goodsId, when.time(), 0), a.pressure(), there, there.clampPressure(b.pressure() + coming * step), max,
 				maxPrice, funds, step, keep);
 	}
@@ -1201,8 +1221,8 @@ public final class StaffService {
 	/** v0.54: an empty trip is worth it when the return cargo should pay (and none is carried yet). */
 	private static boolean returnTripPays(MinecraftServer server, Market home, Market destination, Employee e, long now) {
 		if (!config().carrierBackhaul || !e.returnCargo.isEmpty() || !touch(server, home, destination)) return false;
-		return returnPlan(destination, home, e.quantity, e.purse,
-				forecast(MarketRegistry.get(server), e.owner, e.id, now).after(travel(home, destination))).profit() > 0;
+		Forecast when = forecast(MarketRegistry.get(server), e.owner, e.id, now);
+		return returnPlan(destination, home, e.quantity, e.purse, when.after(travel(home, destination, when.pace()))).profit() > 0;
 	}
 
 	/**
@@ -1524,6 +1544,7 @@ public final class StaffService {
 		if (!Payments.pay(player, market, fee, request.useCard())) return new Outcome(TradeResult.INSUFFICIENT_FUNDS);
 		Employee e = Employee.hire(registry.takeEmployeeId(), player.getUUID(), player.getPlainTextName(), Employee.Role.EXPLORER, market.id(),
 				request.goods(), -1, 0, 1, 1, now, PriceModel.TICKS_PER_DAY);
+		Employee.giveName(e, registry.employees(), market.residents().stream().map(r -> r.name()).toList()); // AF-9
 		log(e, now, "hired", null, -1, fee);
 		registry.employees().add(e);
 		if (TradeExpansionConfig.get().log.trades) {
@@ -1586,7 +1607,17 @@ public final class StaffService {
 		if (!config().notifyChat) return;
 		ServerPlayer owner = server.getPlayerList().getPlayer(e.owner);
 		if (owner == null) return;
-		owner.sendSystemMessage(Component.translatable("staff.ak_trade_expansion.chat", roleName(e.role), line).withStyle(ChatFormatting.GOLD));
+		owner.sendSystemMessage(Component.translatable("staff.ak_trade_expansion.chat", titledName(e), line).withStyle(ChatFormatting.GOLD));
+	}
+
+	/** AF-9: its name. */
+	static Component personName(Employee e) {
+		return Component.translatable(com.akf.tradeexpansion.core.ResidentMath.nameKey(e.name));
+	}
+
+	/** AF-9: "carrier Hanna". */
+	static Component titledName(Employee e) {
+		return Component.translatable("staff.ak_trade_expansion.named", roleName(e.role), personName(e));
 	}
 
 	static Component roleName(Employee.Role role) {
@@ -1626,6 +1657,7 @@ public final class StaffService {
 			case "returned" -> Component.translatable(key, v.get(0), coins(v.get(1)), coins(v.get(2)));
 			case "unpaid" -> Component.translatable(key, coins(v.get(0)));
 			case "hired" -> Component.translatable(key, coins(v.get(0)));
+			case "skill_carrier", "skill_clerk" -> Component.translatable(key, v.get(0), tenths(v.get(1))); // AF-9
 			case "changed" -> entry.market() >= 0 ? Component.translatable(key, item, market) : Component.translatable(key + ".clerk", item);
 			case "bought_mix" -> Component.translatable(key, v.get(0), v.get(1), coins(v.get(2)), market);
 			case "bought_return" -> Component.translatable(key, market, v.get(0), v.get(1), coins(v.get(2)));
@@ -1647,6 +1679,11 @@ public final class StaffService {
 	private static Component guildName(Optional<Identifier> guild) {
 		if (guild.isEmpty()) return Component.literal("?");
 		return RivalGuilds.get(guild.get()) == null ? Component.literal(guild.get().toString()) : RivalGuilds.name(guild.get());
+	}
+
+	/** A percentage given in tenths: 96 → "9.6", 100 → "10". */
+	private static String tenths(long value) {
+		return value % 10 == 0 ? String.valueOf(value / 10) : value / 10 + "." + value % 10;
 	}
 
 	private static String coins(long amount) {
@@ -1858,7 +1895,7 @@ public final class StaffService {
 	private static Map<Long, AutoPlan> returnPlans(Market here, List<Market> candidates, Forecast when) {
 		Map<Long, AutoPlan> plans = new HashMap<>();
 		if (!config().carrierBackhaul) return plans;
-		for (Market m : candidates) plans.put(m.id(), returnPlan(m, here, config().carrierCapacity, Long.MAX_VALUE, when.after(travel(here, m))));
+		for (Market m : candidates) plans.put(m.id(), returnPlan(m, here, config().carrierCapacity, Long.MAX_VALUE, when.after(travel(here, m, when.pace()))));
 		return plans;
 	}
 
@@ -1969,9 +2006,9 @@ public final class StaffService {
 		}
 	}
 
-	/** Q: employees a player may have: {@code staff.maxPerPlayer}, more for a merchant (W-1). */
+	/** Q: employees a player may have: {@code staff.maxPerPlayer}, more for a merchant (W-1) and for the branches of a company (AF-3). */
 	public static int maxPerPlayer(net.minecraft.server.MinecraftServer server, java.util.UUID player) {
-		return config().maxPerPlayer + MerchantRanks.extraStaff(server, player);
+		return config().maxPerPlayer + MerchantRanks.extraStaff(server, player) + com.akf.tradeexpansion.company.CompanyService.extraStaff(server, player); // AF
 	}
 
 	private static StaffS2C.Info info(ServerPlayer player, Market market, long now) {
@@ -2012,7 +2049,7 @@ public final class StaffService {
 					explorer ? e.finds.size() : e.cargo.size(),
 					(int) lineItems(e.returnCargo), harbor(home, destination), watchtower(home, destination), e.roam, commissionRate(e, home),
 					orderViews(home, e), (int) lineItems(e.bought), e.hidden, Optional.ofNullable(e.stand),
-					e.foodItems(), Explorers.skill(e), shareOrderViews(server, e)));
+					e.foodItems(), Explorers.skill(e), shareOrderViews(server, e), e.name, e.skill()));
 		}
 		return views;
 	}
@@ -2126,6 +2163,7 @@ public final class StaffService {
 			InventoryUtil.remove(player, match, menu.sellSlot(), units * def.unit());
 			e.stock = units;
 		}
+		Employee.giveName(e, registry.employees(), market.residents().stream().map(r -> r.name()).toList()); // AF-9
 		log(e, now, "hired", null, -1, fee);
 		registry.employees().add(e);
 		if (TradeExpansionConfig.get().log.trades) {
@@ -2174,7 +2212,7 @@ public final class StaffService {
 				if (request.amount() > 0) {
 					// The player right-clicks the floor next (the screen closes): pickPlace
 					PICKS.put(player.getUUID(), new Pick(e.id, player.level().getGameTime() + PICK_SECONDS * 20L));
-					player.sendSystemMessage(Component.translatable("staff.ak_trade_expansion.pick.start", roleName(e.role), PICK_SECONDS)
+					player.sendSystemMessage(Component.translatable("staff.ak_trade_expansion.pick.start", titledName(e), PICK_SECONDS)
 							.withStyle(ChatFormatting.GOLD));
 					player.closeContainer();
 					return new Outcome(TradeResult.SUCCESS, 1, e.id);
@@ -2448,7 +2486,7 @@ public final class StaffService {
 		MarketRegistry registry = MarketRegistry.get(server);
 		List<Component> lines = new ArrayList<>();
 		for (Employee e : registry.employees()) {
-			lines.add(Component.translatable("command.ak_trade_expansion.staff.line", e.id, e.ownerName, roleName(e.role), itemName(e.goods),
+			lines.add(Component.translatable("command.ak_trade_expansion.staff.line", e.id, e.ownerName, titledName(e), itemName(e.goods),
 					marketName(registry, e.home), e.destination < 0 ? Component.literal("-") : marketName(registry, e.destination),
 					Component.translatable("staff.ak_trade_expansion.status." + e.status.name().toLowerCase(java.util.Locale.ROOT)),
 					CoinItem.formatCopper(e.purse), e.stock * unit(e)));

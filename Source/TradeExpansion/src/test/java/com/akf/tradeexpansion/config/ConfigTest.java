@@ -181,11 +181,17 @@ class ConfigTest {
 		TradeExpansionConfig config = TradeExpansionConfig.defaults();
 		config.recovery.clock = TradeExpansionConfig.RecoveryClock.DAY_TIME;
 		config.bank.cardFee = 250;
+		config.company.matchDifficulty = 2.5; // the last three of the section are saved by a codec of their own
+		config.company.hallDailyMultiplier = 3;
+		config.company.statueCost = 123;
 		config.market.villagerThresholds = List.of(1, 2, 3, 4);
 		ConfigManager.write(file, config);
 		TradeExpansionConfig read = ConfigManager.read(file);
 		assertEquals(TradeExpansionConfig.RecoveryClock.DAY_TIME, read.recovery.clock);
 		assertEquals(250, read.bank.cardFee);
+		assertEquals(2.5, read.company.matchDifficulty);
+		assertEquals(3, read.company.hallDailyMultiplier);
+		assertEquals(123, read.company.statueCost);
 		assertEquals(List.of(1, 2, 3, 4), read.market.villagerThresholds);
 	}
 

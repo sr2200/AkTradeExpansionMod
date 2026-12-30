@@ -43,7 +43,7 @@ import java.util.Optional;
  * </ul>
  */
 public class NotebookScreen extends Screen {
-	private enum Tab { TODAY, YESTERDAY, DAYS, PRICES, STAFF, RANK, ENCYCLOPEDIA, SURVEY }
+	private enum Tab { TODAY, YESTERDAY, DAYS, PRICES, STAFF, COMPANY, RANK, ENCYCLOPEDIA, SURVEY }
 
 	private static final int COLOR_PAGE = 0xFFEDE3C8;
 	private static final int COLOR_EDGE = 0xFF6B4423;
@@ -106,16 +106,19 @@ public class NotebookScreen extends Screen {
 		panelH = Math.min(230, height - 16);
 		left = (width - panelW) / 2;
 		top = (height - panelH) / 2;
-		Tab[] tabs = Tab.values();
-		int tabW = Math.min(80, (panelW - 12 - 2 * (tabs.length - 1)) / tabs.length);
-		for (int i = 0; i < tabs.length; i++) {
-			Tab t = tabs[i];
-			Button b = FittedButton.create(Component.translatable("screen.ak_trade_expansion.notebook.tab." + t.name().toLowerCase(java.util.Locale.ROOT)),
+		if (tab == Tab.COMPANY && data.company().isEmpty()) tab = Tab.TODAY; // given up meanwhile
+		List<Tab> tabs = java.util.Arrays.stream(Tab.values()).filter(t -> t != Tab.COMPANY || data.company().isPresent()).toList();
+		int[] tabW = tabWidths(tabs);
+		int tx = left + 6;
+		for (int i = 0; i < tabs.size(); i++) {
+			Tab t = tabs.get(i);
+			Button b = FittedButton.create(tabName(t),
 					btn -> {
 						tab = t;
 						scroll = 0;
 						rebuildWidgets();
-					}, left + 6 + i * (tabW + 2), top + 4, tabW, 18);
+					}, tx, top + 4, tabW[i], 18);
+			tx += tabW[i] + 2;
 			b.active = tab != t;
 			addRenderableWidget(b);
 		}
@@ -145,6 +148,27 @@ public class NotebookScreen extends Screen {
 			List<GoodsRow> rows = goodsRows();
 			if (!rows.isEmpty()) selectedGoods = rows.getFirst().goods();
 		}
+	}
+
+	private static Component tabName(Tab t) {
+		return Component.translatable("screen.ak_trade_expansion.notebook.tab." + t.name().toLowerCase(java.util.Locale.ROOT));
+	}
+
+	/** Tabs of one width, or, when a label does not fit that, as wide as their labels need. */
+	private int[] tabWidths(List<Tab> tabs) {
+		int room = panelW - 12 - 2 * (tabs.size() - 1);
+		int same = Math.min(80, room / tabs.size());
+		int[] widths = tabs.stream().mapToInt(t -> font.width(tabName(t)) + 4).toArray();
+		int total = java.util.Arrays.stream(widths).sum();
+		if (java.util.Arrays.stream(widths).allMatch(w -> w <= same)) {
+			java.util.Arrays.fill(widths, same);
+		} else if (total > room) {
+			MarketScreen.shrinkTabs(widths, 4, room);
+		} else {
+			int extra = (room - total) / widths.length;
+			for (int i = 0; i < widths.length; i++) widths[i] += extra;
+		}
+		return widths;
 	}
 
 	@Override
@@ -258,9 +282,10 @@ public class NotebookScreen extends Screen {
 			case DAYS -> data.days().size();
 			case PRICES -> selectedGoods == null ? 0 : priceRows(selectedGoods).size();
 			case STAFF -> data.staff().size();
+			case COMPANY -> data.company().map(c -> c.branches().size() + (c.match().isPresent() ? 1 : 0)).orElse(0);
 			case RANK, ENCYCLOPEDIA, SURVEY -> 0;
 		};
-		int max = Math.max(0, total - visibleRows(tab == Tab.DAYS ? 1 : tab == Tab.STAFF ? 0 : 3));
+		int max = Math.max(0, total - visibleRows(tab == Tab.DAYS ? 1 : tab == Tab.STAFF ? 0 : tab == Tab.COMPANY ? 2 : 3));
 		scroll = Math.clamp(scroll + step, 0, max);
 		return true;
 	}
@@ -307,6 +332,9 @@ public class NotebookScreen extends Screen {
 			case DAYS -> extractDays(g, mouseX, mouseY);
 			case PRICES -> extractPrices(g, mouseX, mouseY);
 			case STAFF -> extractStaff(g, mouseX, mouseY);
+			case COMPANY -> {
+				if (data.company().isPresent()) extractCompany(g, mouseX, mouseY);
+			}
 			case RANK -> extractRank(g, mouseX, mouseY);
 			case ENCYCLOPEDIA -> extractEncyclopedia(g, mouseX, mouseY);
 			case SURVEY -> extractSurvey(g, mouseX, mouseY);
@@ -660,7 +688,7 @@ public class NotebookScreen extends Screen {
 			cutText(g, purse, x + w - 2 - pw, ry + 10, pw, COLOR_MUTED);
 			boolean carrier = v.role() == 0;
 			String goods = StaffTab.goodsName(v, stack).getString(); // v1.61: an explorer's site
-			String label = StaffTab.role(v.role()).getString() + "：" + goods
+			String label = StaffTab.titledName(v).getString() + "：" + goods
 					+ (carrier ? " → " + StaffTab.destinationLabel(v).getString() : "");
 			cutText(g, label, tx, ry + 1, room - sw - 6, v.phase() == 4 ? COLOR_MUTED : COLOR_TEXT);
 			cutText(g, "＠" + v.homeName().getString(), tx, ry + 10, room - pw - 6, COLOR_MUTED);
@@ -670,6 +698,51 @@ public class NotebookScreen extends Screen {
 			lines.add(2, Component.translatable("screen.ak_trade_expansion.staff.purse", CoinItem.formatCopper(hovered.purse())));
 			lines.add(Component.translatable("screen.ak_trade_expansion.notebook.staff.hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
 			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, lines), Optional.empty(), mouseX, mouseY);
+		}
+	}
+
+	/** AF (v1.99): the player's company: its name, funds and upkeep, and one row per branch (details in the tooltip). */
+	private void extractCompany(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		com.akf.tradeexpansion.network.CompanyS2C.View c = data.company().get();
+		int x = left + 8;
+		int w = panelW - 16;
+		int y = listTop();
+		if (mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + 22) { // AF-8
+			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, CompanyTab.rankTooltip(c.standing())), Optional.empty(), mouseX, mouseY);
+		}
+		int nx = x;
+		if (!c.crest().isEmpty()) {
+			g.item(c.crest(), x, y + 2);
+			nx += 20;
+		}
+		String count = CompanyTab.rank(c.standing().rank()).getString() + "　" + Component.translatable("screen.ak_trade_expansion.company.title.branches", c.branches().size(), c.limit()).getString();
+		int cw = Math.min(font.width(count), w / 2);
+		fitText(g, count, x + w - cw, y + 2, cw, COLOR_MUTED);
+		cutText(g, c.name(), nx, y + 2, x + w - cw - 6 - nx, COLOR_TEXT);
+		fitText(g, Component.translatable("screen.ak_trade_expansion.company.funds", CoinItem.formatCopper(c.funds())).getString() + "　"
+				+ Component.translatable("screen.ak_trade_expansion.company.upkeep", CoinItem.formatCopper(c.upkeep())).getString() + "　"
+				+ Component.translatable("screen.ak_trade_expansion.company.extra_staff", c.extraStaff()).getString(), nx, y + 13, x + w - nx, COLOR_MUTED);
+		int listY = y + 24;
+		int rows = visibleRows(2);
+		int first = c.match().isPresent() ? 1 : 0; // AF-5: the challenge or the match comes first
+		scroll = Math.clamp(scroll, 0, Math.max(0, first + c.branches().size() - rows));
+		for (int i = 0; i < rows && scroll + i < first + c.branches().size(); i++) {
+			int ry = listY + i * ROW_H;
+			boolean over = mouseX >= x && mouseX < x + w && mouseY >= ry && mouseY < ry + ROW_H;
+			if (over) g.fill(x, ry, x + w, ry + ROW_H, COLOR_HOVER);
+			if (scroll + i < first) {
+				g.item(new ItemStack(net.minecraft.world.item.Items.GOAT_HORN), x + 1, ry + 1);
+				fitText(g, CompanyTab.matchText(c.match().get()).getString(), x + 20, ry + 5, w - 24, COLOR_TEXT);
+				if (over) g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, CompanyTab.matchTooltip(c.match().get())), Optional.empty(), mouseX, mouseY);
+				continue;
+			}
+			com.akf.tradeexpansion.network.CompanyS2C.BranchView b = c.branches().get(scroll + i - first);
+			g.item(CompanyTab.icon(b), x + 1, ry + 1);
+			String text = CompanyTab.state(b).getString() + " " + CompanyTab.percent(b.permille());
+			int tw = font.width(text);
+			g.text(font, text, x + w - 2 - tw, ry + 5, b.closed() ? COLOR_LOSS : COLOR_TEXT, false);
+			cutText(g, b.name().getString(), x + 20, ry + 5, w - 28 - tw, COLOR_TEXT);
+			if (over) g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, CompanyTab.tooltip(b)), Optional.empty(), mouseX, mouseY);
 		}
 	}
 
