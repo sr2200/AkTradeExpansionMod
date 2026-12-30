@@ -40,6 +40,18 @@ class CompanyMathTest {
 		return CompanyMath.share(points, CompanyMath.rivalPoints(5, 1));
 	}
 
+	/** v2.05: the 2,000 points of one full day: influential at a small village, leading nowhere. */
+	@Test
+	void oneFullDayDoesNotLead() {
+		double[] shares = {0.44, 0.36, 0.29, 0.24, 0.20};
+		int[] tiers = {2, 2, 1, 1, 1};
+		for (int level = 1; level <= 5; level++) {
+			double share = CompanyMath.share(2_000, CompanyMath.rivalPoints(level, 1));
+			assertEquals(shares[level - 1], share, 0.006, "level " + level);
+			assertEquals(tiers[level - 1], CompanyMath.tier(share), "level " + level);
+		}
+	}
+
 	@Test
 	void tiersAndTheWayThere() {
 		assertEquals(0, CompanyMath.tier(0.0999));

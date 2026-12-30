@@ -15,8 +15,8 @@ public final class CompanyMath {
 	public static final double SHOP = 0.25;
 	public static final double STAFF = 0.1;
 
-	/** AF-4: points of all rival guilds together at a market of level 1..5. */
-	private static final double[] RIVAL_POINTS = {1_000, 2_000, 3_500, 5_500, 8_000};
+	/** AF-4: points of all rival guilds together at a market of level 1..5 (v2.05: more at 1..4, so that one good day does not lead there). */
+	private static final double[] RIVAL_POINTS = {2_500, 3_500, 5_000, 6_500, 8_000};
 	/** AF-4: shares from which the company is known (1), influential (2) and leading (3) at a village. */
 	private static final double[] TIERS = {0.10, 0.30, 0.50};
 	/** AF-3: branches (the headquarters too) by the merchant's rank. */
