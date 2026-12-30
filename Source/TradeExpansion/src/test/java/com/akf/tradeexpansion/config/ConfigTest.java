@@ -181,9 +181,10 @@ class ConfigTest {
 		TradeExpansionConfig config = TradeExpansionConfig.defaults();
 		config.recovery.clock = TradeExpansionConfig.RecoveryClock.DAY_TIME;
 		config.bank.cardFee = 250;
-		config.company.matchDifficulty = 2.5; // the last three of the section are saved by a codec of their own
+		config.company.matchDifficulty = 2.5; // the last four of the section are saved by a codec of their own
 		config.company.hallDailyMultiplier = 3;
 		config.company.statueCost = 123;
+		config.company.matchMinGoal = 456;
 		config.market.villagerThresholds = List.of(1, 2, 3, 4);
 		ConfigManager.write(file, config);
 		TradeExpansionConfig read = ConfigManager.read(file);
@@ -192,6 +193,7 @@ class ConfigTest {
 		assertEquals(2.5, read.company.matchDifficulty);
 		assertEquals(3, read.company.hallDailyMultiplier);
 		assertEquals(123, read.company.statueCost);
+		assertEquals(456, read.company.matchMinGoal);
 		assertEquals(List.of(1, 2, 3, 4), read.market.villagerThresholds);
 	}
 
@@ -298,6 +300,21 @@ class ConfigTest {
 		config.villager.transportRange = 384;
 		ConfigManager.write(file, config);
 		assertEquals(384, ConfigManager.read(file).villager.transportRange);
+	}
+
+	/** v2.10: the stocks' daily noise of 0.02 (the default until then) in an older file is read as 0.03; other values, and 0.02 written since, are kept. */
+	@Test
+	void oldStockNoiseIsMigrated() throws IOException {
+		assertEquals(0.03, TradeExpansionConfig.defaults().stocks.dailyVolatility);
+		Path file = dir.resolve("ak_trade_expansion.json");
+		Files.writeString(file, "{\"defaultsVersion\": 2, \"stocks\": {\"dailyVolatility\": 0.02}}");
+		TradeExpansionConfig config = ConfigManager.read(file);
+		assertEquals(0.03, config.stocks.dailyVolatility);
+		Files.writeString(file, "{\"defaultsVersion\": 2, \"stocks\": {\"dailyVolatility\": 0.01}}");
+		assertEquals(0.01, ConfigManager.read(file).stocks.dailyVolatility);
+		config.stocks.dailyVolatility = 0.02;
+		ConfigManager.write(file, config);
+		assertEquals(0.02, ConfigManager.read(file).stocks.dailyVolatility);
 	}
 
 	/** D-5: specials per level; a short list repeats its last entry, a wrong size falls back to the defaults. */

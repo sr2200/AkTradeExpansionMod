@@ -662,6 +662,7 @@ public final class ConfigScreen {
 				.option(intField("company.matchDays", d.company.matchDays, () -> edit.company.matchDays, v -> edit.company.matchDays = v, 1, 100))
 				.option(longField("company.matchFee", d.company.matchFee, () -> edit.company.matchFee, v -> edit.company.matchFee = v, 0, 1_000_000_000L))
 				.option(doubleField("company.matchDifficulty", d.company.matchDifficulty, () -> edit.company.matchDifficulty, v -> edit.company.matchDifficulty = v, 0.01, 100))
+				.option(longField("company.matchMinGoal", d.company.matchMinGoal, () -> edit.company.matchMinGoal, v -> edit.company.matchMinGoal = v, 0, 1_000_000_000L))
 				.option(doubleField("company.hallDailyMultiplier", d.company.hallDailyMultiplier, () -> edit.company.hallDailyMultiplier, v -> edit.company.hallDailyMultiplier = v, 1, 10))
 				.option(longField("company.statueCost", d.company.statueCost, () -> edit.company.statueCost, v -> edit.company.statueCost = v, 0, 1_000_000_000L));
 

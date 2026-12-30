@@ -207,7 +207,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `stocks.maxSharesPerGuild` | `100` | 1〜100,000 | 1人が1つの商会について持てる株の数 | `"maxSharesPerGuild": 1000` |
 | `stocks.campaignSensitivity` | `1.0` | 0〜10 | 商会の動きの成否で株価がどれだけ動くか（0 で動かない） | `"campaignSensitivity": 2.0` |
 | `stocks.maxCampaignMove` | `0.3` | 0〜2 | 1つの動きの成否の点数の上限（株価の対数で。0.3 なら約 1.35 倍・0.74 倍まで） | `"maxCampaignMove": 0.5` |
-| `stocks.dailyVolatility` | `0.02` | 0〜0.5 | 株価が毎日でたらめに動く大きさ（株価の対数で。0.02 なら1日に約 2%） | `"dailyVolatility": 0` |
+| `stocks.dailyVolatility` | `0.03` | 0〜0.5 | 株価が毎日でたらめに動く大きさ（株価の対数で。0.03 なら1日に約 3%） | `"dailyVolatility": 0` |
 | `stocks.eventSensitivity` | `1.0` | 0〜10 | 市場イベントが株価をどれだけ動かすか（イベントの定義の `stocks` に掛ける。0 で動かない） | `"eventSensitivity": 2.0` |
 | `stocks.volumeSensitivity` | `0.05` | 0〜1 | 商会の品がふだんより多く・少なく売り買いされた日に、株価が動く最大の大きさ（株価の対数で。0.05 なら1日に約 5% まで。0 で動かない） | `"volumeSensitivity": 0` |
 
@@ -717,6 +717,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `company.matchDays` | `7` | 1〜100 | 勝負の期間（日）。長いほど、売る額の目標も高くなる | `"matchDays": 5` |
 | `company.matchFee` | `500` | 0〜1,000,000,000 | 市場のレベル1つごとの参加費（c）。目標の半分を超えない。勝つと3倍になって戻る | `"matchFee": 200` |
 | `company.matchDifficulty` | `1.0` | 0.01〜100 | 勝つために売る額の倍率 | `"matchDifficulty": 0.5` |
+| `company.matchMinGoal` | `500` | 0〜1,000,000,000 | 目標がこの額（c）より低くなる勝負は、商会が挑んでこない（0 でどんな額でも挑む）。`matchDifficulty` を下げた時は、これも下げる | `"matchMinGoal": 0` |
 | `company.hallDailyMultiplier` | `1.5` | 1〜10 | 村の建物「商会の本店」を建てた村で、本店に1日に入る商い点の上限の倍率 | `"hallDailyMultiplier": 2` |
 | `company.statueCost` | `50000` | 0〜1,000,000,000 | 商会の記念像を1つ作る費用（c） | `"statueCost": 10000` |
 

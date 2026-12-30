@@ -167,13 +167,26 @@ public final class HiredHands {
 	/**
 	 * Where employee {@code id} stands: on a ring around {@code center} (each employee at its own angle, then the next
 	 * ones), on a sturdy floor with two free blocks above, not in water. v2.09: natural ground in the open first, then any
-	 * floor in the open about as high as the center, both away from the stalls; otherwise any place, as before.
+	 * floor in the open about as high as the center, both away from the stalls; otherwise any place, as before. v2.10: not
+	 * where or right beside where another employee stands, unless there is no other place.
 	 * {@code null} when there is no such place.
 	 */
 	static BlockPos standingPlace(ServerLevel level, BlockPos center, int id) {
-		BlockPos pos = standingPlace(level, center, id, p -> level.getBlockState(p.below()).is(SiteFinder.GROUND) && inTheOpen(level, p));
-		if (pos == null) pos = standingPlace(level, center, id, p -> Math.abs(p.getY() - center.getY()) <= 1 && inTheOpen(level, p));
+		BlockPos pos = standingPlace(level, center, id, p -> level.getBlockState(p.below()).is(SiteFinder.GROUND) && free(level, p, id) && inTheOpen(level, p));
+		if (pos == null) pos = standingPlace(level, center, id, p -> Math.abs(p.getY() - center.getY()) <= 1 && free(level, p, id) && inTheOpen(level, p));
+		if (pos == null) pos = standingPlace(level, center, id, p -> free(level, p, id));
 		return pos != null ? pos : standingPlace(level, center, id, p -> true);
+	}
+
+	/** v2.10: no other employee than {@code id} stands at {@code pos} or on a block next to it. */
+	private static boolean free(ServerLevel level, BlockPos pos, int id) {
+		for (Map.Entry<Integer, HiredHandEntity> entry : SHOWN.entrySet()) {
+			HiredHandEntity hand = entry.getValue();
+			if (entry.getKey() == id || hand.isRemoved() || hand.level() != level) continue;
+			BlockPos there = hand.blockPosition();
+			if (Math.abs(there.getX() - pos.getX()) <= 1 && Math.abs(there.getZ() - pos.getZ()) <= 1 && Math.abs(there.getY() - pos.getY()) <= 2) return false;
+		}
+		return true;
 	}
 
 	/** v2.09: not in a building or on its roof (nothing but leaves close above, no room below), and not right beside a stall. */

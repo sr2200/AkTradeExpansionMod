@@ -63,6 +63,9 @@ final class ClientLookCases {
 	private static final boolean LEVEL_TALL = LEVEL.contains("t");
 	private static final String LEVEL_BRANCH = LEVEL.contains("b") ? "b" : "a";
 
+	/** "i" in the level: pictures from inside the ground floor (two corners), the museum with its exhibits on the walls (63-37). */
+	private static final boolean INSIDE = LEVEL.contains("i");
+
 	/** The picture's name: look_<look>_<building>, from level 2 with _lv<level> (and t, b) after it. */
 	private static String pictureName(String style, String building) {
 		return "look_" + style + "_" + building + (LEVEL_NUMBER <= 1 ? "" : "_lv" + LEVEL);
@@ -130,6 +133,53 @@ final class ClientLookCases {
 		return new Vec3[] {eye, center};
 	}
 
+	/**
+	 * The two places on the ground floor furthest from each other (eye level, 3 above the ground, over free blocks, with a
+	 * block of the building on all four sides and above), as eye and target.
+	 */
+	private static Vec3[] inside(ServerLevel level, BoundingBox b) {
+		List<BlockPos> room = new ArrayList<>();
+		for (BlockPos p : BlockPos.betweenClosed(b.minX() + 1, b.minY() + 2, b.minZ() + 1, b.maxX() - 1, b.minY() + 2, b.maxZ() - 1)) {
+			if (level.getBlockState(p).isAir() && level.getBlockState(p.above()).isAir() && enclosed(level, b, p)) room.add(p.immutable());
+		}
+		BlockPos from = null, to = null;
+		for (BlockPos p : room) for (BlockPos q : room) {
+			if (from == null || p.distSqr(q) > from.distSqr(to)) {
+				from = p;
+				to = q;
+			}
+		}
+		return from == null ? null : new Vec3[] {Vec3.atCenterOf(from).add(0, 0.3, 0), Vec3.atCenterOf(to).add(0, -0.2, 0)};
+	}
+
+	private static boolean enclosed(ServerLevel level, BoundingBox b, BlockPos p) {
+		for (var d : List.of(net.minecraft.core.Direction.UP, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH,
+				net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.WEST)) {
+			BlockPos q = p.relative(d);
+			while (b.isInside(q) && level.getBlockState(q).isAir()) q = q.relative(d);
+			if (!b.isInside(q)) return false;
+		}
+		return true;
+	}
+
+	/** Hangs one of every exhibit in the museum just placed, with the code of the real one; the market forgets them again. */
+	private static void hangExhibits(MinecraftServer server, BlockPos stall, Placed p) {
+		var def = FacilityCatalog.get(p.id());
+		if (def.kind() != com.akf.tradeexpansion.development.FacilityKind.MUSEUM) return;
+		var market = ((com.akf.tradeexpansion.block.MarketStallBlockEntity) server.overworld().getBlockEntity(stall)).resolveMarket(server.overworld()).market();
+		List<String> before = List.copyOf(market.museum());
+		for (var section : com.akf.tradeexpansion.adventure.Museum.Section.values()) market.museum().addAll(section.items());
+		var facility = new com.akf.tradeexpansion.development.Facility(p.id(), def.kind());
+		BlockPos origin = new BlockPos(p.box().minX(), p.box().minY(), p.box().minZ());
+		facility.start(origin, Rotation.NONE, origin, p.box(), "plains", 0, 0);
+		facility.complete(p.sign());
+		com.akf.tradeexpansion.adventure.Museum.syncFrames(server.overworld(), market, facility);
+		market.museum().clear();
+		market.museum().addAll(before);
+		AutotestReport.LOGGER.info("LOOKS museum level {}: {} frames", LEVEL,
+				com.akf.tradeexpansion.adventure.Museum.frames(server.overworld(), p.box()).size());
+	}
+
 	static void view(Session s, Vec3 eye, Vec3 target) {
 		Vec3 d = target.subtract(eye);
 		float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90);
@@ -160,6 +210,10 @@ final class ClientLookCases {
 			if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
 		});
 		List<String> noSign = new ArrayList<>();
+		if (INSIDE) {
+			s.world.getServer().runCommand("effect give @a minecraft:night_vision infinite 0 true");
+			context.runOnClient(client -> client.options.fov().set(90));
+		}
 		try {
 			for (String style : STYLES) {
 				if (!wanted(0, style)) continue;
@@ -169,6 +223,19 @@ final class ClientLookCases {
 					context.waitTicks(10);
 					for (Placed p : placed) {
 						if (p.sign() == null) noSign.add(style + "/" + p.id().getPath());
+						if (INSIDE) {
+							s.world.getServer().runOnServer(server -> hangExhibits(server, s.stall, p));
+							Vec3[] room = s.world.getServer().computeOnServer(server -> inside(server.overworld(), p.box()));
+							if (room == null) {
+								AutotestReport.LOGGER.warn("LOOKS no room in {}/{}", style, p.id());
+								continue;
+							}
+							for (int side = 0; side < 2; side++) {
+								view(s, room[side], room[1 - side]);
+								screenshot(context, result, pictureName(style, p.id().getPath()) + (side == 0 ? "_a" : "_b"));
+							}
+							continue;
+						}
 						Vec3[] cam = camera(p);
 						view(s, cam[0], cam[1]);
 						screenshot(context, result, pictureName(style, p.id().getPath()));
@@ -178,6 +245,10 @@ final class ClientLookCases {
 				}
 			}
 		} finally {
+			if (INSIDE) {
+				s.world.getServer().runCommand("effect clear @a minecraft:night_vision");
+				context.runOnClient(client -> client.options.fov().set(70));
+			}
 			context.getInput().resizeWindow(854, 480);
 			context.runOnClient(client -> {
 				client.resizeGui();

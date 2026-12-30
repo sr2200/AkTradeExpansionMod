@@ -413,6 +413,46 @@ final class ServerStaffCases {
 						standAgain(c, player, market, id);
 					});
 				}));
+		cases.add(partial("employees_stand_apart", List.of("43-10"),
+				"村の屋台と同じ 7×7 の石の床のまわりだけが草地の市場で番頭を6人雇うと、全員が草地に立ち、同じ場所や隣のブロックに重ならないこと",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.staff.showEmployees = true;
+						cfg.staff.maxPerPlayer = 6;
+					});
+					markets(ctx, new int[] {0, 600}, (c, player, m) -> {
+						Market market = m.get(1);
+						var stall = market.center();
+						var level = c.level();
+						java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.HashMap<>();
+						for (var p : net.minecraft.core.BlockPos.betweenClosed(stall.offset(-9, -5, -9), stall.offset(9, -1, 9))) {
+							was.put(p.immutable(), level.getBlockState(p));
+							boolean floor = Math.abs(p.getX() - stall.getX()) <= 3 && Math.abs(p.getZ() - stall.getZ()) <= 3;
+							level.setBlock(p, (floor || p.getY() < stall.getY() - 1 ? net.minecraft.world.level.block.Blocks.COBBLESTONE
+									: net.minecraft.world.level.block.Blocks.GRASS_BLOCK).defaultBlockState(), 2 | 16);
+						}
+						c.atCleanUp(() -> was.forEach((p, state) -> level.setBlock(p, state, 2 | 16)));
+						ServerChapterCases.openAt(c, player, m, 1);
+						c.command(player, "aktradeex reputation set 150");
+						c.giveMoney(player, 50_000);
+						for (int i = 0; i < 6; i++) {
+							var hired = staff(c, player, market, StaffRequestC2S.Action.HIRE_CLERK, 0, c.tradableGood(market, 0, 20), 0, 0, 0, 1, 0, false);
+							that(hired == TradeResult.SUCCESS, "hiring clerk %d gave %s", i, hired);
+						}
+						HiredHands.update(level.getServer(), MarketRegistry.get(level.getServer()));
+						List<HiredHandEntity> hands = hands(c, market);
+						equal(6, hands.size(), "villagers of the six clerks");
+						for (HiredHandEntity a : hands) {
+							var at = a.blockPosition();
+							that(level.getBlockState(at.below()).is(net.minecraft.world.level.block.Blocks.GRASS_BLOCK), "a clerk at %s is not on the grass", at.toShortString());
+							for (HiredHandEntity b : hands) {
+								if (a == b) continue;
+								that(Math.max(Math.abs(at.getX() - b.getBlockX()), Math.abs(at.getZ() - b.getBlockZ())) > 1, "two clerks together at %s and %s",
+										at.toShortString(), b.blockPosition().toShortString());
+							}
+						}
+					});
+				}));
 		cases.add(partial("clerk_buys_ordered_specials", List.of("55-2", "55-3", "55-4"),
 				"預ける数0で雇った番頭に注文すると、品が掘り出し物でない間は「掘り出し物待ち」で、掘り出し物に出ると所持金で注文の数だけ買い（給金は買った額の1割、ログに出る）、注文が消え、上限より高いと「値下がり待ち」で買わず、数0で注文が取り消され、「引取」で買った品を受け取れ、市場の品揃えにある品は注文できないこと（チャット・所持金不足・画面は見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {

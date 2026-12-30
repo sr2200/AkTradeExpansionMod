@@ -979,7 +979,7 @@ public final class TradeExpansionConfig {
 		/** Y-2: the score of one campaign is kept within ± this (log units). */
 		public double maxCampaignMove = 0.3;
 		/** Y-2: standard deviation of the daily drift of the log price. */
-		public double dailyVolatility = 0.02;
+		public double dailyVolatility = 0.03;
 		/** Y-4 (v1.24): how strongly the {@code stocks} of the market event definitions move the price. */
 		public double eventSensitivity = 1.0;
 		/** Y-5 (v1.24): the largest daily log move from trading more or less than usual. */
@@ -1051,6 +1051,8 @@ public final class TradeExpansionConfig {
 		public long matchFee = 500;
 		/** AF-5: multiplier of what must be sold to win. */
 		public double matchDifficulty = 1.0;
+		/** AF-5 (v2.10): a guild does not challenge where the goal would be lower than this (copper, 0 = any goal). */
+		public long matchMinGoal = 500;
 		/** AF-10: the day's trade points of the branch at a headquarters with the company's hall × this (more at its higher levels). */
 		public double hallDailyMultiplier = 1.5;
 		/** AF-10: copper for a statue of the company (0 = free). */
@@ -1079,15 +1081,17 @@ public final class TradeExpansionConfig {
 			this.matchDifficulty = later.matchDifficulty();
 			this.hallDailyMultiplier = later.hallDailyMultiplier();
 			this.statueCost = later.statueCost();
+			this.matchMinGoal = later.matchMinGoal();
 		}
 
 		/** A codec group holds 16 fields at most: the rest, in the same JSON object. */
-		private record Later(double matchDifficulty, double hallDailyMultiplier, long statueCost) {
+		private record Later(double matchDifficulty, double hallDailyMultiplier, long statueCost, long matchMinGoal) {
 			static MapCodec<Later> codec(Company d) {
 				return RecordCodecBuilder.mapCodec(i -> i.group(
 						Codec.DOUBLE.fieldOf("matchDifficulty").orElse(d.matchDifficulty).forGetter(Later::matchDifficulty),
 						Codec.DOUBLE.fieldOf("hallDailyMultiplier").orElse(d.hallDailyMultiplier).forGetter(Later::hallDailyMultiplier),
-						Codec.LONG.fieldOf("statueCost").orElse(d.statueCost).forGetter(Later::statueCost)
+						Codec.LONG.fieldOf("statueCost").orElse(d.statueCost).forGetter(Later::statueCost),
+						Codec.LONG.fieldOf("matchMinGoal").orElse(d.matchMinGoal).forGetter(Later::matchMinGoal)
 				).apply(i, Later::new));
 			}
 		}
@@ -1110,7 +1114,7 @@ public final class TradeExpansionConfig {
 					Codec.INT.fieldOf("matchIntervalDays").orElse(d.matchIntervalDays).forGetter(c -> c.matchIntervalDays),
 					Codec.INT.fieldOf("matchDays").orElse(d.matchDays).forGetter(c -> c.matchDays),
 					Codec.LONG.fieldOf("matchFee").orElse(d.matchFee).forGetter(c -> c.matchFee),
-					Later.codec(d).forGetter(c -> new Later(c.matchDifficulty, c.hallDailyMultiplier, c.statueCost))
+					Later.codec(d).forGetter(c -> new Later(c.matchDifficulty, c.hallDailyMultiplier, c.statueCost, c.matchMinGoal))
 			).apply(i, Company::new);
 		});
 	}

@@ -316,11 +316,17 @@ section('競り', all(/Auction of (\S+) @market#\d+ ended: (.+) for ([\d,]+)c/),
 });
 
 section('商会の株', all(/^STOCKS day \d+: (.*)/), ms => {
-	const jumps = [], last = {};
+	const jumps = [], last = {}, parts = {};
+	// what moved each price that day, in % (the log says it from v2.10 on)
+	const names = ['商会の動き', 'イベント', '取引高', 'ゆらぎ'];
+	for (const m of all(/^STOCKS parts day (\d+) [^:]*:(.*)/)) {
+		for (const [, g, v] of m[2].matchAll(/([\w:]+)=([-\d./]+)/g)) (parts[g] ??= {})[m[1]] = v.split('/').map(Number);
+	}
+	const why = (g, day) => parts[g]?.[day] ? `（${names.map((n, i) => [n, parts[g][day][i]]).filter(x => Math.abs(x[1]) >= 1).map(x => `${x[0]} ${x[1] > 0 ? '+' : ''}${x[1]}%`).join('・')}）` : '';
 	for (const m of ms) {
 		const day = m[0].match(/day (\d+)/)[1];
 		for (const [, g, v] of m[1].matchAll(/([\w:]+)=([\d,]+)/g)) {
-			if (last[g] && Math.abs(num(v) / last[g] - 1) >= 0.15) jumps.push(`日${day} ${short(g)} ${last[g]} → ${v}c`);
+			if (last[g] && Math.abs(num(v) / last[g] - 1) >= 0.15) jumps.push(`日${day} ${short(g)} ${last[g]} → ${v}c${why(g, day)}`);
 			last[g] = num(v);
 		}
 	}
@@ -328,6 +334,13 @@ section('商会の株', all(/^STOCKS day \d+: (.*)/), ms => {
 	const prices = {};
 	for (const m of ms) for (const [, g, v] of m[1].matchAll(/([\w:]+)=([\d,]+)/g)) (prices[g] ??= []).push(num(v));
 	for (const [g, v] of Object.entries(prices)) p(`${short(g)}：${v[0]} → ${v.at(-1)}c（${Math.min(...v)}〜${Math.max(...v)}、平均 ${avg(v).toFixed(0)}）`);
+	// Too flat or too wild: a week's move against the fee of buying and selling (2% each by default)
+	const week = Object.values(prices).flatMap(v => v.slice(7).map((x, i) => Math.abs(x / v[i] - 1) * 100)).sort((a, b) => a - b);
+	const day = Object.values(prices).flatMap(v => v.slice(1).map((x, i) => Math.abs(x / v[i] - 1) * 100)).sort((a, b) => a - b);
+	const at = (v, q) => v[Math.floor(q * v.length)].toFixed(1);
+	if (week.length) p(`動きの幅：1日で 真ん中 ${at(day, 0.5)}%・大きい方の1割 ${at(day, 0.9)}% 以上。7回分で 真ん中 ${at(week, 0.5)}%・大きい方の1割 ${at(week, 0.9)}% 以上、往復の手数料 4% を超えたのは ${(100 * week.filter(x => x > 4).length / week.length).toFixed(0)}%`);
+	const rows = Object.values(parts).flatMap(d => Object.values(d));
+	if (rows.length) p(`動いた理由（1日の大きさの平均、商会ごと ${rows.length}件）：${names.map((n, i) => `${n} ${avg(rows.map(r => Math.abs(r[i]))).toFixed(1)}%`).join('・')}`);
 	const buys = all(/ STOCK_BUY \S+ ([\d,]+)c/), sells = all(/ STOCK_SELL \S+ ([\d,]+)c/);
 	const stocks = data('stocks'), price = Object.fromEntries((stocks.guilds ?? []).map(g => [g.id, g.history?.at(-1) ?? 100]));
 	const held = (stocks.holders ?? []).flatMap(o => o.holdings ?? []);

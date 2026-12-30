@@ -105,7 +105,7 @@ def autotestOnly = providers.gradleProperty("autotest.only").orElse("")
 // -Pautotest.looks=plains or -Pautotest.looks=plains+desert:inn+warehouse: autotest.bat looks takes only these looks
 // (and buildings, after the colon) instead of all 168 pictures (ClientLookCases).
 def autotestLooks = providers.gradleProperty("autotest.looks").orElse("")
-// -Pautotest.looksLevel=3t: the pictures show this level of the buildings (N-11): 1 (default), 2 or 3, "t" the tall look
+// -Pautotest.looksLevel=3t: the pictures show this level of the buildings (N-11): 1 (default), 2 or 3, "t" the tall look, "i" from inside
 // of level 3, "b" the look of direction b (e.g. 2b, 3tb).
 def autotestLooksLevel = providers.gradleProperty("autotest.looksLevel").orElse("1")
 // -Pautotest.graphics=opengl (the default), vulkan or default: the graphics backend of the client game tests
@@ -198,7 +198,10 @@ loom {
 			configName = "Client Game Test (download page screenshots)"
 			getRunDirectory().set(file("build/run/clientGameTestShots"))
 			vmArg "-Dak.autotest.shots=true"
-			vmArg "-Dak.shots.dir=${file("../../docs/release/Screenshot/auto").absolutePath}"
+			// -Pautotest.shotsOnly=staff: not those of the download page but the employees in real villages (43-10)
+			def shotsOnly = providers.gradleProperty("autotest.shotsOnly").orElse("").get()
+			vmArg "-Dak.shots.only=${shotsOnly}"
+			vmArg "-Dak.shots.dir=${file(shotsOnly.isEmpty() ? "../../docs/release/Screenshot/auto" : "build/autotest/screenshots").absolutePath}"
 		}
 	}
 }
