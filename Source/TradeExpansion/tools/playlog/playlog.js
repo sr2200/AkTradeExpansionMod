@@ -240,6 +240,16 @@ section('依頼（ふつう・輸送）', all(/ DELIVER (CARGO )?(\S+) x(\d+) .*
 	if (cargo.length) p(`輸送：${cargo.length}件（受けた ${all(/ TAKE CARGO /).length}件）、受け取りの平均 ${c(avg(cargo.map(m => num(m[4]))))}（預り金を含む）`);
 	p(`荷箱を狙う略奪者：${all(/ CARGO AMBUSH (\d+) raiders/).length}回`);
 });
+section('収集家の依頼', all(/posts a request of ak_trade_expansion:collector: (\S+) x(\d+) \(reward (\d+)c\)| DELIVER ak_trade_expansion:collector x(\d+) .*reward=([\d,]+)c(?:.* item=(\S+))?/), ms => {
+	const out = ms.filter(m => m[1]), done = ms.filter(m => m[4]);
+	if (out.length) p(`出た：${out.length}件、報酬の平均 ${c(avg(out.map(m => num(m[3]))))}（${count(out.map(m => short(m[1])))}）`);
+	p(`届けた：${done.map(m => `${m[6] ? short(m[6]) : '品は不明'} ${m[4]}個 ${m[5]}c`).join('、') || 'なし'}`);
+});
+section('イベントの依頼', all(/posts a request for event (\S+): (\S+) x(\d+) \(reward (\d+)c\)| DELIVER (\S+) x(\d+) .*reward=([\d,]+)c.* event=(\S+)/), ms => {
+	const out = ms.filter(m => m[1]), done = ms.filter(m => m[5]);
+	if (out.length) p(`出た：${out.length}件、報酬の平均 ${c(avg(out.map(m => num(m[4]))))}（${count(out.map(m => short(m[2])))}）`);
+	p(`届けた：${done.map(m => `${short(m[5])} ${m[6]}個 ${m[7]}c`).join('、') || 'なし'}`);
+});
 section('略奪者との戦い（荷箱・護衛）', all(/ (CARGO|ESCORT) AMBUSH (\d+) raiders/), ms => {
 	const dead = all(/^AMBUSH raider (\S+) died \((.*)\)/);
 	p(`襲われた：荷箱 ${ms.filter(m => m[1] === 'CARGO').length}回・護衛 ${ms.filter(m => m[1] === 'ESCORT').length}回、略奪者は合わせて ${sum(ms.map(m => Number(m[2])))}体`);

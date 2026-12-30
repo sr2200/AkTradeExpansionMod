@@ -102,6 +102,7 @@ public final class QuestService {
 			if (request == null) request = create(registry, market, random, now);
 			if (request == null) break;
 			market.requests().add(request);
+			logSpecial(market, request);
 			changed = true;
 		}
 		if (maxTransport > 0) {
@@ -114,6 +115,14 @@ public final class QuestService {
 		}
 		changed |= AdventureService.fill(level.getServer(), market, random, now); // AB-2 (v1.35)
 		return changed;
+	}
+
+	/** For tools/playlog: how often the requests of events (V-6) and of other kinds (S-8, the collector's) are posted, and what they want. */
+	private static void logSpecial(Market market, Request request) {
+		request.custom().ifPresent(custom -> TradeExpansionConfig.logPlay("Market #{} posts a request of {}: {} x{} (reward {}c)", market.id(),
+				request.goods(), custom.icon(), request.quantity(), request.reward()));
+		request.event().ifPresent(event -> TradeExpansionConfig.logPlay("Market #{} posts a request for event {}: {} x{} (reward {}c)", market.id(),
+				event, request.goods(), request.quantity(), request.reward()));
 	}
 
 	/** Replaces every request (used by {@code market reroll}, design K). Crates already taken can still be delivered. */
@@ -617,8 +626,9 @@ public final class QuestService {
 				registry.setDirty();
 				result = TradeResult.SUCCESS;
 				if (TradeExpansionConfig.get().log.trades) {
-					TradeExpansion.LOGGER.info("{} DELIVER {} x{} @market#{} reward={}{}", player.getPlainTextName(), custom ? target.goods() : itemId,
-							target.quantity(), market.id(), CoinItem.formatCopper(reward), request.useCard() ? " (card)" : "");
+					TradeExpansion.LOGGER.info("{} DELIVER {} x{} @market#{} reward={}{}{}{}", player.getPlainTextName(), custom ? target.goods() : itemId,
+							target.quantity(), market.id(), CoinItem.formatCopper(reward), request.useCard() ? " (card)" : "",
+							custom ? " item=" + itemId : "", target.event().map(e -> " event=" + e).orElse(""));
 				}
 				TradeService.broadcast(player.level().getServer(), registry, Set.of(market.id()), now);
 				TradeExpansionEvents.REQUEST_COMPLETED.invoker().onRequestCompleted(new TradeExpansionEvents.RequestCompleted(
