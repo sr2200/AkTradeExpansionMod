@@ -1,6 +1,8 @@
 package com.akf.tradeexpansion.staff;
 
+import com.akf.tradeexpansion.block.MarketStallBlock;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.development.SiteFinder;
 import com.akf.tradeexpansion.entity.HiredHandEntity;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketRegistry;
@@ -12,12 +14,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Employees as villagers at their home market (design Q-6, v0.83, {@code staff.showEmployees}). Every few seconds each
@@ -34,6 +38,11 @@ public final class HiredHands {
 	private static final int RING = 4;
 	private static final int SEARCH_UP = 3;
 	private static final int SEARCH_DOWN = 5;
+	/** v2.09: how far under the feet a room is looked for (a roof within SEARCH_UP has its floor by then), and the blocks kept free on every side of a stall. */
+	private static final int ROOM_BELOW = 5;
+	private static final int STALL_ROOM = 2;
+	/** v2.09: how far over the feet a ceiling is looked for. */
+	private static final int CEILING = 6;
 
 	private HiredHands() {
 	}
@@ -157,9 +166,37 @@ public final class HiredHands {
 
 	/**
 	 * Where employee {@code id} stands: on a ring around {@code center} (each employee at its own angle, then the next
-	 * ones), on a sturdy floor with two free blocks above, not in water. {@code null} when there is no such place.
+	 * ones), on a sturdy floor with two free blocks above, not in water. v2.09: natural ground in the open first, then any
+	 * floor in the open about as high as the center, both away from the stalls; otherwise any place, as before.
+	 * {@code null} when there is no such place.
 	 */
 	static BlockPos standingPlace(ServerLevel level, BlockPos center, int id) {
+		BlockPos pos = standingPlace(level, center, id, p -> level.getBlockState(p.below()).is(SiteFinder.GROUND) && inTheOpen(level, p));
+		if (pos == null) pos = standingPlace(level, center, id, p -> Math.abs(p.getY() - center.getY()) <= 1 && inTheOpen(level, p));
+		return pos != null ? pos : standingPlace(level, center, id, p -> true);
+	}
+
+	/** v2.09: not in a building or on its roof (nothing but leaves close above, no room below), and not right beside a stall. */
+	private static boolean inTheOpen(ServerLevel level, BlockPos pos) {
+		for (int up = 2; up <= CEILING; up++) { // not the sky: the Nether has none
+			BlockPos p = pos.above(up);
+			BlockState state = level.getBlockState(p);
+			if (!state.is(BlockTags.LEAVES) && !state.getCollisionShape(level, p).isEmpty()) return false;
+		}
+		int air = 0;
+		for (int down = 2; down <= ROOM_BELOW; down++) {
+			BlockPos p = pos.below(down);
+			boolean empty = level.getBlockState(p).getCollisionShape(level, p).isEmpty();
+			if (!empty && air >= 2) return false; // a floor, room to stand over it and then the block stood on: a roof
+			air = empty ? air + 1 : 0;
+		}
+		for (BlockPos p : BlockPos.betweenClosed(pos.offset(-STALL_ROOM, -1, -STALL_ROOM), pos.offset(STALL_ROOM, 1, STALL_ROOM))) {
+			if (level.getBlockState(p).getBlock() instanceof MarketStallBlock) return false;
+		}
+		return true;
+	}
+
+	private static BlockPos standingPlace(ServerLevel level, BlockPos center, int id, Predicate<BlockPos> wanted) {
 		int start = Math.floorMod(id * 3, 8);
 		for (int radius = RING; radius <= RING + 2; radius++) {
 			for (int k = 0; k < 8; k++) {
@@ -168,7 +205,7 @@ public final class HiredHands {
 				int z = center.getZ() + (int) Math.round(Math.sin(angle) * radius);
 				for (int dy = SEARCH_UP; dy >= -SEARCH_DOWN; dy--) {
 					BlockPos pos = new BlockPos(x, center.getY() + dy, z);
-					if (standable(level, pos)) return pos;
+					if (standable(level, pos) && wanted.test(pos)) return pos;
 				}
 			}
 		}

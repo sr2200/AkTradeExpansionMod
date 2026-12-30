@@ -354,6 +354,65 @@ final class ServerStaffCases {
 						equal(0, hands(c, a).size(), "employees standing after the dismissal");
 					});
 				}));
+		cases.add(partial("employee_stands_outdoors", List.of("43-10"),
+				"番頭が立っている所に家を建てて立ち直させることを8回くり返すと、低い屋根の上・天井の高い部屋の中・屋台から2ブロック以内に立たず、空いた地面に立つこと。まわりが全部家でもどこかには立つこと（本物の村の家では見ていない）",
+				ctx -> {
+					ctx.config(cfg -> cfg.staff.showEmployees = true);
+					// The second market: the first one stands within the walls of the test structure, with little room around it.
+					markets(ctx, new int[] {0, 600}, (c, player, m) -> {
+						Market market = m.get(1);
+						var stall = market.center();
+						that(c.isStall(stall), "no stall at the center %s", stall.toShortString());
+						var server = c.level().getServer();
+						ServerChapterCases.openAt(c, player, m, 1);
+						c.command(player, "aktradeex reputation set 150");
+						c.giveMoney(player, 5_000);
+						var hired = staff(c, player, market, StaffRequestC2S.Action.HIRE_CLERK, 0, c.tradableGood(market, 0, 20), 0, 0, 0, 1, 0, false);
+						that(hired == TradeResult.SUCCESS, "hiring a clerk gave %s", hired);
+						int id = only(c, player, market).id();
+						HiredHands.update(server, MarketRegistry.get(server));
+						var level = c.level();
+						int ground = stall.getY();
+						// The test floor is one block thick over a gap, like a roof: make it ground.
+						java.util.Map<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState> under = new java.util.HashMap<>();
+						for (var p : net.minecraft.core.BlockPos.betweenClosed(stall.offset(-9, -5, -9), stall.offset(9, -2, 9))) {
+							under.put(p.immutable(), level.getBlockState(p));
+							level.setBlock(p, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2 | 16);
+						}
+						c.atCleanUp(() -> {
+							under.forEach((p, was) -> level.setBlock(p, was, 2 | 16));
+							for (var p : net.minecraft.core.BlockPos.betweenClosed(stall.offset(-9, 0, -9), stall.offset(9, 6, 9))) {
+								if (!p.equals(stall)) level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+							}
+						});
+						// A second stall where the clerk stands now: it must not stand right beside that one either.
+						net.minecraft.core.BlockPos first = hands(c, market).getFirst().blockPosition();
+						level.setBlockAndUpdate(first, com.akf.tradeexpansion.registry.ModBlocks.MARKET_STALL.defaultBlockState());
+						java.util.Set<net.minecraft.core.BlockPos> covered = new java.util.HashSet<>();
+						for (int i = 0; i < 8; i++) {
+							net.minecraft.core.BlockPos at = standAgain(c, player, market, id);
+							String where = "stand " + i + " at " + at.toShortString() + " (stall " + stall.toShortString() + ")";
+							that(!covered.contains(at.atY(ground)), "%s: on or in a house", where);
+							equal(ground, at.getY(), where + ": height");
+							for (var s : List.of(stall, first)) {
+								that(Math.max(Math.abs(at.getX() - s.getX()), Math.abs(at.getZ() - s.getZ())) > 2, "%s: beside the stall at %s", where, s.toShortString());
+							}
+							// in turn a low roof (it can be stood on) and a high one (there is room under it)
+							int roof = i % 2 == 0 ? 2 : 4;
+							for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+								net.minecraft.core.BlockPos p = at.offset(dx, 0, dz);
+								if (p.equals(stall) || p.equals(first)) continue;
+								level.setBlockAndUpdate(p.above(roof), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
+								covered.add(p);
+							}
+						}
+						// Houses everywhere: it still stands somewhere.
+						for (int dx = -8; dx <= 8; dx++) for (int dz = -8; dz <= 8; dz++) {
+							level.setBlockAndUpdate(stall.offset(dx, 4, dz), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState());
+						}
+						standAgain(c, player, market, id);
+					});
+				}));
 		cases.add(partial("clerk_buys_ordered_specials", List.of("55-2", "55-3", "55-4"),
 				"預ける数0で雇った番頭に注文すると、品が掘り出し物でない間は「掘り出し物待ち」で、掘り出し物に出ると所持金で注文の数だけ買い（給金は買った額の1割、ログに出る）、注文が消え、上限より高いと「値下がり待ち」で買わず、数0で注文が取り消され、「引取」で買った品を受け取れ、市場の品揃えにある品は注文できないこと（チャット・所持金不足・画面は見ていない）",
 				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
@@ -559,6 +618,17 @@ final class ServerStaffCases {
 	private static String describe(StaffS2C.View e) {
 		return "status " + Employee.Status.values()[e.status()] + ", phase " + Employee.Phase.values()[e.phase()] + ", purse " + e.purse() + ", log "
 				+ e.log().stream().map(net.minecraft.network.chat.Component::getString).toList();
+	}
+
+	/** Hides the only employee and shows it again, so that a place is looked for anew. @return where it stands */
+	private static net.minecraft.core.BlockPos standAgain(ServerCtx c, ServerPlayer player, Market market, int id) {
+		var server = c.level().getServer();
+		for (int hide = 1; hide >= 0; hide--) {
+			that(staff(c, player, market, StaffRequestC2S.Action.HIDE, id, Employee.AUTO, 0, 0, 0, 0, hide, false) == TradeResult.SUCCESS, "hiding (%d) failed", hide);
+			HiredHands.update(server, MarketRegistry.get(server));
+		}
+		equal(1, hands(c, market).size(), "villagers after hiding and showing");
+		return hands(c, market).getFirst().blockPosition();
 	}
 
 	private static List<HiredHandEntity> hands(ServerCtx c, Market market) {
