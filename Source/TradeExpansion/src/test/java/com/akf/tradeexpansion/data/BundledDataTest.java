@@ -329,6 +329,46 @@ class BundledDataTest {
 	}
 
 	/**
+	 * N-5 (v1.98): players can walk through every door on the ground floor of the buildings: nothing solid stands in front
+	 * of it or behind it (a stair in front of the door once kept everybody out of the stone buildings). The ladder of the
+	 * watchtower begins right behind its door.
+	 */
+	@Test
+	void facilityDoorsAreFree() throws IOException {
+		List<Path> files;
+		try (var walk = Files.walk(Path.of("src/main/resources/data/ak_trade_expansion/structure/facility"))) {
+			files = walk.filter(p -> p.toString().endsWith(".nbt")).toList();
+		}
+		Map<String, int[]> steps = Map.of("north", new int[] {0, -1}, "south", new int[] {0, 1}, "east", new int[] {1, 0}, "west", new int[] {-1, 0});
+		List<String> wrong = new java.util.ArrayList<>();
+		int doors = 0;
+		for (Path file : files) {
+			net.minecraft.nbt.CompoundTag tag = net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+			net.minecraft.nbt.ListTag palette = tag.getListOrEmpty("palette"), blocks = tag.getListOrEmpty("blocks");
+			Map<List<Integer>, net.minecraft.nbt.CompoundTag> grid = new java.util.HashMap<>();
+			for (int i = 0; i < blocks.size(); i++) {
+				net.minecraft.nbt.CompoundTag block = blocks.getCompoundOrEmpty(i);
+				net.minecraft.nbt.ListTag pos = block.getListOrEmpty("pos");
+				grid.put(List.of(pos.getIntOr(0, 0), pos.getIntOr(1, 0), pos.getIntOr(2, 0)), palette.getCompoundOrEmpty(block.getIntOr("state", -1)));
+			}
+			for (var e : grid.entrySet()) {
+				// the lower halves on the floor (y = 0 is the floor itself)
+				net.minecraft.nbt.CompoundTag properties = e.getValue().getCompoundOrEmpty("properties");
+				if (e.getKey().get(1) != 1 || !e.getValue().getStringOr("id", "").endsWith("_door") || !properties.getStringOr("half", "").equals("lower")) continue;
+				doors++;
+				int[] step = steps.get(properties.getStringOr("facing", ""));
+				for (int side : new int[] {-1, 1}) for (int y = 1; y <= 2; y++) {
+					net.minecraft.nbt.CompoundTag there = grid.get(List.of(e.getKey().get(0) + side * step[0], y, e.getKey().get(2) + side * step[1]));
+					String id = there == null ? "minecraft:air" : there.getStringOr("id", "");
+					if (!id.matches("minecraft:(air|ladder|\\w+_carpet|\\w+_wall_banner)")) wrong.add(file + " y=" + y + " " + id);
+				}
+			}
+		}
+		assertTrue(doors > 500, "doors found: " + doors);
+		assertTrue(wrong.isEmpty(), "blocked doors: " + wrong);
+	}
+
+	/**
 	 * B-6 / D-2: every bundled good gives valid params with the default settings at both ends of the price jitter; the
 	 * round trip "sell, then buy straight back" never profits; a full market drains back to where it buys again.
 	 */

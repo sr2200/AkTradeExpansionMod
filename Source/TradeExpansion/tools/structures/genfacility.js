@@ -1041,8 +1041,8 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 	 * v0.87 stone building (bank, mint, guild hall, town hall): as in the timber houses the side walls stand one block in
 	 * (x0 = 1, x1 = W - 2), so that the eaves hang over them; in that strip stand columns at the corners (and in the
 	 * middle from 9 deep) and stone sills under the side windows. A porch of columns (cfg.porch) at z = 0 carries the
-	 * front of the roof, the front wall with the door and a keystone (cfg.accent) over it stands at z = 1, and a step
-	 * leads up to the door. Corner columns, a base course, windows (cfg.win), the cornice on top (and between the
+	 * front of the roof, the front wall with the door and a keystone (cfg.accent) over it stands at z = 1; the cell in
+	 * front of the door stays empty (the floor is level with the ground, v1.98). Corner columns, a base course, windows (cfg.win), the cornice on top (and between the
 	 * storeys), a ceiling. @return the room (L..R, fz < z < bz)
 	 */
 	function stoneBody(cfg) {
@@ -1079,7 +1079,6 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 		}
 		door(mid, fz);
 		set(mid, wall - 1, fz, block(cfg.accent));
-		set(mid, 1, 0, stair(m.bankRoof, 'south')); // a step up to the door
 		for (const cy of storey ? [wall, top] : [wall]) for (let x = x0 + 1; x < x1; x++) for (let z = fz + 1; z < bz; z++) set(x, cy, z, block(m.ceiling));
 		if (storey) upperStorey(fz, bz);
 		// Lanterns under the front of the roof, beside the outer columns.
@@ -1773,7 +1772,6 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 			}
 		}
 		door(mid, fz);
-		set(mid, 1, 0, stair(m.bankRoof, 'south')); // a step up to the door
 		// Gable roof (ridge from front to back), gables of stone with a small window at the front.
 		for (let k = 0; k < mid; k++) {
 			const y = wall + 1 + k;
@@ -1863,7 +1861,6 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 		}
 		door(mid, fz);
 		door(mid, bz);
-		set(mid, 1, 0, stair(m.bankRoof, 'south')); // a step up to the door
 		for (let x = x0 + 1; x < x1; x++) for (let z = fz + 1; z < bz; z++) set(x, wall, z, block(m.ceiling));
 		hipRoof(0, 0, W - 1, bz, wall, m.bankRoof, m.cornice);
 		// Inside: benches along the left wall, the ticket counter on the right.

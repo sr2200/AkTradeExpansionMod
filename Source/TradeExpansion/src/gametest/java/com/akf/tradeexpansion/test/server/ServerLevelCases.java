@@ -302,6 +302,45 @@ final class ServerLevelCases {
 					Market back = Market.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, encoded).getOrThrow();
 					that(back.museum().equals(market.museum()), "the museum after loading: %s", back.museum());
 				})));
+		cases.add(partial("door_step", List.of("63-71"),
+				"博物館・銀行・村役場・礼拝堂・駅舎・鋳造所・商人組合の会館を建てると、1階の扉の前後が空いていること。前の版の段（扉の前の階段ブロック）が残っている建物から、"
+						+ "段だけが無くなり、2回目は何も変えないこと。違うブロックの階段と、向きの違う階段は残ること",
+				ctx -> town(ctx, (c, player, market, stall) -> {
+					builder(c, player, market);
+					for (String kind : List.of("museum", "bank", "town_hall", "chapel", "station", "mint", "guild_hall")) {
+						Identifier id = TradeExpansion.id(kind);
+						buildAndComplete(c, player, market, id);
+						Facility f = market.facilities().get(id);
+						int floor = f.origin().getY();
+						net.minecraft.core.BlockPos door = null;
+						for (var p : net.minecraft.core.BlockPos.betweenClosed(f.box().minX(), floor + 1, f.box().minZ(), f.box().maxX(), floor + 1, f.box().maxZ())) {
+							if (c.level().getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.DoorBlock) door = p.immutable();
+						}
+						that(door != null, "%s has no door", kind);
+						var facing = c.level().getBlockState(door).getValue(net.minecraft.world.level.block.DoorBlock.FACING);
+						var front = door.relative(facing.getOpposite());
+						for (var p : List.of(front, front.above(), door.relative(facing), door.relative(facing).above())) {
+							that(c.level().getBlockState(p).getCollisionShape(c.level(), p).max(net.minecraft.core.Direction.Axis.Y) < 0.2, "%s: %s blocks the door at %s", kind,
+									c.level().getBlockState(p), p);
+						}
+						// the stair the building itself is made of, as the old versions put it there
+						net.minecraft.world.level.block.state.BlockState own = null;
+						for (var p : net.minecraft.core.BlockPos.betweenClosed(f.box().minX(), floor + 3, f.box().minZ(), f.box().maxX(), f.box().maxY(), f.box().maxZ())) {
+							var s = c.level().getBlockState(p);
+							if (s.getBlock() instanceof net.minecraft.world.level.block.StairBlock) own = s.getBlock().defaultBlockState();
+						}
+						if (own == null) continue; // a style with a flat roof of slabs
+						var facingProperty = net.minecraft.world.level.block.StairBlock.FACING;
+						c.level().setBlockAndUpdate(front, own.setValue(facingProperty, facing.getOpposite()));
+						that(!FacilityBuilder.clearDoorStep(c.level(), market, f), "%s: a stair facing away was removed", kind);
+						c.level().setBlockAndUpdate(front, net.minecraft.world.level.block.Blocks.PURPUR_STAIRS.defaultBlockState().setValue(facingProperty, facing));
+						that(!FacilityBuilder.clearDoorStep(c.level(), market, f), "%s: a player's stair was removed", kind);
+						c.level().setBlockAndUpdate(front, own.setValue(facingProperty, facing));
+						that(FacilityBuilder.clearDoorStep(c.level(), market, f), "%s: the old step stayed", kind);
+						that(c.level().getBlockState(front).isAir(), "%s: in front of the door is %s", kind, c.level().getBlockState(front));
+						that(!FacilityBuilder.clearDoorStep(c.level(), market, f), "%s: removed twice", kind);
+					}
+				})));
 		cases.add(partial("museum_frames", List.of("63-36"),
 				"博物館に古い金貨・骨董品（砂の王の杯）・そのほかの遺物（試練の鍵）を寄贈でき、部門「古銭・骨董品」「そのほかの遺物」に数えられること。"
 						+ "寄贈した品が博物館の中の壁に固定の額縁で掛かり（展示と同じ数・同じ品）、プレイヤーが叩いても額縁が壊れず品が落ちないこと。"

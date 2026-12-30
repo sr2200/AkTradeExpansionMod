@@ -43,8 +43,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -409,9 +413,41 @@ public final class FacilityBuilder {
 				} else if (facility.complete() && facility.core() != null && level.isLoaded(facility.core())
 						&& !level.getBlockState(facility.core()).is(ModBlocks.FACILITY_SIGN)) {
 					destroyed(level, market, facility); // removed without a block update we saw (e.g. by another mod)
+				} else if (facility.complete() && !facility.doorStepChecked()
+						&& level.hasChunksAt(facility.box().minX(), facility.box().minZ(), facility.box().maxX(), facility.box().maxZ())) {
+					facility.setDoorStepChecked();
+					clearDoorStep(level, market, facility);
 				}
 			}
 		}
+	}
+
+	/**
+	 * N-5 (v1.98): the stone buildings of v0.87–v1.97 had a stair in front of the door, as high as the door's lower half, so
+	 * nobody could get in. Takes it away from buildings that already stand: only a stair of the building's own kind, facing
+	 * the door, where the look now has nothing. Looks of other mods are left alone. @return whether a step was removed
+	 */
+	public static boolean clearDoorStep(ServerLevel level, Market market, Facility facility) {
+		FacilityDefinition def = FacilityCatalog.get(facility.id());
+		if (def == null || facility.look() != null) return false;
+		StructureTemplate template = template(level.getServer(), def, facility).orElse(null);
+		if (template == null) return false;
+		java.util.Map<BlockPos, BlockState> look = blocks(template, facility);
+		boolean removed = false;
+		for (java.util.Map.Entry<BlockPos, BlockState> e : look.entrySet()) {
+			BlockState door = e.getValue();
+			if (!(door.getBlock() instanceof DoorBlock) || door.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER
+					|| e.getKey().getY() != facility.origin().getY() + 1) continue;
+			BlockPos front = e.getKey().relative(door.getValue(DoorBlock.FACING).getOpposite());
+			BlockState there = level.getBlockState(front);
+			if (!look.getOrDefault(front, Blocks.AIR.defaultBlockState()).isAir() || !(there.getBlock() instanceof StairBlock)
+					|| there.getValue(StairBlock.HALF) != Half.BOTTOM || there.getValue(StairBlock.FACING) != door.getValue(DoorBlock.FACING)
+					|| look.values().stream().noneMatch(s -> s.is(there.getBlock()))) continue;
+			level.setBlock(front, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			TradeExpansion.LOGGER.info("Facility {} of market #{}: removed the step blocking the door at {}", facility.id(), market.id(), front);
+			removed = true;
+		}
+		return removed;
 	}
 
 	/** Completes every construction of the market now ({@code /aktradeex development complete}). @return how many */
