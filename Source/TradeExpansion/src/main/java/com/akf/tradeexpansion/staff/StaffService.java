@@ -1969,9 +1969,9 @@ public final class StaffService {
 		}
 	}
 
-	/** Q: employees a player may have: {@code staff.maxPerPlayer}, more for a merchant (W-1). */
+	/** Q: employees a player may have: {@code staff.maxPerPlayer}, more for a merchant (W-1) and for the branches of a company (AF-3). */
 	public static int maxPerPlayer(net.minecraft.server.MinecraftServer server, java.util.UUID player) {
-		return config().maxPerPlayer + MerchantRanks.extraStaff(server, player);
+		return config().maxPerPlayer + MerchantRanks.extraStaff(server, player) + com.akf.tradeexpansion.company.CompanyService.extraStaff(server, player); // AF
 	}
 
 	private static StaffS2C.Info info(ServerPlayer player, Market market, long now) {

@@ -35,6 +35,8 @@ public final class ModPayloads {
 		PayloadTypeRegistry.clientboundPlay().register(LotteryS2C.TYPE, LotteryS2C.CODEC); // X
 		PayloadTypeRegistry.clientboundPlay().register(StocksS2C.TYPE, StocksS2C.CODEC); // Y
 		PayloadTypeRegistry.serverboundPlay().register(StockRequestC2S.TYPE, StockRequestC2S.CODEC); // Y
+		PayloadTypeRegistry.clientboundPlay().register(CompanyS2C.TYPE, CompanyS2C.CODEC); // AF
+		PayloadTypeRegistry.serverboundPlay().register(CompanyRequestC2S.TYPE, CompanyRequestC2S.CODEC); // AF
 		PayloadTypeRegistry.clientboundPlay().register(BoardS2C.TYPE, BoardS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(VillagerPricesS2C.TYPE, VillagerPricesS2C.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ExchangeResultS2C.TYPE, ExchangeResultS2C.CODEC);
@@ -81,6 +83,8 @@ public final class ModPayloads {
 				(payload, context) -> BankService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(StockRequestC2S.TYPE,
 				(payload, context) -> StockService.handle(context.player(), payload)); // Y
+		ServerPlayNetworking.registerGlobalReceiver(CompanyRequestC2S.TYPE,
+				(payload, context) -> com.akf.tradeexpansion.company.CompanyService.handle(context.player(), payload)); // AF
 		ServerPlayNetworking.registerGlobalReceiver(ExchangeRequestC2S.TYPE,
 				(payload, context) -> ExchangeService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(BoardRequestC2S.TYPE,

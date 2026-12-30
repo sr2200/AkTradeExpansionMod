@@ -124,6 +124,32 @@ public final class TradeExpansionEvents {
 		void onRequestCompleted(RequestCompleted request);
 	}
 
+	/**
+	 * What happened to a player's company (design AF).
+	 *
+	 * @since 2.0.0
+	 */
+	public enum CompanyChange {
+		FOUNDED, BRANCH_OPENED, BRANCH_CLOSED, HEADQUARTERS_MOVED, DISSOLVED
+	}
+
+	/**
+	 * A player founded or changed their company (design AF).
+	 *
+	 * @param owner    UUID of its founder
+	 * @param name     the company's name
+	 * @param marketId the market of the branch (DISSOLVED: where it was given up)
+	 * @since 2.0.0
+	 */
+	public record CompanyChanged(MinecraftServer server, UUID owner, String name, CompanyChange change, long marketId) {
+	}
+
+	/** @since 2.0.0 */
+	@FunctionalInterface
+	public interface CompanyChangedListener {
+		void onCompanyChanged(CompanyChanged change);
+	}
+
 	@FunctionalInterface
 	public interface MarketsChangedListener {
 		/**
@@ -149,6 +175,17 @@ public final class TradeExpansionEvents {
 	public static final Event<RequestCompletedListener> REQUEST_COMPLETED = EventFactory.createArrayBacked(RequestCompletedListener.class,
 			listeners -> request -> {
 				for (RequestCompletedListener l : listeners) l.onRequestCompleted(request);
+			});
+
+	/**
+	 * After a player founded a company, opened, closed or moved a branch, or gave the company up. Not fired when a branch
+	 * goes because its market is gone.
+	 *
+	 * @since 2.0.0
+	 */
+	public static final Event<CompanyChangedListener> COMPANY_CHANGED = EventFactory.createArrayBacked(CompanyChangedListener.class,
+			listeners -> change -> {
+				for (CompanyChangedListener l : listeners) l.onCompanyChanged(change);
 			});
 
 	/**

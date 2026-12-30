@@ -169,6 +169,7 @@ public final class ShopService {
 			Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()); // for the log: an emptied stack is air
 			stack.shrink(sale.items());
 			LedgerService.onShopSale(level.getServer(), shelf.owner(), ledgerKey, sale.items(), net, false); // T / W-1 / R
+			com.akf.tradeexpansion.company.CompanyService.onShopSale(level.getServer(), shelf.owner(), market, net); // AF-4
 			listing.sold += sale.items();
 			soldItems += sale.items();
 			takings += net;
@@ -310,6 +311,7 @@ public final class ShopService {
 		listing.sold += qty;
 		shelf.addTill(net);
 		LedgerService.onShopSale(level.getServer(), shelf.owner(), ledgerKey, qty, net, true); // T / W-1 / R
+		com.akf.tradeexpansion.company.CompanyService.onShopSale(level.getServer(), shelf.owner(), market, net); // AF-4
 		ServerPlayer owner = shelf.owner() == null ? null : level.getServer().getPlayerList().getPlayer(shelf.owner());
 		if (owner != null) {
 			owner.sendSystemMessage(Component.translatable("message.ak_trade_expansion.shop.bought_by", player.getDisplayName(), name, qty,

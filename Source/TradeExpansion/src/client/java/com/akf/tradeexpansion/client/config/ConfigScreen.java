@@ -644,7 +644,19 @@ public final class ConfigScreen {
 				.option(doubleField("staff.explorerSkillMax", sd.explorerSkillMax, () -> st.explorerSkillMax, v -> st.explorerSkillMax = v, 0, 1))
 				// AB-26 (v1.76)
 				.option(bool("staff.explorerExpeditions", sd.explorerExpeditions, () -> st.explorerExpeditions, v -> st.explorerExpeditions = v))
-				.option(doubleField("staff.explorerExpeditionFee", sd.explorerExpeditionFee, () -> st.explorerExpeditionFee, v -> st.explorerExpeditionFee = v, 0, 10));
+				.option(doubleField("staff.explorerExpeditionFee", sd.explorerExpeditionFee, () -> st.explorerExpeditionFee, v -> st.explorerExpeditionFee = v, 0, 10))
+				// AF: companies
+				.option(bool("company.enabled", d.company.enabled, () -> edit.company.enabled, v -> edit.company.enabled = v))
+				.option(longField("company.foundingCost", d.company.foundingCost, () -> edit.company.foundingCost, v -> edit.company.foundingCost = v, 0, 1_000_000_000L))
+				.option(intField("company.minReputationLevel", d.company.minReputationLevel, () -> edit.company.minReputationLevel, v -> edit.company.minReputationLevel = v, 0, 5))
+				.option(longField("company.branchCost", d.company.branchCost, () -> edit.company.branchCost, v -> edit.company.branchCost = v, 0, 1_000_000_000L))
+				.option(intField("company.maxBranches", d.company.maxBranches, () -> edit.company.maxBranches, v -> edit.company.maxBranches = v, 1, 8))
+				.option(longField("company.branchUpkeep", d.company.branchUpkeep, () -> edit.company.branchUpkeep, v -> edit.company.branchUpkeep = v, 0, 1_000_000L))
+				.option(longField("company.moveCost", d.company.moveCost, () -> edit.company.moveCost, v -> edit.company.moveCost = v, 0, 1_000_000_000L))
+				.option(intField("company.branchesPerStaff", d.company.branchesPerStaff, () -> edit.company.branchesPerStaff, v -> edit.company.branchesPerStaff = v, 0, 8))
+				.option(doubleField("company.halfLifeDays", d.company.halfLifeDays, () -> edit.company.halfLifeDays, v -> edit.company.halfLifeDays = v, 0, 1000))
+				.option(doubleField("company.dailyPoints", d.company.dailyPoints, () -> edit.company.dailyPoints, v -> edit.company.dailyPoints = v, 0, 1_000_000))
+				.option(doubleField("company.rivalStrength", d.company.rivalStrength, () -> edit.company.rivalStrength, v -> edit.company.rivalStrength = v, 0, 100));
 
 		// Client settings are always editable.
 		ConfigCategory.Builder client = category("client")

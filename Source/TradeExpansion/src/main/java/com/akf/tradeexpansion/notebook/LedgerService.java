@@ -346,6 +346,7 @@ public final class LedgerService {
 			if (stocks != null) notes.add(stocks);
 			notes.addAll(LotteryService.reportLines(player, last, today));
 			notes.addAll(com.akf.tradeexpansion.board.AuctionService.reportLines(player, last, today)); // AE (v1.59)
+			notes.addAll(com.akf.tradeexpansion.company.CompanyService.reportLines(player)); // AF (v1.99)
 			if (!sum.active() && notes.isEmpty()) continue;
 			report(player, sum, range[0], range[1], notes).forEach(player::sendSystemMessage);
 		}
@@ -519,7 +520,8 @@ public final class LedgerService {
 				player.getUUID()); // v0.83: the staff page
 		if (book != null && mergeMarkets(player, book)) ledger.setDirty(); // W-1
 		ServerPlayNetworking.send(player, new NotebookS2C(open, reportOn, config().dailyReport, today, days, notes, staff, fromLectern,
-				rankView(book), encyclopedia(book), surveyView(player)));
+				rankView(book), encyclopedia(book), surveyView(player),
+				com.akf.tradeexpansion.company.CompanyService.view(server, player.getUUID())));
 	}
 
 	/** AB-20 (v1.69): the map page: the land sold maps showed around the player. */

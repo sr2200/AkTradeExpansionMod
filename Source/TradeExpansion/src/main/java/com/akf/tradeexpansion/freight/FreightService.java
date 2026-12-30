@@ -141,6 +141,8 @@ public final class FreightService {
 								TradeExpansionEvents.RequestKind.CARGO, market.id(), cargo.source(), cargo.goods(), cargo.item(),
 								cargo.quantity(), reward, true)); // S: only with the owner online (the event carries the player)
 				TradeAdvancements.event(online, TradeAdvancements.CARGO_DELIVERED); // R
+			} else {
+				com.akf.tradeexpansion.company.CompanyService.onRequest(server, owner, market.id(), reward); // AF-4: without the event
 			}
 			if (source != null) {
 				source.requests().removeIf(r -> r.id() == cargo.requestId() && r.isTransport());
@@ -198,6 +200,7 @@ public final class FreightService {
 			DemandService.onCarrierSold(level.getServer(), market, owner, waybill.ownerName(), line.goods(), units, now); // K-2
 			BankService.accounts(level.getServer(), owner).add(owner, total - fee);
 			LedgerService.onFreightSale(level.getServer(), owner, line.goods(), itemCount, total - fee); // T
+			com.akf.tradeexpansion.company.CompanyService.onFreightSale(level.getServer(), owner, market, total); // AF-4
 			itemsSold += itemCount;
 			net += total - fee;
 			fees += fee;

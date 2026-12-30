@@ -75,6 +75,13 @@ public final class MerchantCrest {
 		return (wall ? WALL : STANDING).get(colour);
 	}
 
+	/** The crest as a banner item. */
+	public static ItemStack stack(Crest crest) {
+		ItemStack stack = new ItemStack(block(crest.base(), false).asItem());
+		if (!crest.patterns().equals(BannerPatternLayers.EMPTY)) stack.set(DataComponents.BANNER_PATTERNS, crest.patterns());
+		return stack;
+	}
+
 	/**
 	 * The sign of {@code facility} was right-clicked with a banner: puts the crest up (or, when it is already this crest,
 	 * takes it down). Only the player who built the building may (anyone for a building saved before v1.34, who then

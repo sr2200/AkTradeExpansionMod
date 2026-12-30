@@ -340,6 +340,16 @@ final class StaffTab {
 		return null;
 	}
 
+	/** The list with nobody chosen (AF: where the switch to the company page has its place). */
+	boolean idle() {
+		return mode == Mode.LIST && selectedView() == null;
+	}
+
+	/** AF: staff is off and the player has nobody left: this page is of no use. */
+	boolean useless() {
+		return data != null && !data.info().enabled() && data.staff().isEmpty();
+	}
+
 	// ---- packets and actions ----
 
 	void open() {
@@ -1547,7 +1557,7 @@ final class StaffTab {
 	 * Draws {@code text} wrapped within {@code width} × {@code height}: shrunk (down to 60%) when the lines do not fit,
 	 * and only then cut with "…".
 	 */
-	private static void wrapped(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color) {
+	static void wrapped(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int width, int height, int color) {
 		float scale = 1.0f;
 		List<FormattedCharSequence> lines = font.split(text, width);
 		while (lines.size() * font.lineHeight * scale > height && scale > 0.6f) {

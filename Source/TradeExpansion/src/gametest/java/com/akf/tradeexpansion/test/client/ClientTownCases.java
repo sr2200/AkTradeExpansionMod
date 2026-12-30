@@ -1335,7 +1335,10 @@ final class ClientTownCases {
 			check(!tabShown(context, "town"), "the development tab shows with development.enabled off");
 			screenshot(context, result, "22-9_no_town_tab");
 
-			config(s, c -> c.staff.enabled = false);
+			config(s, c -> {
+				c.staff.enabled = false;
+				c.company.enabled = false; // AF: the tab also has the company page
+			});
 			reopen(s);
 			check(!tabShown(context, "staff"), "the staff tab shows with staff.enabled off (no employees)");
 			s.world.getServer().runOnServer(server -> {

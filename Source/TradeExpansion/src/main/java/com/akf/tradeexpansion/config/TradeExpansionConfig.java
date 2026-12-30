@@ -75,6 +75,7 @@ public final class TradeExpansionConfig {
 	public Lottery lottery = new Lottery();
 	/** Y: guild shares. */
 	public Stocks stocks = new Stocks();
+	public Company company = new Company();
 	/** Z (v1.25): named residents who come to and move between markets. */
 	public Residents residents = new Residents();
 	public Settlement settlement = new Settlement();
@@ -180,6 +181,7 @@ public final class TradeExpansionConfig {
 			of("weather", Weather.CODEC, Weather::new, c -> c.weather, (c, v) -> c.weather = v),
 			of("events", Events.CODEC, Events::new, c -> c.events, (c, v) -> c.events = v),
 			of("stocks", Stocks.CODEC, Stocks::new, c -> c.stocks, (c, v) -> c.stocks = v),
+			of("company", Company.CODEC, Company::new, c -> c.company, (c, v) -> c.company = v),
 			of("residents", Residents.CODEC, Residents::new, c -> c.residents, (c, v) -> c.residents = v),
 			of("settlement", Settlement.CODEC, Settlement::new, c -> c.settlement, (c, v) -> c.settlement = v),
 			of("shop", Shop.CODEC, Shop::new, c -> c.shop, (c, v) -> c.shop = v),
@@ -1012,6 +1014,66 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("eventSensitivity").orElse(d.eventSensitivity).forGetter(c -> c.eventSensitivity),
 					Codec.DOUBLE.fieldOf("volumeSensitivity").orElse(d.volumeSensitivity).forGetter(c -> c.volumeSensitivity)
 			).apply(i, Stocks::new);
+		});
+	}
+
+	/** AF (v1.99): the players' companies. */
+	public static final class Company {
+		/** AF: players can found a company (off: only its funds can be taken back). */
+		public boolean enabled = true;
+		/** AF: copper for founding one. */
+		public long foundingCost = 5_000;
+		/** AF: reputation level at the market for founding and for opening a branch. */
+		public int minReputationLevel = 2;
+		/** AF: the first branch besides the headquarters costs this, each further one this much more. */
+		public long branchCost = 2_000;
+		/** AF: most branches, the headquarters included (the merchant's rank allows fewer at first). */
+		public int maxBranches = 8;
+		/** AF: copper a day for each branch besides the headquarters, on days its owner plays. */
+		public long branchUpkeep = 80;
+		/** AF: copper for moving the headquarters to another branch. */
+		public long moveCost = 2_000;
+		/** AF: one more employee for this many branches besides the headquarters (0: none). */
+		public int branchesPerStaff = 2;
+		/** AF: trade points halve in this many days (0: never). */
+		public double halfLifeDays = 10;
+		/** AF: most trade points a branch makes in a day. */
+		public double dailyPoints = 2_000;
+		/** AF: multiplier of the trade points of the rival guilds. */
+		public double rivalStrength = 1.0;
+
+		public Company() {
+		}
+
+		Company(boolean enabled, long foundingCost, int minReputationLevel, long branchCost, int maxBranches, long branchUpkeep, long moveCost, int branchesPerStaff, double halfLifeDays, double dailyPoints, double rivalStrength) {
+			this.enabled = enabled;
+			this.foundingCost = foundingCost;
+			this.minReputationLevel = minReputationLevel;
+			this.branchCost = branchCost;
+			this.maxBranches = maxBranches;
+			this.branchUpkeep = branchUpkeep;
+			this.moveCost = moveCost;
+			this.branchesPerStaff = branchesPerStaff;
+			this.halfLifeDays = halfLifeDays;
+			this.dailyPoints = dailyPoints;
+			this.rivalStrength = rivalStrength;
+		}
+
+		static final Codec<Company> CODEC = RecordCodecBuilder.create(i -> {
+			Company d = new Company();
+			return i.group(
+					Codec.BOOL.fieldOf("enabled").orElse(d.enabled).forGetter(c -> c.enabled),
+					Codec.LONG.fieldOf("foundingCost").orElse(d.foundingCost).forGetter(c -> c.foundingCost),
+					Codec.INT.fieldOf("minReputationLevel").orElse(d.minReputationLevel).forGetter(c -> c.minReputationLevel),
+					Codec.LONG.fieldOf("branchCost").orElse(d.branchCost).forGetter(c -> c.branchCost),
+					Codec.INT.fieldOf("maxBranches").orElse(d.maxBranches).forGetter(c -> c.maxBranches),
+					Codec.LONG.fieldOf("branchUpkeep").orElse(d.branchUpkeep).forGetter(c -> c.branchUpkeep),
+					Codec.LONG.fieldOf("moveCost").orElse(d.moveCost).forGetter(c -> c.moveCost),
+					Codec.INT.fieldOf("branchesPerStaff").orElse(d.branchesPerStaff).forGetter(c -> c.branchesPerStaff),
+					Codec.DOUBLE.fieldOf("halfLifeDays").orElse(d.halfLifeDays).forGetter(c -> c.halfLifeDays),
+					Codec.DOUBLE.fieldOf("dailyPoints").orElse(d.dailyPoints).forGetter(c -> c.dailyPoints),
+					Codec.DOUBLE.fieldOf("rivalStrength").orElse(d.rivalStrength).forGetter(c -> c.rivalStrength)
+			).apply(i, Company::new);
 		});
 	}
 

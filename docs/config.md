@@ -695,6 +695,24 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `staff.explorerExpeditionFee` | `1.5` | 0〜10 | 資源ワールドの遺跡へ送る時、探検家の給金に掛ける倍率 | `"explorerExpeditionFee": 2` |
 | `staff.showEmployees` | `true` | true / false | 番頭と、雇った村にいる運び屋を、市場の近くに村人として立たせる（話しかけると雇い人タブが開く） | `"showEmployees": false` |
 
+## 自分の商会（company）
+
+タブ：雇い人（雇い人の設定の後）。設計書 AF章
+
+| キー | 既定値 | 範囲 | 説明 | 設定例 |
+|---|---|---|---|---|
+| `company.enabled` | `true` | true / false | 自分の商会を興し、村に支店を出せる。OFF でも、商会の資金を出す・商会をたたむことはできる | `"enabled": false` |
+| `company.foundingCost` | `5000` | 0〜1,000,000,000 | 商会を興す時に払う額（c） | `"foundingCost": 10000` |
+| `company.minReputationLevel` | `2` | 0〜5 | 創業する村・支店を出す村で要る評判の段階（2 = 常連、0 で条件なし） | `"minReputationLevel": 1` |
+| `company.branchCost` | `2000` | 0〜1,000,000,000 | 本店を除く1つ目の支店の費用（c）。2つ目からは、この額ずつ高くなる | `"branchCost": 1000` |
+| `company.maxBranches` | `8` | 1〜8 | 本店を含む支店の数の上限（商人の位が低いうちは、これより少ない） | `"maxBranches": 4` |
+| `company.branchUpkeep` | `80` | 0〜1,000,000 | 本店以外の支店1つの1日の維持費（c）。持ち主がゲームに入った日だけかかる | `"branchUpkeep": 0` |
+| `company.moveCost` | `2000` | 0〜1,000,000,000 | 本店をほかの支店へ移す費用（c） | `"moveCost": 500` |
+| `company.branchesPerStaff` | `2` | 0〜8 | 本店以外の支店がこの数だけ開いているごとに、雇い人の上限が1人増える（0 で増えない） | `"branchesPerStaff": 1` |
+| `company.halfLifeDays` | `10` | 0〜1000 | 村で貯めた商い点が半分に減るまでの日数（0 で減らない） | `"halfLifeDays": 20` |
+| `company.dailyPoints` | `2000` | 0〜1,000,000 | 1つの村で1日に貯まる商い点の上限 | `"dailyPoints": 5000` |
+| `company.rivalStrength` | `1.0` | 0〜100 | 村で勢力を争う8つの商会の点の倍率（小さいほど勢力を取りやすい） | `"rivalStrength": 0.5` |
+
 ## ログ・コマンド・バニラ（log / command / vanilla）
 
 タブ：その他

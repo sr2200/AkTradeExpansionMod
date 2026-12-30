@@ -1,0 +1,214 @@
+package com.akf.tradeexpansion.test.client;
+
+import com.akf.tradeexpansion.client.MarketScreen;
+import com.akf.tradeexpansion.client.NotebookScreen;
+import com.akf.tradeexpansion.company.CompanyData;
+import com.akf.tradeexpansion.config.ConfigManager;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.currency.WalletService;
+import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.market.MarketClock;
+import com.akf.tradeexpansion.notebook.LedgerService;
+import com.akf.tradeexpansion.test.CaseResult;
+import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.akf.tradeexpansion.test.client.ClientUtil.*;
+
+/** Client cases of a player's own company (design AF) — checklist chapter 71. */
+final class ClientCompanyCases {
+	private ClientCompanyCases() {
+	}
+
+	private static final String K = "screen.ak_trade_expansion.company.";
+	private static final int[][] SIZES = {{854, 480, 0}, {854, 480, 4}, {1920, 1080, 0}};
+
+	private static String text(String key, Object... args) {
+		return Component.translatable(key, args).getString();
+	}
+
+	private static void resize(ClientGameTestContext context, int[] size) {
+		context.getInput().resizeWindow(size[0], size[1]);
+		context.runOnClient(client -> {
+			client.options.guiScale().set(size[2]);
+			client.resizeGui();
+		});
+		context.waitTicks(3);
+	}
+
+	private static void layouts(ClientGameTestContext context, CaseResult.Builder result, String what, List<String> problems) {
+		for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+			ClientChecklistTests.setLanguage(context, language);
+			for (int[] size : SIZES) {
+				resize(context, size);
+				ClientChecklistTests.checkLayout(context, result, String.format("%s %s %dx%d GUI %s", what, language, size[0], size[1],
+						size[2] == 0 ? "auto" : size[2]), size[1] == 480 && size[2] == 0, problems, null);
+			}
+		}
+		resize(context, SIZES[0]);
+		ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+	}
+
+	private static void press(ClientGameTestContext context, Object tab, String field) {
+		AbstractWidget w = context.computeOnClient(c -> (AbstractWidget) get(tab, field));
+		check(context.computeOnClient(c -> w.isVisible() && w.active), "%s cannot be pressed", field);
+		clickWidget(context, w);
+		context.waitTicks(2);
+	}
+
+	private static CompanyData.Company company(Session s) {
+		return s.world.getServer().computeOnServer(server -> CompanyData.get(server).find(player(server).getUUID()));
+	}
+
+	private static void shows(ClientGameTestContext context, String... expected) {
+		String shown = ClientStaffCases.all(context);
+		for (String e : expected) check(shown.contains(ClientStaffCases.squeeze(e)), "the screen does not say \"%s\": %s", e, shown);
+	}
+
+	/**
+	 * 71-1: the staff tab's "商会" shows the founding page with what is needed; typing a name ("e" too) and "創業" founds a
+	 * company, the page then has its name, crest, funds and the ranking of the village; money goes in and out, the list
+	 * turns to the branches, renaming and giving up ask first. 71-9 (part): the board's first line and the notebook's page.
+	 * No text overlaps in Japanese and English at three sizes.
+	 */
+	static void companyPage(Session s, CaseResult.Builder result, CaseResult.Builder also) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		BlockPos stall = s.stall;
+		List<String> problems = new ArrayList<>();
+		TradeExpansionConfig[] old = new TradeExpansionConfig[1];
+		Market.Standing[] standing = new Market.Standing[1];
+		ItemStack[] held = new ItemStack[1];
+		s.world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			old[0] = ConfigManager.copy(TradeExpansionConfig.get());
+			TradeExpansionConfig config = ConfigManager.copy(old[0]);
+			config.merchant.ranks = false; // the rank is looked at on the server's side
+			ConfigManager.apply(config);
+			Market market = market(server, stall);
+			standing[0] = market.standing(player.getUUID());
+			market.setStanding(new Market.Standing(player.getUUID(), 300, MarketClock.now(server.overworld())));
+			held[0] = player.getMainHandItem().copy();
+			WalletService.give(player, 20_000);
+		});
+		try {
+			context.setScreen(() -> null);
+			context.waitTicks(2);
+			MarketScreen screen = ClientChecklistTests.openStall(s);
+			ClientStaffCases.staffTabOf(context, screen);
+			Object tab = context.computeOnClient(c -> get(screen, "companyTab"));
+			screenshot(context, result, "71-1_staff_with_switch");
+			press(context, tab, "switchButton");
+			check(waitClient(context, c -> (Boolean) get(tab, "shown") && get(tab, "data") != null, 60), "no company page");
+			shows(context, text(K + "need.rank"), text(K + "found", "5,000c"), text(K + "name"));
+			check(!context.computeOnClient(c -> ((AbstractWidget) get(tab, "confirmButton")).active), "\"創業\" can be pressed without a name");
+			layouts(context, result, "company_found", problems);
+
+			AbstractWidget nameBox = context.computeOnClient(c -> (AbstractWidget) get(tab, "nameBox"));
+			clickWidget(context, nameBox);
+			context.getInput().typeChars("Reed");
+			context.waitTicks(2);
+			context.getInput().pressKey(options -> options.keyInventory); // "e" is typed, not "close"
+			context.waitTicks(2);
+			check(context.computeOnClient(c -> c.gui.screen()) == screen, "the inventory key closed the screen while typing");
+			s.world.getServer().runOnServer(server -> player(server).setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.BANNER.red())));
+			long money = serverMoney(s);
+			press(context, tab, "confirmButton");
+			for (int i = 0; i < 60 && company(s) == null; i++) context.waitTick();
+			CompanyData.Company c1 = company(s);
+			check(c1 != null && c1.name().startsWith("Reed"), "no company was founded: %s", c1 == null ? null : c1.name());
+			check(money - serverMoney(s) == 5_000, "founding took %dc", money - serverMoney(s));
+			context.waitTicks(3);
+			shows(context, c1.name(), text(K + "title.shares"), text(K + "funds", "0c"), text(K + "here.headquarters"));
+
+			press(context, tab, "depositLargeButton");
+			for (int i = 0; i < 60 && company(s).funds() == 0; i++) context.waitTick();
+			check(company(s).funds() == 1_000, "+1,000c: funds %d", company(s).funds());
+			context.waitTicks(3);
+			// A long name, a made-up second branch and a share, for the layouts
+			s.world.getServer().runOnServer(server -> {
+				CompanyData.Company c = CompanyData.get(server).find(player(server).getUUID());
+				c.branch(c.headquarters()).setPoints(1_234, MarketClock.now(server.overworld()));
+				set(c, "name", "とても長い名前の暁の貿易商会本家二十字");
+				com.akf.tradeexpansion.company.CompanyService.send(player(server), market(server, stall));
+			});
+			context.waitTicks(4);
+			layouts(context, result, "company_shares", problems);
+			press(context, tab, "listButton");
+			shows(context, text(K + "title.branches", 1, 8));
+			layouts(context, result, "company_branches", problems);
+			press(context, tab, "renameButton");
+			layouts(context, result, "company_rename", problems);
+			press(context, tab, "cancelButton");
+
+			try {
+				// The board's first line opens this page
+				context.clickScreenButton("screen.ak_trade_expansion.tab.board");
+				context.waitTicks(10);
+				shows(context, "村の勢力：1位");
+				layouts(context, also, "board_with_company", problems);
+				int x = context.computeOnClient(c -> leftPos(screen)) + constant(MarketScreen.class, "LIST_X") + 40;
+				int y = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y") + 6;
+				clickAt(context, x, y);
+				context.waitTicks(4);
+				check(context.computeOnClient(c -> String.valueOf(get(screen, "tab")).equals("STAFF") && (Boolean) get(tab, "shown")),
+						"the board's line did not open the company page");
+
+				// The notebook's staff page
+				context.setScreen(() -> null);
+				context.waitTicks(2);
+				s.world.getServer().runOnServer(server -> LedgerService.send(player(server), true));
+				context.waitForScreen(NotebookScreen.class);
+				context.waitTicks(3);
+				clickWidget(context, text("screen.ak_trade_expansion.notebook.tab.staff"));
+				context.waitTicks(2);
+				clickWidget(context, text(K + "to_company"));
+				context.waitTicks(2);
+				shows(context, text(K + "title.branches", 1, 8), text(K + "extra_staff", 0));
+				layouts(context, also, "notebook_company", problems);
+			} catch (Throwable t) {
+				throw new ClientChecklistTests.AlsoFailed(t);
+			}
+
+			// Giving it up asks first
+			context.setScreen(() -> null);
+			context.waitTicks(2);
+			MarketScreen again = ClientChecklistTests.openStall(s);
+			ClientStaffCases.staffTabOf(context, again);
+			Object tab2 = context.computeOnClient(c -> get(again, "companyTab"));
+			press(context, tab2, "switchButton");
+			press(context, tab2, "dissolveButton");
+			check(company(s) != null, "given up without asking");
+			layouts(context, result, "company_dissolve", problems);
+			money = serverMoney(s);
+			press(context, tab2, "confirmButton");
+			for (int i = 0; i < 60 && company(s) != null; i++) context.waitTick();
+			check(company(s) == null && serverMoney(s) - money == 1_000, "giving up paid %dc", serverMoney(s) - money);
+			context.waitTicks(3);
+			shows(context, text(K + "need.rank"));
+		} finally {
+			resize(context, SIZES[0]);
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			context.setScreen(() -> null);
+			s.world.getServer().runOnServer(server -> {
+				ServerPlayer player = player(server);
+				CompanyData.get(server).all().removeIf(c -> c.owner().equals(player.getUUID()));
+				player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held[0]);
+				market(server, stall).setStanding(standing[0] != null ? standing[0]
+						: new Market.Standing(player.getUUID(), 0, MarketClock.now(server.overworld())));
+				ConfigManager.apply(old[0]);
+			});
+			context.waitTicks(2);
+		}
+		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+}

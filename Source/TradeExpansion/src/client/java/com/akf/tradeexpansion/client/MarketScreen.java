@@ -171,6 +171,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	private final List<Button[]> mintButtons = new ArrayList<>();
 	/** Q (v0.48): the staff tab (its own widgets and drawing). */
 	private final StaffTab staffTab = new StaffTab(this);
+	/** AF (v1.99): the company page of the staff tab. */
+	private final CompanyTab companyTab = new CompanyTab(this);
 	private final TownTab townTab = new TownTab(this);
 	private final BankTab bankTab = new BankTab(this);
 	private final BoardTab boardTab = new BoardTab(this);
@@ -322,6 +324,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		questTab.init(b -> addRenderableWidget(b), x, y, panelX); // J
 		boardTab.init(b -> addRenderableWidget(b), x, y, panelX); // I
 		staffTab.init(b -> addRenderableWidget(b), x, y, panelX);
+		companyTab.init(w -> addRenderableWidget(w), x, y, panelX); // AF
 		hiddenByHelp.clear();
 		int helpX = imageWidth - HELP_SIZE - 6;
 		int helpY = imageHeight - HELP_SIZE - 6;
@@ -461,6 +464,27 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 	/** As {@link #fit}, but shrunk down to {@code minScale} before it is cut. */
 	void fit(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color, boolean shadow, float minScale) {
 		fitText(g, text, x, y, maxWidth, color, shadow, minScale);
+	}
+
+	/** AF: the player's company and the shares at this market. */
+	public void onCompany(com.akf.tradeexpansion.network.CompanyS2C data) {
+		companyTab.onData(data);
+	}
+
+	CompanyTab company() {
+		return companyTab;
+	}
+
+	/** AF: from the board's line on the shares: the company page of the staff tab. */
+	void openCompany() {
+		if (!staffAvailable()) return;
+		setTab(Tab.STAFF);
+		companyTab.show();
+		updateButtons();
+	}
+
+	private boolean companyShown() {
+		return tab == Tab.STAFF && companyTab.shown();
 	}
 
 	/** Q: the staff tab's data. */
@@ -654,6 +678,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		if (newTab == Tab.STAFF) {
 			staffOpened = true;
 			staffTab.open();
+			companyTab.reset();
 		}
 		updateButtons();
 	}
@@ -762,7 +787,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			case QUEST -> questTab.rowCount(); // AB-14 (v1.44): the map shop under the requests, AB-20 (v1.62): the surveyed maps, AB-21 (v1.65): the appraiser
 			// A market's goods list has a header line, so one row fewer fits: count it as one more row.
 			case BOARD -> boardTab.rowCount();
-			case STAFF -> staffTab.rowCount();
+			case STAFF -> companyTab.shown() ? companyTab.rowCount() : staffTab.rowCount();
 			default -> 0;
 		};
 	}
@@ -880,7 +905,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			tabButtons.get(Tab.TOWN).setVisible(townAvailable());
 		tabButtons.get(Tab.STAFF).setVisible(staffAvailable());
 		}
-		staffTab.updateButtons(tab == Tab.STAFF && !sellAllOpen);
+		companyTab.updateButtons(tab == Tab.STAFF && !sellAllOpen, staffTab.idle(), staffTab.useless()); // AF: may turn to its page
+		staffTab.updateButtons(tab == Tab.STAFF && !sellAllOpen && !companyTab.shown());
 		sellAllConfirmButton.setVisible(sellAllOpen);
 		sellAllCancelButton.setVisible(sellAllOpen);
 		sellAllConfirmButton.active = sellAllOpen && !sellAllPending && sellAllTotal() > 0;
@@ -1020,6 +1046,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		visibleGoods = null;
 		autoSelectFromSellSlot();
 		staffTab.tick(tab == Tab.STAFF);
+		companyTab.tick(tab == Tab.STAFF);
 		// The box's prices recover over time like the single-sale preview: the server prices the sale when it arrives,
 		// so a box priced only when the snapshot came would be refused after a wait at a price on a rounding edge.
 		if (sellAllOpen && !sellAllPending) rebuildSellAll();
@@ -1076,7 +1103,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		if (tab == Tab.BANK && bankTab.click(mx, my)) return true;
 		if (tab == Tab.TOWN && townTab.click(mx, my)) return true;
 		if (mx >= LIST_X && mx < LIST_X + listW - SCROLLBAR_W && my >= LIST_Y && my < LIST_Y + rows * ROW_H
-				&& (tradeTab() || tab == Tab.QUEST || tab == Tab.BOARD || tab == Tab.STAFF && staffTab.scrollable())) {
+				&& (tradeTab() || tab == Tab.QUEST || tab == Tab.BOARD || tab == Tab.STAFF && (companyTab.shown() || staffTab.scrollable()))) {
 			int index = scroll + (int) ((my - LIST_Y) / ROW_H);
 			switch (tab) {
 				case BUY, SELL -> {
@@ -1087,7 +1114,9 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 					}
 				}
 				case QUEST -> questTab.clickRow(index);
-				case STAFF -> staffTab.clickRow(index);
+				case STAFF -> {
+					if (!companyTab.shown()) staffTab.clickRow(index);
+				}
 				case BOARD -> boardTab.clickRow(index);
 				default -> {
 				}
@@ -1105,6 +1134,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			closeHelp();
 			return true;
 		}
+		if (companyShown() && companyTab.keyPressed(event)) return true; // AF: typing the company's name
 		return super.keyPressed(event);
 	}
 
@@ -1122,7 +1152,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		if (tab == Tab.TOWN && mouseX - leftPos < panelX && mouseY - topPos < LIST_Y + rows * ROW_H && townTab.scroll(scrollY)) {
 			return true;
 		}
-		int maxScroll = tab == Tab.STAFF && staffTab.summaryOverflows() ? staffTab.summaryTotal() - staffTab.summaryVisible() // v0.77: by line
+		int maxScroll = tab == Tab.STAFF && !companyTab.shown() && staffTab.summaryOverflows() ? staffTab.summaryTotal() - staffTab.summaryVisible() // v0.77: by line
 				: Math.max(0, rowCount() - rows);
 		if (maxScroll > 0 && mouseX - leftPos < panelX && mouseY - topPos < LIST_Y + rows * ROW_H) {
 			scroll = Math.clamp(scroll - (int) Math.signum(scrollY), 0, maxScroll);
@@ -1171,7 +1201,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 			case TOWN -> townTab.extract(g, lx, ly, x + panelX, y, mouseX, mouseY);
 			case QUEST -> questTab.extract(g, lx, ly, x + panelX, y, mouseX, mouseY);
 			case BOARD -> boardTab.extract(g, lx, ly, mouseX, mouseY);
-			case STAFF -> staffTab.extract(g, lx, ly, listW, rows, scroll, x + panelX, y, mouseX, mouseY);
+			case STAFF -> {
+				if (companyTab.shown()) companyTab.extract(g, lx, ly, listW, rows, scroll, x + panelX, y, mouseX, mouseY);
+				else staffTab.extract(g, lx, ly, listW, rows, scroll, x + panelX, y, mouseX, mouseY);
+			}
 			default -> {
 				if (snapshot == null) {
 					g.text(font, Component.translatable("screen.ak_trade_expansion.loading"), lx + 4, ly + 4, COLOR_WHITE);
@@ -1231,10 +1264,10 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 
 	/** The goods / requests / board list, or {@code null} on tabs without a list. */
 	private Scrollbar listScrollbar() {
-		if (tab == Tab.STAFF && staffTab.summaryOverflows() && !sellAllOpen) { // v0.77: the hiring setup page, by line
+		if (tab == Tab.STAFF && !companyTab.shown() && staffTab.summaryOverflows() && !sellAllOpen) { // v0.77: the hiring setup page, by line
 			return new Scrollbar(leftPos + LIST_X + listW - SCROLLBAR_W, topPos + LIST_Y, rows * ROW_H, staffTab.summaryTotal(), staffTab.summaryVisible());
 		}
-		if (!(tradeTab() || tab == Tab.QUEST || tab == Tab.BOARD || tab == Tab.STAFF && staffTab.scrollable()) || sellAllOpen) return null;
+		if (!(tradeTab() || tab == Tab.QUEST || tab == Tab.BOARD || tab == Tab.STAFF && (companyTab.shown() || staffTab.scrollable())) || sellAllOpen) return null;
 		return new Scrollbar(leftPos + LIST_X + listW - SCROLLBAR_W, topPos + LIST_Y, rows * ROW_H, rowCount(), rows);
 	}
 

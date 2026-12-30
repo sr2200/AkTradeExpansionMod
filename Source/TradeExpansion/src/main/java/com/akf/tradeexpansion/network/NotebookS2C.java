@@ -29,9 +29,11 @@ import java.util.List;
  * @param rank          W-1: the player's merchant's rank and what it takes to rise
  * @param encyclopedia  W-2: the goods encyclopedia by category
  * @param survey        AB-20 (v1.69): the land sold maps showed, around the player
+ * @param company       AF (v1.99): the player's company, on the staff page
  */
 public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled, long today, List<DayView> days, List<NoteView> notes,
-		List<StaffS2C.View> staff, boolean lectern, RankView rank, List<CategoryView> encyclopedia, SurveyView survey)
+		List<StaffS2C.View> staff, boolean lectern, RankView rank, List<CategoryView> encyclopedia, SurveyView survey,
+		java.util.Optional<CompanyS2C.View> company)
 		implements CustomPacketPayload {
 	public static final Type<NotebookS2C> TYPE = new Type<>(TradeExpansion.id("notebook"));
 
@@ -285,6 +287,7 @@ public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled,
 		RankView.CODEC.encode(buf, rank);
 		CategoryView.CODEC.apply(ByteBufCodecs.list()).encode(buf, encyclopedia);
 		SurveyView.CODEC.encode(buf, survey);
+		ByteBufCodecs.optional(CompanyS2C.View.CODEC).encode(buf, company);
 	}
 
 	private static NotebookS2C read(RegistryFriendlyByteBuf buf) {
@@ -301,7 +304,7 @@ public record NotebookS2C(boolean open, boolean reportOn, boolean reportEnabled,
 		RankView rank = RankView.CODEC.decode(buf);
 		List<CategoryView> encyclopedia = CategoryView.CODEC.apply(ByteBufCodecs.list()).decode(buf);
 		return new NotebookS2C(open, reportOn, reportEnabled, today, days, notes, staff, lectern, rank, encyclopedia,
-				SurveyView.CODEC.decode(buf));
+				SurveyView.CODEC.decode(buf), ByteBufCodecs.optional(CompanyS2C.View.CODEC).decode(buf));
 	}
 
 	@Override

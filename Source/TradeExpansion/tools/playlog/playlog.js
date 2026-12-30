@@ -306,6 +306,14 @@ section('商会の株', all(/^STOCKS day \d+: (.*)/), ms => {
 	p(`買った ${buys.length}回 ${c(sum(buys.map(m => num(m[1]))))}、売った ${sells.length}回 ${c(sum(sells.map(m => num(m[1]))))}`);
 	p(`今の持ち株：買値 ${c(sum(held.map(s => s.cost)))}、値打ち ${c(sum(held.map(s => s.shares * price[s.guild])))}`);
 });
+section('自分の商会', all(/^COMPANY DAY (-?\d+) (\S+) upkeep=([\d,]+)c funds=([\d,]+)c shares(.*)/), ms => {
+	const shares = {};
+	for (const m of ms) for (const [, market, v] of m[5].matchAll(/#(\d+)=([\d.]+)%/g)) (shares[`${m[2]} 市場${market}`] ??= []).push(+v);
+	for (const [who, v] of Object.entries(shares)) p(`${who} の勢力：${v[0]}% → ${v.at(-1)}%（${v.length}日、最大 ${Math.max(...v)}%、平均 ${avg(v).toFixed(1)}%）`);
+	p(`維持費 ${c(sum(ms.map(m => num(m[3]))))}（${ms.length}日）、最後の資金 ${ms.at(-1)[4]}c、休業のあった日 ${ms.filter(m => m[5].includes('(closed)')).length}`);
+	for (const m of all(/ COMPANY (\w+) @market#(\d+) amount=([\d,]+c) funds=([\d,]+c) branches=(\d+)/)) p(`日${m.day ?? '?'} ${m[1]} 市場${m[2]} ${m[3]}（資金 ${m[4]}、支店 ${m[5]}）`);
+	for (const m of all(/^COMPANY SHARE (\S+) @market#(\d+) tier (\d) \(([\d.]+)%\)/)) p(`日${m.day ?? '?'} ${m[1]} 市場${m[2]} が「${['新参', '顔なじみ', '有力', '筆頭'][m[3]]}」に（${m[4]}%）`);
+});
 section('宝くじ', all(/ (LOTTERY_TICKET|SCRATCH_CARD)x(\d+) ([\d,]+)c/), ms => {
 	p(`買った：${ms.map(m => `${m[1] === 'SCRATCH_CARD' ? 'スクラッチ' : '券'} ${m[2]}枚 ${m[3]}c`).join('、')}`);
 	p(`抽選：${all(/^LOTTERY round (\d+) number (\S+) jackpot ([\d,]+c x\d+)/).map(m => `第${m[1]}回 ${m[2]}（1等 ${m[3]}）`).join('、') || 'まだ'}`);

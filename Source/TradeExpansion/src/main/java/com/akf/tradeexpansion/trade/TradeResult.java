@@ -80,7 +80,21 @@ public enum TradeResult {
 	/** AB-17 (v1.58): another player already escorts the trader of this request. */
 	ESCORT_TAKEN,
 	/** AE (v1.59): the player's own bid leads the auction already. */
-	AUCTION_LEADING;
+	AUCTION_LEADING,
+	/** AF: the merchant's rank is too low to found a company. */
+	COMPANY_RANK,
+	/** AF: no name was given. */
+	COMPANY_NAME,
+	/** AF: no company can be at this market (a settlement that is no village yet). */
+	COMPANY_PLACE,
+	/** AF: as many branches as the merchant's rank allows. */
+	COMPANY_LIMIT,
+	/** AF: the company has no branch at this market. */
+	COMPANY_NO_BRANCH,
+	/** AF: the company's funds do not hold that much. */
+	COMPANY_FUNDS,
+	/** AF: no banner in the hand, and no crest on a building. */
+	COMPANY_NO_BANNER;
 
 	public static final StreamCodec<ByteBuf, TradeResult> STREAM_CODEC =
 			ByteBufCodecs.VAR_INT.map(i -> values()[i], TradeResult::ordinal);

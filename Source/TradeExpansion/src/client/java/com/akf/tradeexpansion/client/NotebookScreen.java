@@ -85,6 +85,8 @@ public class NotebookScreen extends Screen {
 	private int surveyZoom = 1;
 	private SurveyMath.ChunkSet surveyed;
 	private List<int[]> surveyRuns;
+	/** AF (v1.99): the staff page shows the player's company instead of the employees. */
+	private boolean companyPage;
 	/** Width of the "take" button in the bottom row (0: not shown). */
 	private int takeWidth;
 
@@ -140,6 +142,13 @@ public class NotebookScreen extends Screen {
 			reportButton.setTooltip(Tooltip.create(Component.translatable(data.reportEnabled()
 					? "screen.ak_trade_expansion.notebook.report.tooltip" : "screen.ak_trade_expansion.notebook.report.disabled")));
 			addRenderableWidget(reportButton);
+		}
+		if (tab == Tab.STAFF && data.company().isPresent()) { // AF
+			addRenderableWidget(FittedButton.create(Component.translatable(companyPage ? "screen.ak_trade_expansion.company.to_staff" : "screen.ak_trade_expansion.company.to_company"), b -> {
+				companyPage = !companyPage;
+				scroll = 0;
+				rebuildWidgets();
+			}, left + 6, top + panelH - 22, 80, 18));
 		}
 		if (selectedGoods == null) {
 			List<GoodsRow> rows = goodsRows();
@@ -257,10 +266,10 @@ public class NotebookScreen extends Screen {
 			case TODAY, YESTERDAY -> pageGoods().size();
 			case DAYS -> data.days().size();
 			case PRICES -> selectedGoods == null ? 0 : priceRows(selectedGoods).size();
-			case STAFF -> data.staff().size();
+			case STAFF -> companyShown() ? data.company().get().branches().size() : data.staff().size();
 			case RANK, ENCYCLOPEDIA, SURVEY -> 0;
 		};
-		int max = Math.max(0, total - visibleRows(tab == Tab.DAYS ? 1 : tab == Tab.STAFF ? 0 : 3));
+		int max = Math.max(0, total - visibleRows(tab == Tab.DAYS ? 1 : tab == Tab.STAFF ? companyShown() ? 2 : 0 : 3));
 		scroll = Math.clamp(scroll + step, 0, max);
 		return true;
 	}
@@ -306,7 +315,10 @@ public class NotebookScreen extends Screen {
 			case YESTERDAY -> extractDay(g, mouseX, mouseY, data.today() - 1);
 			case DAYS -> extractDays(g, mouseX, mouseY);
 			case PRICES -> extractPrices(g, mouseX, mouseY);
-			case STAFF -> extractStaff(g, mouseX, mouseY);
+			case STAFF -> {
+				if (companyShown()) extractCompany(g, mouseX, mouseY);
+				else extractStaff(g, mouseX, mouseY);
+			}
 			case RANK -> extractRank(g, mouseX, mouseY);
 			case ENCYCLOPEDIA -> extractEncyclopedia(g, mouseX, mouseY);
 			case SURVEY -> extractSurvey(g, mouseX, mouseY);
@@ -670,6 +682,45 @@ public class NotebookScreen extends Screen {
 			lines.add(2, Component.translatable("screen.ak_trade_expansion.staff.purse", CoinItem.formatCopper(hovered.purse())));
 			lines.add(Component.translatable("screen.ak_trade_expansion.notebook.staff.hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
 			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, lines), Optional.empty(), mouseX, mouseY);
+		}
+	}
+
+	private boolean companyShown() {
+		return companyPage && data.company().isPresent();
+	}
+
+	/** AF (v1.99): the player's company: its name, funds and upkeep, and one row per branch (details in the tooltip). */
+	private void extractCompany(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		com.akf.tradeexpansion.network.CompanyS2C.View c = data.company().get();
+		int x = left + 8;
+		int w = panelW - 16;
+		int y = listTop();
+		int nx = x;
+		if (!c.crest().isEmpty()) {
+			g.item(c.crest(), x, y + 2);
+			nx += 20;
+		}
+		String count = Component.translatable("screen.ak_trade_expansion.company.title.branches", c.branches().size(), c.limit()).getString();
+		int cw = Math.min(font.width(count), w / 2);
+		fitText(g, count, x + w - cw, y + 2, cw, COLOR_MUTED);
+		cutText(g, c.name(), nx, y + 2, x + w - cw - 6 - nx, COLOR_TEXT);
+		fitText(g, Component.translatable("screen.ak_trade_expansion.company.funds", CoinItem.formatCopper(c.funds())).getString() + "　"
+				+ Component.translatable("screen.ak_trade_expansion.company.upkeep", CoinItem.formatCopper(c.upkeep())).getString() + "　"
+				+ Component.translatable("screen.ak_trade_expansion.company.extra_staff", c.extraStaff()).getString(), nx, y + 13, x + w - nx, COLOR_MUTED);
+		int listY = y + 24;
+		int rows = visibleRows(2);
+		scroll = Math.clamp(scroll, 0, Math.max(0, c.branches().size() - rows));
+		for (int i = 0; i < rows && scroll + i < c.branches().size(); i++) {
+			com.akf.tradeexpansion.network.CompanyS2C.BranchView b = c.branches().get(scroll + i);
+			int ry = listY + i * ROW_H;
+			boolean over = mouseX >= x && mouseX < x + w && mouseY >= ry && mouseY < ry + ROW_H;
+			if (over) g.fill(x, ry, x + w, ry + ROW_H, COLOR_HOVER);
+			g.item(CompanyTab.icon(b), x + 1, ry + 1);
+			String text = CompanyTab.state(b).getString() + " " + CompanyTab.percent(b.permille());
+			int tw = font.width(text);
+			g.text(font, text, x + w - 2 - tw, ry + 5, b.closed() ? COLOR_LOSS : COLOR_TEXT, false);
+			cutText(g, b.name().getString(), x + 20, ry + 5, w - 28 - tw, COLOR_TEXT);
+			if (over) g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, CompanyTab.tooltip(b)), Optional.empty(), mouseX, mouseY);
 		}
 	}
 
