@@ -1,0 +1,199 @@
+package com.akf.tradeexpansion.core;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+
+/**
+ * C-9 (v2.27): finds where a railway can run over the terrain (A*), one block up or down a step. The work is done in
+ * slices ({@link #run}) so that a tick never takes long, and waits where the terrain is not loaded yet.
+ * <p>
+ * Directions are 0 south, 1 west, 2 north, 3 east (Minecraft's 2D data values).
+ */
+public final class RailPlanner {
+	private static final int[] DX = {0, -1, 0, 1};
+	private static final int[] DZ = {1, 0, -1, 0};
+	private static final double TURN = 0.5;
+	private static final double SLOPE = 0.8;
+	/** Above 1: far fewer places are looked at, for a way that may be a little longer than the best. */
+	private static final double GREED = 2;
+	/** How far back a path is checked for running into itself. */
+	private static final int LOOP_CHECK = 16;
+
+	public interface Terrain {
+		/** What a rail at this place costs on top of the distance (0: natural ground); negative: no rail can be here. */
+		double cost(int x, int y, int z);
+
+		/** The second block above the rail is free too (needed on slopes). */
+		boolean headroom(int x, int y, int z);
+
+		/** The column and those around it are loaded; false: they are asked for, and the search waits. */
+		boolean ready(int x, int z);
+	}
+
+	/**
+	 * A rail of the path.
+	 *
+	 * @param dir the direction it was entered in, -1 for the first one
+	 * @param dy  the step up (1) or down (-1) with which it was entered
+	 */
+	public record Cell(int x, int y, int z, int dir, int dy) {
+		public static Cell start(int x, int y, int z) {
+			return new Cell(x, y, z, -1, 0);
+		}
+
+		public boolean samePlace(Cell o) {
+			return x == o.x && y == o.y && z == o.z;
+		}
+	}
+
+	/** Where to go: this very block ({@code reach} 0), or beside it (at most {@code reach} blocks away, one up or down). */
+	public record Goal(int x, int y, int z, int reach) {
+		public boolean reached(int px, int py, int pz) {
+			if (reach == 0) return px == x && py == y && pz == z;
+			int side = Math.max(Math.abs(px - x), Math.abs(pz - z));
+			return side >= 1 && side <= reach && Math.abs(py - y) <= 1;
+		}
+
+		double distance(int px, int py, int pz) {
+			return Math.max(Math.max(0, Math.abs(px - x) + Math.abs(pz - z) - 2 * reach), Math.abs(py - y) - 1);
+		}
+	}
+
+	public enum End { GOAL, NONE }
+
+	private record Node(Cell cell, Node parent, double g, double h) {
+		double f() {
+			return g + GREED * h;
+		}
+	}
+
+	private final Terrain terrain;
+	private final Goal goal;
+	private final int maxNodes;
+	private final PriorityQueue<Node> open = new PriorityQueue<>(Comparator.comparingDouble(Node::f).thenComparingDouble(Node::h));
+	private final Map<Cell, Double> best = new HashMap<>();
+	private int expanded;
+	private End end;
+	private List<Cell> path = List.of();
+	private Node nearest;
+	private boolean waiting;
+
+	public RailPlanner(Terrain terrain, List<Cell> starts, Goal goal, int maxNodes) {
+		this.terrain = terrain;
+		this.goal = goal;
+		this.maxNodes = maxNodes;
+		for (Cell c : starts) add(new Node(c, null, 0, goal.distance(c.x, c.y, c.z)));
+	}
+
+	/** Looks at up to {@code budget} places more; true when finished ({@link #end}); false also while waiting for chunks. */
+	public boolean run(int budget) {
+		while (end == null && budget-- > 0) {
+			Node n = open.peek();
+			if (n == null || expanded > maxNodes) {
+				end = End.NONE;
+				break;
+			}
+			Cell c = n.cell;
+			if (!terrain.ready(c.x, c.z)) {
+				waiting = true;
+				return false;
+			}
+			waiting = false;
+			open.poll();
+			expanded++;
+			if (best.get(c) < n.g) continue;
+			if (nearest == null || n.h < nearest.h) nearest = n;
+			if (goal.reached(c.x, c.y, c.z)) {
+				finish(n);
+				break;
+			}
+			for (int d = 0; d < 4; d++) {
+				for (int dy = 1; dy >= -1; dy--) if (allowed(c, d, dy)) step(n, d, dy);
+			}
+		}
+		return end != null;
+	}
+
+	/** Slopes are straight: into a slope, along it and out of its lower end the direction stays the same. */
+	static boolean allowed(Cell c, int d, int dy) {
+		if (c.dir < 0) return true;
+		if (d == (c.dir ^ 2)) return false;
+		if (c.dy < 0) return d == c.dir && dy <= 0;
+		return dy <= 0 || d == c.dir;
+	}
+
+	private void step(Node n, int d, int dy) {
+		Cell c = n.cell;
+		int x = c.x + DX[d], y = c.y + dy, z = c.z + DZ[d];
+		double cost = terrain.cost(x, y, z);
+		if (cost < 0) return;
+		if (dy > 0 && !terrain.headroom(c.x, c.y, c.z) || dy < 0 && !terrain.headroom(x, y, z)) return;
+		Node p = n;
+		for (int i = 0; p != null && i < LOOP_CHECK; i++, p = p.parent) {
+			if (p.cell.x == x && p.cell.z == z && Math.abs(p.cell.y - y) < 3) return;
+		}
+		double g = n.g + 1 + cost + (c.dir >= 0 && d != c.dir ? TURN : 0) + (dy != 0 ? SLOPE : 0);
+		add(new Node(new Cell(x, y, z, d, dy), n, g, goal.distance(x, y, z)));
+	}
+
+	private void add(Node n) {
+		Double before = best.get(n.cell);
+		if (before != null && before <= n.g) return;
+		best.put(n.cell, n.g);
+		open.add(n);
+	}
+
+	private void finish(Node n) {
+		LinkedList<Cell> cells = new LinkedList<>();
+		for (Node p = n; p != null; p = p.parent) cells.addFirst(p.cell);
+		path = new ArrayList<>(cells);
+		// a longer loop than LOOP_CHECK that meets itself cannot be built
+		long places = path.stream().map(c -> Cell.start(c.x, c.y, c.z)).distinct().count();
+		end = places == path.size() ? End.GOAL : End.NONE;
+	}
+
+	public End end() {
+		return end;
+	}
+
+	/** The rails from the start (it is the first one); empty without a way. */
+	public List<Cell> path() {
+		return end == End.NONE ? List.of() : path;
+	}
+
+	/** The last {@link #run} stopped because the terrain is not loaded. */
+	public boolean waiting() {
+		return waiting;
+	}
+
+	/** Places looked at so far. */
+	public int expanded() {
+		return expanded;
+	}
+
+	/** The place closest to the goal that can be reached (where it does not go on), or null. */
+	public Cell nearest() {
+		return nearest == null ? null : nearest.cell;
+	}
+
+	/** Which way a rail lies: straight along one axis, up towards a direction, or a curve joining two directions. */
+	public record Shape(int a, int b, int up) {
+		public boolean straight() {
+			return a == (b ^ 2);
+		}
+	}
+
+	/** The rail at {@code c} when the next one is {@code next} (null: the last one). */
+	public static Shape shape(Cell c, Cell next) {
+		if (next == null && c.dir < 0) return new Shape(0, 2, -1);
+		int out = next == null ? c.dir : next.dir;
+		int in = c.dir < 0 ? out ^ 2 : c.dir ^ 2;
+		int up = next != null && next.dy > 0 ? out : c.dy < 0 ? in : -1;
+		return new Shape(in, out, up);
+	}
+}

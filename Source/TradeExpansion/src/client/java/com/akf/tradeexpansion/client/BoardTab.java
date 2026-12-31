@@ -535,7 +535,7 @@ final class BoardTab {
 		String where = lot.dx() == 0 && lot.dz() == 0 ? Component.translatable("screen.ak_trade_expansion.board.news.here").getString()
 				: Component.translatable("screen.ak_trade_expansion.board.where", direction(lot.dx(), lot.dz()),
 						(int) Math.round(Math.sqrt((double) lot.dx() * lot.dx() + (double) lot.dz() * lot.dz()))).getString();
-		Component when = lot.ended() ? Component.translatable("screen.ak_trade_expansion.board.auction.ended")
+		Component when = lot.ended() ? Component.translatable(lot.waiting() ? "screen.ak_trade_expansion.board.auction.waiting" : "screen.ak_trade_expansion.board.auction.ended")
 				: Component.translatable("screen.ak_trade_expansion.board.auction.days_left", lot.daysLeft() + 1);
 		String right = where + " " + when.getString();
 		int rx = bx + screen.listW - 8 - screen.screenFont().width(right);
@@ -554,6 +554,8 @@ final class BoardTab {
 						CoinItem.formatCopper(lot.guildMin()), CoinItem.formatCopper(lot.guildMax())).withColor(COLOR_GOLD));
 				lines.add(Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.rules", RivalGuilds.name(lot.guild())).withColor(COLOR_GRAY));
 				lines.add(Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.choose").withColor(COLOR_GRAY));
+			} else if (lot.waiting()) {
+				lines.add(Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.fetch", lot.market()).withColor(COLOR_GOLD));
 			}
 			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(lines), Optional.empty(), mouseX, tooltipY(mouseY));
 		}
@@ -570,6 +572,9 @@ final class BoardTab {
 				px, y + line * 2, PANEL_W, COLOR_TEXT, false);
 		screen.fit(g, Component.translatable(lot.ended() ? "screen.ak_trade_expansion.board.auction.panel.won" : "screen.ak_trade_expansion.board.auction.panel.leader",
 				leaderText(lot)).getString(), px, y + line * 3, PANEL_W, lot.leader() == BoardS2C.LotView.YOU ? 0xFF1F7F1F : COLOR_TEXT, false);
+		if (lot.waiting()) {
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.board.auction.panel.fetch").getString(), px, y + line * 4, PANEL_W, COLOR_TEXT, false);
+		}
 		if (lot.ended()) return;
 		screen.fit(g, Component.translatable("screen.ak_trade_expansion.board.auction.panel.worth", CoinItem.formatCopper(lot.value())).getString(),
 				px, y + line * 4, PANEL_W, COLOR_TEXT, false);

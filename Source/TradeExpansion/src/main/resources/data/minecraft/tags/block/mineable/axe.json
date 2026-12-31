@@ -2,6 +2,7 @@
   "values": [
     "ak_trade_expansion:market_stall",
     "ak_trade_expansion:shop_shelf",
-    "ak_trade_expansion:signpost"
+    "ak_trade_expansion:signpost",
+    "ak_trade_expansion:rail_stake"
   ]
 }

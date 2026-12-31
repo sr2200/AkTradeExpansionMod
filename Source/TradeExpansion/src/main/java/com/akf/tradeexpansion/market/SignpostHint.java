@@ -38,6 +38,7 @@ public final class SignpostHint {
 	private static void tick(MinecraftServer server) {
 		if (server.getTickCount() % INTERVAL != 0) return;
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (com.akf.tradeexpansion.board.AuctionNotices.showing(player)) continue;
 			Component hint = holdsSignpost(player)
 					? hint(MarketRegistry.get(server), player.level().dimension(), player.blockPosition())
 					: null;

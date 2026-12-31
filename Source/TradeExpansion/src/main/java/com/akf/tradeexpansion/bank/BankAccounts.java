@@ -31,6 +31,10 @@ public final class BankAccounts extends SavedData {
 		private double interestFraction;
 		/** N-4 (v0.38): market whose bank building the account is registered with, -1 for none. */
 		private long bankFacility = -1;
+		/** AE (v2.26): lots the player was outbid on while away, told at the next join. */
+		private final List<Outbid> outbid = new ArrayList<>();
+		/** AE (v2.28): lots the player won and has not fetched yet. */
+		private final List<Won> won = new ArrayList<>();
 
 		Account(long balance, int cardNumber, long interestSince, double interestFraction) {
 			this.balance = balance;
@@ -48,14 +52,37 @@ public final class BankAccounts extends SavedData {
 		}
 	}
 
-	private record Entry(UUID uuid, long balance, int cardNumber, long interestSince, double interestFraction, long bankFacility) {
+	/** A bid of an absent player that went back into the account: the lot ({@code item} of {@code market}, ending on {@code endDay}). */
+	public record Outbid(long market, String item, long endDay, long paid) {
+		static final Codec<Outbid> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.LONG.fieldOf("market").forGetter(Outbid::market),
+				Codec.STRING.fieldOf("item").forGetter(Outbid::item),
+				Codec.LONG.fieldOf("end_day").forGetter(Outbid::endDay),
+				Codec.LONG.fieldOf("paid").forGetter(Outbid::paid)
+		).apply(i, Outbid::new));
+	}
+
+	/** A lot won in the auction of {@code market}, which keeps the item until the winner comes for it. */
+	public record Won(long market, String item, long endDay, long paid) {
+		static final Codec<Won> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.LONG.fieldOf("market").forGetter(Won::market),
+				Codec.STRING.fieldOf("item").forGetter(Won::item),
+				Codec.LONG.fieldOf("end_day").forGetter(Won::endDay),
+				Codec.LONG.fieldOf("paid").forGetter(Won::paid)
+		).apply(i, Won::new));
+	}
+
+	private record Entry(UUID uuid, long balance, int cardNumber, long interestSince, double interestFraction, long bankFacility,
+			List<Outbid> outbid, List<Won> won) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
 				UUIDUtil.CODEC.fieldOf("uuid").forGetter(Entry::uuid),
 				Codec.LONG.fieldOf("balance").forGetter(Entry::balance),
 				Codec.INT.optionalFieldOf("card_number", 0).forGetter(Entry::cardNumber),
 				Codec.LONG.optionalFieldOf("interest_since", Long.MIN_VALUE).forGetter(Entry::interestSince),
 				Codec.DOUBLE.optionalFieldOf("interest_fraction", 0.0).forGetter(Entry::interestFraction),
-				Codec.LONG.optionalFieldOf("bank_facility", -1L).forGetter(Entry::bankFacility)
+				Codec.LONG.optionalFieldOf("bank_facility", -1L).forGetter(Entry::bankFacility),
+				Outbid.CODEC.listOf().optionalFieldOf("outbid", List.of()).forGetter(Entry::outbid),
+				Won.CODEC.listOf().optionalFieldOf("won", List.of()).forGetter(Entry::won)
 		).apply(i, Entry::new));
 	}
 
@@ -74,13 +101,16 @@ public final class BankAccounts extends SavedData {
 		entries.forEach(e -> {
 			Account a = new Account(e.balance(), e.cardNumber(), e.interestSince(), e.interestFraction());
 			a.bankFacility = e.bankFacility();
+			a.outbid.addAll(e.outbid());
+			a.won.addAll(e.won());
 			accounts.put(e.uuid(), a);
 		});
 	}
 
 	private List<Entry> entries() {
 		List<Entry> list = new ArrayList<>();
-		accounts.forEach((uuid, a) -> list.add(new Entry(uuid, a.balance, a.cardNumber, a.interestSince, a.interestFraction, a.bankFacility)));
+		accounts.forEach((uuid, a) -> list.add(new Entry(uuid, a.balance, a.cardNumber, a.interestSince, a.interestFraction, a.bankFacility,
+				List.copyOf(a.outbid), List.copyOf(a.won))));
 		return list;
 	}
 
@@ -142,6 +172,47 @@ public final class BankAccounts extends SavedData {
 		if (a == null || a.bankFacility == marketId) return;
 		a.bankFacility = marketId;
 		setDirty();
+	}
+
+	/** AE (v2.26): the player, who is away, was outbid (the bid is already back in the account). */
+	public void addOutbid(UUID player, Outbid outbid) {
+		accounts.computeIfAbsent(player, k -> new Account(0, 0, Long.MIN_VALUE, 0)).outbid.add(outbid);
+		setDirty();
+	}
+
+	/** What {@link #addOutbid} noted since the last call. */
+	public List<Outbid> takeOutbid(UUID player) {
+		Account a = accounts.get(player);
+		if (a == null || a.outbid.isEmpty()) return List.of();
+		List<Outbid> list = List.copyOf(a.outbid);
+		a.outbid.clear();
+		setDirty();
+		return list;
+	}
+
+	/** AE (v2.28): the market keeps the item for the winner. */
+	public void addWon(UUID player, Won won) {
+		accounts.computeIfAbsent(player, k -> new Account(0, 0, Long.MIN_VALUE, 0)).won.add(won);
+		setDirty();
+	}
+
+	/** The lots waiting for the player to come. */
+	public List<Won> won(UUID player) {
+		Account a = accounts.get(player);
+		return a == null ? List.of() : List.copyOf(a.won);
+	}
+
+	/** The item was handed over (or paid back); false when it was not waiting any more. */
+	public boolean removeWon(UUID player, Won won) {
+		Account a = accounts.get(player);
+		if (a == null || !a.won.remove(won)) return false;
+		setDirty();
+		return true;
+	}
+
+	/** Everybody with an item waiting at {@code market}. */
+	public List<UUID> winnersAt(long market) {
+		return accounts.entrySet().stream().filter(e -> e.getValue().won.stream().anyMatch(w -> w.market() == market)).map(Map.Entry::getKey).toList();
 	}
 
 	/** Re-issue: the account's card number goes up, so every older card stops working. */

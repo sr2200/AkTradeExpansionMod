@@ -242,6 +242,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientResidentMoreCases::moves));
 		cases.add(new ClientCase("board_auction", List.of("67-2", "67-3", "67-7", "67-9"), "サーバーで足した競り（エリトラ、商会が 3,300c）が掲示板の一覧のいちばん上に出て、ツールチップに選び方と、値打ち・商会が競ってくる幅が出て、クリックで選ぶと（市場の品の一覧は開かない）右の欄に最高値・値打ちと「入札 3,630c」のボタンが出て、3つの大きさ×日本語・英語で文字とツールチップが重ならず、「入札」を押すとサーバーで自分がいちばん高くなること（上回られた時・締め切り・日報は見ていない）",
 				true, ClientAuctionCases::board));
+		cases.add(new ClientCase("auction_notice", List.of("67-12"), "上回られると、いちばん長い名前の品でも、ホットバーの上の文が画面の幅に入り、チャットの行が消えた後も出ていること（日本語・英語、854×480。画像あり。鐘の音は聞いていない）",
+				true, ClientAuctionCases::notice));
 		cases.add(new ClientCase("staff_explorer", List.of("68-1"), "「探検家を雇う」で遺跡の一覧（日数・成功の見込み、ツールチップに給金）が出て、遺跡を選ぶと説明と「雇う（500c）」が出て、押すと探検家を雇え、雇う欄・遺跡の一覧・説明・探検家の欄が3つの大きさ×日本語・英語で重ならないこと（出かけて帰る所・村人の姿は見ていない）",
 				true, ClientExplorerCases::hire));
 		cases.add(new ClientCase("staff_explorer_extras", List.of("68-8", "68-9", "68-10"), "遺跡の一覧で、近くにある遺跡に「約 1,300 ブロック」のツールチップ、まだ探していない遺跡に「調べている…」、無い遺跡に灰色の「近くに無い」が出て、無い遺跡は押しても選べず、探検家の欄の「食料」で手持ちのパンを1回分預けると「食料 ×16」になり、一覧のツールチップに腕前と預かった食料が出て、「変更」の遺跡の一覧で腕前の分だけ成功の見込みが上がり、3つの大きさ×日本語・英語で重ならないこと（近くの遺跡はテストで決めた場所）",
@@ -268,6 +270,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientShopCases::look));
 		cases.add(new ClientCase("shop_buy_screen", List.of("61-10", "61-13"), "ほかのプレイヤーの店の棚（サーバーで置いて品を2つ入れたもの）を開くと買う画面が開き、左の一覧に品と「○c・残りN」、右に「1個 ○c」が出て、「1個買う」を押すとサーバーの棚が1個減って一覧の残りも減り、5つの大きさ×日本語・英語で文字が重ならないこと（まとめて買う・数の入力・カードでの支払いは見ていない）",
 				true, ClientShopCases::buyScreen));
+		cases.add(new ClientCase("rail_screen", List.of("73-8"), null, true, ClientRailBuilderCases::screen));
 		cases.add(new ClientCase("coach_screen", List.of("51-6"), null, true, ClientCoachCases::screen));
 		cases.add(new ClientCase("town_build_reasons", List.of("22-22", "22-25"), null, true, ClientTownCases::buildReasons,
 				List.of("22-23b"), "資材が足りない時に「建てる」のツールチップが「資材があと N 個必要です」になり（資材が4種類の建物でも、右の欄に4つとも数が出て、ツールチップに足りない資材ごとの数が出る）、development.requireMaterials を OFF にすると押せること（資材の数の倍率は見ていない）"));
@@ -397,6 +400,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		// Worlds of their own: after the cases sharing one (which would be closed)
 		cases.add(new ClientCase("explorer_real_sites", List.of("68-9", "63-68", "63-72", "63-74"), "普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること、冒険の依頼と地図屋の目的地がどれも市場から 3,000 ブロック以内であること、前に出した場所は、ゲーム本体が地図の印を忘れた後でも避けて別の場所になること、近くに無い種類ばかりの中に近くにある種類を1つ混ぜても、探検の依頼が10日とも出ること（遊びながら探した時の重さは見ていない）",
 				false, ClientExplorerCases::realSites));
+		cases.add(new ClientCase("rail_normal_world", List.of("73-7"), "決まったシードの普通の世界で、4つの向きに約350ブロックの線路を敷き、3本以上が駅まで届き、届かない時は線路を使わないこと（届いた数・線路の長さ・いちばん遅い tick はログに出る。画像あり）",
+				false, ClientRailBuilderCases::normalWorld));
 		cases.add(new ClientCase("picture_normal_world", List.of("65-17", "64-14", "22-54", "22-59"), "決まったシードの普通の世界で、おすすめの場所が水の中でないこと。村の屋台のまわりに木組みの家と作業場の飾りを置けること（場所・手帳の地図・家の外と中・飾りの見た目は画像で見る）",
 				false, ClientVillagePictureCases::normalWorld));
 		cases.add(new ClientCase("where_show_natural_village", List.of("11-2"),

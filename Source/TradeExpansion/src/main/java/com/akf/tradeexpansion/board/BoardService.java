@@ -216,7 +216,8 @@ public final class BoardService {
 					lot.bid(), com.akf.tradeexpansion.core.AuctionMath.nextBid(lot.bid(), lot.anyBid(), config.raise), leader,
 					lot.bidder().isPresent() ? lot.bidderName() : "", lot.guild(), days, lot.ended(), lot.value(),
 					com.akf.tradeexpansion.core.AuctionMath.rivalLimit(lot.value(), config.rivalMin, config.rivalMax, 0),
-					com.akf.tradeexpansion.core.AuctionMath.rivalLimit(lot.value(), config.rivalMin, config.rivalMax, 1)));
+					com.akf.tradeexpansion.core.AuctionMath.rivalLimit(lot.value(), config.rivalMin, config.rivalMax, 1),
+					lot.ended() && !lot.delivered() && leader == BoardS2C.LotView.YOU));
 		}
 		return lots;
 	}

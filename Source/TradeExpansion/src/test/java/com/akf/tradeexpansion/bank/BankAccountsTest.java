@@ -56,6 +56,19 @@ class BankAccountsTest {
 		for (String key : new String[] {"card_number", "interest_since", "interest_fraction", "bank_facility"}) assertTrue(entry.has(key), key);
 	}
 
+	/** v2.26: being outbid while away is saved, and told once. */
+	@Test
+	void outbidIsKeptUntilTaken() {
+		BankAccounts bank = empty();
+		BankAccounts.Outbid outbid = new BankAccounts.Outbid(3, "minecraft:elytra", 12, 3000);
+		bank.addOutbid(A, outbid);
+		BankAccounts back = roundTrip(bank);
+		assertEquals(java.util.List.of(outbid), back.takeOutbid(A));
+		assertTrue(back.takeOutbid(A).isEmpty());
+		assertTrue(roundTrip(back).takeOutbid(A).isEmpty());
+		assertTrue(back.takeOutbid(B).isEmpty());
+	}
+
 	/** An account saved before v0.29.1 / v0.38: only uuid and balance. */
 	@Test
 	void oldSaveTakesDefaults() {

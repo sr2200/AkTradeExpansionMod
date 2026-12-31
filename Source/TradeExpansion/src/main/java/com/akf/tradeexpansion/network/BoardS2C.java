@@ -193,7 +193,8 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 	 * @param guildMin   v1.84: the guild gives up somewhere between this and {@code guildMax} (its exact limit is not sent)
 	 */
 	public record LotView(long marketId, net.minecraft.world.item.ItemStack item, Component name, Component market, int dx, int dz, long bid,
-			long nextBid, int leader, String leaderName, Identifier guild, int daysLeft, boolean ended, long value, long guildMin, long guildMax) {
+			long nextBid, int leader, String leaderName, Identifier guild, int daysLeft, boolean ended, long value, long guildMin, long guildMax,
+			boolean waiting) {
 		public static final int NOBODY = 0;
 		public static final int YOU = 1;
 		public static final int PLAYER = 2;
@@ -205,7 +206,7 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 				return new LotView(buf.readVarLong(), net.minecraft.world.item.ItemStack.OPTIONAL_STREAM_CODEC.decode(buf),
 						ComponentSerialization.STREAM_CODEC.decode(buf), ComponentSerialization.STREAM_CODEC.decode(buf), buf.readVarInt(),
 						buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt(), buf.readUtf(), Identifier.STREAM_CODEC.decode(buf),
-						buf.readVarInt(), buf.readBoolean(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong());
+						buf.readVarInt(), buf.readBoolean(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(), buf.readBoolean());
 			}
 
 			@Override
@@ -226,6 +227,7 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 				buf.writeVarLong(v.value());
 				buf.writeVarLong(v.guildMin());
 				buf.writeVarLong(v.guildMax());
+				buf.writeBoolean(v.waiting());
 			}
 		};
 	}

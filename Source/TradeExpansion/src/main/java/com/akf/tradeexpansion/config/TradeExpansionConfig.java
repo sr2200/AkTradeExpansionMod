@@ -373,12 +373,19 @@ public final class TradeExpansionConfig {
 		public double railMinSpeed = 2.0;
 		/** C-5 (v1.10): holding a signpost shows the distance to the nearest signpost within this many blocks (0: never). */
 		public int signpostHintRange = 128;
+		/** C-9 (v2.27): a station block lays the railway to another market's with the rails in the chest beside it. */
+		public boolean railBuilder = true;
+		/** C-9: rails laid a second (20 / this many ticks each, whole ticks). */
+		public int railBuildSpeed = 4;
+		/** C-9: the farthest station (blocks) a railway can be laid to. */
+		public int railBuildMaxDistance = 3000;
 
 		public Route() {
 		}
 
 		Route(boolean enabled, int signpostSpacing, double roadWeight, int maxRoutesPerMarket, double railWeight,
-				int railFadeDays, int railExpireDays, double railMinSpeed, int signpostHintRange) {
+				int railFadeDays, int railExpireDays, double railMinSpeed, int signpostHintRange, boolean railBuilder, int railBuildSpeed,
+				int railBuildMaxDistance) {
 			this.enabled = enabled;
 			this.signpostSpacing = signpostSpacing;
 			this.roadWeight = roadWeight;
@@ -388,6 +395,9 @@ public final class TradeExpansionConfig {
 			this.railExpireDays = railExpireDays;
 			this.railMinSpeed = railMinSpeed;
 			this.signpostHintRange = signpostHintRange;
+			this.railBuilder = railBuilder;
+			this.railBuildSpeed = railBuildSpeed;
+			this.railBuildMaxDistance = railBuildMaxDistance;
 		}
 
 		static final Codec<Route> CODEC = RecordCodecBuilder.create(i -> {
@@ -401,7 +411,10 @@ public final class TradeExpansionConfig {
 					Codec.INT.fieldOf("railFadeDays").orElse(d.railFadeDays).forGetter(c -> c.railFadeDays),
 					Codec.INT.fieldOf("railExpireDays").orElse(d.railExpireDays).forGetter(c -> c.railExpireDays),
 					Codec.DOUBLE.fieldOf("railMinSpeed").orElse(d.railMinSpeed).forGetter(c -> c.railMinSpeed),
-					Codec.INT.fieldOf("signpostHintRange").orElse(d.signpostHintRange).forGetter(c -> c.signpostHintRange)
+					Codec.INT.fieldOf("signpostHintRange").orElse(d.signpostHintRange).forGetter(c -> c.signpostHintRange),
+					Codec.BOOL.fieldOf("railBuilder").orElse(d.railBuilder).forGetter(c -> c.railBuilder),
+					Codec.INT.fieldOf("railBuildSpeed").orElse(d.railBuildSpeed).forGetter(c -> c.railBuildSpeed),
+					Codec.INT.fieldOf("railBuildMaxDistance").orElse(d.railBuildMaxDistance).forGetter(c -> c.railBuildMaxDistance)
 			).apply(i, Route::new);
 		});
 	}
