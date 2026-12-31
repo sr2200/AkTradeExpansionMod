@@ -317,6 +317,20 @@ class ConfigTest {
 		assertEquals(0.02, ConfigManager.read(file).stocks.dailyVolatility);
 	}
 
+	/** v2.24: the cap of a campaign's move of 0.3 (the default until then) in an older file is read as 0.15; other values, and 0.3 written since, are kept. */
+	@Test
+	void oldStockCampaignCapIsMigrated() throws IOException {
+		Path file = dir.resolve("config.json");
+		Files.writeString(file, "{\"defaultsVersion\": 4, \"stocks\": {\"maxCampaignMove\": 0.3}}");
+		TradeExpansionConfig config = ConfigManager.read(file);
+		assertEquals(0.15, config.stocks.maxCampaignMove);
+		config.stocks.maxCampaignMove = 0.3;
+		ConfigManager.write(file, config);
+		assertEquals(0.3, ConfigManager.read(file).stocks.maxCampaignMove);
+		Files.writeString(file, "{\"defaultsVersion\": 4, \"stocks\": {\"maxCampaignMove\": 0.5}}");
+		assertEquals(0.5, ConfigManager.read(file).stocks.maxCampaignMove);
+	}
+
 	/** v2.19: the share fee of 0.02 (the default until then) in an older file is read as 0.01; other values, and 0.02 written since, are kept. */
 	@Test
 	void oldStockFeeIsMigrated() throws IOException {

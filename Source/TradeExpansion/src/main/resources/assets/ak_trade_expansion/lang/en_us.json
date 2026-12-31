@@ -2760,7 +2760,7 @@
   "config.ak_trade_expansion.stocks.campaignSensitivity": "Reaction to campaigns",
   "config.ak_trade_expansion.stocks.campaignSensitivity.desc": "How much a campaign's success moves the share price (0 = not at all)",
   "config.ak_trade_expansion.stocks.maxCampaignMove": "Move per campaign",
-  "config.ak_trade_expansion.stocks.maxCampaignMove.desc": "Cap on one campaign's score, in log price (0.3 = about x1.35 or x0.74)",
+  "config.ak_trade_expansion.stocks.maxCampaignMove.desc": "Cap on one campaign's score, in log price (0.15 = about x1.16 or x0.86)",
   "config.ak_trade_expansion.stocks.dailyVolatility": "Daily noise",
   "config.ak_trade_expansion.stocks.dailyVolatility.desc": "Size of the random daily move, in log price (0.03 = about 3% a day)",
   "config.ak_trade_expansion.stocks.eventSensitivity": "Reaction to market events",

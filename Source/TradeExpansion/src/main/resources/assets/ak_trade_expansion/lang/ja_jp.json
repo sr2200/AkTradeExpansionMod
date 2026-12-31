@@ -2760,7 +2760,7 @@
   "config.ak_trade_expansion.stocks.campaignSensitivity": "商会の動きへの反応",
   "config.ak_trade_expansion.stocks.campaignSensitivity.desc": "商会の動きの成否で株価がどれだけ動くか（0 で動かない）",
   "config.ak_trade_expansion.stocks.maxCampaignMove": "1つの動きで動く上限",
-  "config.ak_trade_expansion.stocks.maxCampaignMove.desc": "1つの動きの成否の点数の上限（株価の対数で。0.3 なら約 1.35 倍・0.74 倍まで）",
+  "config.ak_trade_expansion.stocks.maxCampaignMove.desc": "1つの動きの成否の点数の上限（株価の対数で。0.15 なら約 1.16 倍・0.86 倍まで）",
   "config.ak_trade_expansion.stocks.dailyVolatility": "毎日のゆらぎ",
   "config.ak_trade_expansion.stocks.dailyVolatility.desc": "株価が毎日でたらめに動く大きさ（株価の対数で。0.03 なら1日に約 3%）",
   "config.ak_trade_expansion.stocks.eventSensitivity": "市場イベントへの反応",
