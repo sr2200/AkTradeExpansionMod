@@ -239,7 +239,7 @@ if (air.length) p(`品名が air の行：${air.length}件`);
 if (markets.markets) {
 	h('市場（保存データ）');
 	for (const m of markets.markets) {
-		const buildings = (m.facilities ?? []).map(f => `${short(f.id)} Lv${f.level ?? 1}`).join('、') || 'なし';
+		const buildings = (m.facilities ?? []).map(f => `${short(f.id)} Lv${f.level ?? 1}${f.state === 'complete' ? '' : '（工事中）'}`).join('、') || 'なし';
 		p(`#${m.id} ${short(m.profile)} Lv${m.level ?? 1}、発展度 ${Math.round(m.development ?? 0)}、人 ${m.village_people ?? 0}、住人 ${(m.residents ?? []).length}、`
 			+ `品不足 ${m.shortages_fulfilled ?? 0}回解消、品 ${(m.goods ?? []).length}、建物：${buildings}`);
 		const work = Object.entries(m.village_work ?? {}).map(([k, v]) => `${k} ${v}`).join('、');
