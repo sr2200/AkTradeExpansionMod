@@ -42,18 +42,20 @@ import net.minecraft.world.item.enchantment.EnchantmentInstance;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * AE (v1.59): auctions on the bulletin board. A market of level {@code auction.minLevel} or higher puts a rare item up
  * with the chance {@code chancePerDay} a day; players bid on it from the board of any market that lists it, against a
  * rival guild that answers each morning up to a hidden limit. The lot ends on the morning {@code durationDays} after it
- * was put up (the guild answers once more first); the winning player gets the item (when online), the result comes in
- * the morning report. Bids are paid at once; an outbid player gets the money back into the account.
+ * was put up (the guild answers once more first); the market keeps the item until the winning player opens its trading
+ * post (v2.28), the result comes in the morning report. Bids are paid at once; an outbid player gets the money back into the account.
  */
 public final class AuctionService {
 	/** Days the result of a lot stays on the board after it ended. */
@@ -62,6 +64,9 @@ public final class AuctionService {
 
 	/** Market id → the last day it was rolled for a new lot (not saved: the roll of a day is the same each time). */
 	private static final Map<Long, Long> ROLLED = new HashMap<>();
+
+	/** Players told that their inventory is full, while the trade screen stays open. */
+	private static final Set<UUID> FULL = new HashSet<>();
 
 	private AuctionService() {
 	}
@@ -74,7 +79,10 @@ public final class AuctionService {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			if (server.getTickCount() % CHECK_INTERVAL == 0) update(server);
 		});
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> ROLLED.clear());
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			ROLLED.clear();
+			FULL.clear();
+		});
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> tellMissed(handler.getPlayer()));
 		AuctionNotices.init();
 	}
@@ -91,6 +99,7 @@ public final class AuctionService {
 		boolean changed = false;
 		for (Market market : List.copyOf(registry.all())) changed |= step(server, market, today);
 		if (changed) registry.setDirty();
+		handOver(server);
 	}
 
 	private static boolean step(MinecraftServer server, Market market, long today) {
@@ -103,24 +112,67 @@ public final class AuctionService {
 			market.setAuction(lot);
 			return !lot.equals(before);
 		}
-		if (!lot.delivered()) {
-			ServerPlayer winner = lot.bidder().map(id -> server.getPlayerList().getPlayer(id)).orElse(null);
-			if (winner == null || !winner.isAlive()) return false; // on the death screen it would be lost with the old inventory
-			ItemStack stack = stack(server.registryAccess(), lot.item());
-			if (!stack.isEmpty()) {
-				Inventory inventory = winner.getInventory();
-				inventory.placeItemBackInInventory(stack, net.minecraft.util.Prediction.SERVER_ONLY);
-			}
-			winner.sendSystemMessage(Component.translatable("message.ak_trade_expansion.auction.delivered", name(server, lot.item()),
-					MarketNames.name(market)).withStyle(ChatFormatting.GOLD));
-			market.setAuction(lot.handedOver());
-			return true;
-		}
+		if (!lot.delivered() && lot.bidder().isPresent()) keep(server, market, lot);
 		if (today >= lot.endDay() + NEWS_DAYS) {
 			market.setAuction(null);
 			return true;
 		}
 		return false;
+	}
+
+	private static BankAccounts.Won won(Market market, AuctionLot lot) {
+		return new BankAccounts.Won(market.id(), lot.item(), lot.endDay(), lot.bid());
+	}
+
+	/** The lot was won by a player: from now on the item waits in the player's name (also after the lot left the board). */
+	private static void keep(MinecraftServer server, Market market, AuctionLot lot) {
+		UUID player = lot.bidder().orElseThrow();
+		BankAccounts accounts = BankAccounts.get(server);
+		if (accounts.won(player).contains(won(market, lot))) return;
+		accounts.addWon(player, won(market, lot));
+		ServerPlayer online = server.getPlayerList().getPlayer(player);
+		if (online == null) return; // told when joining
+		Component item = name(server, lot.item());
+		online.sendSystemMessage(Component.translatable("message.ak_trade_expansion.auction.won", item, MarketNames.name(market),
+				CoinItem.formatCopper(lot.bid()), market.center().getX(), market.center().getZ()).withStyle(ChatFormatting.GOLD));
+		AuctionNotices.add(online, market.id(), Component.translatable("message.ak_trade_expansion.auction.notice_won", item).withStyle(ChatFormatting.GOLD), 1);
+	}
+
+	/** Hands over what waits for the players who have the trade screen of the market open; with a full inventory it goes on waiting. */
+	private static void handOver(MinecraftServer server) {
+		BankAccounts accounts = BankAccounts.get(server);
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (!(player.containerMenu instanceof MarketMenu menu) || !player.isAlive()) {
+				FULL.remove(player.getUUID());
+				continue;
+			}
+			Market market = MarketRegistry.get(server).get(menu.marketId());
+			if (market == null) continue;
+			for (BankAccounts.Won won : accounts.won(player.getUUID())) {
+				if (won.market() != market.id()) continue;
+				ItemStack stack = stack(server.registryAccess(), won.item());
+				if (stack.isEmpty()) continue; // its mod is gone: it waits
+				Inventory inventory = player.getInventory();
+				if (inventory.getFreeSlot() < 0 && inventory.getSlotWithRemainingSpace(stack) < 0) {
+					if (FULL.add(player.getUUID())) {
+						player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.auction.full", name(server, won.item()))
+								.withStyle(ChatFormatting.YELLOW));
+					}
+					break;
+				}
+				if (!accounts.removeWon(player.getUUID(), won)) continue;
+				inventory.placeItemBackInInventory(stack, net.minecraft.util.Prediction.SERVER_ONLY);
+				AuctionLot lot = market.auction();
+				if (lot != null && lot.ended() && !lot.delivered() && won(market, lot).equals(won)) {
+					market.setAuction(lot.handedOver());
+					MarketRegistry.get(server).setDirty();
+				}
+				AuctionNotices.drop(player, market.id());
+				player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.auction.delivered", name(server, won.item()),
+						MarketNames.name(market)).withStyle(ChatFormatting.GOLD));
+				TradeExpansionConfig.logPlay("{} AUCTION FETCHED {} @market#{}", player.getPlainTextName(), won.item(), market.id());
+			}
+		}
 	}
 
 	/** Rolls once a day whether {@code market} puts a lot up. */
@@ -204,10 +256,16 @@ public final class AuctionService {
 		return Component.translatable("message.ak_trade_expansion.auction.notice_last", item).withStyle(ChatFormatting.YELLOW);
 	}
 
-	/** Tells a joining player the lots they were outbid on while away, as they stand now. */
+	/** Tells a joining player what waits to be fetched, and the lots they were outbid on while away, as they stand now. */
 	private static void tellMissed(ServerPlayer player) {
 		MinecraftServer server = player.level().getServer();
 		long today = today(server);
+		for (BankAccounts.Won won : BankAccounts.get(server).won(player.getUUID())) {
+			Market market = MarketRegistry.get(server).get(won.market());
+			if (market == null) continue;
+			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.auction.waiting", name(server, won.item()), MarketNames.name(market),
+					market.center().getX(), market.center().getZ()).withStyle(ChatFormatting.GOLD));
+		}
 		for (BankAccounts.Outbid missed : BankAccounts.get(server).takeOutbid(player.getUUID())) {
 			Market market = MarketRegistry.get(server).get(missed.market());
 			if (market == null) continue; // deleted since: the money is in the account
@@ -230,15 +288,25 @@ public final class AuctionService {
 		}
 	}
 
-	/** {@code market} is about to be deleted by a command: a bid on its lot goes back, also when the item was not handed over yet. */
+	/** {@code market} is about to be deleted by a command: a bid on its lot goes back, and what was paid for items not fetched yet. */
 	public static void onMarketDeleted(MinecraftServer server, Market market) {
 		AuctionLot lot = market.auction();
-		if (lot == null || lot.delivered() || lot.bidder().isEmpty()) return;
-		market.setAuction(null);
-		UUID player = lot.bidder().get();
-		BankService.accounts(server, player).add(player, lot.bid());
-		TradeExpansionConfig.logPlay("{} BID BACK {} @market#{} {} (the market was deleted)", lot.bidderName(), lot.item(), market.id(),
-				CoinItem.formatCopper(lot.bid()));
+		if (lot != null && !lot.delivered() && lot.bidder().isPresent()) {
+			if (lot.ended()) keep(server, market, lot);
+			else payBack(server, market, lot.bidder().get(), lot.item(), lot.bid());
+			market.setAuction(null);
+		}
+		BankAccounts accounts = BankAccounts.get(server);
+		for (UUID player : accounts.winnersAt(market.id())) {
+			for (BankAccounts.Won won : accounts.won(player)) {
+				if (won.market() == market.id() && accounts.removeWon(player, won)) payBack(server, market, player, won.item(), won.paid());
+			}
+		}
+	}
+
+	private static void payBack(MinecraftServer server, Market market, UUID player, String item, long paid) {
+		BankService.accounts(server, player).add(player, paid);
+		TradeExpansionConfig.logPlay("{} BID BACK {} @market#{} {} (the market was deleted)", player, item, market.id(), CoinItem.formatCopper(paid));
 		ServerPlayer online = server.getPlayerList().getPlayer(player);
 		if (online != null) BankService.sendAccount(online);
 	}
@@ -247,6 +315,7 @@ public final class AuctionService {
 		AuctionLot ended = lot.end();
 		TradeExpansion.LOGGER.info("Auction of {} @market#{} ended: {} for {}", lot.item(), market.id(),
 				lot.bidder().isPresent() ? lot.bidderName() : lot.guild().toString(), CoinItem.formatCopper(lot.bid()));
+		if (ended.bidder().isPresent()) keep(server, market, ended);
 		return ended;
 	}
 
@@ -307,7 +376,7 @@ public final class AuctionService {
 			if (lot == null || !lot.ended() || lot.endDay() <= since || lot.endDay() > today || !lot.bidders().contains(player.getUUID())) continue;
 			boolean won = lot.bidder().filter(player.getUUID()::equals).isPresent();
 			Component winner = lot.bidder().isPresent() ? Component.literal(lot.bidderName()) : RivalGuilds.name(lot.guild());
-			lines.add(won ? Component.translatable("notebook.ak_trade_expansion.report.auction.won", name(server, lot.item()), MarketNames.name(market),
+			lines.add(won ? Component.translatable(lot.delivered() ? "notebook.ak_trade_expansion.report.auction.won" : "notebook.ak_trade_expansion.report.auction.won_waiting", name(server, lot.item()), MarketNames.name(market),
 							CoinItem.formatCopper(lot.bid())).withStyle(ChatFormatting.GOLD)
 					: Component.translatable("notebook.ak_trade_expansion.report.auction.lost", name(server, lot.item()), MarketNames.name(market),
 							winner, CoinItem.formatCopper(lot.bid())).withStyle(ChatFormatting.GRAY));

@@ -91,13 +91,13 @@ final class ServerAuctionCases {
 
 	static List<ServerCase> all() {
 		List<ServerCase> cases = new ArrayList<>();
-		cases.add(partial("auction", List.of("67-1", "67-2", "67-3", "67-4", "67-5", "67-6", "67-9", "67-10", "67-11"),
+		cases.add(partial("auction", List.of("67-14", "67-1", "67-2", "67-3", "67-4", "67-5", "67-6", "67-9", "67-10", "67-11"),
 				"設定 auction.chancePerDay を 1 にすると、レベルが足りない市場は競りを出さず、足りる市場は次の日に始めの値・締め切り・商会の付いた競りを出すこと。"
 						+ "掲示板に半径の中の競りが出て、入札するとお金が減って自分が最高になり、ほかの人に上回られると口座に戻ってチャットが出ること。"
 						+ "自分が最高の時・値段が変わった時・お金が足りない時・半径の外の競りは断られること。毎朝商会が上限まで値を上げ、上限を越えると上げないこと。"
-						+ "締め切りの朝に終わって落とした人に品が届き、日報に結果が出て、3日たつと消えること。だれも入札しないと商会が落とすこと。保存し直しても残ること。"
+						+ "締め切りの朝に終わり、落とした人がその市場の交易所を開くと品を受け取れて（ほかの市場では受け取れない。荷物がいっぱいなら待つ。掲示板から消えた後も受け取れる）、日報に結果が出て、3日たつと消えること。だれも入札しないと商会が落とすこと。保存し直しても残ること。"
 						+ "掲示板に値打ちと商会が競ってくる幅が届くこと。上回られたチャットに今の値・残りの日・次の最低額が出て、締め切りの朝なら落とせなかったと出ること。"
-						+ "死亡画面の間は品を渡さず、生き返った後に届くこと。市場が消える時は入札が口座に戻ること"
+						+ "死亡画面の間は品を渡さないこと。市場が消える時は、入札とまだ受け取っていない品の代金が口座に戻ること"
 						+ "（画面のボタン・本当の何日もの遊びは見ていない）",
 				ctx -> ServerChapterCases.markets(ctx, new int[] {0, 300}, (c, player, m) -> {
 					Market a = m.get(0);
@@ -196,14 +196,36 @@ final class ServerAuctionCases {
 					that(a.auction().bidder().filter(player.getUUID()::equals).isPresent(), "the guild went over its limit: %s", a.auction());
 
 					// 67-5: the last morning ends it; the winner gets the item and the report tells
+					player.closeContainer();
 					days(c, 1);
 					AuctionService.update(c.server());
 					that(a.auction().ended(), "the lot did not end on its last morning: %s", a.auction());
+					that(c.gotMessage(player, "message.ak_trade_expansion.auction.won"), "not told that the lot is won: %s", c.messages(player));
+					// 67-14: only the market that held the auction hands it over
+					ServerChapterCases.openAt(c, player, m, 1);
+					AuctionService.update(c.server());
+					that(!a.auction().delivered() && c.count(player, Items.ELYTRA) == 0, "handed over at another market: %s", a.auction());
+					that(lot(board(c, player, b), a).waiting(), "the board does not say that it waits");
+					that(hasKey(AuctionService.reportLines(player, LedgerService.today(c.server()) - 1, LedgerService.today(c.server())),
+							"notebook.ak_trade_expansion.report.auction.won_waiting"), "no 'collect it' line in the report");
+					ServerPlayer back = c.rejoin(player);
+					that(c.gotMessage(back, "message.ak_trade_expansion.auction.waiting"), "not told at joining: %s", c.messages(back));
+					player = back;
+					// a full inventory: it goes on waiting, told once
+					ServerChapterCases.openAt(c, player, m, 0);
+					for (int slot = 0; slot < 36; slot++) if (player.getInventory().getItem(slot).isEmpty()) player.getInventory().setItem(slot, new net.minecraft.world.item.ItemStack(Items.DIRT, 64));
+					c.forget(player);
+					AuctionService.update(c.server());
+					AuctionService.update(c.server());
+					that(!a.auction().delivered() && c.count(player, Items.ELYTRA) == 0, "handed over into a full inventory: %s", a.auction());
+					equal(1L, c.messages(player).stream().filter(t -> t.contains("auction.full")).count(), "messages of the full inventory");
+					for (int slot = 0; slot < 36; slot++) if (player.getInventory().getItem(slot).is(Items.DIRT)) player.getInventory().setItem(slot, net.minecraft.world.item.ItemStack.EMPTY);
 					float health = player.getHealth();
-					player.setHealth(0); // on the death screen: the item waits (it would be lost with the old inventory)
+					player.setHealth(0); // on the death screen it would be lost with the old inventory
 					AuctionService.update(c.server());
 					that(!a.auction().delivered() && c.count(player, Items.ELYTRA) == 0, "handed over to a dead player: %s", a.auction());
 					player.setHealth(health);
+					AuctionService.update(c.server());
 					AuctionService.update(c.server());
 					that(a.auction().delivered() && c.count(player, Items.ELYTRA) == 1, "the elytra was not handed over: %s", a.auction());
 					that(c.gotMessage(player, "message.ak_trade_expansion.auction.delivered"), "no message of the delivery: %s", c.messages(player));
@@ -243,6 +265,26 @@ final class ServerAuctionCases {
 					AuctionService.onMarketDeleted(c.server(), a);
 					that(a.auction() == null, "the lot of a deleted market stayed: %s", a.auction());
 					equal(before + 1000, bank(c, player), "the bid at a deleted market");
+					// 67-14: not fetched: the lot leaves the board, the item goes on waiting; the market deleted: paid back
+					player.closeContainer();
+					a.setAuction(AuctionLot.open("minecraft:totem_of_undying", 1800, now - 3, now, 900, guild, 1500)
+							.withPlayerBid(player.getUUID(), player.getPlainTextName(), 1500));
+					AuctionService.update(c.server());
+					days(c, AuctionService.NEWS_DAYS);
+					AuctionService.update(c.server());
+					that(a.auction() == null, "a lot not fetched stays on the board: %s", a.auction());
+					equal(1L, com.akf.tradeexpansion.bank.BankAccounts.get(c.server()).won(player.getUUID()).size(), "items waiting");
+					before = bank(c, player); // with the interest of these days
+					AuctionService.onMarketDeleted(c.server(), a);
+					equal(before + 1500, bank(c, player), "what was paid for an item at a deleted market");
+					equal(0L, com.akf.tradeexpansion.bank.BankAccounts.get(c.server()).won(player.getUUID()).size(), "items waiting after the market was deleted");
+					// fetched after the lot left the board
+					com.akf.tradeexpansion.bank.BankAccounts.get(c.server()).addWon(player.getUUID(), new com.akf.tradeexpansion.bank.BankAccounts.Won(a.id(), "minecraft:totem_of_undying", now, 1500));
+					int totems = c.count(player, Items.TOTEM_OF_UNDYING);
+					ServerChapterCases.openAt(c, player, m, 0);
+					AuctionService.update(c.server());
+					AuctionService.update(c.server());
+					equal(totems + 1, c.count(player, Items.TOTEM_OF_UNDYING), "totems after fetching");
 					b.setAuction(null);
 				})));
 		cases.add(partial("auction_notice", List.of("67-12", "67-13"),

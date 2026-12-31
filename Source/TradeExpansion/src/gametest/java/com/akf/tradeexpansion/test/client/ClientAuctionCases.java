@@ -11,6 +11,7 @@ import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.core.BlockPos;
+import com.akf.tradeexpansion.network.BoardS2C;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -45,6 +46,7 @@ final class ClientAuctionCases {
 					long today = AuctionService.today(server);
 					Identifier guild = RivalGuilds.all().keySet().iterator().next();
 					var player = player(server);
+					player.closeContainer(); // setScreen(null) of the case before leaves it open on the server, and the notice waits
 					market(server, stall).setAuction(AuctionLot.open("minecraft:enchanted_golden_apple", 2400, today - 1, today + 2, 1200, guild, 9000)
 							.withPlayerBid(player.getUUID(), player.getPlainTextName(), 1200));
 					AuctionService.update(server);
@@ -146,6 +148,41 @@ final class ClientAuctionCases {
 						check(lot.bid() == 3630, "the bid on the server is %s", lot.bid());
 					});
 				}
+				// 67-14: won at another market, waiting there
+				context.setScreen(() -> null);
+				BoardS2C.LotView waiting = s.world.getServer().computeOnServer(server -> new BoardS2C.LotView(marketId, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ENCHANTED_GOLDEN_APPLE),
+						AuctionService.name(server, "minecraft:enchanted_golden_apple"), Component.literal("とても長い名前の港町の大きな市場"), 480, -320, 3993, 4393, BoardS2C.LotView.YOU, "Player0",
+						RivalGuilds.all().keySet().iterator().next(), 0, true, 2400, 2160, 3600, true));
+				MarketScreen again = ClientDisplayCases.reopen(s);
+				context.clickScreenButton("screen.ak_trade_expansion.tab.board");
+				context.waitTicks(10);
+				Object boardTab = get(again, "boardTab");
+				context.runOnClient(c -> {
+					BoardS2C now = (BoardS2C) get(boardTab, "board");
+					set(boardTab, "board", new BoardS2C(now.marketId(), now.radius(), now.markets(), now.news(), now.events(), now.moves(), now.feats(), List.of(waiting)));
+					set(again, "scroll", 0);
+				});
+				moveTo(context, x, y);
+				context.waitTicks(2);
+				String fetch = context.computeOnClient(c -> Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.fetch", waiting.market()).getString());
+				String told = squeeze(String.join("", strings(tooltip(TextRecorder.capture(context)))));
+				check(told.contains(squeeze(fetch)), "the tooltip does not say \"%s\": %s", fetch, told);
+				clickAt(context, x, y);
+				for (int[] size : SIZES) {
+					context.getInput().resizeWindow(size[0], size[1]);
+					context.runOnClient(client -> {
+						client.options.guiScale().set(size[2]);
+						client.resizeGui();
+					});
+					context.waitTicks(3);
+					ClientChecklistTests.checkLayout(context, result, String.format("%s %dx%d GUI %d auction waiting", language, size[0], size[1], size[2]), size == SIZES[0], problems, null);
+				}
+				context.getInput().resizeWindow(854, 480);
+				context.runOnClient(client -> {
+					client.options.guiScale().set(0);
+					client.resizeGui();
+				});
+				context.waitTicks(3);
 				context.setScreen(() -> null);
 			}
 		} finally {

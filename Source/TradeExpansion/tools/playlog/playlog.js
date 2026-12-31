@@ -336,6 +336,7 @@ section('競り', all(/Auction of (\S+) @market#\d+ ended: (.+) for ([\d,]+)c/),
 	p(`出た ${start.length}・終わった ${ms.length}。落札：${ms.map(m => `${short(m[1])} ${short(m[2])} ${m[3]}c`).join('、')}`);
 	p(`プレイヤーの入札：${all(/ BID (\S+) .*amount=([\d,]+)c/).map(m => `${short(m[1])} ${m[2]}c`).join('、') || 'なし'}`);
 	p(`上回られた：${all(/ OUTBID (\S+) @market#\d+ ([\d,]+)c by ([\d,]+)c \((.+)\)/).map(m => `${short(m[1])} ${m[2]}c → ${m[3]}c（${m[4] === 'last morning' ? '締め切りの朝' : 'あと' + parseInt(m[4]) + '日'}）`).join('、') || 'なし'}`);
+	p(`落とした品の受け取り：${all(/ AUCTION FETCHED (\S+) @market#(\d+)/).map(m => `${short(m[1])}（#${m[2]}）`).join('、') || 'なし'}`);
 	p(`上回られた知らせを画面に出した：${all(/ AUCTION NOTICE shown @market#\d+/).length}回`);
 });
 
