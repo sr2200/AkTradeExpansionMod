@@ -25,6 +25,7 @@ import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.quest.DemandService;
 import com.akf.tradeexpansion.staff.Employee;
+import com.akf.tradeexpansion.staff.StaffRequests;
 import com.akf.tradeexpansion.staff.StaffService;
 import com.akf.tradeexpansion.villager.VillagerCoins;
 import net.minecraft.core.BlockPos;
@@ -161,7 +162,7 @@ final class ServerMoreFacilityCases {
 							"clerk impact with a guild hall: %s", StaffService.clerkImpact(market));
 					ServerDevelopmentCases.ensureOpen(c, player, market);
 					c.forget(player);
-					StaffService.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.LIST, 0, Employee.AUTO, 0, 0, 0, 0, 0, false));
+					StaffRequests.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.LIST, 0, Employee.AUTO, 0, 0, 0, 0, 0, false));
 					List<StaffS2C> answers = c.payloads(player, StaffS2C.class);
 					that(!answers.isEmpty(), "no staff list was sent");
 					that(Math.abs(answers.getLast().info().clerkCommission() - wage) < 1e-9, "clerk pay share shown on the staff tab: %s",
@@ -265,7 +266,7 @@ final class ServerMoreFacilityCases {
 	/** The staff tab's destination {@code b} of a carrier of {@code good} hired at {@code a}. */
 	private static StaffS2C.Destination destination(ServerCtx c, ServerPlayer player, Market a, Market b, Identifier good) {
 		c.forget(player);
-		StaffService.handle(player, new StaffRequestC2S(a.id(), StaffRequestC2S.Action.DESTINATIONS, 0, good, 0, 0, 0, 0, 0, false));
+		StaffRequests.handle(player, new StaffRequestC2S(a.id(), StaffRequestC2S.Action.DESTINATIONS, 0, good, 0, 0, 0, 0, 0, false));
 		List<StaffS2C> answers = c.payloads(player, StaffS2C.class);
 		that(!answers.isEmpty(), "no staff answer to DESTINATIONS");
 		return answers.getLast().destinations().stream().filter(d -> d.id() == b.id()).findFirst()

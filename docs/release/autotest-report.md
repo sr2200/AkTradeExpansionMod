@@ -2,8 +2,8 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.243+26.4.1、2026-12-31 10:41、346 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、207 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.246+26.4.1、2026-12-31 11:14、353 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、208 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:20、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
@@ -13,7 +13,7 @@
 - クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:46、2 件中 0 件失敗
 - クライアント（AK Spare Earth）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:22、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.207+26.4.1、2026-12-30 10:05、2 件中 0 件失敗
-- チェックリスト 778 項目のうち、今回 自動で完了 255・一部を確認 445・失敗 0
+- チェックリスト 786 項目のうち、今回 自動で完了 263・一部を確認 445・失敗 0
 
 ## すべての項目
 
@@ -257,6 +257,12 @@
 | 30-3 | `coast_market` | サーバー | ✔ | 浜辺のバイオーム（/fillbiome で変えた）に交易所を置くと、市場の種類が「海辺の市場」になって生鱈が並ぶこと。村の品揃えの優先度が海辺の市場より高いこと（データ。テストの世界に村の構造物が無いので、浜辺の村そのものは見ていない） |
 | 33-2 | `specials_of_a_large_market` | サーバー | ✔ | 全部 |
 | 33-3 | `special_settings_next_day` | サーバー | ✔ | 「掘り出し物を市場の規模に合わせる」を OFF にすると、その日の掘り出し物は変わらず、次の日から市場のレベルより高い品も出ること。「高い掘り出し物の出にくさ」を上げると高い品が出にくくなること（設定画面はクライアントのテストで見ている） |
+| 72-1 | `request_packets` | サーバー | ✔ | 全部 |
+| 72-7 | `price_lookup` | サーバー | ✔ | 全部 |
+| 72-3 | `money_commands` | サーバー | ✔ | 全部 |
+| 72-4 | `event_and_rival_commands` | サーバー | ✔ | 全部 |
+| 72-5 | `market_commands` | サーバー | ✔ | 全部 |
+| 72-6 | `company_commands` | サーバー | ✔ | 全部 |
 | 5-5・17-4 | `nether_market_goods` | サーバー | ✔ | 全部 |
 | 69-1 | `excluded_dimension` | サーバー | ✔ | 全部 |
 | 17-2・17-3 | `nether_prices_follow_overworld` | サーバー | ✔ | 全部 |
@@ -364,6 +370,7 @@
 | 46-8 | `api_facility_look` | サーバー | ✔ | ほかの Mod の見た目（FacilityLook、設計書 N-13）：見た目の品を手に持って建てると、その見た目の構造物で建ち、看板が中に立ち、保存に見た目が残ること。断られた時・大きすぎる時は LOOK_REFUSED で建たないこと。Lv2 に上げても見た目が変わらないこと（AK Evolving Blueprints の設計図・画面のボタンの説明は見ていない） |
 | 46-5 | `api_item_valuation` | サーバー | ✔ | 値付け（ItemValuation）を登録した商品で、ぴったりの品は1倍、値付けの品は倍率どおりの値段で、倍率の高い品から売れること。市場のほかの商品にぴったりの品は値付けの商品で数えないこと（まとめて売る・売却スロット・クライアントのプレビューは見ていない） |
 | 46-3 | `api_money` | サーバー | ✔ | deposit で口座が増え、withdraw は残高まで引けて、足りなければ false で変わらず、giveCash・takeCash で財布と硬貨が増減し、足りなければ false で変わらないこと。オフラインのプレイヤーの口座にも入れられること（利息の扱いは見ていない） |
+| 72-2 | `reply_packets` | サーバー | ✔ | 全部 |
 | 14-4 | `log_has_no_mod_errors` | サーバー | ✔ | テスト用サーバー（専用サーバーではない）のログに本 Mod のエラーが出ないことのみ |
 | 1-2 | `startup_with_modmenu_yacl` | クライアント | ✔ | 全部 |
 | 1-3 | `config_screen_tabs` | クライアント | ✔ | 設定画面が開き、各タブに切り替えられることのみ（表示は画像で確認） |
@@ -571,6 +578,7 @@
 | 56-2 | `reopen_world_keeps_crest_and_figures` | クライアント | ✔ | 姿を隠した番頭がワールドを開き直しても隠れたままで、立つ場所を決めた番頭は同じ場所に立ち、雇い人タブの表示も同じこと |
 | 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
 | 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 | `quest_adventure` | クライアント | ✔ | 冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、救援の依頼（12 / 40 届いたもの）が「救援：○○ ×28」と緑で出て、選ぶと集まった数と自分の数が出て、収集家の依頼（鍛冶型）が「収集家：」で始まり報酬があり、受けた遺跡の品の依頼で「持っている数：0 / 1」が出て、掲示板に5種類の冒険のニュース（測量も）・救援の呼びかけ・遠くの市場のうわさが出て、5つの大きさ×日本語・英語で文字とツールチップが重ならないこと（本当に生まれた依頼・地図・報告・届ける所は見ていない） |
+| 13-12 | `config_basic_and_all` | クライアント | ✔ | 全部 |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -1186,6 +1194,9 @@
 - 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-7_board_feats_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_ja_jp.png)
 - 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-8_adventure_en.png](../../Source/TradeExpansion/build/autotest/screenshots/63-8_adventure_en.png)
 - 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-7_board_feats_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_en_us.png)
+- 13-12 `config_basic_and_all`：[13-12_basic.png](../../Source/TradeExpansion/build/autotest/screenshots/13-12_basic.png)
+- 13-12 `config_basic_and_all`：[13-12_all_folded.png](../../Source/TradeExpansion/build/autotest/screenshots/13-12_all_folded.png)
+- 13-12 `config_basic_and_all`：[13-12_all_search.png](../../Source/TradeExpansion/build/autotest/screenshots/13-12_all_search.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

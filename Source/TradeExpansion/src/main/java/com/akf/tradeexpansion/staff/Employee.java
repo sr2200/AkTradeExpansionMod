@@ -57,7 +57,7 @@ public final class Employee {
 	/**
 	 * A log line, made into text when shown (item and market names in the reader's language).
 	 *
-	 * @param values numbers of the line; which are coins depends on the key (see {@code StaffService.describe})
+	 * @param values numbers of the line; which are coins depends on the key (see {@code StaffText.describe})
 	 */
 	public record LogEntry(long time, String key, Optional<Identifier> item, long market, List<Long> values) {
 		static final Codec<LogEntry> CODEC = RecordCodecBuilder.create(i -> i.group(

@@ -341,12 +341,6 @@ public final class MarketRegistry extends SavedData {
 		return currencyRatios.stream().mapToInt(Integer::intValue).toArray();
 	}
 
-	public void setCurrencyRatios(int[] ratios) {
-		currencyRatios.clear();
-		for (int r : ratios) currencyRatios.add(r);
-		setDirty();
-	}
-
 	public static MarketRegistry get(MinecraftServer server) {
 		MarketRegistry registry = server.getDataStorage().computeIfAbsent(TYPE);
 		SpecialtyPrices.bind(registry); // W-3: the server's own registry (not a decoded copy)

@@ -404,6 +404,7 @@ public final class ServerCases {
 		cases.addAll(ServerLookCases.all());
 		cases.addAll(ServerGoodsCases.all());
 		cases.addAll(ServerCommandCases.all());
+		cases.addAll(ServerAdminCases.all());
 		cases.addAll(ServerDimensionCases.all());
 		cases.addAll(ServerRequestCases.all());
 		cases.addAll(ServerRouteCases.all());

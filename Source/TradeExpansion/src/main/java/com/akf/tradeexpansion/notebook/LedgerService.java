@@ -25,7 +25,7 @@ import com.akf.tradeexpansion.network.NotebookRequestC2S;
 import com.akf.tradeexpansion.network.NotebookS2C;
 import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.registry.ModItems;
-import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.staff.StaffViews;
 import com.akf.tradeexpansion.lottery.LotteryService;
 import com.akf.tradeexpansion.stocks.StockService;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -519,7 +519,7 @@ public final class LedgerService {
 			}
 		}
 		boolean reportOn = book == null || !book.reportOff;
-		List<StaffS2C.View> staff = StaffService.views(server, MarketRegistry.get(server), null,
+		List<StaffS2C.View> staff = StaffViews.views(server, MarketRegistry.get(server), null,
 				player.getUUID()); // v0.83: the staff page
 		if (book != null && mergeMarkets(player, book)) ledger.setDirty(); // W-1
 		ServerPlayNetworking.send(player, new NotebookS2C(open, reportOn, config().dailyReport, today, days, notes, staff, fromLectern,

@@ -48,6 +48,10 @@ public class ServerChecklistTests {
 			ConfigManager.apply(ConfigManager.copy(defaults));
 		}
 
+		/** More cases than this: a full run, not a few cases picked with -Pautotest.only. */
+		private static final int FULL_RUN = 300;
+		private static final int REPLY_KINDS = 22;
+
 		void next() {
 			if (index >= cases.size()) {
 				finish();
@@ -72,6 +76,7 @@ public class ServerChecklistTests {
 			helper.runAfterDelay(Math.max(1, s.delay()), () -> {
 				try {
 					s.action().run(ctx);
+					if (i + 1 >= ctx.steps.size()) ctx.checkPackets();
 				} catch (Throwable t) {
 					AutotestReport.LOGGER.error("Case {} failed", result.name(), t);
 					end(ctx, result.fail(t));
@@ -95,7 +100,16 @@ public class ServerChecklistTests {
 			helper.runAfterDelay(2, this::next);
 		}
 
+		/** 72-2: every case checked the packets it caused; a full run must have met nearly every kind. */
+		private CaseResult replies() {
+			CaseResult.Builder result = new CaseResult.Builder("reply_packets", java.util.List.of("72-2"), null);
+			long kinds = PacketCheck.SEEN.stream().filter(name -> name.endsWith("S2C")).count();
+			AutotestReport.LOGGER.info("Packets checked: {}", PacketCheck.SEEN);
+			return kinds >= REPLY_KINDS ? result.pass() : result.fail(new AutotestCheck.Failed("only " + kinds + " kinds of S2C packets were sent: " + PacketCheck.SEEN));
+		}
+
 		private void finish() {
+			if (cases.size() >= FULL_RUN) results.add(replies());
 			AutotestReport.write("server", results);
 			long failed = results.stream().filter(r -> !r.ok()).count();
 			if (failed > 0) {

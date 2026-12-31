@@ -30,7 +30,8 @@ import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.staff.Employee;
 import com.akf.tradeexpansion.staff.ExplorerSites;
 import com.akf.tradeexpansion.staff.Explorers;
-import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.staff.StaffRequests;
+import com.akf.tradeexpansion.staff.StaffTrading;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
@@ -538,7 +539,7 @@ same(TradeResult.SUCCESS, recover(c, back, market, view), "receiving");
 						cfg.staff.explorerNearby = true;
 						cfg.staff.explorerSites = new ArrayList<>(List.of("minecraft:fortress|minecraft:chests/desert_pyramid|8|1.0|1.0|minecraft:nether_bricks"));
 					});
-					StaffService.resetDaily();
+					StaffTrading.resetDaily();
 					ExplorerSites.clear();
 					ctx.atCleanUp(ExplorerSites::clear);
 					ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> {
@@ -636,7 +637,7 @@ same(TradeResult.SUCCESS, recover(c, back, market, view), "receiving");
 
 	private static List<StaffS2C.Site> sites(ServerCtx c, ServerPlayer player, Market market) {
 		c.forget(player);
-		StaffService.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.LIST, 0, Employee.AUTO, 0, 1, 0, 0, 0, false));
+		StaffRequests.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.LIST, 0, Employee.AUTO, 0, 1, 0, 0, 0, false));
 		return c.payloads(player, StaffS2C.class).getLast().sites();
 	}
 

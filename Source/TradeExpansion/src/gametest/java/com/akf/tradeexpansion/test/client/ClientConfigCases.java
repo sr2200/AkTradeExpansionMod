@@ -6,6 +6,7 @@ import com.akf.tradeexpansion.client.config.GoodsManagerScreen;
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.GoodsOverride;
 import com.akf.tradeexpansion.config.ServerConfig;
+import com.akf.tradeexpansion.config.SettingGuide;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.GoodsCatalog;
@@ -109,8 +110,77 @@ final class ClientConfigCases {
 	}
 
 	private static void configTabs(ClientGameTestContext context, CaseResult.Builder result, String at, List<String> problems) {
-		context.setScreen(() -> ConfigScreen.create(new TitleScreen()));
+		openBasic(context, TitleScreen::new);
+		eachTab(context, result, at, problems);
+		openConfig(context, TitleScreen::new);
+		eachTab(context, result, at + " all", problems);
+	}
+
+	/**
+	 * 13-12: the settings screen opens with the most used settings only ({@link SettingGuide#BASIC}); the button at the end of
+	 * a tab shows every setting of the file under headings, on the same tab, and refuses while a change is not saved.
+	 */
+	static void basicAndAll(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		YACLScreen basic = openBasic(context, () -> null);
+		java.util.Set<String> shown = keys(basic);
+		check(shown.equals(SettingGuide.BASIC), "the first view has %s", difference(shown, SettingGuide.BASIC));
+		screenshot(context, result, "13-12_basic");
+		ConfigCategory staff = basic.config.categories().stream().filter(c -> c.name().equals(Component.translatable(KEY + "category.staff"))).findFirst().orElseThrow();
+		ButtonOption button = showAll(basic, staff);
+
+		@SuppressWarnings("unchecked")
+		Option<Boolean> changed = (Option<Boolean>) option(basic, KEY + "staff.enabled");
+		context.runOnClient(client -> {
+			changed.requestSet(!changed.pendingValue());
+			button.action().accept(basic, button);
+		});
+		context.waitTicks(3);
+		check(context.computeOnClient(client -> client.gui.screen()) == basic, "the whole list opened over an unsaved change");
+		context.runOnClient(client -> {
+			changed.forgetPendingValue();
+			button.action().accept(basic, button);
+		});
 		context.waitTicks(5);
+		Screen opened = context.computeOnClient(client -> client.gui.screen());
+		check(opened instanceof YACLScreen && opened != basic, "the button did not open the whole list (%s)", opened);
+		YACLScreen all = (YACLScreen) opened;
+		String tab = context.computeOnClient(client -> tabTitles(tabBar(all)).get(tabBar(all).getTabs().indexOf(all.tabManager.getCurrentTab())));
+		check(tab.equals(staff.name().getString()), "it opened on the tab \"%s\"", tab);
+		check(context.computeOnClient(client -> all.tabNavigationBar.getScrollOffset()) > 0, "the tab bar did not scroll to the tab it opened on");
+		java.util.Set<String> every = keys(all);
+		check(every.containsAll(SettingGuide.BASIC), "missing from the whole list: %s", difference(every, SettingGuide.BASIC));
+		check(every.size() > 400, "the whole list has only %d settings", every.size());
+		screenshot(context, result, "13-12_all_folded");
+		context.runOnClient(client -> all.updateGlobalSearch("探検家")); // folded headings must not hide what is searched
+		context.waitTicks(3);
+		screenshot(context, result, "13-12_all_search");
+		context.setScreen(() -> null);
+	}
+
+	/** The settings a screen lists ({@code quest.durationDays}), without its buttons. */
+	private static java.util.Set<String> keys(YACLScreen screen) {
+		java.util.Set<String> keys = new java.util.TreeSet<>();
+		for (ConfigCategory category : screen.config.categories()) {
+			for (OptionGroup group : category.groups()) {
+				for (Option<?> option : group.options()) {
+					if (option instanceof ButtonOption || !(option.name().getContents() instanceof TranslatableContents t)) continue;
+					String[] parts = t.getKey().substring(KEY.length()).split("\\.");
+					keys.add(parts[0] + "." + parts[1]);
+				}
+			}
+		}
+		return keys;
+	}
+
+	private static String difference(java.util.Set<String> got, java.util.Set<String> wanted) {
+		java.util.Set<String> extra = new java.util.TreeSet<>(got), missing = new java.util.TreeSet<>(wanted);
+		extra.removeAll(wanted);
+		missing.removeAll(got);
+		return "extra " + extra + ", missing " + missing;
+	}
+
+	private static void eachTab(ClientGameTestContext context, CaseResult.Builder result, String at, List<String> problems) {
 		int tabs = context.computeOnClient(client -> tabBar(client.gui.screen()).getTabs().size());
 		for (int i = 0; i < tabs; i++) {
 			int index = i;
@@ -634,8 +704,30 @@ final class ClientConfigCases {
 
 	// ---- helpers
 
+	/** The settings screen with every setting (its first view has only the most used ones: "すべて表示…" opens the rest). */
 	private static YACLScreen openConfig(ClientGameTestContext context) {
-		context.setScreen(() -> ConfigScreen.create(null));
+		return openConfig(context, () -> null);
+	}
+
+	private static YACLScreen openConfig(ClientGameTestContext context, java.util.function.Supplier<Screen> parent) {
+		YACLScreen basic = openBasic(context, parent);
+		context.runOnClient(client -> showAll(basic, basic.config.categories().getFirst()).action().accept(basic, null));
+		context.waitTicks(5);
+		Screen screen = context.computeOnClient(client -> client.gui.screen());
+		check(screen instanceof YACLScreen && screen != basic, "\"すべて表示…\" did not open the whole settings screen (%s)", screen);
+		return (YACLScreen) screen;
+	}
+
+	/** The button to the rest of the settings at the end of a tab. */
+	private static ButtonOption showAll(YACLScreen screen, ConfigCategory category) {
+		Option<?> last = category.groups().getLast().options().getLast();
+		check(last instanceof ButtonOption && last.name().getContents() instanceof TranslatableContents t && t.getKey().equals(KEY + "show_all"),
+				"the tab \"%s\" has no button to the rest of the settings", category.name().getString());
+		return (ButtonOption) last;
+	}
+
+	private static YACLScreen openBasic(ClientGameTestContext context, java.util.function.Supplier<Screen> parent) {
+		context.setScreen(() -> ConfigScreen.create(parent.get()));
 		context.waitTicks(5);
 		Screen screen = context.computeOnClient(client -> client.gui.screen());
 		check(screen instanceof YACLScreen, "the config screen did not open (%s)", screen);

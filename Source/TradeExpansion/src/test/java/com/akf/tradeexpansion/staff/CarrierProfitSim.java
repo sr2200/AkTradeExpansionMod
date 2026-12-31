@@ -275,7 +275,7 @@ final class CarrierProfitSim {
 		return p;
 	}
 
-	/** v1.88 (StaffService.forecast): what the other carriers are taking to market {@code mi}. */
+	/** v1.88 (StaffTrading.forecast): what the other carriers are taking to market {@code mi}. */
 	int coming(Carrier self, int mi, int g) {
 		if (sees != Sees.OTHERS) return 0;
 		int n = 0;
@@ -413,7 +413,7 @@ final class CarrierProfitSim {
 			return new Result(net, trips, empty, backhaulProfit, half, net - half, switches, losses, units, plainTrips, plainNet);
 		}
 
-		/** v0.83 (StaffService.roamOptions): the destination with the best expected profit per day of travel, or -1. */
+		/** v0.83 (CarrierWork.roamOptions): the destination with the best expected profit per day of travel, or -1. */
 		private int bestDestination(int room) {
 			int best = -1;
 			double bestPerDay = 0;

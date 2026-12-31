@@ -14,6 +14,7 @@ import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.staff.Employee;
+import com.akf.tradeexpansion.staff.StaffRequests;
 import com.akf.tradeexpansion.staff.StaffService;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.AlsoFailed;
@@ -323,7 +324,7 @@ final class ClientBackhaulCases {
 				var home = market(server, s.stall);
 				MarketUpkeep.touch(server.overworld(), home);
 				double x0 = home.good(good).pressure();
-				StaffService.handle(player(server),
+				StaffRequests.handle(player(server),
 						new StaffRequestC2S(marketId, StaffRequestC2S.Action.DEPOSIT_MONEY, id, good, otherId, 0, 0, 0, 50_000, false));
 				if (stock(server, id) == 0) StaffService.hurry(server);
 				return new double[] {x0, home.good(good).pressure(), stock(server, id)};

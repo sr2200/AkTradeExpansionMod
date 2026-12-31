@@ -15,7 +15,9 @@ import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.staff.Employee;
 import com.akf.tradeexpansion.staff.HiredHands;
+import com.akf.tradeexpansion.staff.StaffRequests;
 import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.staff.StaffTrading;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,7 +54,7 @@ final class ServerStaffCases {
 						cfg.staff.carrierBackhaul = false;
 						steadyPrices(cfg);
 					});
-					StaffService.resetDaily();
+					StaffTrading.resetDaily();
 					markets(ctx, new int[] {0, 400, 800}, (c, player, m) -> {
 						Market a = m.get(0), b = m.get(1), d = m.get(2);
 						c.command(player, "aktradeex reputation set 150");
@@ -171,7 +173,7 @@ final class ServerStaffCases {
 			c.openStall(player, stall);
 			c.command(player, "aktradeex reputation set 150");
 			c.giveMoney(player, 5_000);
-			StaffService.resetDaily();
+			StaffTrading.resetDaily();
 			Identifier good = c.tradableGood(market, 0, 20);
 			Item item = c.item(good);
 			ServerCases.giveItems(player, item, 6);
@@ -197,7 +199,7 @@ final class ServerStaffCases {
 				c.openStall(player, stall);
 				c.command(player, "aktradeex reputation set 150");
 				c.giveMoney(player, 5_000);
-				StaffService.resetDaily();
+				StaffTrading.resetDaily();
 				Identifier good = c.tradableGood(market, 0, 20);
 				ServerCases.giveItems(player, c.item(good), 8);
 				var hired = staff(c, player, market, StaffRequestC2S.Action.HIRE_CLERK, 0, good, 0, 8, 0, 1, 0, false);
@@ -211,7 +213,7 @@ final class ServerStaffCases {
 				c.command(player, "aktradeex staff hurry");
 				e = only(c, player, market);
 				equal(2, e.stock(), "goods left the next day");
-				StaffService.resetDaily();
+				StaffTrading.resetDaily();
 			});
 		}));
 		cases.add(partial("employee_names_and_skill", List.of("71-25", "71-26"),
@@ -223,7 +225,7 @@ final class ServerStaffCases {
 						cfg.staff.showEmployees = true;
 						steadyPrices(cfg);
 					});
-					StaffService.resetDaily();
+					StaffTrading.resetDaily();
 					markets(ctx, new int[] {0, 600}, (c, player, m) -> {
 						Market a = m.get(0), b = m.get(1);
 						var server = c.level().getServer();
@@ -304,7 +306,7 @@ final class ServerStaffCases {
 						cfg.staff.showEmployees = true;
 						steadyPrices(cfg);
 					});
-					StaffService.resetDaily();
+					StaffTrading.resetDaily();
 					markets(ctx, new int[] {0, 600}, (c, player, m) -> {
 						Market a = m.get(0), b = m.get(1);
 						c.command(player, "aktradeex reputation set 150");
@@ -460,7 +462,7 @@ final class ServerStaffCases {
 			c.openStall(player, stall);
 			c.command(player, "aktradeex reputation set 150");
 			c.giveMoney(player, 20_000);
-			StaffService.resetDaily();
+			StaffTrading.resetDaily();
 			Identifier special = cheapestOrderable(market);
 			that(special != null, "no good may be ordered here");
 			var hired = staff(c, player, market, StaffRequestC2S.Action.HIRE_CLERK, 0, c.tradableGood(market, 0, 20), 0, 0, 0, 1, 0, false);
@@ -557,7 +559,7 @@ final class ServerStaffCases {
 						that(here.equals(hands(c, market).getFirst().blockPosition()), "where the villager stands: %s", hands(c, market).getFirst().blockPosition());
 						that(java.util.Optional.of(here).equals(standOf(registry, id)), "the place in the list: %s", standOf(registry, id));
 						// choosing is over: another right-click is a plain one
-						that(StaffService.pickPlace(player, c.level(), hit(here.below())) == net.minecraft.world.InteractionResult.PASS, "still choosing after the place was taken");
+						that(StaffRequests.pickPlace(player, c.level(), hit(here.below())) == net.minecraft.world.InteractionResult.PASS, "still choosing after the place was taken");
 						// a block put on the place: the automatic place until it is free again
 						c.level().setBlockAndUpdate(here, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
 						HiredHands.update(server, registry);
@@ -620,7 +622,7 @@ final class ServerStaffCases {
 
 	/** v1.12: the player right-clicks the top of {@code pos} while choosing a place (it must be taken by the choice). */
 	private static void click(ServerCtx c, ServerPlayer player, net.minecraft.core.BlockPos pos) {
-		var result = StaffService.pickPlace(player, c.level(), hit(pos));
+		var result = StaffRequests.pickPlace(player, c.level(), hit(pos));
 		that(result == net.minecraft.world.InteractionResult.SUCCESS, "right-clicking while choosing gave %s", result);
 	}
 
