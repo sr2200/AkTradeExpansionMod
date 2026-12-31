@@ -227,7 +227,10 @@ final class ClientEventCases {
 			boolean listed = board.markets().stream().anyMatch(e -> e.id() == nLater.marketId());
 			check(listed, "the market 400 blocks east is not on the board");
 
-			int listY = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y");
+			ClientDisplayCases.boardView(context, screen, "NEWS");
+			check(ClientDisplayCases.newsRows(context, screen).subList(0, 2).equals(List.of(nHere, nLater)), "the news do not start with the events: %s",
+					ClientDisplayCases.newsRows(context, screen));
+			int listY = ClientDisplayCases.boardRowsY(context, screen);
 			int rowH = constant(MarketScreen.class, "ROW_H");
 			int x0 = listX(context, screen);
 			context.runOnClient(c -> set(screen, "scroll", 0));

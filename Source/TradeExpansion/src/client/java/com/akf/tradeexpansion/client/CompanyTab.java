@@ -403,8 +403,8 @@ final class CompanyTab {
 		return list;
 	}
 
-	/** 1 when the board starts with the challenge or the match. */
-	private int matchRows() {
+	/** 1 when the board's news start with the challenge or the match. */
+	int matchRows() {
 		return match().isPresent() ? 1 : 0;
 	}
 
@@ -599,7 +599,7 @@ final class CompanyTab {
 		return tip;
 	}
 
-	private List<Component> matchTooltip() {
+	List<Component> matchTooltip() {
 		List<Component> tip = matchTooltip(match().orElseThrow());
 		tip.add(Component.translatable(K + "match.open").withStyle(ChatFormatting.DARK_GRAY));
 		return tip;
@@ -763,61 +763,8 @@ final class CompanyTab {
 		return tip;
 	}
 
-	// ---- the bulletin board's line ----
-
-	/** The board's rows of this page: the challenge or match, then the shares at this market. */
-	int boardRows() {
-		return matchRows() + (boardLine() ? 1 : 0);
-	}
-
-	/** @return the row is the one of the challenge or match */
-	boolean boardMatch(int row) {
-		return row < matchRows();
-	}
-
-	List<Component> boardTooltip(int row) {
-		return boardMatch(row) ? matchTooltip() : boardTooltip();
-	}
-
-	void extractBoardRow(GuiGraphicsExtractor g, int row, int bx, int rowY, int listW, boolean over, int background) {
-		if (boardMatch(row)) {
-			extractMatchRow(g, bx, rowY, listW + SCROLLBAR_W, over);
-			return;
-		}
-		g.fill(bx, rowY, bx + listW, rowY + ROW_H, over ? 0xFF6A6A7A : background);
-		g.item(boardIcon(), bx + 2, rowY + 1);
-		screen.fit(g, boardText().getString(), bx + 20, rowY + 5, listW - 30, COLOR_GOLD, true);
-	}
-
-	/** The board has a line on the shares at this market: a player's company is known here. */
-	private boolean boardLine() {
-		return data != null && data.shares().stream().anyMatch(CompanyS2C.Share::player);
-	}
-
-	/** The leader at this market, and the place of the player's own company. */
-	private Component boardText() {
-		List<CompanyS2C.Share> shares = data.shares();
-		CompanyS2C.Share first = shares.getFirst();
-		for (int i = 1; i < shares.size(); i++) {
-			if (shares.get(i).own()) {
-				return Component.translatable(K + "board.own", first.name(), percent(first.permille()), i + 1, percent(shares.get(i).permille()));
-			}
-		}
-		return Component.translatable(first.own() ? K + "board.leading" : K + "board", first.name(), percent(first.permille()));
-	}
-
-	private ItemStack boardIcon() {
-		return data.shares().stream().filter(s -> s.player() && !s.crest().isEmpty()).findFirst().map(CompanyS2C.Share::crest).orElse(new ItemStack(Items.BELL));
-	}
-
-	private List<Component> boardTooltip() {
-		List<Component> tip = new ArrayList<>();
-		tip.add(Component.translatable(K + "title.shares").withStyle(ChatFormatting.GOLD));
-		for (int i = 0; i < data.shares().size(); i++) {
-			CompanyS2C.Share s = data.shares().get(i);
-			tip.add(Component.translatable(K + "board.line", i + 1, s.name(), percent(s.permille())).withStyle(s.own() ? ChatFormatting.YELLOW : ChatFormatting.GRAY));
-		}
-		tip.add(Component.translatable(K + "board.open").withStyle(ChatFormatting.DARK_GRAY));
-		return tip;
+	/** The row of the challenge or match in the board's news. */
+	void extractBoardRow(GuiGraphicsExtractor g, int bx, int rowY, int listW, boolean over) {
+		extractMatchRow(g, bx, rowY, listW + SCROLLBAR_W, over);
 	}
 }

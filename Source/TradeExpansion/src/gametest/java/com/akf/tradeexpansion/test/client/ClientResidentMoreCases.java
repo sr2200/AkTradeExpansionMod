@@ -256,14 +256,16 @@ final class ClientResidentMoreCases {
 			MarketScreen screen = openBoard(s);
 			BoardS2C board = ClientDisplayCases.board(context, screen);
 			BoardS2C.MoveNews here = move(board, name(MOVED_HERE)), away = move(board, name(MOVED_AWAY));
-			int first = board.events().size() + board.moves().indexOf(here), second = board.events().size() + board.moves().indexOf(away);
+			ClientDisplayCases.boardView(context, screen, "NEWS");
+			List<Record> rows = ClientDisplayCases.newsRows(context, screen);
+			int first = rows.indexOf(here), second = rows.indexOf(away);
 			check(first + 1 == second, "the moves are listed as %s: the newest is not first", board.moves().stream().map(m -> m.name().getString()).toList());
 			check(here.dx() == 0 && here.dz() == 0 && here.daysAgo() == 0, "the move here is %d / %d away, %d days ago", here.dx(), here.dz(), here.daysAgo());
 			check(away.daysAgo() == 2 && (away.dx() != 0 || away.dz() != 0), "the move away is %d / %d away, %d days ago", away.dx(), away.dz(), away.daysAgo());
 			boolean awayListed = board.markets().stream().anyMatch(e -> e.id() == away.toId());
 			check(awayListed, "the market 400 blocks east is not on the board");
 
-			int listY = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y");
+			int listY = ClientDisplayCases.boardRowsY(context, screen);
 			int rowH = constant(MarketScreen.class, "ROW_H");
 			int x0 = listX(context, screen);
 			context.runOnClient(c -> set(screen, "scroll", first));
@@ -283,18 +285,23 @@ final class ClientResidentMoreCases {
 			mouseAway(context);
 			long opened = context.computeOnClient(c -> (Long) get(screen, "boardMarket"));
 			check(opened == away.toId(), "a click on the move opened market %d, not where the resident went (%d)", opened, away.toId());
+			// v2.31: back to the news, not to the markets
+			context.clickScreenButton(S + "board.back.news");
+			context.waitTicks(2);
+			check(context.computeOnClient(c -> (Long) get(screen, "boardMarket") == -1 && String.valueOf(get(get(screen, "boardTab"), "view")).equals("NEWS")),
+					"the back button did not go back to the news");
 			context.setScreen(() -> null);
 
 			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
 				ClientChecklistTests.setLanguage(context, language);
 				MarketScreen sized = openBoard(s);
-				ClientDisplayCases.board(context, sized);
+				ClientDisplayCases.boardView(context, sized, "NEWS");
 				for (int[] size : SIZES) {
 					resize(context, size);
 					context.runOnClient(c -> set(sized, "scroll", first));
 					String where = String.format("%s %dx%d GUI %s board(moves)", language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
 					ClientChecklistTests.checkLayout(context, result, where, false, problems, null);
-					int y = context.computeOnClient(c -> topPos(sized)) + constant(MarketScreen.class, "LIST_Y");
+					int y = ClientDisplayCases.boardRowsY(context, sized);
 					int x = listX(context, sized);
 					for (int row = 0; row < 2; row++) {
 						moveTo(context, x + 60, y + row * rowH + 8);

@@ -148,7 +148,7 @@ final class ServerAuctionCases {
 					equal(Math.round(6000 * config.rivalMax), view.guildMax(), "the most the guild pays");
 					that(lot(board, b).item().is(Items.ENCHANTED_BOOK) && lot(board, b).name().getString().contains(
 							Component.translatable("enchantment.minecraft.mending").getString()), "the book: %s", lot(board, b).name().getString());
-					equal(a.id(), board.newsMarket(0), "the first news row is the nearest lot");
+					equal(a.id(), board.lots().getFirst().marketId(), "the first lot listed is the nearest lot");
 
 					// 67-3: bids
 					ServerPlayer other = c.player(player.blockPosition());
@@ -250,6 +250,11 @@ final class ServerAuctionCases {
 					AuctionService.update(c.server());
 					that(a.auction().ended() && a.auction().bidder().isEmpty() && a.auction().delivered(), "the guild did not take the unbid lot: %s", a.auction());
 					equal(BoardS2C.LotView.GUILD, lot(board(c, player, a), a).leader(), "winner of the unbid lot");
+					// v2.31: the guild's lot leaves the list after a day; the market keeps it for the reports
+					days(c, AuctionService.GUILD_NEWS_DAYS);
+					AuctionService.update(c.server());
+					that(a.auction() != null && lot(board(c, player, a), a) == null, "the guild's lot is still listed: %s", a.auction());
+					now = AuctionService.today(c.server());
 					// 67-10: outbid on the last morning: the lot is lost, no next bid
 					a.setAuction(AuctionLot.open("minecraft:totem_of_undying", 1800, now - 3, now, 900, guild, 1500)
 							.withPlayerBid(player.getUUID(), player.getPlainTextName(), 1000));

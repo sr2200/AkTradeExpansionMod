@@ -188,10 +188,11 @@ final class ClientStockCases {
 				BoardS2C.News news = new BoardS2C.News(guild, true, Identifier.withDefaultNamespace("iron_ingot"), Component.literal("Faraway"), -1, 500, 0, 2,
 						false);
 				set(tab, "board", new BoardS2C(board == null ? -1 : board.marketId(), board == null ? 128 : board.radius(), List.of(), List.of(news), List.of(), List.of()));
-				set(screen, "scroll", 0);
+				call(screen, "updateButtons");
 			});
+			ClientDisplayCases.boardView(context, screen, "NEWS");
 			int x = context.computeOnClient(c -> leftPos(screen)) + constant(MarketScreen.class, "LIST_X") + 20;
-			int y = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y") + 5;
+			int y = ClientDisplayCases.boardRowsY(context, screen) + 5;
 			clickAt(context, x, y);
 			context.waitTicks(2);
 			check(String.valueOf(get(screen, "tab")).equals("BOARD"), "a plain click on the news left the board: %s", get(screen, "tab"));

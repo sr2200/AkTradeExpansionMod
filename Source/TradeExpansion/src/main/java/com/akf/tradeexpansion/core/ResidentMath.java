@@ -16,7 +16,7 @@ public final class ResidentMath {
 	/** Z-2: a resident moves only to a market at least this much more appealing ({@link #appeal}). */
 	public static final double MOVE_GAP = 1.0;
 	/** Z-2: moves shown on the bulletin board for this many days (today included). */
-	public static final int NEWS_DAYS = 7;
+	public static final int NEWS_DAYS = 3;
 
 	/**
 	 * Z-2: how much villagers want to live in a market: its level, half a point per completed building and up to 2 points

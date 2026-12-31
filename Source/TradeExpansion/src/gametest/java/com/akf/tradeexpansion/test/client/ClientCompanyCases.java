@@ -294,19 +294,16 @@ final class ClientCompanyCases {
 				// The board's first line opens this page
 				context.clickScreenButton("screen.ak_trade_expansion.tab.board");
 				context.waitTicks(10);
-				shows(context, "村の勢力：1位");
+				ClientDisplayCases.boardView(context, screen, "NEWS");
+				check(!ClientStaffCases.all(context).contains("村の勢力"), "the shares of the village are still on the board");
 				layouts(context, also, "board_with_company", problems);
 				int x = context.computeOnClient(c -> leftPos(screen)) + constant(MarketScreen.class, "LIST_X") + 40;
-				int y = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y") + 6;
+				int y = ClientDisplayCases.boardRowsY(context, screen) + 6;
 				clickAt(context, x, y); // the match comes first
 				context.waitTicks(4);
 				check(context.computeOnClient(c -> String.valueOf(get(tab, "mode")).equals("MATCH")), "the board's first line did not open the match");
-				context.clickScreenButton("screen.ak_trade_expansion.tab.board");
-				context.waitTicks(4);
-				clickAt(context, x, y + constant(MarketScreen.class, "ROW_H"));
-				context.waitTicks(4);
 				check(context.computeOnClient(c -> String.valueOf(get(screen, "tab")).equals("COMPANY")),
-						"the board's line did not open the company page");
+						"the board's first line did not open the company page");
 
 				// The notebook's company page
 				context.setScreen(() -> null);

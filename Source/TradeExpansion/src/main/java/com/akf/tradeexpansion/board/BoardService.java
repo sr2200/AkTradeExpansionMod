@@ -206,6 +206,7 @@ public final class BoardService {
 		List<BoardS2C.LotView> lots = new ArrayList<>();
 		for (Market m : markets) {
 			com.akf.tradeexpansion.market.AuctionLot lot = m.auction();
+			if (lot.ended() && lot.bidder().isEmpty() && today >= lot.endDay() + AuctionService.GUILD_NEWS_DAYS) continue;
 			net.minecraft.world.item.ItemStack stack = AuctionService.stack(player.level().registryAccess(), lot.item());
 			if (stack.isEmpty()) continue;
 			int leader = lot.bidder().isPresent() ? (lot.bidder().get().equals(player.getUUID()) ? BoardS2C.LotView.YOU : BoardS2C.LotView.PLAYER)

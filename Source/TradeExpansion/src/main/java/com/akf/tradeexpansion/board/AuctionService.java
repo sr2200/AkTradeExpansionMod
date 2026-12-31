@@ -60,6 +60,8 @@ import java.util.UUID;
 public final class AuctionService {
 	/** Days the result of a lot stays on the board after it ended. */
 	public static final int NEWS_DAYS = 3;
+	/** I (v2.31): a lot the guild took leaves the board's list after this many days (the market keeps it for the reports). */
+	public static final int GUILD_NEWS_DAYS = 1;
 	private static final int CHECK_INTERVAL = 20;
 
 	/** Market id → the last day it was rolled for a new lot (not saved: the roll of a day is the same each time). */

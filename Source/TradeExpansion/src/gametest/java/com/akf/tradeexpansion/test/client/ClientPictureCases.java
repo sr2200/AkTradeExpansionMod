@@ -209,14 +209,17 @@ final class ClientPictureCases {
 						List.of(new BoardS2C.FeatNews(BoardS2C.FeatNews.COLLECTOR, "", longest, Component.empty(), -1, 0, 0, 5)));
 				context.runOnClient(c -> {
 					set(get(screen, "boardTab"), "board", made);
-					set(screen, "scroll", 0);
+					call(screen, "updateButtons");
 				});
+				ClientDisplayCases.boardView(context, screen, "MARKETS");
 				ClientChecklistTests.checkLayout(context, result, "49-1_board_routes " + language, true, problems, null);
-				int x = listX(context, screen) + 60, y = listY(context, screen) + 8, rowH = constant(MarketScreen.class, "ROW_H");
+				int x = listX(context, screen) + 60, y = ClientDisplayCases.boardRowsY(context, screen) + 8, rowH = constant(MarketScreen.class, "ROW_H");
 				String[] lines = {text(S + "board.route.road", 50), text(S + "board.route.rail", 85, 14), text(S + "board.route.rail_fading", 60, 3)};
 				for (int i = 0; i < 3; i++) {
-					tooltipAt(context, result, x, y + (i + 1) * rowH, lines[i], "49-" + (i == 0 ? 1 : 2) + "_board_route_" + i + "_" + language, problems);
+					tooltipAt(context, result, x, y + i * rowH, lines[i], "49-" + (i == 0 ? 1 : 2) + "_board_route_" + i + "_" + language, problems);
 				}
+				ClientDisplayCases.boardView(context, screen, "NEWS");
+				ClientChecklistTests.checkLayout(context, result, "63-29_board_collector " + language, true, problems, null);
 				tooltipAt(context, result, x, y, longest.getString(), "63-29_board_collector_" + language, problems);
 			}
 		} finally {
