@@ -93,6 +93,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `route.railFadeDays` | `7` | 0〜365 | 最後にトロッコが走ってから、鉄道が弱まり始めるまでの日数 | `"railFadeDays": 14` |
 | `route.railExpireDays` | `14` | 1〜365 | 最後にトロッコが走ってから、鉄道が無くなるまでの日数 | `"railExpireDays": 30` |
 | `route.railMinSpeed` | `2.0` | 0〜8 | 駅から駅まで、平均してこの速さ（ブロック／秒）以上で走った時だけ鉄道にする。0 で速さを見ない | `"railMinSpeed": 0` |
+| `route.railBuilder` | `true` | true / false | 駅の「線路を引く」を使う | `"railBuilder": false` |
+| `route.railBuildSpeed` | `4` | 1〜20 | 「線路を引く」で1秒に敷く線路の数 | `"railBuildSpeed": 10` |
+| `route.railBuildMaxDistance` | `3000` | 100〜20000 | 「線路を引く」の行き先に選べる駅までの距離（ブロック、直線） | `"railBuildMaxDistance": 5000` |
 
 ## 送り状と乗合馬車（freight）
 

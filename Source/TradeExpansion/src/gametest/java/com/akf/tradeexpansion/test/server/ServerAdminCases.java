@@ -53,7 +53,7 @@ final class ServerAdminCases {
 			AntiqueSellC2S.class, AuctionBidC2S.class, BankRequestC2S.class, BoardRequestC2S.class, CargoDeliverC2S.class,
 			CoachRideC2S.class, CompanyRequestC2S.class, DevelopmentRequestC2S.class, ExchangeRequestC2S.class, MapBuyC2S.class,
 			MapSellC2S.class, MintRequestC2S.class, NotebookRequestC2S.class, PriceLookupC2S.class, QuestAcceptC2S.class,
-			QuestDeliverC2S.class, RecoverC2S.class, SellAllC2S.class, ShopBuyC2S.class, ShopRequestC2S.class,
+			QuestDeliverC2S.class, com.akf.tradeexpansion.network.RailWorkC2S.class, RecoverC2S.class, SellAllC2S.class, ShopBuyC2S.class, ShopRequestC2S.class,
 			StaffRequestC2S.class, StockRequestC2S.class, TradeRequestC2S.class, VillagerPaymentC2S.class, WalletWithdrawC2S.class);
 
 	private ServerAdminCases() {

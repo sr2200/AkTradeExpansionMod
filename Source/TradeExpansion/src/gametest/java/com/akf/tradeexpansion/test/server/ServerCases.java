@@ -418,6 +418,7 @@ public final class ServerCases {
 		cases.addAll(ServerAdventureCases.all()); // AB (v1.35): adventures
 		cases.addAll(ServerExpeditionCases.all()); // AB-22 (v1.71): expeditions
 		cases.addAll(ServerAuctionCases.all()); // AE (v1.59): auctions on the board
+		cases.addAll(ServerRailBuilderCases.all()); // C-9 (v2.27): railways laid by a station
 		cases.addAll(ServerExplorerCases.all()); // Q-7 (v1.61): explorers
 		cases.addAll(ServerNotebookCases.all());
 		cases.addAll(ServerWeatherCases.all()); // v0.82: rival centers near the players, the weather

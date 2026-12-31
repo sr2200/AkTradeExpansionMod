@@ -71,6 +71,17 @@ public final class ModBlocks {
 					.sound(BlockSoundSets.METAL)
 					.noOcclusion()));
 
+	/** C-9 (v2.27): a railway laid by a station goes through these stakes; cannot be pushed (their positions are saved). */
+	public static final com.akf.tradeexpansion.block.RailStakeBlock RAIL_STAKE = register("rail_stake",
+			new com.akf.tradeexpansion.block.RailStakeBlock(BlockBehaviour.Properties.of()
+					.setId(blockKey("rail_stake"))
+					.mapColor(MapColor.WOOD)
+					.strength(0.3f)
+					.sound(BlockSoundSets.WOOD)
+					.noOcclusion()
+					.noCollision()
+					.pushReaction(PushReaction.IMMOVEABLE)));
+
 	/** AA (v1.28): the player's shop. Tough against explosions so that the goods are not scattered by a creeper. */
 	public static final ShopShelfBlock SHOP_SHELF = register("shop_shelf",
 			new ShopShelfBlock(BlockBehaviour.Properties.of()

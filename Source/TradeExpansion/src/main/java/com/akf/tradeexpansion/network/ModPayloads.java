@@ -71,6 +71,8 @@ public final class ModPayloads {
 		PayloadTypeRegistry.serverboundPlay().register(NotebookRequestC2S.TYPE, NotebookRequestC2S.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CoachS2C.TYPE, CoachS2C.CODEC); // C-8
 		PayloadTypeRegistry.serverboundPlay().register(CoachRideC2S.TYPE, CoachRideC2S.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(RailWorkS2C.TYPE, RailWorkS2C.CODEC); // C-9
+		PayloadTypeRegistry.serverboundPlay().register(RailWorkC2S.TYPE, RailWorkC2S.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShopS2C.TYPE, ShopS2C.CODEC); // AA
 		PayloadTypeRegistry.serverboundPlay().register(ShopRequestC2S.TYPE, ShopRequestC2S.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ShopBuyS2C.TYPE, ShopBuyS2C.CODEC); // AA-4
@@ -123,6 +125,8 @@ public final class ModPayloads {
 				(payload, context) -> LedgerService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(CoachRideC2S.TYPE,
 				(payload, context) -> CoachService.ride(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(RailWorkC2S.TYPE,
+				(payload, context) -> com.akf.tradeexpansion.railway.RailBuilder.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(ShopRequestC2S.TYPE,
 				(payload, context) -> ShopService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(ShopBuyC2S.TYPE,

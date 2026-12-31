@@ -270,6 +270,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientShopCases::look));
 		cases.add(new ClientCase("shop_buy_screen", List.of("61-10", "61-13"), "ほかのプレイヤーの店の棚（サーバーで置いて品を2つ入れたもの）を開くと買う画面が開き、左の一覧に品と「○c・残りN」、右に「1個 ○c」が出て、「1個買う」を押すとサーバーの棚が1個減って一覧の残りも減り、5つの大きさ×日本語・英語で文字が重ならないこと（まとめて買う・数の入力・カードでの支払いは見ていない）",
 				true, ClientShopCases::buyScreen));
+		cases.add(new ClientCase("rail_screen", List.of("73-8"), null, true, ClientRailBuilderCases::screen));
 		cases.add(new ClientCase("coach_screen", List.of("51-6"), null, true, ClientCoachCases::screen));
 		cases.add(new ClientCase("town_build_reasons", List.of("22-22", "22-25"), null, true, ClientTownCases::buildReasons,
 				List.of("22-23b"), "資材が足りない時に「建てる」のツールチップが「資材があと N 個必要です」になり（資材が4種類の建物でも、右の欄に4つとも数が出て、ツールチップに足りない資材ごとの数が出る）、development.requireMaterials を OFF にすると押せること（資材の数の倍率は見ていない）"));
@@ -399,6 +400,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		// Worlds of their own: after the cases sharing one (which would be closed)
 		cases.add(new ClientCase("explorer_real_sites", List.of("68-9", "63-68", "63-72", "63-74"), "普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること、冒険の依頼と地図屋の目的地がどれも市場から 3,000 ブロック以内であること、前に出した場所は、ゲーム本体が地図の印を忘れた後でも避けて別の場所になること、近くに無い種類ばかりの中に近くにある種類を1つ混ぜても、探検の依頼が10日とも出ること（遊びながら探した時の重さは見ていない）",
 				false, ClientExplorerCases::realSites));
+		cases.add(new ClientCase("rail_normal_world", List.of("73-7"), "決まったシードの普通の世界で、4つの向きに約350ブロックの線路を敷き、3本以上が駅まで届き、届かない時は線路を使わないこと（届いた数・線路の長さ・いちばん遅い tick はログに出る。画像あり）",
+				false, ClientRailBuilderCases::normalWorld));
 		cases.add(new ClientCase("picture_normal_world", List.of("65-17", "64-14", "22-54", "22-59"), "決まったシードの普通の世界で、おすすめの場所が水の中でないこと。村の屋台のまわりに木組みの家と作業場の飾りを置けること（場所・手帳の地図・家の外と中・飾りの見た目は画像で見る）",
 				false, ClientVillagePictureCases::normalWorld));
 		cases.add(new ClientCase("where_show_natural_village", List.of("11-2"),

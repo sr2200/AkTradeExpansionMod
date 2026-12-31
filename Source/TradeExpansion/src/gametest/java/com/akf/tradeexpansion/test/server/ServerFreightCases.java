@@ -220,7 +220,7 @@ final class ServerFreightCases {
 						+ "「乗る」でお金が 40c 減ってBの駅の横に着き、チャットに「着きました」が出て、すぐにもう一度乗ろうとすると「少し待って」になり、"
 						+ "商品を持つと運賃が上がって前の運賃では「値段が変わった」になり、シュルカーボックスの中の荷箱でも乗れず、駅から離れると「遠い」、お金が足りないと乗れず、"
 						+ "保存データを書き出して読み直しても駅の位置が残り、Bの駅のブロックを壊すとBが行き先から消え、鉄道がなくなると行き先がなくなり、"
-						+ "freight.coach を OFF にすると右クリックで鉄道の説明が出ること",
+						+ "freight.coach を OFF にすると右クリックで線路を引く画面が、route.railBuilder も OFF なら鉄道の説明が出ること",
 				ctx -> ServerChapterCases.markets(ctx, new int[] {0, 600}, (c, player, m) -> {
 					Market a = m.get(0), b = m.get(1);
 					MarketRegistry registry = c.registry();
@@ -296,8 +296,15 @@ final class ServerFreightCases {
 					registry.pruneRailways(Long.MAX_VALUE / 2, 0);
 					that(CoachService.destinations(registry, a).isEmpty(), "B is a destination without a route");
 
-					// 51-7: the coach off: right-click shows the railways
+					// 51-7: the coach off: right-click opens the laying of a railway (C-9); that off too: shows the railways
 					c.config(cfg -> cfg.freight.coach = false);
+					c.forget(player);
+					player.teleportTo(stationA.getX() + 0.5, stationA.getY(), stationA.getZ() + 2.5);
+					c.emptyHand(player);
+					c.click(player, stationA, Direction.SOUTH);
+					that(!c.payloads(player, com.akf.tradeexpansion.network.RailWorkS2C.class).isEmpty() && c.payloads(player, CoachS2C.class).isEmpty(),
+							"with the coach off, right-click did not open the railway screen");
+					c.config(cfg -> cfg.route.railBuilder = false);
 					c.forget(player);
 					player.teleportTo(stationA.getX() + 0.5, stationA.getY(), stationA.getZ() + 2.5);
 					c.emptyHand(player);
@@ -306,6 +313,7 @@ final class ServerFreightCases {
 							"with the coach off, right-click did not show the railways");
 					c.config(cfg -> {
 						cfg.freight.coach = true;
+						cfg.route.railBuilder = true;
 						cfg.freight.coachCooldownSeconds = 10;
 					});
 				})));

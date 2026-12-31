@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "R": "minecraft:red_dye",
+    "S": "minecraft:stick",
+    "I": "minecraft:rail"
+  },
+  "pattern": [
+    "R",
+    "S",
+    "I"
+  ],
+  "result": {
+    "id": "ak_trade_expansion:rail_stake",
+    "count": 4
+  }
+}

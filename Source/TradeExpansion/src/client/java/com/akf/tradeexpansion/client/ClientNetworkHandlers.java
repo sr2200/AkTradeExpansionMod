@@ -129,6 +129,11 @@ public final class ClientNetworkHandlers {
 			if (context.client().gui.screen() instanceof NotebookScreen screen) screen.update(payload);
 			else if (payload.open()) context.client().gui.setScreen(new NotebookScreen(payload));
 		});
+		// C-9 (v2.27): laying a railway (opened from the coach screen)
+		ClientPlayNetworking.registerGlobalReceiver(com.akf.tradeexpansion.network.RailWorkS2C.TYPE, (payload, context) -> {
+			if (context.client().gui.screen() instanceof RailWorkScreen screen) screen.update(payload);
+			else if (payload.open()) context.client().gui.setScreen(new RailWorkScreen(payload));
+		});
 		// C-8 (v1.08): the coach (opened at a station block; refreshed when a ride was refused; closed on arrival)
 		ClientPlayNetworking.registerGlobalReceiver(CoachS2C.TYPE, (payload, context) -> {
 			if (context.client().gui.screen() instanceof CoachScreen screen) {

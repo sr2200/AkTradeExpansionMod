@@ -96,9 +96,13 @@ public class CoachScreen extends Screen {
 					b -> {
 						payByCard = !payByCard;
 						rebuildWidgets();
-					}, left + 6, by, Math.min(110, panelW - 92), 16));
+					}, left + 6, by, Math.min(110, panelW - 134), 16));
 		}
-		addRenderableWidget(FittedButton.create(Component.translatable("gui.done"), b -> onClose(), left + panelW - 76, by, 70, 16));
+		// C-9 (v2.27): laying a railway from this station
+		addRenderableWidget(FittedButton.create(Component.translatable("screen.ak_trade_expansion.railwork.button"),
+				b -> ClientPlayNetworking.send(new com.akf.tradeexpansion.network.RailWorkC2S(com.akf.tradeexpansion.network.RailWorkC2S.Action.OPEN, 0)),
+				left + panelW - 124, by, 66, 16));
+		addRenderableWidget(FittedButton.create(Component.translatable("gui.done"), b -> onClose(), left + panelW - 54, by, 48, 16));
 	}
 
 	private int rowY(int i) {
@@ -177,6 +181,11 @@ public class CoachScreen extends Screen {
 	}
 
 	private void fitText(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color) {
+		fitText(font, g, text, x, y, maxWidth, color);
+	}
+
+	/** One line, shrunk (then cut) to {@code maxWidth}. */
+	static void fitText(net.minecraft.client.gui.Font font, GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color) {
 		int width = font.width(text);
 		if (width <= maxWidth) {
 			g.text(font, text, x, y, color, false);

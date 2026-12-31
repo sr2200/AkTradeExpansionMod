@@ -92,9 +92,13 @@ public class StationBlock extends HorizontalDirectionalBlock implements EntityBl
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
+			com.akf.tradeexpansion.railway.RailBuilder.at(serverPlayer, serverLevel, pos); // C-9: the railway screen, opened from the coach screen
 			if (!player.isShiftKeyDown() && CoachService.enabled()) {
 				Stations.register(serverLevel, pos);
 				CoachService.open(serverPlayer, serverLevel, pos);
+			} else if (!player.isShiftKeyDown() && com.akf.tradeexpansion.railway.RailBuilder.enabled()) {
+				Stations.register(serverLevel, pos);
+				com.akf.tradeexpansion.railway.RailBuilder.open(serverPlayer);
 			} else {
 				describe(serverPlayer, serverLevel, pos);
 			}

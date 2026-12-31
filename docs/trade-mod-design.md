@@ -1,9 +1,9 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4.1 / Fabric）
 
-- 版：v2.26（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q67 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-31
+- 版：v2.27（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q67 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-31
 - 対象：Minecraft Java Edition 26.4.1、Java 25（v1.00 までは 26.3、v1.01〜v1.94 は 26.4）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4、v1.95 で 26.4.1 に移した）：Fabric Loader 0.20.1、Fabric API 0.170.1+26.4.1（遊ぶ人に要るのは 0.169.3 以上のまま）、Loom 1.20-SNAPSHOT（実際に解決されたのは 1.20.2、`net.fabricmc.fabric-loom`）、Gradle 9.9.4、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
-- 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、AB-13 から後（遺物・地図屋・骨董品・護衛・遠征など、v1.41〜v1.76）、村人と村の生産 AC、開拓地 AD（v1.54）、競り AE（v1.59）、自分の商会 AF（v1.99〜v2.03））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
+- 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車・線路を引く C-5〜C-9、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、AB-13 から後（遺物・地図屋・骨董品・護衛・遠征など、v1.41〜v1.76）、村人と村の生産 AC、開拓地 AD（v1.54）、競り AE（v1.59）、自分の商会 AF（v1.99〜v2.03））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
 - Mod名：**AK Trade Expansion**（v0.25 で「Trade Expansion」から変更。Mod ID・アイテムID・コマンド・設定ファイル名・パッケージ名は変えていない）
 - 配布ファイル：jar は `ak_trade_expansion-<バージョン>.jar`、配布用 zip は `AKTradeExpansion-<バージョン>.zip`（v0.25）
 - ライセンス：GNU LGPL v2.1 のみ（`LGPL-2.1-only`。リポジトリ直下の [LICENSE](../LICENSE)）
@@ -563,6 +563,28 @@ w(d) = 1                                  (d ≤ Rnear)
 - パケット（F-2）：`CoachS2C`・`CoachRideC2S`。
 - 実装：`freight/CoachService`（行き先・運賃・持っている商品の値段・乗る）、`freight/Stations`（駅の記録・着く場所）、`core/FreightMath.distanceFare`・`cargoFare`、クライアントの `CoachScreen`。
 
+#### C-9. 線路を引く【v2.27 追加】
+
+駅から駅へ、チェストに入れた線路を自動で敷く。長い線路を手で敷く手間が、鉄道（C-6）を使わない一番の理由になりやすいため。
+
+| 項目 | 内容 |
+|---|---|
+| 頼む | 駅のブロックの右クリック（乗合馬車の画面）の「線路を引く」。行き先は、同じ次元で直線で `route.railBuildMaxDistance`（既定 3000）以内の、駅のブロックがある市場。画面に方角・距離・要る線路の目安（杭を通る長さ × 1.1）・パワードレールとトーチの目安が出る。1人が同時に引けるのは1本 |
+| 材料 | 駅に接する入れ物（上下も可）から取る。線路は必ず要る。パワードレールとレッドストーントーチの両方があれば加速用に使い（平らな所は 12 本ごと、坂は 3 本ごと。トーチはレールの横）、無ければ普通の線路だけ。板材・丸石・深層岩の丸石・石レンガがあれば橋に使う |
+| 線路の杭 | ブロック `rail_stake`（赤色の染料・棒・レールを縦に並べて4本）。置いた人の線路が、置いた順に通る（駅から見て逆の順の方が短ければ逆から）。線路が通ると外れて、チェストに戻る。杭が無ければ駅から駅へ |
+| 道を探す | A*（`core/RailPlanner`）。1歩に1段まで上り下りし、坂の前後はまっすぐ。曲がり・坂・葉・道・人が置いた地面は避けぎみにする。**杭と駅まで全部の道が見つかってから敷き始める**ので、道が無い時に線路を無駄にしない。1 tick に 3ms まで、足りないチャンクは読み込みを頼んで待つ。杭と杭の間で 30万か所を調べて見つからなければ「道が無い」。はやく見つけるため、いちばん短い道より少し長くなることがある（目的地までの見積もりを2倍に効かせる） |
+| 橋 | 橋のブロックがある時だけ。水の上は水面から2ブロックまで、谷は底から3ブロックまでの高さで、線路の下に1つずつ置く（柱は立てない）。橋の上の加速用のトーチには、足場を1つ足す |
+| 変えない物 | 退かすのは、草・花・積もった雪・自然に生えた葉だけ。土の道は、線路の下だけ土になる。人が置いたブロックは壊さない。村の建物の敷地（駅舎を除く）と、置いた人が手を出せない所（スポーン地点の保護など）は通らない。山を掘らない |
+| 敷く | 1秒に `route.railBuildSpeed`（既定 4）本。敷いている所と駅のまわりのチャンクは読み込んでおく。頼んだ人がゲームにいる間だけ進む |
+| 止まる時 | 線路・パワードレールかトーチ・橋のブロックが足りない、チェストが無い → 知らせて待ち、足すと自動で続く。道が無い・途中をふさがれた → 場所を知らせて止まり、「続ける」で今の先から探し直す（後から入れた橋のブロックとパワードレールもここで数える）。「やめる」で終わり（敷いた線路は残る） |
+| 鉄道になる時 | 線路を敷いただけでは鉄道にならない。トロッコが走った時（C-6） |
+| 設定 | `route.railBuilder`（既定 ON）・`railBuildSpeed`・`railBuildMaxDistance`（G章。設定画面の「距離」タブ） |
+
+- 普通の世界（決まったシード）で4つの向きに約 350 ブロックを引いた時、4本とも届き、線路は 333〜367 本（直線の 1.01〜1.09 倍）、橋は 52〜101 ブロック、4本同時でいちばん遅い tick は 61ms だった（チェックリスト 73-7）。荷物でいっぱいのチェスト付きトロッコは平均 5.5 ブロック／秒で走り切った（鉄道に要るのは 2）。
+- 保存（F-1）：SavedData `ak_trade_expansion:rail_works`。探している途中の道と、見つけた道は保存しない（入り直すと今の先から探し直す）。
+- パケット（F-2）：`RailWorkS2C`・`RailWorkC2S`。
+- 実装：`railway/RailBuilder`（頼む・敷く）・`RailTerrain`（通れる所）・`RailWorks`（保存）、`core/RailPlanner`・`RailMath`、`block/RailStakeBlock`、画面 `RailWorkScreen`。ログは `RAILWORK`。
+
 ---
 
 ### D. 地域ごとの品揃え
@@ -999,6 +1021,7 @@ MarketRegistry
 - 【v1.71】遠征（AB-22）の記録は別の SavedData `ak_trade_expansion:expeditions`（サーバー全体に1つ）：資源ワールドの次元ごとに今の世代の番号・見つけた構造物と人・地図を渡した依頼、まだ市場に知らせていない発見。【v1.74】その世代の野営地の市場の ID（省略可能な `camp`、AB-24）。世代の番号が変わったら、その次元の前の記録は捨てる。依頼の `adventure` には省略可能な `dimension`（行き先の次元）。
 - 【v2.06】冒険の依頼と買った地図が指した場所（AB-2）は別の SavedData `ak_trade_expansion:adventure_targets`（サーバー全体に1つ）：`targets`（場所ごとに1件：次元 `dimension`・構造物 `structure`・`x`・`z`・最後に出した市場の時計の時刻 `time`）
 - 【v1.75】資源ワールドの落とし物（AB-25）は別の SavedData `ak_trade_expansion:recoveries`（サーバー全体に1つ）：次の番号 `next_id` と、死んだ1回分ごとの `claims`（`id`・`player`・`dimension`・`generation`・`pos`・`kept`（回収屋が預かっているか）・`entities`（落ちているアイテムの UUID）・`items`・`fee`）。預かっている物はここにしか無い。
+- 【v2.27】駅が引く線路（C-9）は別の SavedData `ak_trade_expansion:rail_works`（サーバー全体に1つ）：`stakes`（線路の杭：次元・場所・置いた人、置いた順）、`works`（引いている線路：頼んだ人・次元・行き先の市場・駅と行き先の場所・残りの杭・線路の先（場所と向き）・敷いた数・見積もり・加速してからの数・パワードレールと橋を使うか・状態・止まった場所）
 - 【v1.89】市場の `last_relief`（最後に救援が届いた時の市場の時計）。省略可能（AB-7）。
 - 【v1.65】市場の `antique_day`（目利きが最後に骨董品を買った日）と `antiques_sold`（その日に買った数）。どちらも省略可能（AB-21）。
 - 【v1.17】宝くじは別の SavedData `ak_trade_expansion:lottery`（サーバー全体に1つ）：今の回・次の抽選の日・1等の積み立て・今の回に売れた枚数と番号ごとの枚数・抽選した回の記録（項目は X-4）。
@@ -1026,6 +1049,7 @@ MarketRegistry
 | `LotteryS2C`（v1.17） | S→C | 宝くじが ON か, 2種類の値段, 今の回, 抽選まであと何日, 1等の積み立て, 2等・3等の賞金, スクラッチの賞金, 前の回の当選番号・1等の賞金と本数 | 画面を開いた時／銀行タブの操作の後に本人へ（X-4） | 実装済 |
 | `StocksS2C` / `StockRequestC2S`（v1.18） | S→C / C→S | 株が使えるか, 手数料, 上限, 商会ごとの株価・前の日の株価・14日の株価・持ち株・買った代金・進んでいる動き・株価に効いているイベント（v1.24）・今日とふだんの取引高（v1.24） ／ 市場ID, 商会ID, 買うか売るか, 数（売る 0 は全部） | 画面を開いた時・株の操作の後に本人へ ／ 銀行タブの株のボタン（Y-3） | 実装済 |
 | `CoachS2C` / `CoachRideC2S`（v1.08） | S→C / C→S | 開くか, 閉じるか, 結果コード, 乗り場の市場 ID と名前, 行き先（市場 ID・名前・中心の差 dx/dz・距離・鉄道か・運賃）, 持っている商品の値段と運賃の上乗せ, 荷箱を持っているか, あと何秒で乗れるか, 有効なカードがあるか ／ 行き先の市場 ID, 画面の運賃, カード払いか | 駅のブロックの右クリック ／ 乗合馬車の画面の「乗る」（乗り場から 8 ブロック以内、C-8）。断られた時は新しい `CoachS2C`、乗れた時は閉じる `CoachS2C` | 実装済 |
+| `RailWorkS2C` / `RailWorkC2S`（v2.27） | S→C / C→S | 開くか, 市場名, 行き先（市場 ID・名前・差 dx/dz・距離・線路の目安・加速の目安）, チェストの線路（-1 はチェストなし）・パワードレール・トーチ・橋のブロックの数, 杭の数, 引いている線路（行き先・状態・敷いた数・見積もり・場所。無いこともある）, 前の操作の結果の文 ／ 操作（開く・新しくする・引く・続ける・やめる）, 行き先の市場 ID | 線路を引く画面（C-9）。開いている間は2秒ごとに新しくする。`VersionCheck.PROTOCOL` 40 |
 | `ShopBuyS2C` / `ShopBuyC2S`（v1.29） | S→C / C→S | 棚の座標, 店が ON か, 有効なカードを持っているか, 口座の残高, ここでのカード手数料の割合, 売り物（枠・品（数が在庫）・1個の値段）, 前の買い物の結果の文と成功か ／ 棚の座標, 枠, 品の ID, 数, 1個の値段, カードで払うか | 買う画面を開いている間、棚が変わるたびと買った後（AA-4）／画面のボタン。サーバーは開いている買う画面の棚か・持ち主でないか・距離・枠と数の範囲・品と値段が画面と同じかを確かめる。`VersionCheck.PROTOCOL` を 3 にした | 実装済 |
 | `ShopS2C` / `ShopRequestC2S`（v1.28） | S→C / C→S | 棚の座標, 店が ON か, 市場の中か, 市場名, 市場のレベル, `shop.dailyBudget`・`feeRate`・`maxPriceRatio`, 売上, 枠ごとの（値段・相場に合わせるか・割合・1個の相場（0 は分からない）・市場で扱う品か・売れた数） ／ 棚の座標, 操作（値段を決める・売上を受け取る）, 枠, 値段, 相場に合わせるか | 店の画面を開いている間、棚が変わるたびに（AA-3）／画面のボタン。サーバーは開いている画面の棚か・持ち主か・距離・枠と値段の範囲を確かめる。`VersionCheck.PROTOCOL` を 2 にした | 実装済 |
 | `NotebookS2C` / `NotebookRequestC2S`（v0.81） | S→C / C→S | 開くか, 日報を受け取るか, サーバーで日報が有効か, 今日, 日ごとの記録, 価格メモ ／ 操作（日報を受け取る・受け取らない） | 商人の手帳を使った時／手帳の日報のボタン（インベントリに手帳がある時だけ受け付ける）。【v0.85】書見台から開いたか ／ 書見台から取る（書見台の近くなら手帳が無くても受け付ける）。【v1.09】商人の位（有効か・位・今の数・位ごとの条件と特典の文）と図鑑（分類ごとの品・記録したか・見かける市場）、W-1・W-2。T-5。【v1.69】地図（AB-20）：地図を買い取るか・今いる次元・真ん中の位置・売られたチャンクの数・周りの 32 × 32 チャンクの区画（横 13 × 縦 7 区画まで、売られた土地のある所だけ）。【v1.70】開拓地におすすめの場所（位置と理由。許可状を持っている時だけ、AD-4） | 実装済 |
@@ -1146,6 +1170,9 @@ MarketRegistry
 | 距離 | `route.railFadeDays` | 7 | 0〜365 | 【v1.04】最後に走ってから鉄道が弱まり始めるまでの日数 |
 | 距離 | `route.railExpireDays` | 14 | 1〜365 | 【v1.04】最後に走ってから鉄道が無くなるまでの日数 |
 | 距離 | `route.railMinSpeed` | 2.0 | 0〜8 | 【v1.04】鉄道の走行として数える平均の速さの下限（ブロック／秒。0 で見ない） |
+| 距離 | `route.railBuilder` | true | true / false | 【v2.27】駅の「線路を引く」（C-9）を使う |
+| 距離 | `route.railBuildSpeed` | 4 | 1〜20 | 【v2.27】1秒に敷く線路の数 |
+| 距離 | `route.railBuildMaxDistance` | 3000 | 100〜20000 | 【v2.27】線路を引ける行き先までの距離（ブロック、直線） |
 | 市場 | `market.minGoods` | 10 | 1〜100 | 1市場の商品数の下限（レベル1、D-4） |
 | 市場 | `market.maxGoods` | 20 | minGoods〜100 | 1市場の商品数の上限（最大レベル、D-4） |
 | 市場 | `market.levelThresholds` | `[5,10,20,40]` | 昇順の整数4つ | レベル2〜5になるベッド数（オーバーワールド・他Modの次元、D-4） |
@@ -4822,7 +4849,7 @@ src/client/java/com/akf/tradeexpansion/client/   ★クライアント専用
 | `src/main` `loot` | `AncientCoins`・`Antiques` |
 | `src/main` `market` | `AuctionLot`・`Frontier`・`HaulDemand`・`SettlementService`・`SettlementSpots`・`VillageCarts`・`VillageWork` |
 | `src/main` `mixin` | `AbstractVillagerMixin`・`ItemFrameAccessor`・`MerchantContainerMixin`・`MerchantMenuAccessor`・`MerchantMenuMixin`・`MerchantResultSlotMixin`・`PlayerMixin`・`RaidMixin`・`ServerPlayerMixin`・`SlotAccessor`・`StructureTemplateAccessor` |
-| `src/main` `network` | `AntiqueAppraisalS2C`・`AntiqueSellC2S`・`AuctionBidC2S`・`CoachRideC2S`・`CoachS2C`・`CompanyRequestC2S`・`CompanyS2C`・`LotteryS2C`・`MapAppraisalS2C`・`MapBuyC2S`・`MapSellC2S`・`RecoverC2S`・`ShopBuyC2S`・`ShopBuyS2C`・`ShopRequestC2S`・`ShopS2C`・`StockRequestC2S`・`StocksS2C`・`VersionCheck` |
+| `src/main` `network` | `AntiqueAppraisalS2C`・`AntiqueSellC2S`・`AuctionBidC2S`・`CoachRideC2S`・`CoachS2C`・`CompanyRequestC2S`・`CompanyS2C`・`LotteryS2C`・`MapAppraisalS2C`・`MapBuyC2S`・`MapSellC2S`・`RailWorkC2S`・`RailWorkS2C`・`RecoverC2S`・`ShopBuyC2S`・`ShopBuyS2C`・`ShopRequestC2S`・`ShopS2C`・`StockRequestC2S`・`StocksS2C`・`VersionCheck` |
 | `src/main` `quest` | `RequestProviders` |
 | `src/main` `staff` | `ExplorerSites`・`Explorers`・`HiredHands` |
 | `src/main` `trade` | `ItemValuations` |
@@ -5361,6 +5388,7 @@ src/main/resources/
 | v2.24 | 2026-12-31 | 商会の株の、1つの動きで動く上限を下げた（Y-2、G章）：`stocks.maxCampaignMove` の既定を 0.3 → 0.15。前の版の設定ファイルの 0.3 は 0.15 と読む（`defaultsVersion` 5） |
 | v2.25 | 2026-12-31 | 遠征（AB-22）：依頼の右の欄・ツールチップと、受けた時のチャットに、許可証での入り方を出す（ゲートにネザライトブロックが要り、はじめの頃に受けると入れないと思えたため） |
 | v2.26 | 2026-12-31 | 競り（AE章、F-1）：上回られた知らせをホットバーの上にも約20秒出し、鐘を鳴らす。いない間に上回られた分は口座の `outbid` に覚え、次に入った時に知らせる |
+| v2.27 | 2026-12-31 | 線路を引く（C-9 新設。F-1・F-2・G章）：駅の画面から、駅の隣のチェストの線路を、別の市場の駅まで自動で敷く。線路の杭で通る所を決められる。道を全部見つけてから敷き、板材か丸石があれば川や谷に橋をかける。設定 `route.railBuilder`・`railBuildSpeed`・`railBuildMaxDistance`、保存 `rail_works`、`VersionCheck.PROTOCOL` 40 |
 | v1.75 | 2026-12-26 | 落とし物の回収と保険（AB-25 新設。AB-22・D-2・F-1・F-2・G章）：AK Spare Earth の資源ワールドで死んだ時、「遠征の保険証」があれば持ち物を落とさず預かってもらえ、無ければ市場で手数料を払って、残っている物を拾ってきてもらえる。保存に `recoveries`、`RecoverC2S`、`VersionCheck.PROTOCOL` 29 |
 | v1.74 | 2026-12-26 | 遠征の野営地（AB-24 新設。AB-22・D-1・D-3・F-1・G章・付録）：AK Spare Earth の資源ワールド・資源ネザーの世代ごとに1回、最初に入った人の近くに、補給品を高めに売り、見つけた物を安めに買い取る屋台と商人の野営地ができる。世代と一緒に消える |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |

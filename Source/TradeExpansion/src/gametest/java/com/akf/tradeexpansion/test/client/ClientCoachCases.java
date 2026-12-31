@@ -26,9 +26,9 @@ final class ClientCoachCases {
 	}
 
 	private static final String S = "screen.ak_trade_expansion.coach.";
-	private static final int[][] SIZES = {{854, 480, 0}, {854, 480, 4}, {1920, 1080, 1}, {1920, 1080, 2}, {1920, 1080, 3}, {1920, 1080, 4}};
+	static final int[][] SIZES = {{854, 480, 0}, {854, 480, 4}, {1920, 1080, 1}, {1920, 1080, 2}, {1920, 1080, 3}, {1920, 1080, 4}};
 
-	private static void resize(ClientGameTestContext context, int[] size) {
+	static void resize(ClientGameTestContext context, int[] size) {
 		context.getInput().resizeWindow(size[0], size[1]);
 		context.runOnClient(client -> {
 			client.options.guiScale().set(size[2]);

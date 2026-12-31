@@ -129,6 +129,10 @@ public final class ConfigScreen {
 				.option(intField("route.railFadeDays", d.route.railFadeDays, () -> edit.route.railFadeDays, v -> edit.route.railFadeDays = v, 0, 365))
 				.option(intField("route.railExpireDays", d.route.railExpireDays, () -> edit.route.railExpireDays, v -> edit.route.railExpireDays = v, 1, 365))
 				.option(doubleField("route.railMinSpeed", d.route.railMinSpeed, () -> edit.route.railMinSpeed, v -> edit.route.railMinSpeed = v, 0, 8))
+				// C-9: railways laid by a station
+				.option(bool("route.railBuilder", d.route.railBuilder, () -> edit.route.railBuilder, v -> edit.route.railBuilder = v))
+				.option(intField("route.railBuildSpeed", d.route.railBuildSpeed, () -> edit.route.railBuildSpeed, v -> edit.route.railBuildSpeed = v, 1, 20))
+				.option(intField("route.railBuildMaxDistance", d.route.railBuildMaxDistance, () -> edit.route.railBuildMaxDistance, v -> edit.route.railBuildMaxDistance = v, 100, 20000))
 				// C-7: waybills, C-8: the coach
 				.option(bool("freight.waybill", d.freight.waybill, () -> edit.freight.waybill, v -> edit.freight.waybill = v))
 				.option(doubleField("freight.sellFee", d.freight.sellFee, () -> edit.freight.sellFee, v -> edit.freight.sellFee = v, 0, 0.5))

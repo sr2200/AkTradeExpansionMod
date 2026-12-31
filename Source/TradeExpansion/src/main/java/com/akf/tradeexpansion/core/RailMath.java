@@ -55,4 +55,50 @@ public final class RailMath {
 	public static boolean counts(double distance, long ticks, double minSpeed) {
 		return ticks >= 0 && ticks <= maxTicks(distance, minSpeed);
 	}
+
+	/** C-9 (v2.27): rails between two powered rails on flat ground (a full chest minecart still moves well), and on a slope. */
+	public static final int BOOST_FLAT = 12;
+	public static final int BOOST_SLOPE = 3;
+
+	/** C-9: blocks along the axes from {@code start} over the stakes to {@code end} ({x, z} each). */
+	public static int length(java.util.List<int[]> stakes, int[] start, int[] end) {
+		int sum = 0;
+		int[] at = start;
+		for (int[] s : stakes) {
+			sum += apart(at, s);
+			at = s;
+		}
+		return sum + apart(at, end);
+	}
+
+	/** C-9: puts {@code stake} where it lengthens the way from {@code start} over the stakes to {@code end} the least. */
+	public static int insertStake(java.util.List<int[]> stakes, int[] stake, int[] start, int[] end) {
+		int best = 0;
+		int bestExtra = Integer.MAX_VALUE;
+		for (int i = 0; i <= stakes.size(); i++) {
+			int[] a = i == 0 ? start : stakes.get(i - 1);
+			int[] b = i == stakes.size() ? end : stakes.get(i);
+			int extra = apart(a, stake) + apart(stake, b) - apart(a, b);
+			if (extra < bestExtra) {
+				bestExtra = extra;
+				best = i;
+			}
+		}
+		stakes.add(best, stake);
+		return best;
+	}
+
+	private static int apart(int[] a, int[] b) {
+		return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+	}
+
+	/** C-9: about how many rails (powered ones too) a way of this length takes: slopes and detours add some. */
+	public static int railsNeeded(int length) {
+		return (int) Math.ceil(length * 1.1);
+	}
+
+	/** C-9: about how many powered rails (and redstone torches) of them. */
+	public static int boostersNeeded(int length) {
+		return (int) Math.ceil(length / 9.0);
+	}
 }

@@ -26,6 +26,7 @@ public final class ModCreativeTab {
 				.displayItems((parameters, output) -> {
 					output.accept(ModBlocks.MARKET_STALL);
 					output.accept(ModBlocks.SIGNPOST);
+					output.accept(ModBlocks.RAIL_STAKE);
 					output.accept(ModBlocks.STATION);
 					output.accept(ModBlocks.SHOP_SHELF);
 					output.accept(ModBlocks.COMPANY_STATUE); // AF-10

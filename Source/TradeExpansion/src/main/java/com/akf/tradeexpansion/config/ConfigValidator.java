@@ -48,6 +48,8 @@ public final class ConfigValidator {
 		rt.railExpireDays = clamp("route.railExpireDays", rt.railExpireDays, 1, 365);
 		rt.railMinSpeed = clamp("route.railMinSpeed", rt.railMinSpeed, 0, 8);
 		rt.signpostHintRange = clamp("route.signpostHintRange", rt.signpostHintRange, 0, 1024); // C-5 (v1.10)
+		rt.railBuildSpeed = clamp("route.railBuildSpeed", rt.railBuildSpeed, 1, 20); // C-9
+		rt.railBuildMaxDistance = clamp("route.railBuildMaxDistance", rt.railBuildMaxDistance, 100, 20000);
 		TradeExpansionConfig.Freight fr = c.freight; // C-7 / C-8
 		fr.sellFee = clamp("freight.sellFee", fr.sellFee, 0, 0.5);
 		fr.coachBaseFare = clamp("freight.coachBaseFare", fr.coachBaseFare, 0, 1_000_000L);
