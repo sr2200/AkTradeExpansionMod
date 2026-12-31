@@ -3151,6 +3151,8 @@
   "screen.ak_trade_expansion.company.policy.title": "この支店の方針",
   "screen.ak_trade_expansion.company.policy.row": "方針：%s",
   "screen.ak_trade_expansion.company.policy.row.none": "この支店の方針を選べます",
+  "screen.ak_trade_expansion.company.policy.row.orders": "方針を選ぶと注文が来ます",
+  "screen.ak_trade_expansion.company.policy.orders": "この村では「%s」なので、方針を選ぶと依頼タブに注文が来ます",
   "screen.ak_trade_expansion.company.policy.rules": "選んだ品を自分で売ると、勢力の伸びが1.5倍。「有力」以上の村からは、その品の注文が来ます。",
   "screen.ak_trade_expansion.company.policy.wait": "あと%s日で変えられます",
   "screen.ak_trade_expansion.company.policy.days": "変更は%s日後から",

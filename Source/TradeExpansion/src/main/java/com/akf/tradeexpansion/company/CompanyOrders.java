@@ -18,9 +18,6 @@ import java.util.Random;
  * policy, that only its owner sees and delivers.
  */
 public final class CompanyOrders {
-	/** From this tier on the village orders. */
-	private static final int TIER = 2;
-
 	private CompanyOrders() {
 	}
 
@@ -42,7 +39,7 @@ public final class CompanyOrders {
 		boolean changed = false;
 		for (Company c : data.all()) {
 			Branch b = c.branch(market.id());
-			if (b == null || b.closed || b.policy == null || CompanyMath.tier(CompanyService.share(data, market, b, now)) < TIER) continue;
+			if (b == null || b.closed || b.policy == null || CompanyMath.tier(CompanyService.share(data, market, b, now)) < CompanyMath.TIER_ORDERS) continue;
 			if (market.requests().stream().anyMatch(r -> r.isOrder() && r.orderFor().get().equals(c.owner))) continue;
 			Request order = QuestService.createOrder(MarketRegistry.get(server), market, b.policy, c.owner, random, now);
 			if (order == null) continue;
