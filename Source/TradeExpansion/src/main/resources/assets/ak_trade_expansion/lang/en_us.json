@@ -1446,6 +1446,7 @@
   "message.ak_trade_expansion.scratch.lost": "Scratch card: no win",
   "message.ak_trade_expansion.scratch.many": "Scratched %s cards: %s, %s in all",
   "message.ak_trade_expansion.scratch.many.lost": "Scratched %s cards: no wins",
+  "facility.ak_trade_expansion.unknown": "Unknown building",
   "facility.ak_trade_expansion.quest_hall": "Request Hall",
   "facility.ak_trade_expansion.warehouse": "Warehouse",
   "facility.ak_trade_expansion.inn": "Inn",
