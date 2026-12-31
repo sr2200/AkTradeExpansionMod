@@ -501,7 +501,30 @@ section('できた市場', all(/^Created market #(\d+) \((\w+), (\w+)/), ms => p
 section('市場イベント', all(/^Market event (\S+) at market #(\d+): day (\d+) to (\d+), x([\d.]+)/), ms => p(`${ms.length}件：${ms.map(m => `${short(m[1])} ×${m[5]} ${m[4] - m[3]}日`).join('、')}`));
 section('商会の動き', all(/^Guild (\S+) (buys up|sells off) (\S+) at market #(\d+)/), ms => p(`${ms.length}件：${count(ms.map(m => short(m[1])))}`));
 section('鉄道', all(/^Railway opened/), ms => p(`${ms.length}本`));
-section('乗合馬車・送り状', all(/ COACH market#|\(waybill\)/), ms => p(`${ms.length}行`));
+section('乗合馬車', all(/ COACH market#(\d+) -> market#(\d+) fare=([\d,]+)c( \(card\))?/), ms => {
+	const fares = ms.map(m => num(m[3]));
+	p(`${ms.length}回（うちカード ${ms.filter(m => m[4]).length}回）、運賃 合計 ${c(sum(fares))}・平均 ${c(avg(fares))}・最大 ${c(Math.max(...fares))}`);
+	// The log has only the whole fare: the part for the distance comes from the centers and the default settings (C-8)
+	const center = id => (markets.markets ?? []).find(m => m.id === Number(id))?.center;
+	const trips = new Map();
+	for (const m of ms) {
+		const key = `${m[1]} → #${m[2]}`;
+		trips.set(key, [...(trips.get(key) ?? []), m]);
+	}
+	for (const [key, rides] of trips) {
+		const [a, b] = [center(rides[0][1]), center(rides[0][2])];
+		const blocks = a && b ? Math.hypot(a[0] - b[0], a[2] - b[2]) : null;
+		const road = blocks == null ? '距離は不明' : `${Math.round(blocks)} ブロック、距離の運賃は道なら ${c(Math.ceil(20 + blocks / 10 - 1e-9))}・鉄道なら ${c(Math.ceil((20 + blocks / 10) / 2 - 1e-9))}（既定の設定）。残りは持っていた商品の分`;
+		p(`#${key}：${rides.length}回、${rides.map(m => `${m.day == null ? '' : `日${m.day} `}${m[3]}c`).join('、')}。${road}`);
+	}
+});
+section('送り状（トロッコ）', all(/ DELIVER CARGO (\S+) x(\d+) market#(\d+) -> market#(\d+) paid=([\d,]+)c \(waybill\)| SELL (\S+) x(\d+) @market#(\d+) total=([\d,]+)c fee=([\d,]+)c \(waybill\)/), ms => {
+	const cargo = ms.filter(m => m[1]);
+	const sold = ms.filter(m => m[6]);
+	p(`荷箱を届けた：${cargo.length}回、受け取り ${c(sum(cargo.map(m => num(m[5]))))}（預り金を含む）`);
+	p(`品を売った：${sold.length}回、${c(sum(sold.map(m => num(m[9]))))}（手数料 ${c(sum(sold.map(m => num(m[10]))))}）。${count(sold.map(m => `#${m[8]} ${short(m[6])}`))}`);
+	if (sold.length) p(`売上：${perDay(sold, m => num(m[9]))}`);
+});
 
 if (world) {
 	const dir = path.join(world, 'players', 'advancements');
