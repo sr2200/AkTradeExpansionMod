@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.bank.BankService;
+import com.akf.tradeexpansion.board.AuctionNotices;
 import com.akf.tradeexpansion.board.AuctionService;
 import com.akf.tradeexpansion.board.BoardService;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
@@ -41,6 +42,25 @@ final class ServerAuctionCases {
 
 	private static long bank(ServerCtx c, ServerPlayer player) {
 		return BankService.accounts(c.server(), player.getUUID()).balance(player.getUUID());
+	}
+
+	private static void steps(ServerCtx c, int steps) {
+		for (int i = 0; i < steps; i++) AuctionNotices.step(c.server());
+	}
+
+	/** The keys of the auction notices sent above the hotbar since the last {@code forget}. */
+	private static List<String> overlays(ServerCtx c, ServerPlayer player) {
+		return c.sent(player).stream()
+				.map(p -> p instanceof net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket t ? t.text()
+						: p instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket s && s.overlay() ? s.content() : null)
+				.filter(t -> t != null && t.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents)
+				.map(t -> ((net.minecraft.network.chat.contents.TranslatableContents) t.getContents()).getKey())
+				.filter(k -> k.startsWith("message.ak_trade_expansion.auction.notice")).toList();
+	}
+
+	private static long bells(ServerCtx c, ServerPlayer player) {
+		return c.sent(player).stream().filter(p -> p instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket s
+				&& s.getSound().value() == net.minecraft.sounds.SoundEvents.BELL_BLOCK).count();
 	}
 
 	private static BoardS2C board(ServerCtx c, ServerPlayer player, Market here) {
@@ -224,6 +244,65 @@ final class ServerAuctionCases {
 					that(a.auction() == null, "the lot of a deleted market stayed: %s", a.auction());
 					equal(before + 1000, bank(c, player), "the bid at a deleted market");
 					b.setAuction(null);
+				})));
+		cases.add(partial("auction_notice", List.of("67-12", "67-13"),
+				"上回られた時に、アクションバーに短い文が18回（約20秒）続けて届き、鐘の音が初めの1回だけ鳴ること。寝ている間と交易画面を開いている間は出ず、その後に出ること。もう一度入札すると出なくなること。締め切りの朝は落とせなかった文になること。いない間に上回られると、次に入った時にチャットとアクションバーに出て、その次は出ないこと。いない間に終わった競りは落とせなかった文になること",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> {
+					c.config(cfg -> cfg.auction.chancePerDay = 0);
+					Market a = m.get(0);
+					long today = AuctionService.today(c.server());
+					Identifier guild = RivalGuilds.all().keySet().iterator().next();
+					AuctionLot elytra = AuctionLot.open("minecraft:elytra", 6000, today - 1, today + 2, 3000, guild, 9000);
+					AuctionLot last = AuctionLot.open("minecraft:totem_of_undying", 1800, today - 3, today, 900, guild, 1500);
+					String notice = "message.ak_trade_expansion.auction.notice";
+
+					ServerChapterCases.openAt(c, player, m, 0);
+					a.setAuction(elytra.withPlayerBid(player.getUUID(), player.getPlainTextName(), 3000));
+					c.forget(player);
+					AuctionService.update(c.server());
+					steps(c, 4);
+					that(overlays(c, player).isEmpty(), "shown behind the trade screen");
+					player.closeContainer();
+					player.setSleepingPos(player.blockPosition()); // startSleeping needs a bed
+					steps(c, 4);
+					that(overlays(c, player).isEmpty(), "shown to a sleeping player");
+					player.clearSleepingPos();
+					steps(c, AuctionNotices.TIMES + 4);
+					that(java.util.Collections.nCopies(AuctionNotices.TIMES, notice).equals(overlays(c, player)), "shown after the screen was closed" + ": %s", overlays(c, player));
+					equal(1L, bells(c, player), "bells");
+
+					// bidding again takes the notice away
+					a.setAuction(elytra.withPlayerBid(player.getUUID(), player.getPlainTextName(), 3000));
+					AuctionService.update(c.server());
+					c.giveMoney(player, 10_000);
+					ServerChapterCases.openAt(c, player, m, 0);
+					result(TradeResult.SUCCESS, bid(c, player, a, a, 3300, 3630), "bid again");
+					player.closeContainer();
+					c.forget(player);
+					steps(c, 4);
+					that(overlays(c, player).isEmpty(), "shown after bidding again");
+
+					// the last morning
+					a.setAuction(last.withPlayerBid(player.getUUID(), player.getPlainTextName(), 1000));
+					AuctionService.update(c.server());
+					steps(c, 3);
+					that(overlays(c, player).contains(notice + "_last"), "notice of the last morning: %s", overlays(c, player));
+
+					// away: told once at the next join, also when the lot ended meanwhile
+					for (boolean over : new boolean[] {false, true}) {
+						a.setAuction((over ? last : elytra).withPlayerBid(player.getUUID(), player.getPlainTextName(), over ? 1000 : 3000));
+						var back = c.leave(player);
+						AuctionService.update(c.server());
+						player = back.get();
+						String key = "message.ak_trade_expansion.auction.outbid_away" + (over ? "_last" : "");
+						that(c.gotMessage(player, key), "not told at joining (over=%s): %s", over, c.messages(player));
+						that(CoinItem.formatCopper(over ? 1000 : 3000).equals(c.messageArgs(player, key).get(2)), "bid given back: %s", c.messageArgs(player, key));
+						steps(c, 10);
+						that(overlays(c, player).contains(over ? notice + "_last" : notice), "no notice after joining (over=%s): %s", over, overlays(c, player));
+						player = c.rejoin(player);
+						that(!c.gotMessage(player, key), "told twice (over=%s)", over);
+					}
+					a.setAuction(null);
 				})));
 		return cases;
 	}

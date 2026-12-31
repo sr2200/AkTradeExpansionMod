@@ -242,6 +242,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientResidentMoreCases::moves));
 		cases.add(new ClientCase("board_auction", List.of("67-2", "67-3", "67-7", "67-9"), "サーバーで足した競り（エリトラ、商会が 3,300c）が掲示板の一覧のいちばん上に出て、ツールチップに選び方と、値打ち・商会が競ってくる幅が出て、クリックで選ぶと（市場の品の一覧は開かない）右の欄に最高値・値打ちと「入札 3,630c」のボタンが出て、3つの大きさ×日本語・英語で文字とツールチップが重ならず、「入札」を押すとサーバーで自分がいちばん高くなること（上回られた時・締め切り・日報は見ていない）",
 				true, ClientAuctionCases::board));
+		cases.add(new ClientCase("auction_notice", List.of("67-12"), "上回られると、いちばん長い名前の品でも、ホットバーの上の文が画面の幅に入り、チャットの行が消えた後も出ていること（日本語・英語、854×480。画像あり。鐘の音は聞いていない）",
+				true, ClientAuctionCases::notice));
 		cases.add(new ClientCase("staff_explorer", List.of("68-1"), "「探検家を雇う」で遺跡の一覧（日数・成功の見込み、ツールチップに給金）が出て、遺跡を選ぶと説明と「雇う（500c）」が出て、押すと探検家を雇え、雇う欄・遺跡の一覧・説明・探検家の欄が3つの大きさ×日本語・英語で重ならないこと（出かけて帰る所・村人の姿は見ていない）",
 				true, ClientExplorerCases::hire));
 		cases.add(new ClientCase("staff_explorer_extras", List.of("68-8", "68-9", "68-10"), "遺跡の一覧で、近くにある遺跡に「約 1,300 ブロック」のツールチップ、まだ探していない遺跡に「調べている…」、無い遺跡に灰色の「近くに無い」が出て、無い遺跡は押しても選べず、探検家の欄の「食料」で手持ちのパンを1回分預けると「食料 ×16」になり、一覧のツールチップに腕前と預かった食料が出て、「変更」の遺跡の一覧で腕前の分だけ成功の見込みが上がり、3つの大きさ×日本語・英語で重ならないこと（近くの遺跡はテストで決めた場所）",

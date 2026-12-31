@@ -61,6 +61,7 @@ public final class PlacementGuide {
 		long tick = server.getTickCount();
 		if (tick % HINT_INTERVAL == 0 && TradeExpansionConfig.get().trade.showPlacementHint) {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+				if (com.akf.tradeexpansion.board.AuctionNotices.showing(player)) continue;
 				if (player.getItemInHand(InteractionHand.MAIN_HAND).is(ModBlocks.MARKET_STALL.asItem())
 						|| player.getItemInHand(InteractionHand.OFF_HAND).is(ModBlocks.MARKET_STALL.asItem())) {
 					player.sendOverlayMessage(result(player, targetPos(player)));

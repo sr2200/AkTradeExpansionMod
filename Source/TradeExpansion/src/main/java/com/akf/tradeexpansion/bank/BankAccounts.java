@@ -31,6 +31,8 @@ public final class BankAccounts extends SavedData {
 		private double interestFraction;
 		/** N-4 (v0.38): market whose bank building the account is registered with, -1 for none. */
 		private long bankFacility = -1;
+		/** AE (v2.26): lots the player was outbid on while away, told at the next join. */
+		private final List<Outbid> outbid = new ArrayList<>();
 
 		Account(long balance, int cardNumber, long interestSince, double interestFraction) {
 			this.balance = balance;
@@ -48,14 +50,26 @@ public final class BankAccounts extends SavedData {
 		}
 	}
 
-	private record Entry(UUID uuid, long balance, int cardNumber, long interestSince, double interestFraction, long bankFacility) {
+	/** A bid of an absent player that went back into the account: the lot ({@code item} of {@code market}, ending on {@code endDay}). */
+	public record Outbid(long market, String item, long endDay, long paid) {
+		static final Codec<Outbid> CODEC = RecordCodecBuilder.create(i -> i.group(
+				Codec.LONG.fieldOf("market").forGetter(Outbid::market),
+				Codec.STRING.fieldOf("item").forGetter(Outbid::item),
+				Codec.LONG.fieldOf("end_day").forGetter(Outbid::endDay),
+				Codec.LONG.fieldOf("paid").forGetter(Outbid::paid)
+		).apply(i, Outbid::new));
+	}
+
+	private record Entry(UUID uuid, long balance, int cardNumber, long interestSince, double interestFraction, long bankFacility,
+			List<Outbid> outbid) {
 		static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
 				UUIDUtil.CODEC.fieldOf("uuid").forGetter(Entry::uuid),
 				Codec.LONG.fieldOf("balance").forGetter(Entry::balance),
 				Codec.INT.optionalFieldOf("card_number", 0).forGetter(Entry::cardNumber),
 				Codec.LONG.optionalFieldOf("interest_since", Long.MIN_VALUE).forGetter(Entry::interestSince),
 				Codec.DOUBLE.optionalFieldOf("interest_fraction", 0.0).forGetter(Entry::interestFraction),
-				Codec.LONG.optionalFieldOf("bank_facility", -1L).forGetter(Entry::bankFacility)
+				Codec.LONG.optionalFieldOf("bank_facility", -1L).forGetter(Entry::bankFacility),
+				Outbid.CODEC.listOf().optionalFieldOf("outbid", List.of()).forGetter(Entry::outbid)
 		).apply(i, Entry::new));
 	}
 
@@ -74,13 +88,15 @@ public final class BankAccounts extends SavedData {
 		entries.forEach(e -> {
 			Account a = new Account(e.balance(), e.cardNumber(), e.interestSince(), e.interestFraction());
 			a.bankFacility = e.bankFacility();
+			a.outbid.addAll(e.outbid());
 			accounts.put(e.uuid(), a);
 		});
 	}
 
 	private List<Entry> entries() {
 		List<Entry> list = new ArrayList<>();
-		accounts.forEach((uuid, a) -> list.add(new Entry(uuid, a.balance, a.cardNumber, a.interestSince, a.interestFraction, a.bankFacility)));
+		accounts.forEach((uuid, a) -> list.add(new Entry(uuid, a.balance, a.cardNumber, a.interestSince, a.interestFraction, a.bankFacility,
+				List.copyOf(a.outbid))));
 		return list;
 	}
 
@@ -142,6 +158,22 @@ public final class BankAccounts extends SavedData {
 		if (a == null || a.bankFacility == marketId) return;
 		a.bankFacility = marketId;
 		setDirty();
+	}
+
+	/** AE (v2.26): the player, who is away, was outbid (the bid is already back in the account). */
+	public void addOutbid(UUID player, Outbid outbid) {
+		accounts.computeIfAbsent(player, k -> new Account(0, 0, Long.MIN_VALUE, 0)).outbid.add(outbid);
+		setDirty();
+	}
+
+	/** What {@link #addOutbid} noted since the last call. */
+	public List<Outbid> takeOutbid(UUID player) {
+		Account a = accounts.get(player);
+		if (a == null || a.outbid.isEmpty()) return List.of();
+		List<Outbid> list = List.copyOf(a.outbid);
+		a.outbid.clear();
+		setDirty();
+		return list;
 	}
 
 	/** Re-issue: the account's card number goes up, so every older card stops working. */

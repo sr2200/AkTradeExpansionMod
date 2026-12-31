@@ -2,6 +2,7 @@ package com.akf.tradeexpansion.board;
 
 import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.adventure.AdventureService;
+import com.akf.tradeexpansion.bank.BankAccounts;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.bank.Payments;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
@@ -20,6 +21,7 @@ import com.akf.tradeexpansion.network.QuestResultS2C;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
@@ -73,6 +75,8 @@ public final class AuctionService {
 			if (server.getTickCount() % CHECK_INTERVAL == 0) update(server);
 		});
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> ROLLED.clear());
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> tellMissed(handler.getPlayer()));
+		AuctionNotices.init();
 	}
 
 	/** Today on the market clock. */
@@ -164,7 +168,7 @@ public final class AuctionService {
 
 	/**
 	 * Pays the leading player's bid back into the account (outbid by {@code newBid}) and tells the player the time left
-	 * and the next bid, or that the lot is lost when it was the last morning.
+	 * and the next bid, or that the lot is lost when it was the last morning. A player who is away is told when joining.
 	 */
 	private static void refund(MinecraftServer server, Market market, AuctionLot lot, long newBid, long today) {
 		UUID player = lot.bidder().orElse(null);
@@ -183,7 +187,46 @@ public final class AuctionService {
 					? Component.translatable("message.ak_trade_expansion.auction.outbid_last", item, place, paid, CoinItem.formatCopper(newBid))
 					: Component.translatable("message.ak_trade_expansion.auction.outbid", item, place, paid, CoinItem.formatCopper(newBid), days,
 							CoinItem.formatCopper(AuctionMath.nextBid(newBid, true, config().raise)))).withStyle(ChatFormatting.YELLOW));
+			AuctionNotices.add(online, market.id(), lost ? lostNotice(item) : outbidNotice(item, newBid, days), 1);
 			BankService.sendAccount(online);
+		} else {
+			BankAccounts.get(server).addOutbid(player, new BankAccounts.Outbid(market.id(), lot.item(), lot.endDay(), lot.bid()));
+		}
+	}
+
+	/** The short text above the hotbar (v2.26). */
+	private static Component outbidNotice(Component item, long bid, int days) {
+		return Component.translatable("message.ak_trade_expansion.auction.notice", item,
+				CoinItem.formatCopper(AuctionMath.nextBid(bid, true, config().raise)), days).withStyle(ChatFormatting.YELLOW);
+	}
+
+	private static Component lostNotice(Component item) {
+		return Component.translatable("message.ak_trade_expansion.auction.notice_last", item).withStyle(ChatFormatting.YELLOW);
+	}
+
+	/** Tells a joining player the lots they were outbid on while away, as they stand now. */
+	private static void tellMissed(ServerPlayer player) {
+		MinecraftServer server = player.level().getServer();
+		long today = today(server);
+		for (BankAccounts.Outbid missed : BankAccounts.get(server).takeOutbid(player.getUUID())) {
+			Market market = MarketRegistry.get(server).get(missed.market());
+			if (market == null) continue; // deleted since: the money is in the account
+			Component item = name(server, missed.item());
+			Component place = MarketNames.name(market);
+			String paid = CoinItem.formatCopper(missed.paid());
+			AuctionLot lot = market.auction();
+			boolean open = lot != null && !lot.ended() && lot.item().equals(missed.item()) && lot.endDay() == missed.endDay() && today < lot.endDay();
+			if (open) {
+				int days = AuctionMath.daysLeft(lot.endDay(), today) + 1;
+				player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.auction.outbid_away", item, place, paid,
+						CoinItem.formatCopper(lot.bid()), days, CoinItem.formatCopper(AuctionMath.nextBid(lot.bid(), true, config().raise)))
+						.withStyle(ChatFormatting.YELLOW));
+				AuctionNotices.add(player, market.id(), outbidNotice(item, lot.bid(), days), AuctionNotices.JOIN_WAIT);
+			} else {
+				player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.auction.outbid_away_last", item, place, paid)
+						.withStyle(ChatFormatting.YELLOW));
+				AuctionNotices.add(player, market.id(), lostNotice(item), AuctionNotices.JOIN_WAIT);
+			}
 		}
 	}
 
@@ -235,6 +278,7 @@ public final class AuctionService {
 		} else {
 			refund(server, lotMarket, lot, request.amount(), today(server));
 			lotMarket.setAuction(lot.withPlayerBid(player.getUUID(), player.getPlainTextName(), request.amount()));
+			AuctionNotices.drop(player, lotMarket.id());
 			registry.setDirty();
 			if (TradeExpansionConfig.get().log.trades) {
 				TradeExpansion.LOGGER.info("{} BID {} @market#{} amount={}{}", player.getPlainTextName(), lot.item(), lotMarket.id(),

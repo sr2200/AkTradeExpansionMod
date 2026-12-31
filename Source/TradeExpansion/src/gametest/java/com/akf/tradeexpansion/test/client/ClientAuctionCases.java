@@ -31,6 +31,41 @@ final class ClientAuctionCases {
 		return s.replaceAll("\\s", "");
 	}
 
+	/** v2.26: the guild outbids the player; the text above the hotbar shows and fits the screen, with the longest item name. */
+	static void notice(Session s, CaseResult.Builder result) {
+		ClientGameTestContext context = s.context;
+		ClientChecklistTests.ensureStall(s);
+		BlockPos stall = s.stall;
+		try {
+			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
+				ClientChecklistTests.setLanguage(context, language);
+				context.setScreen(() -> null);
+				context.waitTicks(5);
+				s.world.getServer().runOnServer(server -> {
+					long today = AuctionService.today(server);
+					Identifier guild = RivalGuilds.all().keySet().iterator().next();
+					var player = player(server);
+					market(server, stall).setAuction(AuctionLot.open("minecraft:enchanted_golden_apple", 2400, today - 1, today + 2, 1200, guild, 9000)
+							.withPlayerBid(player.getUUID(), player.getPlainTextName(), 1200));
+					AuctionService.update(server);
+				});
+				context.waitTicks(270); // the chat lines have faded out
+				int[] widths = context.computeOnClient(c -> {
+					Component text = (Component) get(c.gui.hud, "overlayMessageString");
+					check(text != null && text.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+							&& t.getKey().equals("message.ak_trade_expansion.auction.notice"), "above the hotbar: %s", text);
+					return new int[] {c.font.width(text), c.getWindow().getGuiScaledWidth()};
+				});
+				check(widths[0] <= widths[1] - 8, "the notice (%s) is %d wide on a screen of %d", language, widths[0], widths[1]);
+				screenshot(context, result, "67-12_auction_notice_" + language);
+				context.waitTicks(200); // until it is gone
+			}
+		} finally {
+			ClientChecklistTests.setLanguage(context, ClientChecklistTests.LANGUAGE);
+			s.world.getServer().runOnServer(server -> market(server, stall).setAuction(null));
+		}
+	}
+
 	/**
 	 * The stall's market holds an auction (set on the server: elytra, the guild bid 3,300c): its row comes first on the
 	 * board, a click chooses it, the right panel shows the highest bid and the bid buttons, at every size and in both
