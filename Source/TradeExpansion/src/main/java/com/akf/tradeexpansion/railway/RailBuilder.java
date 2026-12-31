@@ -42,7 +42,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
 
@@ -52,6 +54,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -525,9 +528,12 @@ public final class RailBuilder {
 		return chest.countItem(Items.POWERED_RAIL) > 0 && chest.countItem(Items.REDSTONE_TORCH) > 0;
 	}
 
-	/** What bridges are built of. */
+	/** What bridges are built of besides planks and wooden slabs: cheap stone, nothing anybody keeps for decoration. */
+	private static final Set<Item> BRIDGE_BLOCKS = Set.of(Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.STONE_BRICKS, Items.STONE, Items.ANDESITE,
+			Items.DIORITE, Items.GRANITE, Items.DEEPSLATE, Items.COBBLESTONE_SLAB, Items.COBBLED_DEEPSLATE_SLAB, Items.STONE_BRICK_SLAB);
+
 	private static boolean isBlock(ItemStack stack) {
-		return stack.is(ItemTags.PLANKS) || stack.is(Items.COBBLESTONE) || stack.is(Items.COBBLED_DEEPSLATE) || stack.is(Items.STONE_BRICKS);
+		return stack.is(ItemTags.PLANKS) || stack.is(ItemTags.WOODEN_SLABS) || BRIDGE_BLOCKS.contains(stack.getItem());
 	}
 
 	private static int blocks(Container chest) {
@@ -541,6 +547,7 @@ public final class RailBuilder {
 			ItemStack stack = chest.getItem(slot);
 			if (!isBlock(stack) || !(stack.getItem() instanceof BlockItem item)) continue;
 			BlockState state = item.getBlock().defaultBlockState();
+			if (state.hasProperty(SlabBlock.TYPE)) state = state.setValue(SlabBlock.TYPE, SlabType.TOP); // a rail does not lie on a lower slab
 			chest.removeItem(slot, 1);
 			chest.setChanged();
 			return state;

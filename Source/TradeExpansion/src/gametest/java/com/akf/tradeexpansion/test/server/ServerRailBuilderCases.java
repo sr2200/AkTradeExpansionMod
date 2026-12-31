@@ -230,13 +230,18 @@ final class ServerRailBuilderCases {
 				for (int dz = -8; dz <= 18; dz++) for (int dx = 0; dx <= 1; dx++) level.setBlock(new BlockPos(x + dx, y - 3, z + dz), Blocks.AIR.defaultBlockState(), 2 | 16);
 			});
 			for (int slot = 0; slot < chest.getContainerSize(); slot++) if (chest.getItem(slot).is(Items.POWERED_RAIL)) chest.setItem(slot, ItemStack.EMPTY);
-			chest.setItem(20, new ItemStack(Items.OAK_PLANKS, 1));
+			chest.setItem(20, new ItemStack(Items.OAK_SLAB, 1));
 			request(player, RailWorkC2S.Action.RESUME, 0);
 			waitFor(c1, 1200, "out of blocks on the bridge", () -> work.state() == RailWorks.State.NO_BLOCKS, c2 -> {
 				that(c2.gotMessage(player, "message.ak_trade_expansion.railwork.wait_blocks"), "not told about the missing blocks: %s", c2.messages(player));
-				chest.setItem(20, new ItemStack(Items.COBBLESTONE, 3));
+				long slabs = java.util.stream.IntStream.rangeClosed(-8, 18).mapToObj(dz -> new BlockPos(x, y - 1, z + dz))
+						.filter(p -> level.getBlockState(p).is(Blocks.OAK_SLAB)
+								&& level.getBlockState(p).getValue(net.minecraft.world.level.block.SlabBlock.TYPE) == net.minecraft.world.level.block.state.properties.SlabType.TOP
+								&& level.getBlockState(p.above()).getBlock() instanceof BaseRailBlock).count();
+				equal(1, slabs, "upper slabs under the rails of the bridge");
+				chest.setItem(20, new ItemStack(Items.ANDESITE, 3));
 				waitFor(c2, 1200, "over the bridge", () -> work.at().getX() > x + 5, c3 -> {
-					equal(2, chest.countItem(Items.COBBLESTONE), "cobblestone left");
+					equal(2, chest.countItem(Items.ANDESITE), "andesite left");
 					request(player, RailWorkC2S.Action.STOP, 0);
 					that(data.works().isEmpty(), "the work goes on after stopping");
 				});
