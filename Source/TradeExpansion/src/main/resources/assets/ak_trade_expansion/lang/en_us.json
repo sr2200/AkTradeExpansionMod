@@ -3151,6 +3151,8 @@
   "screen.ak_trade_expansion.company.policy.title": "Policy of this branch",
   "screen.ak_trade_expansion.company.policy.row": "Policy: %s",
   "screen.ak_trade_expansion.company.policy.row.none": "Choose a policy for this branch",
+  "screen.ak_trade_expansion.company.policy.row.orders": "Choose a policy to get orders",
+  "screen.ak_trade_expansion.company.policy.orders": "Your standing here is \"%s\": with a policy, orders come to the request tab",
   "screen.ak_trade_expansion.company.policy.rules": "Selling these goods yourself wins 1.5 times the share. Where you are influential, the village orders them from you.",
   "screen.ak_trade_expansion.company.policy.wait": "Can be changed in %s days",
   "screen.ak_trade_expansion.company.policy.days": "Fixed for %s days",

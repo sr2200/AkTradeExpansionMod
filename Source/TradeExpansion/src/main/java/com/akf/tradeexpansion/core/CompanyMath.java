@@ -19,6 +19,8 @@ public final class CompanyMath {
 	private static final double[] RIVAL_POINTS = {2_500, 3_500, 5_000, 6_500, 8_000};
 	/** AF-4: shares from which the company is known (1), influential (2) and leading (3) at a village. */
 	private static final double[] TIERS = {0.10, 0.30, 0.50};
+	/** AF-8: from this tier on (influential) a village orders goods of the branch's policy. */
+	public static final int TIER_ORDERS = 2;
 	/** AF-3: branches (the headquarters too) by the merchant's rank. */
 	private static final int[] BRANCHES = {2, 2, 4, 6, 8};
 

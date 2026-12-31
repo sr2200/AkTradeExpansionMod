@@ -174,6 +174,11 @@ final class CompanyTab {
 		return here().flatMap(CompanyS2C.BranchView::policy).orElse(null);
 	}
 
+	/** AF-8 (v2.20): the village would order goods here, but the branch has no policy yet. */
+	private boolean ordersNeedPolicy() {
+		return here().filter(b -> !b.closed() && b.policy().isEmpty() && b.tier() >= CompanyMath.TIER_ORDERS).isPresent();
+	}
+
 	private static boolean ownList(Mode mode) {
 		return mode == Mode.MATCH || mode == Mode.POLICY || mode == Mode.TREND;
 	}
@@ -515,7 +520,7 @@ final class CompanyTab {
 				: choices().orElseThrow().groups().stream().filter(v -> v.group().equals(policy)).findFirst().map(CompanyS2C.GroupView::icon).orElse(ItemStack.EMPTY);
 		g.item(icon.isEmpty() ? new ItemStack(trend ? Items.FIREWORK_ROCKET : Items.WRITABLE_BOOK) : icon, lx + 2, ry + 1);
 		Component text = trend ? Component.translatable(K + "trend.row", choices().orElseThrow().trendDays())
-				: policy == null ? Component.translatable(K + "policy.row.none") : Component.translatable(K + "policy.row", GoodsGroups.name(policy));
+				: policy == null ? Component.translatable(K + (ordersNeedPolicy() ? "policy.row.orders" : "policy.row.none")) : Component.translatable(K + "policy.row", GoodsGroups.name(policy));
 		screen.fit(g, text.getString(), lx + 21, ry + 5, listW - SCROLLBAR_W - 25, trend || policy == null ? COLOR_GOLD : COLOR_WHITE, true);
 	}
 
@@ -532,6 +537,7 @@ final class CompanyTab {
 			tip.add(Component.translatable(K + "trend.rules"));
 		} else {
 			tip.add(Component.translatable(K + "policy.rules"));
+			if (ordersNeedPolicy()) tip.add(Component.translatable(K + "policy.orders", tier(here().orElseThrow().tier())).withStyle(ChatFormatting.YELLOW));
 			if (c.policyDays() > 0) tip.add(Component.translatable(K + "policy.wait", c.policyDays()).withStyle(ChatFormatting.GRAY));
 			c.nextTrend().ifPresent(g -> tip.add(Component.translatable(K + "trend.next", GoodsGroups.name(g), c.trendDays()).withStyle(ChatFormatting.GOLD)));
 		}

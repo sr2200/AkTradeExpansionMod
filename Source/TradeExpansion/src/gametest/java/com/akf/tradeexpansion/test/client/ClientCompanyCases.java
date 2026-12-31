@@ -200,11 +200,19 @@ final class ClientCompanyCases {
 			s.world.getServer().runOnServer(server -> {
 				Market market = market(server, stall);
 				com.akf.tradeexpansion.company.CompanyRanks.set(player(server), 2);
+				com.akf.tradeexpansion.company.CompanyRanks.setPoints(player(server), market, 0);
+				com.akf.tradeexpansion.company.CompanyService.send(player(server), market);
+			});
+			context.waitTicks(4);
+			shows(context, text(K + "policy.row.none"));
+			s.world.getServer().runOnServer(server -> {
+				Market market = market(server, stall);
 				com.akf.tradeexpansion.company.CompanyRanks.setPoints(player(server), market, 20_000);
 				com.akf.tradeexpansion.company.CompanyService.send(player(server), market);
 			});
 			context.waitTicks(4);
-			shows(context, text(K + "rank", text("company.ak_trade_expansion.rank.2")), text(K + "policy.row.none"));
+			// v2.20: an influential branch without a policy says that one brings orders
+			shows(context, text(K + "rank", text("company.ak_trade_expansion.rank.2")), text(K + "policy.row.orders"));
 			layouts(context, result, "company_rank", problems);
 			int rowH = constant(MarketScreen.class, "ROW_H");
 			CompanyData.Company own = company(s);
