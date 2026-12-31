@@ -253,7 +253,7 @@ section('依頼（ふつう・輸送）', all(/ DELIVER (CARGO )?(\S+) x(\d+) .*
 	const cargo = ms.filter(m => m[1]), plain = ms.filter(m => !m[1]);
 	if (plain.length) p(`納品：${plain.length}件、報酬の平均 ${c(avg(plain.map(m => num(m[4]))))}（${plain.map(m => `${short(m[2])} ${m[4]}c`).join('、')}）`);
 	if (cargo.length) p(`輸送：${cargo.length}件（受けた ${all(/ TAKE CARGO /).length}件）、受け取りの平均 ${c(avg(cargo.map(m => num(m[4]))))}（預り金を含む）`);
-	p(`荷箱を狙う略奪者：${all(/ CARGO AMBUSH (\d+) raiders/).length}回`);
+	p(`荷箱を狙う略奪者：${all(/ CARGO AMBUSH [1-9]\d* raiders/).length}回（ほかに、略奪者が出られずに終わった ${all(/ CARGO AMBUSH 0 raiders/).length}回・出る場所を待った ${all(/ CARGO AMBUSH waits/).length}回）`);
 });
 section('収集家の依頼', all(/posts a request of ak_trade_expansion:collector: (\S+) x(\d+) \(reward (\d+)c\)| DELIVER ak_trade_expansion:collector x(\d+) .*reward=([\d,]+)c(?:.* item=(\S+))?/), ms => {
 	const out = ms.filter(m => m[1]), done = ms.filter(m => m[4]);
@@ -265,7 +265,7 @@ section('イベントの依頼', all(/posts a request for event (\S+): (\S+) x(\
 	if (out.length) p(`出た：${out.length}件、報酬の平均 ${c(avg(out.map(m => num(m[4]))))}（${count(out.map(m => short(m[2])))}）`);
 	p(`届けた：${done.map(m => `${short(m[5])} ${m[6]}個 ${m[7]}c`).join('、') || 'なし'}`);
 });
-section('略奪者との戦い（荷箱・護衛）', all(/ (CARGO|ESCORT) AMBUSH (\d+) raiders/), ms => {
+section('略奪者との戦い（荷箱・護衛）', all(/ (CARGO|ESCORT) AMBUSH ([1-9]\d*) raiders/), ms => {
 	const dead = all(/^AMBUSH raider (\S+) died \((.*)\)/);
 	p(`襲われた：荷箱 ${ms.filter(m => m[1] === 'CARGO').length}回・護衛 ${ms.filter(m => m[1] === 'ESCORT').length}回、略奪者は合わせて ${sum(ms.map(m => Number(m[2])))}体`);
 	p(`倒した略奪者：${dead.length}体（うちプレイヤーが ${dead.filter(m => m[2].startsWith('by ')).length}体）`);
@@ -279,6 +279,8 @@ section('冒険の依頼（探検・懸賞・遺跡の品）', posted('explore|b
 	p(`行き先：${Object.keys(places).length}か所。2回以上出た所：${again.map(e => `${short(e[0])} ${e[1]}回`).join('、') || 'なし'}`);
 	const done = all(/ REPORT (\w+) (\S+) @market#\d+ reward=([\d,]+)c/).filter(m => m[1] !== 'escort' && m[1] !== 'expedition');
 	p(`果たした：${done.map(m => `${m[1]} ${short(m[2])} ${m[3]}c`).join('、') || 'なし'}`);
+	const none = all(/has no place for a (\w+) request \((\d+) kinds searched\)/);
+	if (none.length) p(`行き先が見つからず出なかった：${count(none.map(m => m[1]))}`);
 	p(`村の発見：${all(/found the village of market #/).length}回、襲撃のお礼：${all(/defended market #/).length}回`);
 });
 section('行商人の護衛', all(/ REPORT escort .*reward=([\d,]+)c/), ms => p(`果たした ${ms.length}回（${ms.map(m => `${m[1]}c`).join('、')}）、出た依頼 ${all(/posts an escort request/).length}、`

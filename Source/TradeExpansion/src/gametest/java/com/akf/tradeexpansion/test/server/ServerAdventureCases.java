@@ -720,7 +720,7 @@ final class ServerAdventureCases {
 					});
 				}));
 		cases.add(partial("caravan_ambush", List.of("63-44"),
-				"輸送依頼の荷箱を持って運ぶと、道のりの半分を過ぎた所で略奪者の襲撃が1回数えられ（荷箱に残る）、同じ荷箱では2回目が無く、行き先の近くや出発してすぐは襲われないこと。"
+				"輸送依頼の荷箱を持って運ぶと、道のりの半分を過ぎた所で略奪者の襲撃が1回数えられ（荷箱に残る）、同じ荷箱では2回目が無く、行き先の近くや出発してすぐは襲われないこと。略奪者の出る場所が無い所では数えず、場所のある所に来た時に襲うこと。"
 						+ "設定 quest.transportAmbushes を 0 にすると襲われないこと。輸送依頼の報酬が襲撃の分（+25%）だけ増えること（本当に運ぶ所・略奪者との戦いは見ていない）",
 				ctx -> {
 					BlockPos mid = ctx.center().east(150);
@@ -746,8 +746,15 @@ final class ServerAdventureCases {
 						com.akf.tradeexpansion.adventure.CaravanService.tick(c.server());
 						equal(0, com.akf.tradeexpansion.quest.Cargo.of(player.getInventory().getItem(9)).ambushes(), "attacks with quest.transportAmbushes 0");
 						c.config(cfg -> cfg.quest.transportAmbushes = 1);
+						// v2.22: no ground within reach (high up): not counted, and tried again later
+						player.teleportTo(mid.getX() + 0.5, mid.getY() + 40, mid.getZ() + 0.5);
+						that(!com.akf.tradeexpansion.adventure.CaravanService.check(player, TradeExpansionConfig.get().quest), "an attack without raiders was counted");
+						equal(0, com.akf.tradeexpansion.quest.Cargo.of(player.getInventory().getItem(9)).ambushes(), "attacks without a place for raiders");
+						that(!c.gotMessage(player, "message.ak_trade_expansion.caravan.ambush"), "a message for an attack without raiders");
+						player.teleportTo(mid.getX() + 0.5, mid.getY(), mid.getZ() + 0.5);
 						com.akf.tradeexpansion.adventure.CaravanService.tick(c.server());
 						equal(1, com.akf.tradeexpansion.quest.Cargo.of(player.getInventory().getItem(9)).ambushes(), "attacks half way");
+						that(c.gotMessage(player, "message.ak_trade_expansion.caravan.ambush"), "no message of the attack: %s", c.messages(player));
 						that(!com.akf.tradeexpansion.adventure.CaravanService.check(player, TradeExpansionConfig.get().quest), "a second attack on the same crate");
 						// the reward pays for the danger
 						double bonus = com.akf.tradeexpansion.core.QuestMath.ambushMultiplier(TradeExpansionConfig.get().quest.transportAmbushes,

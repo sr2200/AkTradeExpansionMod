@@ -381,7 +381,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				"専用サーバー（このプロセスの中で起動）に、通信の版を1つ上にして答えるクライアントで接続すると、入る前に切断され、切断の画面にサーバーの版とクライアントの版が出ること（本当に別の版の jar で入るところ・Mod が入っていないクライアントは見ていない）", false,
 				ClientVersionCases::mismatch));
 		// Worlds of their own: after the cases sharing one (which would be closed)
-		cases.add(new ClientCase("explorer_real_sites", List.of("68-9", "63-68", "63-72"), "普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること、冒険の依頼と地図屋の目的地がどれも市場から 3,000 ブロック以内であること、前に出した場所は、ゲーム本体が地図の印を忘れた後でも避けて別の場所になること（遊びながら探した時の重さは見ていない）",
+		cases.add(new ClientCase("explorer_real_sites", List.of("68-9", "63-68", "63-72", "63-74"), "普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること、冒険の依頼と地図屋の目的地がどれも市場から 3,000 ブロック以内であること、前に出した場所は、ゲーム本体が地図の印を忘れた後でも避けて別の場所になること、近くに無い種類ばかりの中に近くにある種類を1つ混ぜても、探検の依頼が10日とも出ること（遊びながら探した時の重さは見ていない）",
 				false, ClientExplorerCases::realSites));
 		cases.add(new ClientCase("where_show_natural_village", List.of("11-2"),
 				"決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認）",

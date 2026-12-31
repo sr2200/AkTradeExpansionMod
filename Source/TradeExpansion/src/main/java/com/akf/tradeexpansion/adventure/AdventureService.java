@@ -125,6 +125,9 @@ public final class AdventureService {
 		return changed;
 	}
 
+	/** AB-2 (v2.21): kinds of structures searched for one request at most (each costs one of the searches of the day). */
+	private static final int TARGET_TRIES = 6;
+
 	private static Request create(ServerLevel level, Market market, Random random, long now) {
 		TradeExpansionConfig.Adventure config = config();
 		List<Holder<Structure>> bounties = structures(level, config.bountyStructures);
@@ -141,16 +144,25 @@ public final class AdventureService {
 			Request expedition = ExpeditionService.create(level, market, random, now);
 			if (expedition != null) return expedition;
 		}
-		if (pool.isEmpty() || !takeSearch(now)) return null;
-		Holder<Structure> structure = pool.get(random.nextInt(pool.size()));
-		BlockPos target;
-		try {
-			target = findTarget(level, market, structure, config.minDistance, now);
-		} catch (RuntimeException e) {
-			TradeExpansion.LOGGER.warn("Structure search for market #{} failed: {}", market.id(), e.toString());
+		// v2.21: most kinds are not within reach of a given market, so an exploration goes on to another kind
+		pool = new ArrayList<>(pool);
+		Holder<Structure> structure = null;
+		BlockPos target = null;
+		int searches = 0;
+		while (target == null && !pool.isEmpty() && searches < TARGET_TRIES && takeSearch(now)) {
+			searches++;
+			structure = pool.remove(random.nextInt(pool.size()));
+			try {
+				target = findTarget(level, market, structure, config.minDistance, now);
+			} catch (RuntimeException e) {
+				TradeExpansion.LOGGER.warn("Structure search for market #{} failed: {}", market.id(), e.toString());
+				return null;
+			}
+		}
+		if (target == null) {
+			TradeExpansionConfig.logPlay("Market #{} has no place for a {} request ({} kinds searched)", market.id(), bounty ? "bounty" : "explore", searches);
 			return null;
 		}
-		if (target == null) return null;
 		double distance = market.horizontalDistanceTo(target);
 		Identifier id = structure.unwrapKey().map(ResourceKey::identifier).orElse(null);
 		if (id == null) return null;

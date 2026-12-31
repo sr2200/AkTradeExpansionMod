@@ -15,6 +15,17 @@ class QuestMathTest {
 	}
 
 	@org.junit.jupiter.api.Test
+	void ambushWithoutRaidersIsTriedAgain() {
+		org.junit.jupiter.api.Assertions.assertTrue(QuestMath.ambushCounts(1, 0, 1, 150, 300));
+		org.junit.jupiter.api.Assertions.assertFalse(QuestMath.ambushCounts(0, 0, 1, 150, 300));
+		org.junit.jupiter.api.Assertions.assertFalse(QuestMath.ambushCounts(0, 0, 1, 40, 300));
+		// two attacks: the first is given up once the second is due (100 left)
+		org.junit.jupiter.api.Assertions.assertFalse(QuestMath.ambushCounts(0, 0, 2, 150, 300));
+		org.junit.jupiter.api.Assertions.assertTrue(QuestMath.ambushCounts(0, 0, 2, 100, 300));
+		org.junit.jupiter.api.Assertions.assertFalse(QuestMath.ambushCounts(0, 1, 2, 100, 300));
+	}
+
+	@org.junit.jupiter.api.Test
 	void ambushesComeSpreadOverTheWay() {
 		// two ambushes on 300 blocks: at 1/3 (200 left) and 2/3 (100 left)
 		org.junit.jupiter.api.Assertions.assertFalse(QuestMath.ambushDue(0, 2, 210, 300));
