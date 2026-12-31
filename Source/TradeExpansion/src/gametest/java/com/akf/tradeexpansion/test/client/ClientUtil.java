@@ -63,15 +63,15 @@ final class ClientUtil {
 	}
 
 	/**
-	 * The object that declares {@code name}: {@code target}, or one of its tab objects (fields of a type named "...Tab",
-	 * not the enum: the trade screen's StaffTab, TownTab and so on, split out of MarketScreen), so that tests keep
-	 * naming a tab's fields and methods on the screen.
+	 * The object that declares {@code name}: {@code target}, or one of the parts split out of it ({@link #part}: the trade
+	 * screen's TradeTab, SellAllBox and so on, the staff tab's StaffOrders ...; the first that has it), so that tests keep
+	 * naming a part's fields and methods on the screen.
 	 */
 	static Object holder(Object target, String name, boolean method) {
 		if (declares(target.getClass(), name, method)) return target;
 		for (Field f : target.getClass().getDeclaredFields()) {
 			Class<?> type = f.getType();
-			if (type.isEnum() || !type.getSimpleName().endsWith("Tab") || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+			if (!part(type) || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
 			try {
 				f.setAccessible(true);
 				Object tab = f.get(target);
@@ -81,6 +81,13 @@ final class ClientUtil {
 			}
 		}
 		return target;
+	}
+
+	/** The types of the parts of the trade screen: "...Tab" (not the enum), its box and texts, and the staff tab's pages. */
+	private static boolean part(Class<?> type) {
+		String name = type.getSimpleName();
+		return !type.isEnum() && (name.endsWith("Tab") || name.startsWith("Staff") && type.getPackage() == MarketScreen.class.getPackage()
+				|| List.of("SellAllBox", "MarketTooltips", "MarketTitleRow").contains(name));
 	}
 
 	private static boolean declares(Class<?> type, String name, boolean method) {
@@ -98,12 +105,12 @@ final class ClientUtil {
 		}
 	}
 
-	/** A static int of {@code owner}, or of one of its tab classes (a field typed "...Tab") when the owner has none. */
+	/** A static int of {@code owner}, or of one of its parts ({@link #part}) when the owner has none. */
 	static int constant(Class<?> owner, String field) {
 		if (!declares(owner, field, false)) {
 			for (Field f : owner.getDeclaredFields()) {
 				Class<?> type = f.getType();
-				if (!type.isEnum() && type.getSimpleName().endsWith("Tab") && declares(type, field, false)) return (Integer) get(null, type, field);
+				if (part(type) && declares(type, field, false)) return (Integer) get(null, type, field);
 			}
 		}
 		return (Integer) get(null, owner, field);

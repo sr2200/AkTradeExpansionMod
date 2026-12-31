@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 import static com.akf.tradeexpansion.client.MarketScreen.*;
+import static com.akf.tradeexpansion.client.MarketTooltips.*;
 
 /**
  * The development tab of the trade screen (design N-6): the village's points and level, one row per facility, the
