@@ -110,9 +110,9 @@ final class ClientConfigCases {
 	}
 
 	private static void configTabs(ClientGameTestContext context, CaseResult.Builder result, String at, List<String> problems) {
-		openBasic(context, new TitleScreen());
+		openBasic(context, TitleScreen::new);
 		eachTab(context, result, at, problems);
-		openConfig(context, new TitleScreen());
+		openConfig(context, TitleScreen::new);
 		eachTab(context, result, at + " all", problems);
 	}
 
@@ -122,7 +122,7 @@ final class ClientConfigCases {
 	 */
 	static void basicAndAll(Session s, CaseResult.Builder result) {
 		ClientGameTestContext context = s.context;
-		YACLScreen basic = openBasic(context, null);
+		YACLScreen basic = openBasic(context, () -> null);
 		java.util.Set<String> shown = keys(basic);
 		check(shown.equals(SettingGuide.BASIC), "the first view has %s", difference(shown, SettingGuide.BASIC));
 		screenshot(context, result, "13-12_basic");
@@ -147,6 +147,7 @@ final class ClientConfigCases {
 		YACLScreen all = (YACLScreen) opened;
 		String tab = context.computeOnClient(client -> tabTitles(tabBar(all)).get(tabBar(all).getTabs().indexOf(all.tabManager.getCurrentTab())));
 		check(tab.equals(staff.name().getString()), "it opened on the tab \"%s\"", tab);
+		check(context.computeOnClient(client -> all.tabNavigationBar.getScrollOffset()) > 0, "the tab bar did not scroll to the tab it opened on");
 		java.util.Set<String> every = keys(all);
 		check(every.containsAll(SettingGuide.BASIC), "missing from the whole list: %s", difference(every, SettingGuide.BASIC));
 		check(every.size() > 400, "the whole list has only %d settings", every.size());
@@ -705,10 +706,10 @@ final class ClientConfigCases {
 
 	/** The settings screen with every setting (its first view has only the most used ones: "すべて表示…" opens the rest). */
 	private static YACLScreen openConfig(ClientGameTestContext context) {
-		return openConfig(context, null);
+		return openConfig(context, () -> null);
 	}
 
-	private static YACLScreen openConfig(ClientGameTestContext context, Screen parent) {
+	private static YACLScreen openConfig(ClientGameTestContext context, java.util.function.Supplier<Screen> parent) {
 		YACLScreen basic = openBasic(context, parent);
 		context.runOnClient(client -> showAll(basic, basic.config.categories().getFirst()).action().accept(basic, null));
 		context.waitTicks(5);
@@ -725,8 +726,8 @@ final class ClientConfigCases {
 		return (ButtonOption) last;
 	}
 
-	private static YACLScreen openBasic(ClientGameTestContext context, Screen parent) {
-		context.setScreen(() -> ConfigScreen.create(parent));
+	private static YACLScreen openBasic(ClientGameTestContext context, java.util.function.Supplier<Screen> parent) {
+		context.setScreen(() -> ConfigScreen.create(parent.get()));
 		context.waitTicks(5);
 		Screen screen = context.computeOnClient(client -> client.gui.screen());
 		check(screen instanceof YACLScreen, "the config screen did not open (%s)", screen);

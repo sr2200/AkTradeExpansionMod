@@ -815,6 +815,9 @@ public final class ConfigScreen {
 					for (int i = 0; i < full.config.categories().size(); i++) {
 						if (full.config.categories().get(i).name().equals(Component.translatable(KEY + "category." + tab.name()))) {
 							full.tabNavigationBar.selectTab(i, false);
+							// The bar scrolls to a tab only when its button gets the focus.
+							full.tabNavigationBar.setFocused(full.tabNavigationBar.children().get(i));
+							full.tabNavigationBar.setFocused(null);
 						}
 					}
 				})
