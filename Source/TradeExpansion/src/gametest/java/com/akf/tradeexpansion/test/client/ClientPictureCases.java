@@ -131,10 +131,10 @@ final class ClientPictureCases {
 				boolean campaign = i % 3 == 0;
 				rows.add(new StocksS2C.Row(guild, true, price, history.get(28), history, shares, shares * 100L,
 						campaign ? Identifier.withDefaultNamespace("iron_ingot") : null, i == 0, Component.literal("Frontier Market #2"), 2,
-						List.of(), 1_229, 800));
+						List.of(), 1_229, 800, 90 + 4L * i));
 				i++;
 			}
-			StocksS2C made = new StocksS2C(true, true, real.fee(), real.maxShares(), rows);
+			StocksS2C made = new StocksS2C(true, true, real.fee(), real.maxShares(), 0.01, 7, 3, rows);
 			context.runOnClient(c -> {
 				set(bank, "stocks", made);
 				set(bank, "selectedGuild", rows.get(5).guild());
@@ -169,8 +169,9 @@ final class ClientPictureCases {
 				MarketScreen screen = openTab(s, "bank");
 				resize(context, 854, 480, 4);
 				ClientChecklistTests.checkLayout(context, result, "63-29_bank_buttons " + language, true, problems, null);
+				// Without the tabs above the list (fitted buttons too since AF).
 				List<FittedButton> buttons = context.computeOnClient(c -> screen.children().stream()
-						.filter(w -> w instanceof FittedButton b && b.isVisible()).map(w -> (FittedButton) w).toList());
+						.filter(w -> w instanceof FittedButton b && b.isVisible() && b.getY() > topPos(screen) + 40).map(w -> (FittedButton) w).toList());
 				check(buttons.size() == 2, "63-29: %d fitted buttons on the bank tab, not 2", buttons.size());
 				for (FittedButton b : buttons) {
 					float scale = context.computeOnClient(c -> b.label(c.font).scale());

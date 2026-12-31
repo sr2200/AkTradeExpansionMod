@@ -29,6 +29,7 @@ import com.akf.tradeexpansion.network.StocksS2C;
 import com.akf.tradeexpansion.rival.Campaign;
 import com.akf.tradeexpansion.rival.RivalService;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -68,6 +69,7 @@ public final class StockService {
 			if (++tickCounter % 20 == 0) update(server);
 		});
 		TradeExpansionEvents.TRADE.register(StockService::onTrade);
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> tellDividends(handler.getPlayer()));
 	}
 
 	/**
@@ -100,6 +102,12 @@ public final class StockService {
 	public static long price(StockData data, Identifier guild) {
 		StockData.Guild g = data.find(guild);
 		return StockMath.price(config().initialPrice, g == null ? 0 : g.log());
+	}
+
+	/** Y-2 (v2.19): what a share of {@code guild} is worth now: the price goes back to it, and the dividends are a part of it. */
+	public static long value(StockData data, Identifier guild) {
+		StockData.Guild g = data.find(guild);
+		return StockMath.price(config().initialPrice, g == null ? 0 : g.value());
 	}
 
 	/** Y-2: moves the prices when a market-clock day has passed since the last move. */
@@ -146,11 +154,15 @@ public final class StockService {
 			g.usualVolume = StockMath.nextUsualVolume(g.usualVolume, perDay, days);
 			g.volume = 0;
 			double gaussian = overworld.getRandom().nextGaussian();
+			double valueGaussian = overworld.getRandom().nextGaussian();
+			double campaign = c.campaignSensitivity * change.getOrDefault(id, 0.0);
 			parts.append(' ').append(id.getPath()).append('=').append(String.format(java.util.Locale.ROOT, "%.1f/%.1f/%.1f/%.1f",
-					100 * c.campaignSensitivity * change.getOrDefault(id, 0.0), 100 * extra.getOrDefault(id, 0.0), 100 * volumeMove,
-					100 * c.dailyVolatility * Math.sqrt(days) * gaussian));
-			g.log = StockMath.nextLog(g.log, days, change.getOrDefault(id, 0.0), c.campaignSensitivity, extra.getOrDefault(id, 0.0) + volumeMove,
-					c.dailyVolatility, gaussian);
+					100 * campaign, 100 * extra.getOrDefault(id, 0.0), 100 * volumeMove,
+					100 * c.dailyVolatility * Math.sqrt(days) * (StockMath.PRICE_NOISE * gaussian + StockMath.VALUE_NOISE * valueGaussian)));
+			StockMath.Price next = StockMath.next(new StockMath.Price(g.value, g.log), days, campaign, extra.getOrDefault(id, 0.0) + volumeMove,
+					c.dailyVolatility, gaussian, valueGaussian);
+			g.value = next.value();
+			g.log = next.log();
 			g.history.add(price(data, id));
 			while (g.history.size() > StockData.HISTORY) g.history.removeFirst();
 		}
@@ -159,10 +171,52 @@ public final class StockService {
 		data.setDirty();
 		if (TradeExpansionConfig.get().log.trades) {
 			StringBuilder sb = new StringBuilder();
-			for (Identifier id : guilds) sb.append(' ').append(id.getPath()).append('=').append(price(data, id));
+			StringBuilder values = new StringBuilder();
+			for (Identifier id : guilds) {
+				sb.append(' ').append(id.getPath()).append('=').append(price(data, id));
+				values.append(' ').append(id.getPath()).append('=').append(value(data, id));
+			}
 			TradeExpansion.LOGGER.info("STOCKS day {}:{}", today, sb);
+			TradeExpansion.LOGGER.info("STOCKS value day {}:{}", today, values);
 			TradeExpansion.LOGGER.info("STOCKS parts day {} (campaign/event/volume/drift, %):{}", today, parts);
 		}
+		if (c.dividendRate > 0) payDividends(server, data, today, StockMath.dividendDays(today, days, c.dividendDays));
+	}
+
+	/**
+	 * Y-7 (v2.19): pays every holder (online or not) {@code times} dividends into the account: a part of what the shares are
+	 * worth today, of the guilds still in the data pack.
+	 */
+	private static void payDividends(MinecraftServer server, StockData data, long today, int times) {
+		if (times <= 0) return;
+		for (UUID owner : List.copyOf(data.holders.keySet())) {
+			long sum = 0;
+			for (Map.Entry<Identifier, StockData.Holding> e : data.holdings(owner).entrySet()) {
+				if (RivalGuilds.get(e.getKey()) != null) sum += times * StockMath.dividend(e.getValue().shares(), value(data, e.getKey()), config().dividendRate);
+			}
+			if (sum <= 0) continue;
+			BankService.accounts(server, owner).add(owner, sum);
+			data.untoldDividends.merge(owner, sum, Long::sum);
+			ServerPlayer player = server.getPlayerList().getPlayer(owner);
+			TradeExpansionConfig.logPlay("{} STOCK_DIVIDEND {} day {}", player == null ? owner : player.getPlainTextName(), CoinItem.formatCopper(sum), today);
+			if (player == null) continue;
+			tellDividends(player);
+			TradeAdvancements.checkWealth(player);
+			if (player.containerMenu instanceof MarketMenu) {
+				BankService.sendAccount(player);
+				send(player);
+			}
+		}
+		data.setDirty();
+	}
+
+	/** Y-7: tells {@code player} the dividends paid since the last time (those paid while away: when joining). */
+	static void tellDividends(ServerPlayer player) {
+		StockData data = StockData.get(player.level().getServer());
+		Long amount = data.untoldDividends.remove(player.getUUID());
+		if (amount == null) return;
+		data.setDirty();
+		player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.stocks.dividend", CoinItem.formatCopper(amount)).withStyle(ChatFormatting.GREEN));
 	}
 
 	/**
@@ -426,10 +480,12 @@ public final class StockService {
 			rows.add(new StocksS2C.Row(id, RivalGuilds.get(id) != null, price, previous, history, h == null ? 0 : h.shares(),
 					h == null ? 0 : h.cost(), def == null ? null : def.item(), campaign != null && campaign.buying(),
 					center == null ? net.minecraft.network.chat.Component.empty() : MarketNames.name(center), campaign == null ? 0 : campaign.daysLeft(today),
-					eventLines(registry, id, today), g == null ? 0 : g.volume(), g == null ? 0 : Math.round(g.usualVolume())));
+					eventLines(registry, id, today), g == null ? 0 : g.volume(), g == null ? 0 : Math.round(g.usualVolume()),
+					value(data, id)));
 		}
 		TradeExpansionConfig.Stocks c = config();
-		ServerPlayNetworking.send(player, new StocksS2C(available(), available() || !holdings.isEmpty(), c.tradeFee, c.maxSharesPerGuild, rows));
+		ServerPlayNetworking.send(player, new StocksS2C(available(), available() || !holdings.isEmpty(), c.tradeFee, c.maxSharesPerGuild,
+				c.dividendRate, c.dividendDays, StockMath.daysToDividend(data.day == Long.MIN_VALUE ? today : data.day, c.dividendDays), rows));
 	}
 
 	/**

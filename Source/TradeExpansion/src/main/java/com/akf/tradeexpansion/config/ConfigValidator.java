@@ -179,6 +179,8 @@ public final class ConfigValidator {
 		sk.dailyVolatility = clamp("stocks.dailyVolatility", sk.dailyVolatility, 0, 0.5);
 		sk.eventSensitivity = clamp("stocks.eventSensitivity", sk.eventSensitivity, 0, 10);
 		sk.volumeSensitivity = clamp("stocks.volumeSensitivity", sk.volumeSensitivity, 0, 1);
+		sk.dividendRate = clamp("stocks.dividendRate", sk.dividendRate, 0, 0.5);
+		sk.dividendDays = clamp("stocks.dividendDays", sk.dividendDays, 1, 100);
 		TradeExpansionConfig.Company co = c.company; // AF
 		co.foundingCost = clamp("company.foundingCost", co.foundingCost, 0, 1_000_000_000L);
 		co.minReputationLevel = clamp("company.minReputationLevel", co.minReputationLevel, 0, 5);

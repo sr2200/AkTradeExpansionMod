@@ -123,7 +123,13 @@ public final class TextRecorder {
 		});
 		String s = sb.toString();
 		if (s.isBlank()) return;
-		current.add(new Text(s, bounds.left(), bounds.top(), bounds.right(), bounds.bottom(), stratum, access.ak_trade_expansion_test$color(), false, styleColor[0]));
+		// 26.4.1: the bounds end at the last glyph's cell, up to 6 pixels right of what is drawn (")", "l"): no wider than the text.
+		int right = bounds.right();
+		if (text.pose.m00() > 0) {
+			float width = net.minecraft.client.Minecraft.getInstance().font.width(access.ak_trade_expansion_test$text()) * text.pose.m00();
+			right = Math.min(right, bounds.left() + (int) Math.ceil(width) + 1); // + 1: the shadow
+		}
+		current.add(new Text(s, bounds.left(), bounds.top(), right, bounds.bottom(), stratum, access.ak_trade_expansion_test$color(), false, styleColor[0]));
 	}
 
 	public static void onElement(Object element) {

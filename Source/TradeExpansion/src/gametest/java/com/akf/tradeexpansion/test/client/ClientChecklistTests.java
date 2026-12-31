@@ -358,7 +358,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		cases.add(new ClientCase("died_with_wallet", List.of("7-6"), null, true, ClientMoreCases::diedWithWallet,
 				List.of("7-7"), "財布を持って死んで生き返った後も、銀行タブの残高が変わらないこと（預け入れ・引き出しは bank_tab で見る）"));
 		// Screens that only show after days of play, for a person to look at (854x480 GUI 4, Japanese and English)
-		cases.add(new ClientCase("picture_stocks", List.of("59-4", "59-8"), "30日分の値動きを入れた株の一覧（クライアントで作ったデータ）で、グラフ・▲▼・持ち株・損益が 854×480・GUI 4 の日本語と英語で重ならず、行のツールチップが画面に収まること（見た目は画像）",
+		cases.add(new ClientCase("picture_stocks", List.of("59-4", "59-8", "59-21"), "30日分の値動きを入れた株の一覧（クライアントで作ったデータ）で、グラフ・▲▼・持ち株・損益が 854×480・GUI 4 の日本語と英語で重ならず、行のツールチップが画面に収まること（見た目は画像）",
 				true, ClientPictureCases::stocks));
 		cases.add(new ClientCase("picture_bank_buttons", List.of("63-29"), "銀行タブのカードの発行と古い金貨の換金のボタンの文字が、854×480・GUI 4 の日本語と英語で切れずに全部出ること",
 				true, ClientPictureCases::bankButtons));

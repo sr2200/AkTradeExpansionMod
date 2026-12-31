@@ -345,6 +345,10 @@ section('商会の株', all(/^STOCKS day \d+: (.*)/), ms => {
 	const stocks = data('stocks'), price = Object.fromEntries((stocks.guilds ?? []).map(g => [g.id, g.history?.at(-1) ?? 100]));
 	const held = (stocks.holders ?? []).flatMap(o => o.holdings ?? []);
 	p(`買った ${buys.length}回 ${c(sum(buys.map(m => num(m[1]))))}、売った ${sells.length}回 ${c(sum(sells.map(m => num(m[1]))))}`);
+	const values = all(/^STOCKS value day \d+: (.*)/);
+	if (values.length) p(`いまの実力：${values.at(-1)[1]}`);
+	const paid = all(/ STOCK_DIVIDEND ([\d,]+)c day (\d+)/);
+	if (paid.length) p(`配当：${paid.length}回、${paid.map(m => `日${m[2]} ${m[1]}c`).join('、')}`);
 	p(`今の持ち株：買値 ${c(sum(held.map(s => s.cost)))}、値打ち ${c(sum(held.map(s => s.shares * price[s.guild])))}`);
 });
 section('自分の商会', all(/^COMPANY DAY (-?\d+) (\S+) upkeep=([\d,]+)c funds=([\d,]+)c shares(.*)/), ms => {

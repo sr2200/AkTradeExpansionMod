@@ -179,6 +179,7 @@ final class ClientItemCases {
 			expected.add(ModBlocks.SIGNPOST.asItem());
 			expected.add(ModBlocks.STATION.asItem());
 			expected.add(ModBlocks.SHOP_SHELF.asItem()); // AA (v1.28)
+			expected.add(ModBlocks.COMPANY_STATUE.asItem()); // AF-10
 			for (CoinType type : CoinType.values()) expected.add(ModItems.coin(type));
 			expected.add(ModItems.EMERALD_COIN);
 			expected.add(ModItems.ANCIENT_COIN); // AB-9 (v1.37)

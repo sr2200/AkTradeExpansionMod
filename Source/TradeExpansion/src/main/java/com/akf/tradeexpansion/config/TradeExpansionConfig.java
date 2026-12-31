@@ -971,7 +971,7 @@ public final class TradeExpansionConfig {
 		/** Y-2: the share price every guild starts from (copper). */
 		public long initialPrice = 100;
 		/** Y-1: fee of every trade, as a share of its amount. */
-		public double tradeFee = 0.02;
+		public double tradeFee = 0.01;
 		/** Y-1: most shares of one guild a player may hold. */
 		public int maxSharesPerGuild = 100;
 		/** Y-2: how strongly the campaign scores move the price. */
@@ -984,12 +984,17 @@ public final class TradeExpansionConfig {
 		public double eventSensitivity = 1.0;
 		/** Y-5 (v1.24): the largest daily log move from trading more or less than usual. */
 		public double volumeSensitivity = 0.05;
+		/** Y-7 (v2.19): the dividend, as a share of the guild's value (0: none). */
+		public double dividendRate = 0.01;
+		/** Y-7 (v2.19): days between two dividends. */
+		public int dividendDays = 7;
 
 		public Stocks() {
 		}
 
 		Stocks(boolean enabled, long initialPrice, double tradeFee, int maxSharesPerGuild, double campaignSensitivity,
-				double maxCampaignMove, double dailyVolatility, double eventSensitivity, double volumeSensitivity) {
+				double maxCampaignMove, double dailyVolatility, double eventSensitivity, double volumeSensitivity,
+				double dividendRate, int dividendDays) {
 			this.enabled = enabled;
 			this.initialPrice = initialPrice;
 			this.tradeFee = tradeFee;
@@ -999,6 +1004,8 @@ public final class TradeExpansionConfig {
 			this.dailyVolatility = dailyVolatility;
 			this.eventSensitivity = eventSensitivity;
 			this.volumeSensitivity = volumeSensitivity;
+			this.dividendRate = dividendRate;
+			this.dividendDays = dividendDays;
 		}
 
 		static final Codec<Stocks> CODEC = RecordCodecBuilder.create(i -> {
@@ -1012,7 +1019,9 @@ public final class TradeExpansionConfig {
 					Codec.DOUBLE.fieldOf("maxCampaignMove").orElse(d.maxCampaignMove).forGetter(c -> c.maxCampaignMove),
 					Codec.DOUBLE.fieldOf("dailyVolatility").orElse(d.dailyVolatility).forGetter(c -> c.dailyVolatility),
 					Codec.DOUBLE.fieldOf("eventSensitivity").orElse(d.eventSensitivity).forGetter(c -> c.eventSensitivity),
-					Codec.DOUBLE.fieldOf("volumeSensitivity").orElse(d.volumeSensitivity).forGetter(c -> c.volumeSensitivity)
+					Codec.DOUBLE.fieldOf("volumeSensitivity").orElse(d.volumeSensitivity).forGetter(c -> c.volumeSensitivity),
+					Codec.DOUBLE.fieldOf("dividendRate").orElse(d.dividendRate).forGetter(c -> c.dividendRate),
+					Codec.INT.fieldOf("dividendDays").orElse(d.dividendDays).forGetter(c -> c.dividendDays)
 			).apply(i, Stocks::new);
 		});
 	}

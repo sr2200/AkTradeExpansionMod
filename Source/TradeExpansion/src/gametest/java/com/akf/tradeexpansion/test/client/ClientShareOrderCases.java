@@ -87,8 +87,8 @@ final class ClientShareOrderCases {
 			Button[][] spinners = context.computeOnClient(c -> (Button[][]) get(staff, "spinners"));
 			clickWidget(context, spinners[0][1]);
 			mouseAway(context);
-			// 11 × 90c = 990c, fee 20c, pay 19c
-			String price = text(context, "shares.summary.price", 11, "90c", "20c", "19c", CoinItem.formatCopper(1_029));
+			// 11 × 90c = 990c, fee 10c, pay 19c
+			String price = text(context, "shares.summary.price", 11, "90c", "10c", "19c", CoinItem.formatCopper(1_019));
 			check(all(context).contains(squeeze(price)), "the page does not say \"%s\": %s", price, all(context));
 			screenshot(context, result, "59-16_share_setup");
 			clickWidget(context, text(context, "order.confirm"));
