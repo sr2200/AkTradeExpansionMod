@@ -45,7 +45,50 @@ final class ServerRailBuilderCases {
 						+ "壁を回り、川は橋だけを渡り、置いてあるブロックは変わらないこと。線路が足りないと待って知らせ、足すと続くこと。パワードレールがすべて光っていること。"
 						+ "敷けた線路を、荷物でいっぱいのチェスト付きトロッコが走り切って鉄道の交易路になること。地面が切れていると、線路を1本も使わずに止まって場所を知らせること。チェストに橋のブロックを入れて「続ける」で橋をかけて進み、足りなくなると待って、足すと続くこと。「やめる」で終わること。保存し直しても続きが残ること（普通の世界の地形は見ていない）",
 				ctx -> ServerChapterCases.markets(ctx, new int[] {0, LENGTH}, ServerRailBuilderCases::run)));
+		cases.add(partial("rail_around_torch", List.of("73-10"),
+				"平らな地面で、線路のまっすぐ先にたいまつがあると、チェストにハーフブロックがあっても、橋で上を越えずに横によけること（線路がすべて地面の高さで、ハーフブロックは減らず、たいまつは残る。テスト用の地面）",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> aroundTorch(c, player))));
 		return cases;
+	}
+
+	/** 73-10: one lane of ground at both ends, wide in the middle, with a torch in the lane's line. */
+	private static void aroundTorch(ServerCtx c, ServerPlayer player) {
+		ServerLevel level = c.level();
+		BlockPos from = c.center().offset(0, 0, 40);
+		int length = 32;
+		List<BlockPos> placed = new ArrayList<>();
+		c.config(cfg -> cfg.route.railBuildSpeed = 20);
+		java.util.Set<net.minecraft.world.level.ChunkPos> forced = new java.util.HashSet<>();
+		for (int dx = 0; dx <= length; dx++) {
+			boolean lane = dx < 8 || dx > length - 8;
+			for (int dz = lane ? 0 : -6; dz <= (lane ? 0 : 6); dz++) {
+				BlockPos p = from.offset(dx, -1, dz);
+				if (level.setChunkForced(p.getX() >> 4, p.getZ() >> 4, true)) forced.add(net.minecraft.world.level.ChunkPos.containing(p));
+				set(level, placed, p, Blocks.GRASS_BLOCK);
+			}
+		}
+		BlockPos to = from.east(length), torch = from.east(length / 2), chestPos = from.above();
+		set(level, placed, from, ModBlocks.STATION);
+		set(level, placed, to, ModBlocks.STATION);
+		set(level, placed, torch, Blocks.TORCH);
+		set(level, placed, chestPos, Blocks.CHEST);
+		c.atCleanUp(() -> {
+			RailWorks.get(c.server()).works().clear();
+			BlockPos.betweenClosed(from.offset(-1, 0, -7), to.offset(1, 4, 7)).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16 | 32));
+			placed.reversed().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16 | 32));
+			forced.forEach(p -> level.setChunkForced(p.x(), p.z(), false));
+		});
+		Container chest = HopperBlockEntity.getContainerAt(level, chestPos);
+		chest.setItem(0, new ItemStack(Items.RAIL, 64));
+		chest.setItem(1, new ItemStack(Items.STONE_BRICK_SLAB, 64));
+		RailWorks.Work work = RailBuilder.begin(player, level, from, to, -1, chest);
+		waitFor(c, 1200, "the railway past the torch", () -> !RailWorks.get(c.server()).works().contains(work), c1 -> {
+			for (BlockPos p : BlockPos.betweenClosed(from.offset(0, 1, -6), to.offset(0, 4, 6))) {
+				that(!(level.getBlockState(p).getBlock() instanceof BaseRailBlock), "a rail above the ground at +%d, +%d, %d", p.getX() - from.getX(), p.getY() - from.getY(), p.getZ() - from.getZ());
+			}
+			equal(64, chest.countItem(Items.STONE_BRICK_SLAB), "slabs left");
+			that(level.getBlockState(torch).is(Blocks.TORCH), "the torch is gone");
+		});
 	}
 
 	private static void waitFor(ServerCtx c, int ticks, String what, BooleanSupplier done, ServerCase.Body then) {

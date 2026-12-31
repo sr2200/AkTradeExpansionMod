@@ -401,15 +401,20 @@ final class ServerWorldCases {
 			// Each item unlocks these recipes of the mod in the recipe book (and only these).
 			Map<Item, List<String>> unlocks = new java.util.LinkedHashMap<>();
 			unlocks.put(Items.LEATHER, List.of("wallet"));
-			unlocks.put(ModItems.COPPER_COIN, List.of("wallet"));
-			unlocks.put(Items.EMERALD, List.of("market_stall"));
+			unlocks.put(ModItems.COPPER_COIN, List.of("wallet", "merchant_notebook"));
+			unlocks.put(Items.EMERALD, List.of("market_stall", "shop_shelf"));
 			unlocks.put(Items.BARREL, List.of("market_stall"));
-			unlocks.put(ModBlocks.MARKET_STALL.asItem(), List.of("signpost"));
+			unlocks.put(ModBlocks.MARKET_STALL.asItem(), List.of("signpost", "shop_shelf"));
+			unlocks.put(ModBlocks.SIGNPOST.asItem(), List.of("station"));
+			unlocks.put(Items.RAIL, List.of("station", "rail_stake")); // a station placed before rail stakes existed is not held again
+			unlocks.put(ModBlocks.STATION.asItem(), List.of("waybill", "rail_stake"));
+			unlocks.put(Items.CHEST_MINECART, List.of("waybill"));
 			unlocks.put(Items.LANTERN, List.of("signpost"));
 			unlocks.put(Items.COPPER_BLOCK.weathering().unaffected(), List.of("copper_coin_minting"));
 			unlocks.put(Items.EMERALD_BLOCK, List.of("emerald_coin"));
 			unlocks.put(Items.IRON_BLOCK, List.of()); // iron minting is off by default: no recipe to unlock
-			List<String> all = List.of("wallet", "market_stall", "signpost", "copper_coin_minting", "iron_coin_minting", "emerald_coin");
+			List<String> all = List.of("wallet", "market_stall", "signpost", "copper_coin_minting", "iron_coin_minting", "emerald_coin", "merchant_notebook",
+					"shop_shelf", "station", "waybill", "rail_stake");
 			Map<Item, ServerPlayer> players = new java.util.LinkedHashMap<>();
 			unlocks.keySet().forEach(item -> {
 				ServerPlayer player = ctx.player(ctx.center());

@@ -40,6 +40,8 @@ final class RailTerrain implements RailPlanner.Terrain {
 	private static final double LEAVES = 0.7;
 	private static final double BRIDGE = 0.6;
 	private static final double BRIDGE_DEPTH = 0.4;
+	/** Over the ground a bridge is for dips: going around a torch or a fence is better than climbing over it. */
+	private static final double BRIDGE_DRY = 2.5;
 	/** How high a bridge may be over water, and over the ground. */
 	private static final int OVER_WATER = 2;
 	private static final int OVER_GROUND = 3;
@@ -130,7 +132,7 @@ final class RailTerrain implements RailPlanner.Terrain {
 		for (int depth = 1; depth <= OVER_GROUND; depth++) {
 			BlockState s = level.getBlockState(pos.set(x, y - 1 - depth, z));
 			if (s.getFluidState().is(FluidTags.WATER)) return depth <= OVER_WATER ? BRIDGE + BRIDGE_DEPTH * depth : -1;
-			if (!clear(s)) return s.getFluidState().isEmpty() ? BRIDGE + BRIDGE_DEPTH * depth : -1;
+			if (!clear(s)) return s.getFluidState().isEmpty() ? BRIDGE_DRY + BRIDGE_DEPTH * depth : -1;
 		}
 		return -1;
 	}
