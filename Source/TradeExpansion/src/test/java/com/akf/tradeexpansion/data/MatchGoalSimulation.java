@@ -34,7 +34,7 @@ import java.util.stream.Stream;
  * build/match-goals.txt. Plain markets: no buildings, villagers' work or shopping, frontier, work sites or neighbors.
  */
 class MatchGoalSimulation {
-	private static final Path DATA = Path.of("src/main/resources/data/ak_trade_expansion");
+	static final Path DATA = Path.of("src/main/resources/data/ak_trade_expansion");
 	private static final int RUNS = 400;
 	/** As CompanyMatches.MIN_GOODS. */
 	private static final int MIN_GOODS = 3;
@@ -49,12 +49,7 @@ class MatchGoalSimulation {
 		RivalGuilds.replace(decode("rival_guild", RivalGuilds.Guild.CODEC));
 		Map<Identifier, MarketProfile> profiles = new TreeMap<>(decode("market_profile", MarketProfile.CODEC));
 		TradeExpansionConfig config = TradeExpansionConfig.defaults();
-		// The tag of the consumables is not loaded here: name its items in the config instead.
-		for (JsonElement e : JsonParser.parseString(Files.readString(DATA.resolve("tags/item/consumables.json"))).getAsJsonObject().getAsJsonArray("values")) {
-			String item = e.isJsonObject() ? e.getAsJsonObject().get("id").getAsString() : e.getAsString();
-			if (item.startsWith("#")) addTag(item, config.consumables.add);
-			else config.consumables.add.add(item);
-		}
+		addConsumables(config);
 		StringBuilder out = new StringBuilder("profile | level | guild | possible % | goods | goal p5 | median | p95 | fee (median goal)\n");
 		Map<String, List<Long>> all = new TreeMap<>();
 		for (Map.Entry<Identifier, MarketProfile> e : profiles.entrySet()) {
@@ -84,6 +79,16 @@ class MatchGoalSimulation {
 		Files.writeString(Path.of("build/match-goals.txt"), out.toString());
 	}
 
+	/** Names the items of the consumables tag in {@code config}. */
+	static void addConsumables(TradeExpansionConfig config) throws IOException {
+		// The tag of the consumables is not loaded here: name its items in the config instead.
+		for (JsonElement e : JsonParser.parseString(Files.readString(DATA.resolve("tags/item/consumables.json"))).getAsJsonObject().getAsJsonArray("values")) {
+			String item = e.isJsonObject() ? e.getAsJsonObject().get("id").getAsString() : e.getAsString();
+			if (item.startsWith("#")) addTag(item, config.consumables.add);
+			else config.consumables.add.add(item);
+		}
+	}
+
 	/** One market: its goods as MarketFactory.populate draws them, then the goal of every guild that would challenge there. */
 	private static void one(MarketProfile profile, int level, Random random, TradeExpansionConfig config, Map<Identifier, List<Long>> goals,
 			Map<Identifier, Integer> kinds) {
@@ -111,7 +116,7 @@ class MatchGoalSimulation {
 	}
 
 	/** The profile's price factor; the one tag its modifiers use (logs) is told by name, as tags are not loaded. */
-	private static double multiplier(MarketProfile profile, Identifier goods, Identifier item) {
+	static double multiplier(MarketProfile profile, Identifier goods, Identifier item) {
 		double m = profile.entryMultipliers().getOrDefault(goods, 1.0);
 		for (MarketProfile.PriceModifier modifier : profile.priceModifiers()) {
 			boolean matches = modifier.itemTag().isPresent()
@@ -130,7 +135,7 @@ class MatchGoalSimulation {
 	}
 
 	/** Adds the items of a vanilla item tag (read from the game jar). */
-	private static void addTag(String tag, java.util.Collection<String> items) throws IOException {
+	static void addTag(String tag, java.util.Collection<String> items) throws IOException {
 		Identifier id = Identifier.parse(tag.substring(1));
 		try (java.io.InputStream in = MatchGoalSimulation.class.getClassLoader()
 				.getResourceAsStream("data/" + id.getNamespace() + "/tags/item/" + id.getPath() + ".json")) {
@@ -144,7 +149,7 @@ class MatchGoalSimulation {
 		}
 	}
 
-	private static <T> Map<Identifier, T> decode(String dir, Codec<T> codec) throws IOException {
+	static <T> Map<Identifier, T> decode(String dir, Codec<T> codec) throws IOException {
 		Map<Identifier, T> result = new HashMap<>();
 		try (Stream<Path> files = Files.list(DATA.resolve("ak_trade_expansion").resolve(dir))) {
 			for (Path file : files.toList()) {
