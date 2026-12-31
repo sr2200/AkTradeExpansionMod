@@ -19,6 +19,12 @@ public final class AdventureNames {
 		return Component.translatableWithFallback("dimension.ak_trade_expansion." + dimension.getNamespace() + "." + dimension.getPath(), dimension.toString());
 	}
 
+	/** AB-22 (v2.25): how to get into a resource world without its gate: with an expedition permit (sneaking for the Nether's). */
+	public static Component howToEnter(Identifier dimension) {
+		return Component.translatable(dimension.getPath().endsWith("nether") ? "message.ak_trade_expansion.expedition.enter.nether"
+				: "message.ak_trade_expansion.expedition.enter");
+	}
+
 	/** v1.69: the land of sold maps: "120チャンク", with the dimension when it is not the market's. */
 	public static Component land(int chunks, Identifier dimension, Identifier marketDimension) {
 		return dimension.equals(marketDimension) ? Component.translatable("screen.ak_trade_expansion.board.feat.survey.land", chunks)

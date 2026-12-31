@@ -224,7 +224,7 @@ public class ShopScreen extends AbstractContainerScreen<ShopMenu> {
 				return true;
 			}
 			// Typing a price must not close the screen ("E") or move items (number keys).
-			return priceBox.keyPressed(event) || priceBox.canConsumeInput() || super.keyPressed(event);
+			return priceBox.keyPressed(event) || priceBox.canConsumeInput() && !CompanyTab.leavesBox(event) || super.keyPressed(event);
 		}
 		return super.keyPressed(event);
 	}

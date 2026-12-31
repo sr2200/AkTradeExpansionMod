@@ -162,10 +162,31 @@ const days = [...new Set(server.map(l => l.day).filter(d => d != null))];
 const GOODS = path.join(__dirname, '..', '..', 'src', 'main', 'resources', 'data', MOD, MOD, 'goods');
 const JA = JSON.parse(fs.readFileSync(path.join(__dirname, '../../src/main/resources/assets', MOD, 'lang/ja_jp.json'), 'utf8'));
 const price = {};
+const itemOf = {}; // goods id -> item
 for (const f of list(GOODS)) {
 	const g = JSON.parse(fs.readFileSync(path.join(GOODS, f), 'utf8'));
 	if (g.item && !(g.unit > 1)) price[g.item] ??= g.base_price;
+	if (g.item) itemOf[`${MOD}:${f.replace('.json', '')}`] = g.item;
 }
+/** The items of the goods lists of a data folder of the mod (goods_group, rain_goods), by file name. */
+const itemsIn = dir => new Map(list(path.join(GOODS, '..', dir)).map(f => [f.replace('.json', ''),
+	new Set(JSON.parse(fs.readFileSync(path.join(GOODS, '..', dir, f), 'utf8')).goods.map(g => itemOf[g] ?? g))]));
+/** Every sale of goods of a known base price, also by clerks and carriers; ratio: the money per item to the base price. */
+const sales = () => all(/^(.*) SELL (\S+) x(\d+) @market#(\d+) total=([\d,]+)c/).filter(m => price[m[2]])
+	.map(m => ({at: m.at, day: m.day, own: !/STAFF/.test(m[1]), item: m[2], units: Number(m[3]), market: m[4], money: num(m[5]), ratio: num(m[5]) / Number(m[3]) / price[m[2]]}));
+/** Money per item to the base price over several sales. */
+const worth = v => sum(v.map(s => s.money)) / sum(v.map(s => s.units * price[s.item]));
+/** How much dearer the sales in {@code some} were than those in {@code others}, item and market by item and market (same item, same market only). */
+function compare(some, others) {
+	const pairs = [];
+	for (const key of new Set(some.map(s => `${s.item} ${s.market}`))) {
+		const a = some.filter(s => `${s.item} ${s.market}` === key), b = others.filter(s => `${s.item} ${s.market}` === key);
+		if (b.length) pairs.push({key, times: worth(a) / worth(b), money: sum(a.map(s => s.money))});
+	}
+	return pairs;
+}
+const compared = pairs => pairs.length ? `同じ品を同じ市場で売った時と比べて ×${(sum(pairs.map(x => x.times * x.money)) / sum(pairs.map(x => x.money))).toFixed(2)}（${pairs.length}組。`
+	+ `${pairs.sort((a, b) => b.money - a.money).slice(0, 6).map(x => `${short(x.key.split(' ')[0])} #${x.key.split(' ')[1]} ×${x.times.toFixed(2)}`).join('、')}）` : '比べられる売却はまだ無い';
 
 const L = [];
 const unused = [];
@@ -482,7 +503,46 @@ section('村人の荷車', all(/^Carts of market #(\d+) -> #(\d+): sent (\d+) br
 	const moved = ms.map(m => Number(m[3]) + Number(m[4]));
 	p(`${ms.length}回、1回に平均 ${avg(moved).toFixed(1)}個、上限まで積んだ ${ms.filter((m, i) => moved[i] >= Number(m[5])).length}回`);
 });
-section('村の流行', all(/^Trend at market #(\d+): (\S+) x([\d.]+)/), ms => p(`${ms.length}件：人気 ${count(ms.filter(m => m[3] > 1).map(m => short(m[2])))}／不人気 ${count(ms.filter(m => m[3] < 1).map(m => short(m[2])))}`));
+section('村の流行', all(/^Trend at market #(\d+): (\S+) x([\d.]+)/), ms => {
+	p(`${ms.length}件：人気 ${count(ms.filter(m => m[3] > 1).map(m => short(m[2])))}／不人気 ${count(ms.filter(m => m[3] < 1).map(m => short(m[2])))}`);
+	// The trends of a market are written together; they hold until its next lines.
+	const groups = itemsIn('goods_group');
+	const rounds = new Map();
+	for (const m of ms) {
+		const of = rounds.get(m[1]) ?? rounds.set(m[1], []).get(m[1]);
+		if (!of.length || m.at - of.at(-1).last > 5) of.push({from: m.at, last: m.at, trends: []});
+		of.at(-1).last = m.at;
+		of.at(-1).trends.push(m);
+	}
+	const known = sales().map(s => {
+		const round = (rounds.get(s.market) ?? []).findLast(x => x.from < s.at);
+		const hit = round?.trends.filter(m => groups.get(short(m[2]))?.has(s.item)) ?? [];
+		return round && {...s, trend: hit.reduce((a, m) => a * Number(m[3]), 1)};
+	}).filter(Boolean);
+	const plain = known.filter(s => s.trend === 1);
+	for (const [name, v] of [['人気の品', known.filter(s => s.trend > 1)], ['不人気の品', known.filter(s => s.trend < 1)]]) {
+		if (v.length) p(`${name}を売った ${v.length}回 ${c(sum(v.map(s => s.money)))}（ログの売却の ${(v.length / known.length * 100).toFixed(0)}%。流行の倍率の平均 ×${avg(v.map(s => s.trend)).toFixed(2)}）。${compared(compare(v, plain))}`);
+	}
+	if (plain.length) p(`流行の無い品：${plain.length}回、基準の値段の ${(worth(plain) * 100).toFixed(0)}%で売れた`);
+});
+section('天気と相場', all(/^(Rainy spell|Thunderstorm) (began|ended) \(day (-?\d+)\)| DELIVER CARGO .* paid=([\d,]+)c.*\(storm\)/), ms => {
+	const spells = ms.filter(m => m[1] === 'Rainy spell');
+	const length = [];
+	spells.forEach((m, i) => { if (m[2] === 'began' && spells[i + 1]?.[2] === 'ended') length.push(spells[i + 1][3] - m[3]); });
+	p(`雨続き：${spells.filter(m => m[2] === 'began').length}回${length.length ? `（終わったものの長さ ${length.join('、')}日）` : ''}、雷雨 ${ms.filter(m => m[1] === 'Thunderstorm' && m[2] === 'began').length}回、雷雨の中で届けた荷箱 ${ms.filter(m => m[4]).length}回`);
+	const crops = new Set([...itemsIn('rain_goods').values()].flatMap(x => [...x]));
+	const first = spells[0]?.at ?? Infinity;
+	const sold = sales().filter(s => crops.has(s.item) && s.at > first).map(s => ({...s, rainy: spells.findLast(m => m.at < s.at)[2] === 'began'}));
+	const wet = sold.filter(s => s.rainy);
+	if (wet.length) p(`雨続きの間に売った作物 ${wet.length}回 ${c(sum(wet.map(s => s.money)))}。${compared(compare(wet, sold.filter(s => !s.rainy)))}`);
+});
+section('鋳造所', all(/ MINT (\S+) x(\d+) @market#(\d+) total=([\d,]+)c/), ms => {
+	for (const metal of new Set(ms.map(m => m[1]))) {
+		const v = ms.filter(m => m[1] === metal), blocks = sum(v.map(m => Number(m[2]))), money = sum(v.map(m => num(m[4])));
+		p(`${short(metal)}：${v.length}回、${blocks}個で ${c(money)}（9個で ${c(money / blocks * 9)}）`);
+	}
+	p(`1日あたり：${perDay(ms, m => num(m[4]))}`);
+});
 section('持ち帰りの得意品', all(/ (?:SELL|BUY) (\S+) x(\d+) @market#(\d+) total=([\d,]+)c.*\(haul (\w+)\)|^Market #\d+ has a Nether portal/), ms => {
 	const trades = ms.filter(m => m[1]);
 	p(`ネザーの門が近い市場：${new Set(ms.filter(m => !m[1]).map(m => m.input)).size}か所。得意品の売り買い ${trades.length}回 ${c(sum(trades.map(m => num(m[4]))))}（${count(trades.map(m => `${m[5]} ${short(m[1])}`))}）`);
@@ -495,6 +555,38 @@ section('村人の引っ越し', all(/^Resident .* moves from market/), ms => p(
 section('なじみの村人への贈り物', all(/ gave \S+ to resident/), ms => p(`${ms.length}回`));
 section('村の作業目標', all(/finished the work goal (\S+)/), ms => p(ms.map(m => short(m[1])).join('、')));
 section('建物', all(/^Facility (\S+) of market #(\d+) (completed|raised to level \d)/), ms => p(ms.map(m => `${short(m[1])} ${m[3] === 'completed' ? '完成' : m[3].replace('raised to level ', 'Lv')}`).join('、')));
+section('建物の前と後', all(/^Facility (\S+) of market #(\d+) (completed|raised to level (\d))/).filter(m => m.day != null), ms => {
+	const SPAN = 10; // days compared on each side
+	const sold = sales(), delivered = all(/ (?:DELIVER|REPORT) .*@market#(\d+) |DELIVER CARGO .*-> market#(\d+) /), filled = all(/fulfilled the shortage of \S+ at market #(\d+)/);
+	const state = all(/^Day of market #(\d+): goods (\d+), specials (\d+), requests (\d+), shortages (\d+), points (\d+), vigor (\d+), buildings \[(.*)\]/);
+	p(`下は、建った（上げた）日の前と後の ${SPAN}日までの1日の平均。ほかの出来事も混じるので、大まかな目安。`);
+	for (const m of ms) {
+		const before = days.filter(d => d < m.day && d >= m.day - SPAN), after = days.filter(d => d > m.day && d <= m.day + SPAN);
+		const name = `${short(m[1])} #${m[2]} ${m[4] ? `Lv${m[4]}` : '完成'}（日${m.day}）`;
+		if (before.length < 2 || after.length < 2) {
+			p(`${name}：前後の日が足りない（前 ${before.length}日・後 ${after.length}日）`);
+			continue;
+		}
+		const both = (matches, value = () => 1) => [before, after].map(ds => sum(matches.filter(x => ds.includes(x.day)).map(value)) / ds.length);
+		const here = s => s.market === m[2];
+		const arrow = ([a, b], f) => `${f(a)} → ${f(b)}`;
+		const one = n => n.toFixed(1);
+		const parts = [`自分の売上 ${arrow(both(sold.filter(s => here(s) && s.own), s => s.money), c)}`, `雇い人の売上 ${arrow(both(sold.filter(s => here(s) && !s.own), s => s.money), c)}`,
+			`依頼 ${arrow(both(delivered.filter(x => (x[1] ?? x[2]) === m[2])), one)}件`, `品不足の解消 ${arrow(both(filled.filter(x => x[1] === m[2])), one)}回`];
+		const of = state.filter(x => x[1] === m[2]);
+		const figures = [before, after].map(ds => of.filter(x => ds.includes(x.day)));
+		if (figures.every(v => v.length)) {
+			[['扱う品', 2], ['掘り出し物', 3], ['依頼の数', 4], ['品不足', 5]].forEach(([label, i]) => {
+				const [a, b] = figures.map(v => avg(v.map(x => Number(x[i]))));
+				if (Math.abs(a - b) > 0.05) parts.push(`${label} ${one(a)} → ${one(b)}`);
+			});
+		}
+		p(`${name}：${parts.join('、')}`);
+	}
+});
+section('建物の効果の強さ（今）', all(/^Day of market #(\d+): .*buildings \[(.+)\]/), ms => {
+	for (const m of new Map(ms.map(m => [m[1], m])).values()) p(`#${m[1]}：${m[2]}（×1.00 が Lv1 の効果。/ の右は2つ目の効果）`);
+});
 section('商人の紋', all(/the merchant's crest on/), ms => p(`${ms.length}回`));
 section('開拓地', all(/^Settlement #/), ms => p(ms.map(m => m.input).join('、')));
 section('できた市場', all(/^Created market #(\d+) \((\w+), (\w+)/), ms => p(ms.map(m => `#${m[1]} ${m[2]} ${m[3]}`).join('、')));

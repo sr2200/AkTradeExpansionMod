@@ -128,7 +128,7 @@ final class ServerExpeditionCases {
 	static List<ServerCase> all() {
 		List<ServerCase> cases = new ArrayList<>();
 		cases.add(partial("expedition_request", List.of("69-2", "69-3", "69-4"),
-				"AK Spare Earth の代わりにネザーを資源ネザーに見立てて：遠征の依頼が作られ（入れない設定なら作られない、同じ物は2つ作られない）、受けると地図は無くチャットだけ、向こうに入ると"
+				"AK Spare Earth の代わりにネザーを資源ネザーに見立てて：遠征の依頼が作られ（入れない設定なら作られない、同じ物は2つ作られない）、受けると地図は無くチャットだけ（許可証での入り方も出る）、向こうに入ると"
 						+ "（テスト用の世界には構造物が無いので）近くに無いと1回だけ知らせ、要塞に入った扱いにすると果たした印と発見の報酬100c（同じ世代では1回、2人目も報酬はもらえる、次の世代ではまたもらえる）、"
 						+ "市場に戻ると掲示板に最初の発見のニュース、報告で500c以上。保存は単体テスト（本物の資源ワールドは別のテスト）",
 				ctx -> {
@@ -151,6 +151,7 @@ final class ServerExpeditionCases {
 						QuestService.accept(player, new QuestAcceptC2S(market.id(), request.id(), false));
 						equal(0, c.count(player, Items.FILLED_MAP), "maps after accepting");
 						that(c.gotMessage(player, "message.ak_trade_expansion.expedition.accepted"), "messages %s", c.messages(player));
+						that(c.gotMessage(player, "message.ak_trade_expansion.expedition.enter.nether"), "how to enter is not told: %s", c.messages(player));
 						QuestService.deliver(player, new QuestDeliverC2S(market.id(), request.id(), false));
 						that(ServerChapterCases.questResult(c, player) == TradeResult.NOT_DONE_YET, "reporting before going gave %s",
 								ServerChapterCases.questResult(c, player));

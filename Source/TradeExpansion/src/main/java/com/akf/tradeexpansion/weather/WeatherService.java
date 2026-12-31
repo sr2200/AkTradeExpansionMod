@@ -69,6 +69,9 @@ public final class WeatherService {
 		if (changed) registry.setDirty();
 		boolean rainy = config().enabled && rainySpell(server);
 		boolean thundering = config().enabled && overworld.isThundering();
+		// The state at the start is written too: a log may begin in the middle of a rainy spell.
+		if (lastRainy == null ? rainy : rainy != lastRainy) TradeExpansionConfig.logPlay("Rainy spell {} (day {})", rainy ? "began" : "ended", today);
+		if (lastThundering == null ? thundering : thundering != lastThundering) TradeExpansionConfig.logPlay("Thunderstorm {} (day {})", thundering ? "began" : "ended", today);
 		if (lastRainy != null && rainy != lastRainy) announceRain(overworld, rainy);
 		if (lastThundering != null && thundering && !lastThundering) announceStorm(overworld);
 		lastRainy = rainy;

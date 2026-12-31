@@ -509,7 +509,7 @@ public final class QuestService {
 				}
 				if (TradeExpansionConfig.get().log.trades) {
 					TradeExpansion.LOGGER.info("{} DELIVER CARGO {} x{} market#{} -> market#{} paid={}{}", player.getPlainTextName(), cargo.item(),
-							cargo.quantity(), cargo.source(), market.id(), CoinItem.formatCopper(amount), request.useCard() ? " (card)" : "");
+							cargo.quantity(), cargo.source(), market.id(), CoinItem.formatCopper(amount), (request.useCard() ? " (card)" : "") + (storm > 1 ? " (storm)" : ""));
 				}
 			}
 			inventory.setChanged();

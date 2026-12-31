@@ -977,7 +977,7 @@ public final class TradeExpansionConfig {
 		/** Y-2: how strongly the campaign scores move the price. */
 		public double campaignSensitivity = 1.0;
 		/** Y-2: the score of one campaign is kept within ± this (log units). */
-		public double maxCampaignMove = 0.3;
+		public double maxCampaignMove = 0.15;
 		/** Y-2: standard deviation of the daily drift of the log price. */
 		public double dailyVolatility = 0.03;
 		/** Y-4 (v1.24): how strongly the {@code stocks} of the market event definitions move the price. */

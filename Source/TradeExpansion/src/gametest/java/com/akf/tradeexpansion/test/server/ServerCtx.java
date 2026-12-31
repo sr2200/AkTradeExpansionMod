@@ -224,6 +224,11 @@ public final class ServerCtx {
 
 	/** {@code player} leaves the server and joins again (as after a restart); returns the new player object. */
 	public ServerPlayer rejoin(ServerPlayer player) {
+		return leave(player).get();
+	}
+
+	/** {@code player} leaves the server; calling the result joins again at the same place (the new player object). */
+	public java.util.function.Supplier<ServerPlayer> leave(ServerPlayer player) {
 		BlockPos pos = player.blockPosition();
 		ServerLevel level = player.level();
 		player.closeContainer();
@@ -231,7 +236,7 @@ public final class ServerCtx {
 		players.remove(player);
 		channels.remove(player);
 		received.remove(player);
-		return player(level, pos, player.getGameProfile());
+		return () -> player(level, pos, player.getGameProfile());
 	}
 
 	/** A dead {@code player} respawns (the respawn button); returns the new player object. */

@@ -258,7 +258,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientAntiqueCases::appraisal));
 		cases.add(new ClientCase("settlement_title", List.of("65-8"), "サーバーで開拓地にした市場で、タイトルに「開拓地」、ツールチップに村人とベッドの今の数と要る数が出て、3つの大きさ・日本語と英語ではみ出さないこと（前線の市場・村の特徴の行が一緒に出る時は見ていない）",
 				true, ClientSettlementCases::title));
-		cases.add(new ClientCase("quest_adventure", List.of("63-1", "63-7", "63-8", "63-10", "63-13", "63-14", "63-16", "63-17", "63-18", "63-63"), "冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、救援の依頼（12 / 40 届いたもの）が「救援：○○ ×28」と緑で出て、選ぶと集まった数と自分の数が出て、収集家の依頼（鍛冶型）が「収集家：」で始まり報酬があり、受けた遺跡の品の依頼で「持っている数：0 / 1」が出て、掲示板に5種類の冒険のニュース（測量も）・救援の呼びかけ・遠くの市場のうわさが出て、5つの大きさ×日本語・英語で文字とツールチップが重ならないこと（本当に生まれた依頼・地図・報告・届ける所は見ていない）",
+		cases.add(new ClientCase("quest_adventure", List.of("63-1", "63-7", "63-8", "63-10", "63-13", "63-14", "63-16", "63-17", "63-18", "63-63", "69-26"), "冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、救援の依頼（12 / 40 届いたもの）が「救援：○○ ×28」と緑で出て、選ぶと集まった数と自分の数が出て、収集家の依頼（鍛冶型）が「収集家：」で始まり報酬があり、受けた遺跡の品の依頼で「持っている数：0 / 1」が出て、遠征の依頼で受ける前も後も許可証での入り方が右の欄とツールチップに出て、掲示板に5種類の冒険のニュース（測量も）・救援の呼びかけ・遠くの市場のうわさが出て、5つの大きさ×日本語・英語で文字とツールチップが重ならないこと（本当に生まれた依頼・地図・報告・届ける所は見ていない）",
 				true, ClientAdventureCases::requests));
 		cases.add(new ClientCase("villager_friend_discount", List.of("60-11"), "村人（12-1 の農民）を住人にして仲を顔なじみ（段階1）にすると、取引画面のコインの値段が、市場の商品でない鐘は 5% 安く（切り上げ）なって金色で出て、市場の商品のパンは変わらず、エメラルドをもらう取引には値段が出ないこと（屋台のおまけは見ていない）",
 				true, ClientResidentMoreCases::discount));
@@ -372,6 +372,20 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientPictureCases::lectern));
 		cases.add(new ClientCase("shrunk_screen_slots", List.of("19-5"), "1920×1080 で開いて小さくした交易画面で、見えている所をマウスでクリックすると、松明を売却枠に入れて、インベントリに戻せること",
 				true, ClientPictureCases::shrunkSlots));
+		cases.add(new ClientCase("picture_work_goal", List.of("64-12"), "6つの作業目標の欄（何も渡していない目標1つと、途中まで渡した Lv3 の目標5つ）と、名前・資材のツールチップが、854×480・GUI 4 の日本語と英語で重ならず、画面に収まること。見た目は画像で見る",
+				true, ClientVillagePictureCases::workGoal));
+		cases.add(new ClientCase("picture_village_life", List.of("64-1", "64-5"), "仕事・買い物・雨の行がそろった商品のツールチップと、村の特徴（全部の種類）・荷車のタイトルのツールチップ（クライアントで作ったデータ）が、854×480・GUI 4 の日本語と英語で画面に収まり、文が全部出ること",
+				true, ClientVillagePictureCases::villageLife));
+		cases.add(new ClientCase("picture_stock_events", List.of("59-11", "59-12"), "いちばん長い名前の市場イベント2つ（続いているもの・予告）と買い付けの重なった株のツールチップ（クライアントで作ったデータ）が、854×480・GUI 4 の日本語と英語で画面に収まること",
+				true, ClientVillagePictureCases::stockEvents));
+		cases.add(new ClientCase("picture_small_items", List.of("58-3", "63-34"), "10枚の番号の宝くじの券・スクラッチ・骨董品12個のツールチップが、854×480・GUI 4 の日本語と英語で画面に収まること。絵は画像で見る",
+				true, ClientVillagePictureCases::smallItems));
+		cases.add(new ClientCase("picture_notebook_day", List.of("40-11", "40-16"), "手帳の「日ごと」の行のツールチップ（その日のもうかった品）が 854×480・GUI 4 の日本語と英語で画面に収まり、朝の日報がチャットに出ること。日報の見た目は画像で見る",
+				true, ClientVillagePictureCases::notebookDay));
+		cases.add(new ClientCase("villager_trades_scrolled", List.of("12-15"), "取引が12個ある村人の一覧を、ホイールで下まで動かした時と、キーボードで下の取引を選んだ時に、見えているコインの値段がどれも自分の取引の行の上にあること",
+				true, ClientVillagePictureCases::villagerList));
+		cases.add(new ClientCase("keyboard_focus_visible", List.of("19-7"), "交易画面のどのタブでも、Tab と矢印キーを72回押しても、選ばれるのは見えている枠とボタンだけで（隠れたタブの部品に移らない）、持ち物の枠にも移れること",
+				true, ClientVillagePictureCases::keyboard));
 		// Breaks the stall: the last case of the world.
 		cases.add(new ClientCase("screen_closes_when_away", List.of("2-16"), null, true, ClientTradeCases::closesWhenAway));
 		cases.add(new ClientCase("dedicated_server_one_player", List.of("14-1", "14-5"),
@@ -383,6 +397,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		// Worlds of their own: after the cases sharing one (which would be closed)
 		cases.add(new ClientCase("explorer_real_sites", List.of("68-9", "63-68", "63-72", "63-74"), "普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること、冒険の依頼と地図屋の目的地がどれも市場から 3,000 ブロック以内であること、前に出した場所は、ゲーム本体が地図の印を忘れた後でも避けて別の場所になること、近くに無い種類ばかりの中に近くにある種類を1つ混ぜても、探検の依頼が10日とも出ること（遊びながら探した時の重さは見ていない）",
 				false, ClientExplorerCases::realSites));
+		cases.add(new ClientCase("picture_normal_world", List.of("65-17", "64-14", "22-54", "22-59"), "決まったシードの普通の世界で、おすすめの場所が水の中でないこと。村の屋台のまわりに木組みの家と作業場の飾りを置けること（場所・手帳の地図・家の外と中・飾りの見た目は画像で見る）",
+				false, ClientVillagePictureCases::normalWorld));
 		cases.add(new ClientCase("where_show_natural_village", List.of("11-2"),
 				"決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認）",
 				false, ClientVillageCases::naturalVillage, List.of("6-1", "6-2"),

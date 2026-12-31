@@ -208,7 +208,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `stocks.tradeFee` | `0.01` | 0〜0.5 | 株を買う時と売る時の手数料の割合（0.01 で 1%、切り上げ） | `"tradeFee": 0.05` |
 | `stocks.maxSharesPerGuild` | `100` | 1〜100,000 | 1人が1つの商会について持てる株の数 | `"maxSharesPerGuild": 1000` |
 | `stocks.campaignSensitivity` | `1.0` | 0〜10 | 商会の動きの成否で株価がどれだけ動くか（0 で動かない） | `"campaignSensitivity": 2.0` |
-| `stocks.maxCampaignMove` | `0.3` | 0〜2 | 1つの動きの成否の点数の上限（株価の対数で。0.3 なら約 1.35 倍・0.74 倍まで） | `"maxCampaignMove": 0.5` |
+| `stocks.maxCampaignMove` | `0.15` | 0〜2 | 1つの動きの成否の点数の上限（株価の対数で。0.15 なら約 1.16 倍・0.86 倍まで） | `"maxCampaignMove": 0.3` |
 | ★ `stocks.dailyVolatility` | `0.03` | 0〜0.5 | 株価が毎日でたらめに動く大きさ（株価の対数で。0.03 なら1日に約 3%） | `"dailyVolatility": 0` |
 | `stocks.eventSensitivity` | `1.0` | 0〜10 | 市場イベントが株価をどれだけ動かすか（イベントの定義の `stocks` に掛ける。0 で動かない） | `"eventSensitivity": 2.0` |
 | `stocks.volumeSensitivity` | `0.05` | 0〜1 | 商会の品がふだんより多く・少なく売り買いされた日に、株価が動く最大の大きさ（株価の対数で。0.05 なら1日に約 5% まで。0 で動かない） | `"volumeSensitivity": 0` |

@@ -29,6 +29,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -75,6 +76,15 @@ final class ServerLookCases {
 		cases.add(partial("building_parts_by_style",List.of("29-14", "22-52", "22-53", "22-55", "22-56", "28-6"),
 				"7種類の見た目それぞれに25種類の建物の構造物があり（平原に代わらない）、看板（建物の目印）が1つずつあること。宿屋は村の見た目でベッド4つ・ネザーとエンドはベッドなしでカーペット、煙突に火の付いた焚き火（エンドはエンドロッド）。依頼所と時計塔に鐘、時計塔にボタンと避雷針、見張り塔にはしご・旗・松明、酒場に吊り看板とろうそく、市場にハチの巣（bee_nest）と飾り壺、劇場と祭りの広場に旗、祭りの広場にろうそくのケーキ、銀行に鉄格子、温泉にソウルサンド、鋳造所に溶鉱炉・金床・鍛冶台と煙突の火（エンドはエンドロッド）、駅舎にレールと鐘、目利きの店にアメジストの塊・模様入りの本棚・書見台、問屋にチェスト・干し草、商人組合の会館にエメラルドブロック・旗・ろうそく、礼拝堂に鐘・ろうそく・色付きガラス、村役場に旗・書見台・本棚、職人の工房に金床・作業台・石切台と煙突の火、学舎に本棚・書見台・ろうそく、博物館に飾り壺・スケルトンの頭蓋骨・アメジストの塊・書見台・旗。噴水広場はネザーで溶岩・ほかは水、公園はネザーで真紅のキノコと溶岩・エンドでコーラスとエンドロッド・村で葉（材料の見た目、鐘を鳴らせる・寝られる・村人が来るは見ていない）",
 				ServerLookCases::parts));
+		cases.add(partial("villager_fits_through_doors", List.of("22-60"),
+				"扉のあるすべての建物を7種類の見た目の Lv1 と Lv3（2階建て・高い形）で置き、村人と同じ大きさの箱（幅 0.6・高さ 1.95）を動かすと、開いた扉の外から中のいちばん奥まで行けること（扉の内側のカーペットで頭がつかえない）",
+				ServerLookCases::villagerFits));
+		cases.add(partial("villagers_walk_inside", List.of("22-60"),
+				"宿屋と酒場を7種類の見た目の Lv1 と Lv3 で建て、本物の村人（自分の頭で歩き、扉を開ける）が入口の外から、宿屋なら1階のベッドのそばと中のいちばん奥、酒場なら中のいちばん奥まで行き、また外に出られること（1人ずつ。2階は見ていない）",
+				ServerLookCases::villagersInside));
+		cases.add(partial("chimneys_do_not_spread_fire", List.of("22-55", "22-61"),
+				"煙突に焚き火のある建物（宿屋・鋳造所・職人の工房）を村の5種類の見た目で建て、焚き火のまわりを木の葉・板・羊毛で囲んで、火が広がる設定でランダムティックを速めて200ティック進めても、火が付かず、まわりのブロックも変わらないこと",
+				ServerLookCases::chimneys));
 		cases.add(partial("facility_sign_passable", List.of("22-58"),
 				"建物の看板（完成・工事中）が、村人の大きさの箱の当たりにならず、枠（右クリックと壊す時の形）は残っていること。幅1の通路の真ん中に看板を立てると、村人が歩いて通り抜けること。隣に水を流しても看板が流されないこと（本当の建物の中での動きは見ていない）",
 				ServerLookCases::passSign));
@@ -216,16 +226,223 @@ final class ServerLookCases {
 			StructureTemplate template = level <= 1 ? template(c, id, style)
 					: FacilityBuilder.template(c.server(), def, style, level, tall, "a")
 							.or(() -> FacilityBuilder.template(c.server(), def, style, level, false, "a")).orElseThrow();
-			// Turned around the middle of its cell.
-			BlockPos cell = base(c).offset(i % COLUMNS * SPACING + SPACING / 2, 0, i / COLUMNS * SPACING + SPACING / 2);
-			StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation);
-			BlockPos origin = cell.subtract(StructureTemplate.transform(new BlockPos(template.getSize().getX() / 2, 0, template.getSize().getZ() / 2),
-					settings.getMirror(), rotation, BlockPos.ZERO));
-			template.placeInWorld(c.level(), origin, origin, settings, RandomSource.create(i), Block.UPDATE_ALL);
-			placed.add(new Placed(id, template.getBoundingBox(settings, origin)));
+			placed.add(place(c, i, id, template, rotation));
 			i++;
 		}
 		return placed;
+	}
+
+	/** Places {@code template} turned around the middle of cell {@code i} of the grid, with block updates. */
+	private static Placed place(ServerCtx c, int i, Identifier id, StructureTemplate template, Rotation rotation) {
+		BlockPos cell = base(c).offset(i % COLUMNS * SPACING + SPACING / 2, 0, i / COLUMNS * SPACING + SPACING / 2);
+		StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(rotation);
+		BlockPos origin = cell.subtract(StructureTemplate.transform(new BlockPos(template.getSize().getX() / 2, 0, template.getSize().getZ() / 2),
+				settings.getMirror(), rotation, BlockPos.ZERO));
+		template.placeInWorld(c.level(), origin, origin, settings, RandomSource.create(i), Block.UPDATE_ALL);
+		return new Placed(id, template.getBoundingBox(settings, origin));
+	}
+
+	/** Fire spreads although no player is near (by default it only does around players). */
+	private static void fireSpreads(ServerCtx ctx) {
+		var rules = ctx.level().getGameRules();
+		int radius = rules.get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER);
+		rules.set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, -1, ctx.server());
+		ctx.atCleanUp(() -> rules.set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, radius, ctx.server()));
+	}
+
+	// ---- 22-60: villagers inside
+
+	private static void villagerFits(ServerCtx ctx) {
+		prepare(ctx);
+		List<String> stuck = new ArrayList<>();
+		int[] rooms = {0};
+		for (int lv : new int[] {1, 3}) for (String style : STYLES) {
+			ctx.later(1, c -> {
+				List<Placed> placed = placeAll(c, style, Rotation.NONE, lv, true);
+				try {
+					for (Placed p : placed) {
+						Inside inside = Inside.of(c.level(), p.box());
+						if (inside == null) continue; // open to the sides, or no door
+						rooms[0]++;
+						BoundingBox b = p.box();
+						for (BlockPos q : BlockPos.betweenClosed(b.minX(), b.minY() + 1, b.minZ(), b.maxX(), b.minY() + 2, b.maxZ())) {
+							if (c.level().getBlockState(q).is(BlockTags.DOORS)) c.level().setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16); // open
+						}
+						if (!Walker.reaches(c.level(), b, inside.outside(), inside.farthest(), VILLAGER_HEIGHT)) stuck.add(style + " " + p.id().getPath() + " Lv" + lv);
+					}
+				} finally {
+					clear(c, placed);
+				}
+			});
+		}
+		ctx.later(1, c -> {
+			com.akf.tradeexpansion.TradeExpansion.LOGGER.info("Rooms a villager was walked into: {}", rooms[0]);
+			that(rooms[0] >= 7 * 2 * 10, "only %d rooms behind doors were found", rooms[0]);
+			that(stuck.isEmpty(), "a villager does not get in (%d of %d): %s", stuck.size(), rooms[0], stuck);
+		});
+	}
+
+	private static final double VILLAGER_HEIGHT = 1.95;
+
+	/** One villager on its way through a building: the places still to reach, in order. */
+	private static final class Visit {
+		private final String where;
+		private final net.minecraft.world.entity.npc.villager.Villager villager;
+		private final java.util.ArrayDeque<BlockPos> goals;
+
+		private Visit(String where, net.minecraft.world.entity.npc.villager.Villager villager, List<BlockPos> goals) {
+			this.where = where;
+			this.villager = villager;
+			this.goals = new java.util.ArrayDeque<>(goals);
+		}
+
+		/** Sends the villager on, as its own brain does (it walks and opens doors by itself). */
+		private void step() {
+			while (!goals.isEmpty() && villager.position().distanceTo(Vec3.atBottomCenterOf(goals.getFirst())) < 1.6) goals.removeFirst();
+			if (goals.isEmpty()) return;
+			var target = villager.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
+			if (target.isPresent() && target.get().getTarget().currentBlockPosition().equals(goals.getFirst())) return;
+			villager.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET,
+					new net.minecraft.world.entity.ai.memory.WalkTarget(goals.getFirst(), 0.6f, 1));
+		}
+	}
+
+	private static void villagersInside(ServerCtx ctx) {
+		prepare(ctx);
+		List<String> stuck = new ArrayList<>();
+		for (int lv : new int[] {1, 3}) {
+			List<Placed> placed = new ArrayList<>();
+			List<Visit> visits = new ArrayList<>();
+			ctx.later(1, c -> {
+				// Morning: at night villagers go to bed instead.
+				long time = Math.floorMod(c.server().overworld().getOverworldClockTime(), 24_000L);
+				ServerCtx.runCommand(c.server().createCommandSourceStack().withSuppressedOutput(), "time add " + Math.floorMod(1_000 - time, 24_000L));
+				int i = 0;
+				for (String style : STYLES) for (String name : List.of("inn", "tavern")) {
+					Identifier id = TradeExpansion.id(name);
+					FacilityDefinition def = FacilityCatalog.get(id);
+					StructureTemplate template = lv <= 1 ? template(c, id, style) : FacilityBuilder.template(c.server(), def, style, lv, true, "a")
+							.or(() -> FacilityBuilder.template(c.server(), def, style, lv, false, "a")).orElseThrow();
+					Placed p = place(c, i++, id, template, Rotation.NONE);
+					placed.add(p);
+					Inside inside = Inside.of(c.level(), p.box());
+					that(inside != null, "%s %s Lv%d: no room behind a door found", style, name, lv);
+					List<BlockPos> goals = new ArrayList<>();
+					for (BlockPos q : BlockPos.betweenClosed(p.box().minX(), p.box().minY() + 1, p.box().minZ(), p.box().maxX(), p.box().minY() + 1, p.box().maxZ())) {
+						BlockState s = c.level().getBlockState(q);
+						if (s.getBlock() instanceof BedBlock && s.getValue(BedBlock.PART) == BedPart.HEAD) goals.add(q.immutable());
+					}
+					goals.add(inside.farthest());
+					goals.add(inside.outside());
+					var villager = net.minecraft.world.entity.EntityTypes.VILLAGER.spawn(c.level(), inside.outside(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+					that(villager != null, "no villager spawned");
+					// One who looks for no work: the others leave for a job block of another building of the grid.
+					villager.setVillagerData(villager.getVillagerData().withProfession(c.level().registryAccess(), net.minecraft.world.entity.npc.villager.VillagerProfession.NITWIT));
+					visits.add(new Visit(style + " " + name + " Lv" + lv, villager, goals));
+				}
+			});
+			for (int t = 0; t < 1200; t++) {
+				ctx.later(1, c -> visits.forEach(Visit::step));
+			}
+			ctx.later(1, c -> {
+				for (Visit v : visits) {
+					if (!v.goals.isEmpty()) stuck.add(String.format("%s: at %s, did not get to %s", v.where, v.villager.blockPosition().toShortString(), v.goals));
+				}
+				clear(c, placed);
+			});
+		}
+		ctx.later(1, c -> that(stuck.isEmpty(), "villagers stuck: %s", stuck));
+	}
+
+	/** The room behind a building's door: where one stands before the door and the place inside farthest from it. */
+	private record Inside(BlockPos outside, BlockPos farthest) {
+		private static Inside of(ServerLevel level, BoundingBox b) {
+			int y = b.minY() + 1;
+			Inside best = null;
+			int most = 0;
+			for (BlockPos door : BlockPos.betweenClosed(b.minX(), y, b.minZ(), b.maxX(), y, b.maxZ())) {
+				if (!level.getBlockState(door).is(BlockTags.DOORS)) continue;
+				for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+					List<BlockPos> room = room(level, b, door.relative(d));
+					if (room == null || room.size() <= most || !stands(level, door.relative(d.getOpposite()))) continue;
+					most = room.size();
+					best = new Inside(door.relative(d.getOpposite()).immutable(), room.getLast());
+				}
+			}
+			return best;
+		}
+
+		/** The floor reached from {@code start} without a door, nearest first; null when it leads out of the building. */
+		private static List<BlockPos> room(ServerLevel level, BoundingBox b, BlockPos start) {
+			if (!stands(level, start)) return null;
+			List<BlockPos> found = new ArrayList<>(List.of(start.immutable()));
+			for (int i = 0; i < found.size(); i++) {
+				for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+					BlockPos q = found.get(i).relative(d);
+					if (!b.isInside(q)) return null;
+					if (!found.contains(q) && stands(level, q)) found.add(q);
+				}
+			}
+			return found;
+		}
+
+		/** A villager fits here, on this floor (over a rug at most), and it is no door. */
+		private static boolean stands(ServerLevel level, BlockPos q) {
+			if (level.getBlockState(q).is(BlockTags.DOORS)) return false;
+			return level.noCollision(new AABB(q.getX() + 0.2, q.getY() + 0.1, q.getZ() + 0.2, q.getX() + 0.8, q.getY() + 2.05, q.getZ() + 0.8));
+		}
+	}
+
+	// ---- 22-61: chimneys
+
+	private static void chimneys(ServerCtx ctx) {
+		prepare(ctx);
+		ServerLevel level = ctx.level();
+		int speed = level.getGameRules().get(GameRules.RANDOM_TICK_SPEED);
+		level.getGameRules().set(GameRules.RANDOM_TICK_SPEED, 200, ctx.server());
+		ctx.atCleanUp(() -> level.getGameRules().set(GameRules.RANDOM_TICK_SPEED, speed, ctx.server()));
+		fireSpreads(ctx);
+		List<Placed> placed = new ArrayList<>();
+		Map<BlockPos, Block> around = new HashMap<>();
+		List<BlockState> fuel = List.of(
+				Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true),
+				Blocks.OAK_PLANKS.defaultBlockState(), Blocks.WOOL.white().defaultBlockState());
+		ctx.later(1, c -> {
+			int i = 0;
+			for (String style : STYLES.subList(0, 5)) for (String name : List.of("inn", "mint", "workshop")) {
+				Identifier id = TradeExpansion.id(name);
+				Placed p = place(c, i++, id, template(c, id, style), Rotation.NONE);
+				placed.add(p);
+				List<BlockPos> fires = new ArrayList<>();
+				for (BlockPos q : BlockPos.betweenClosed(p.box().minX(), p.box().minY(), p.box().minZ(), p.box().maxX(), p.box().maxY(), p.box().maxZ())) {
+					BlockState s = level.getBlockState(q);
+					if (s.is(BlockTags.CAMPFIRES) && s.getValue(CampfireBlock.LIT)) fires.add(q.immutable());
+				}
+				that(!fires.isEmpty(), "%s %s has no lit campfire", style, name);
+				for (BlockPos fire : fires) for (BlockPos q : BlockPos.betweenClosed(fire.offset(-2, -1, -2), fire.offset(2, 2, 2))) {
+					if (!level.getBlockState(q).isAir() || q.equals(fire.above())) continue; // the smoke's way stays open
+					BlockState s = fuel.get(around.size() % fuel.size());
+					level.setBlock(q, s, 2 | 16);
+					around.put(q.immutable(), s.getBlock());
+				}
+			}
+		});
+		ctx.later(200, c -> {
+			try {
+				List<String> bad = new ArrayList<>();
+				around.forEach((q, b) -> {
+					if (!level.getBlockState(q).is(b)) bad.add(q.toShortString() + " " + b + " -> " + level.getBlockState(q));
+				});
+				for (Placed p : placed) for (BlockPos q : BlockPos.betweenClosed(p.box().minX() - 3, p.box().minY(), p.box().minZ() - 3,
+						p.box().maxX() + 3, p.box().maxY() + 3, p.box().maxZ() + 3)) {
+					if (level.getBlockState(q).is(BlockTags.FIRE)) bad.add(p.id().getPath() + ": fire at " + q.toShortString());
+				}
+				that(bad.isEmpty(), "the chimneys set fire: %s", bad.subList(0, Math.min(10, bad.size())));
+			} finally {
+				clear(c, placed);
+				around.keySet().forEach(q -> level.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16));
+			}
+		});
 	}
 
 	private static void clear(ServerCtx c, List<Placed> placed) {
@@ -270,6 +487,7 @@ final class ServerLookCases {
 		int speed = level.getGameRules().get(GameRules.RANDOM_TICK_SPEED);
 		level.getGameRules().set(GameRules.RANDOM_TICK_SPEED, 200, ctx.server());
 		ctx.atCleanUp(() -> level.getGameRules().set(GameRules.RANDOM_TICK_SPEED, speed, ctx.server()));
+		fireSpreads(ctx);
 		for (Round round : rounds) {
 			{
 				String style = round.toString();
@@ -487,12 +705,13 @@ final class ServerLookCases {
 	 * on the way, as a player's does on a staircase, and can stand off the middle of a block to pass a hanging lantern.
 	 */
 	static final class Walker {
-		private static final double HALF = 0.3, HEIGHT = 1.8, E = 1e-3, STEP = 1.0 / 16, GRID = 0.25;
+		private static final double HALF = 0.3, PLAYER_HEIGHT = 1.8, E = 1e-3, STEP = 1.0 / 16, GRID = 0.25;
 		private static final double WALK = 9 * STEP, JUMP = 20 * STEP;
 		private static final int[][] DIRECTIONS = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
 
 		private final ServerLevel level;
 		private final double bottom;
+		private final double height;
 		/** How high one move may go. */
 		private final double[] lifts;
 		/** Every place reached, as {gridX, gridZ, steps up, index of the place before it (-1: a start)}. */
@@ -504,6 +723,11 @@ final class ServerLookCases {
 		}
 
 		private Walker(ServerLevel level, double bottom, boolean jumps) {
+			this(level, bottom, jumps, PLAYER_HEIGHT);
+		}
+
+		private Walker(ServerLevel level, double bottom, boolean jumps, double height) {
+			this.height = height;
 			this.level = level;
 			this.bottom = bottom;
 			this.lifts = jumps ? new double[] { WALK, JUMP } : new double[] { WALK };
@@ -520,6 +744,15 @@ final class ServerLookCases {
 			return String.format("could not get higher than %.2f over the ground (the floor of the second storey is at %d)", highest - box.minY(), UPPER_FLOOR);
 		}
 
+		/** Whether a body of {@code height} gets from the middle of {@code from} to {@code to} on the same floor (doors are gone). */
+		static boolean reaches(ServerLevel level, BoundingBox box, BlockPos from, BlockPos to, double height) {
+			Walker w = new Walker(level, box.minY(), true, height);
+			w.add(-1, from.getX() + 0.5, from.getZ() + 0.5, w.settle(from.getX() + 0.5, from.getY() + 2 * STEP, from.getZ() + 0.5));
+			java.util.function.Predicate<double[]> there = n -> Math.abs(n[0] - to.getX() - 0.5) < 0.5 && Math.abs(n[2] - to.getZ() - 0.5) < 0.5 && Math.abs(n[1] - to.getY()) < 0.6;
+			w.spread(box, there);
+			return w.way(there) != null;
+		}
+
 		/** Walks everywhere from the doors on the ground until {@code done} ({x, feet, z}) holds. @return why it cannot start, or null */
 		String explore(BoundingBox box, java.util.function.Predicate<double[]> done) {
 			// Seeds: the middle of the blocks on both sides of each door on the ground (a door is open to go through).
@@ -532,10 +765,16 @@ final class ServerLookCases {
 				}
 			}
 			if (nodes.isEmpty()) return "no door on the ground";
+			spread(box, done);
+			return null;
+		}
+
+		/** Walks on from the places reached until {@code done} holds. */
+		private void spread(BoundingBox box, java.util.function.Predicate<double[]> done) {
 			for (int i = 0; i < nodes.size(); i++) {
 				long[] n = nodes.get(i);
 				double x = n[0] * GRID, z = n[1] * GRID, feet = n[2] * STEP;
-				if (done.test(new double[] { x, feet, z })) return null;
+				if (done.test(new double[] { x, feet, z })) return;
 				for (int[] d : DIRECTIONS) {
 					double nx = x + d[0] * GRID, nz = z + d[1] * GRID;
 					if (nx < box.minX() - 1 || nx > box.maxX() + 2 || nz < box.minZ() - 1 || nz > box.maxZ() + 2) continue;
@@ -549,7 +788,6 @@ final class ServerLookCases {
 					add(i, x, z, feet + 0.5);
 				}
 			}
-			return null;
 		}
 
 		/** The way from a door to the first place reached for which {@code goal} ({x, feet, z}) holds, or null. */
@@ -588,7 +826,7 @@ final class ServerLookCases {
 		}
 
 		private AABB body(double x, double feet, double z) {
-			return new AABB(x - HALF + E, feet + E, z - HALF + E, x + HALF - E, feet + HEIGHT - E, z + HALF - E);
+			return new AABB(x - HALF + E, feet + E, z - HALF + E, x + HALF - E, feet + height - E, z + HALF - E);
 		}
 
 		private boolean free(double x, double feet, double z) {

@@ -813,6 +813,10 @@ final class QuestTab {
 			twoLineText(g, Component.translatable(a.kind() == Request.Adventure.Kind.EXPEDITION ? "screen.ak_trade_expansion.quest.adventure.expedition.go"
 					: "screen.ak_trade_expansion.quest.adventure.go").getString(), px, y + 84, PANEL_W, 0xFFA02020);
 		}
+		// AB-22 (v2.25): how to get there without the resource world's costly gate
+		if (a.dimension().isPresent() && bonus == null && !doneByMe(r, player) && mouseX >= px && mouseX < px + PANEL_W && mouseY >= y + 84 && mouseY < y + 102) {
+			g.setTooltipForNextFrame(screen.screenFont(), screen.wrap(List.of(AdventureNames.howToEnter(a.dimension().get()))), Optional.empty(), mouseX, tooltipY(mouseY));
+		}
 	}
 
 	/**

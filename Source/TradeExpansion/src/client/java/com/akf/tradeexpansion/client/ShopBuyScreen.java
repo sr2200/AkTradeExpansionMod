@@ -209,7 +209,7 @@ public class ShopBuyScreen extends AbstractContainerScreen<ShopBuyMenu> {
 				return true;
 			}
 			// Typing a quantity must not close the screen ("E").
-			return qtyBox.keyPressed(event) || qtyBox.canConsumeInput() || super.keyPressed(event);
+			return qtyBox.keyPressed(event) || qtyBox.canConsumeInput() && !CompanyTab.leavesBox(event) || super.keyPressed(event);
 		}
 		return super.keyPressed(event);
 	}

@@ -103,6 +103,10 @@ final class ClientAdventureCases {
 						now + 5 * PriceModel.TICKS_PER_DAY, 2, Request.Adventure.expedition(market.center(),
 								Identifier.parse("ak_spare_earth:resource_nether"))).accept(me);
 				market.requests().addFirst(expedition);
+				// v2.25: one nobody accepted, in the other resource world
+				Request open = Request.adventure(market.takeRequestId(), Identifier.withDefaultNamespace("ancient_city"), 1, 500,
+						now + 5 * PriceModel.TICKS_PER_DAY, 2, Request.Adventure.expedition(market.center(), Identifier.parse("ak_spare_earth:resource")));
+				market.requests().addFirst(open);
 				market.feats().add(new Feat(Feat.Kind.EXPEDITION, HERO, AdventureService.day(now), Optional.of(Identifier.withDefaultNamespace("trial_chambers")), 12));
 				market.requests().addFirst(bounty);
 				market.requests().addFirst(explore);
@@ -122,7 +126,7 @@ final class ClientAdventureCases {
 				market.feats().add(new Feat(Feat.Kind.EXPLORE, HERO, today - 2, Optional.of(PYRAMID)));
 				market.feats().add(new Feat(Feat.Kind.SURVEY, HERO, today, Optional.of(Identifier.withDefaultNamespace("the_nether")), 1_234));
 				MarketRegistry.get(server).setDirty();
-				return new int[] {explore.id(), bounty.id(), relief.id(), collector.id(), relic.id(), expedition.id()};
+				return new int[] {explore.id(), bounty.id(), relief.id(), collector.id(), relic.id(), expedition.id(), open.id()};
 			});
 			MarketScreen screen = openTab(s, "tab.quest");
 			for (int id : new int[] {ids[0], ids[1]}) {
@@ -182,6 +186,13 @@ final class ClientAdventureCases {
 			check(panel.contains(where22), "the expedition panel does not say %s: %s", where22, panel);
 			screenshot(context, result, "69-7_expedition_selected");
 			context.setScreen(() -> null);
+			for (String language : List.of("en_us", ClientChecklistTests.LANGUAGE)) {
+				ClientChecklistTests.setLanguage(context, language);
+				MarketScreen shown = openTab(s, "tab.quest");
+				howToEnter(context, result, shown, ids[5], "quest.adventure.expedition.go", "ak_spare_earth:resource_nether", "69-26_accepted_" + language);
+				howToEnter(context, result, shown, ids[6], "quest.adventure.hint.expedition", "ak_spare_earth:resource", "69-26_open_" + language);
+				context.setScreen(() -> null);
+			}
 
 			for (String language : List.of(ClientChecklistTests.LANGUAGE, "en_us")) {
 				ClientChecklistTests.setLanguage(context, language);
@@ -246,6 +257,20 @@ final class ClientAdventureCases {
 		}
 		problems.forEach(p -> AutotestReport.LOGGER.info("LAYOUT {}", p));
 		check(problems.isEmpty(), "%d layout problems, e.g. %s", problems.size(), String.join(" | ", problems.subList(0, Math.min(8, problems.size()))));
+	}
+
+	/** 69-26: the panel of an expedition says that a permit takes one there, and its tooltip how to use it. */
+	private static void howToEnter(ClientGameTestContext context, CaseResult.Builder result, MarketScreen screen, int id, String key, String dimension, String picture) {
+		ClientBankQuestCases.selectRequest(context, screen, id);
+		String line = squeeze(text(S + key));
+		TextRecorder.Text first = TextRecorder.capture(context).stream().filter(t -> t.x0() >= listX(context, screen) + 200)
+				.filter(t -> squeeze(t.text()).length() >= 5 && line.startsWith(squeeze(t.text()))).findFirst()
+				.orElseThrow(() -> new AssertionError("the panel does not say \"" + line + "\""));
+		String tip = squeeze(String.join("", strings(ClientDisplayCases.hover(context, first))));
+		String how = squeeze(AdventureNames.howToEnter(Identifier.parse(dimension)).getString());
+		check(tip.contains(how), "the tooltip does not say how to enter (%s): %s", how, tip);
+		screenshot(context, result, picture);
+		mouseAway(context);
 	}
 
 	/** The longest name of what the collectors may want, in the language shown. */
