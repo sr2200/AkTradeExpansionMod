@@ -395,6 +395,8 @@ public final class TradeExpansionCommand {
 	/** Deletes a market; its stalls get a market again on next use (A-3, using their stored origin). */
 	private static int marketDelete(CommandContext<CommandSourceStack> context) {
 		long id = LongArgument.getLong(context, "id");
+		Market market = MarketRegistry.get(context.getSource().getServer()).get(id);
+		if (market != null) com.akf.tradeexpansion.board.AuctionService.onMarketDeleted(context.getSource().getServer(), market); // AE
 		if (!MarketRegistry.get(context.getSource().getServer()).remove(id)) {
 			context.getSource().sendFailure(Component.translatable("command.ak_trade_expansion.no_market"));
 			return 0;

@@ -45,6 +45,19 @@ class RecoveryDataTest {
 		assertEquals(kept + 1, add(data, B, false)); // ids are never used again
 	}
 
+	/** An item of a mod that is gone now: only that item is lost. */
+	@Test
+	void itemOfAMissingModLosesNothingElse() {
+		RecoveryData data = new RecoveryData();
+		add(data, A, true);
+		add(data, B, true);
+		com.google.gson.JsonObject json = RecoveryData.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow().getAsJsonObject();
+		json.getAsJsonArray("claims").get(0).getAsJsonObject().add("items",
+				com.google.gson.JsonParser.parseString("[{\"id\": \"gone_mod:thing\", \"count\": 1}]"));
+		RecoveryData back = RecoveryData.CODEC.parse(JsonOps.INSTANCE, json).resultOrPartial(e -> { }).orElseThrow();
+		assertEquals(2, back.all().size());
+	}
+
 	@Test
 	void onlyTheLastDeathsAreRemembered() {
 		RecoveryData data = new RecoveryData();

@@ -71,12 +71,13 @@ final class ServerAuctionCases {
 
 	static List<ServerCase> all() {
 		List<ServerCase> cases = new ArrayList<>();
-		cases.add(partial("auction", List.of("67-1", "67-2", "67-3", "67-4", "67-5", "67-6", "67-9", "67-10"),
+		cases.add(partial("auction", List.of("67-1", "67-2", "67-3", "67-4", "67-5", "67-6", "67-9", "67-10", "67-11"),
 				"設定 auction.chancePerDay を 1 にすると、レベルが足りない市場は競りを出さず、足りる市場は次の日に始めの値・締め切り・商会の付いた競りを出すこと。"
 						+ "掲示板に半径の中の競りが出て、入札するとお金が減って自分が最高になり、ほかの人に上回られると口座に戻ってチャットが出ること。"
 						+ "自分が最高の時・値段が変わった時・お金が足りない時・半径の外の競りは断られること。毎朝商会が上限まで値を上げ、上限を越えると上げないこと。"
 						+ "締め切りの朝に終わって落とした人に品が届き、日報に結果が出て、3日たつと消えること。だれも入札しないと商会が落とすこと。保存し直しても残ること。"
-						+ "掲示板に値打ちと商会が競ってくる幅が届くこと。上回られたチャットに今の値・残りの日・次の最低額が出て、締め切りの朝なら落とせなかったと出ること"
+						+ "掲示板に値打ちと商会が競ってくる幅が届くこと。上回られたチャットに今の値・残りの日・次の最低額が出て、締め切りの朝なら落とせなかったと出ること。"
+						+ "死亡画面の間は品を渡さず、生き返った後に届くこと。市場が消える時は入札が口座に戻ること"
 						+ "（画面のボタン・本当の何日もの遊びは見ていない）",
 				ctx -> ServerChapterCases.markets(ctx, new int[] {0, 300}, (c, player, m) -> {
 					Market a = m.get(0);
@@ -178,6 +179,11 @@ final class ServerAuctionCases {
 					days(c, 1);
 					AuctionService.update(c.server());
 					that(a.auction().ended(), "the lot did not end on its last morning: %s", a.auction());
+					float health = player.getHealth();
+					player.setHealth(0); // on the death screen: the item waits (it would be lost with the old inventory)
+					AuctionService.update(c.server());
+					that(!a.auction().delivered() && c.count(player, Items.ELYTRA) == 0, "handed over to a dead player: %s", a.auction());
+					player.setHealth(health);
 					AuctionService.update(c.server());
 					that(a.auction().delivered() && c.count(player, Items.ELYTRA) == 1, "the elytra was not handed over: %s", a.auction());
 					that(c.gotMessage(player, "message.ak_trade_expansion.auction.delivered"), "no message of the delivery: %s", c.messages(player));
@@ -210,7 +216,13 @@ final class ServerAuctionCases {
 					told = c.messageArgs(player, "message.ak_trade_expansion.auction.outbid_last");
 					that(told != null, "no message of the lost lot: %s", c.messages(player));
 					that(List.of(CoinItem.formatCopper(1000), CoinItem.formatCopper(1100)).equals(told.subList(2, 4)), "lost on the last morning: %s", told);
-					a.setAuction(null);
+					// a market deleted by a command: the bid goes back
+					long before = bank(c, player);
+					a.setAuction(AuctionLot.open("minecraft:totem_of_undying", 1800, now, now + 3, 900, guild, 1500)
+							.withPlayerBid(player.getUUID(), player.getPlainTextName(), 1000));
+					AuctionService.onMarketDeleted(c.server(), a);
+					that(a.auction() == null, "the lot of a deleted market stayed: %s", a.auction());
+					equal(before + 1000, bank(c, player), "the bid at a deleted market");
 					b.setAuction(null);
 				})));
 		return cases;

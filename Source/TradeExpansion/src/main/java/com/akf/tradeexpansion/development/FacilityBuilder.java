@@ -842,13 +842,13 @@ public final class FacilityBuilder {
 		}
 	}
 
-	/** N-14 (v1.34): the sign of a building (or the construction sign) was right-clicked with a banner: the merchant's crest. */
 	/** AB-12 (v1.40): a relic on the sign of a museum; {@code false} when it is not a completed museum's sign. */
 	public static boolean donateToMuseum(ServerPlayer player, ServerLevel level, BlockPos pos, net.minecraft.world.item.ItemStack stack) {
 		Found found = facilityWithSign(level, pos);
 		return found != null && com.akf.tradeexpansion.adventure.Museum.donate(player, level, found.market(), found.facility(), pos, stack);
 	}
 
+	/** N-14 (v1.34): the sign of a building (or the construction sign) was right-clicked with a banner: the merchant's crest. */
 	public static void stampCrest(ServerPlayer player, ServerLevel level, BlockPos pos, net.minecraft.world.item.ItemStack stack) {
 		Found found = facilityWithSign(level, pos);
 		if (found == null) {
