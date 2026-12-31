@@ -253,6 +253,7 @@ public final class AdventureService {
 		if (adventure.kind() == Request.Adventure.Kind.EXPEDITION) { // AB-22: the map comes in the resource world
 			player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.expedition.accepted",
 					AdventureNames.dimension(adventure.dimension().orElseThrow()), AdventureNames.structure(request.goods())));
+			player.sendSystemMessage(AdventureNames.howToEnter(adventure.dimension().orElseThrow()));
 			return;
 		}
 		ServerLevel level = player.level().getServer().getLevel(market.dimension());
