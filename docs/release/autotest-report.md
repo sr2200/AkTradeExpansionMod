@@ -3,15 +3,15 @@
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
 - サーバー：バージョン 1.0.1-dev.246+26.4.1、2026-12-31 11:14、353 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、208 件中 0 件失敗
-- クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:20、3 件中 0 件失敗
-- クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
-- クライアント（YACL だけ）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:19、2 件中 0 件失敗
-- クライアント（JEI）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:47、8 件中 0 件失敗
-- クライアント（REI）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:48、7 件中 0 件失敗
-- クライアント（JourneyMap）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:47、3 件中 0 件失敗
-- クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.202+26.4.1、2026-12-30 07:46、2 件中 0 件失敗
-- クライアント（AK Spare Earth）：バージョン 1.0.1-dev.203+26.4.1、2026-12-30 08:22、2 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:04、208 件中 0 件失敗
+- クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:05、3 件中 0 件失敗
+- クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:05、2 件中 0 件失敗
+- クライアント（YACL だけ）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:05、2 件中 0 件失敗
+- クライアント（JEI）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:06、8 件中 0 件失敗
+- クライアント（REI）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:06、7 件中 0 件失敗
+- クライアント（JourneyMap）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:06、3 件中 0 件失敗
+- クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:06、2 件中 0 件失敗
+- クライアント（AK Spare Earth）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:08、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.207+26.4.1、2026-12-30 10:05、2 件中 0 件失敗
 - チェックリスト 786 項目のうち、今回 自動で完了 263・一部を確認 445・失敗 0
 
@@ -380,6 +380,7 @@
 | 1-5 | `item_tooltips` | クライアント | ✔ | 全部 |
 | 21-2 | `cargo_tooltip` | クライアント | ✔ | 荷箱の説明に中身・届け先・場所（ネザーなら「（ネザー）」）・報酬と保証金・依頼元・残り時間が出ること |
 | 21-8 | `cargo_tooltip` | クライアント | ✔ | 期限を過ぎた荷箱の説明が赤い「期限切れ（届けられません）」になり、残り時間が消えること |
+| 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
 | 3-10 | `buy_with_screen_buttons` | クライアント | ✔ | 全部 |
 | 2-9・2-10 | `buy_with_screen_buttons` | クライアント | ✔ | 交易画面のボタン（数量 1・8＋・64、購入する）で、合計が数量で変わり、表示どおりの額で買えること（「最大」・財布へのお釣りは見ていない） |
 | 3-1 | `price_arrows` | クライアント | ✔ | 全部 |
@@ -449,6 +450,7 @@
 | 19-6 | `long_names_big_numbers` | クライアント | ✔ | 全部 |
 | 3-6・19-1・19-2・19-3・22-1・26-1 | `layout_market_screen_ja` | クライアント | ✔ | 交易画面の各タブ（掲示板で市場を選んだ状態・依頼と輸送依頼を選んだ状態・発展タブで建物を選んだ状態・「まとめて売る」の枠・カードを持っていて支払いのボタンがある状態も）の文字が重ならず、画面と枠からはみ出さず、翻訳キーがそのまま出ないこと（日本語、854×480 と 1920×1080、GUIの大きさ 1〜4）。一覧の行数・スクロールバーは見ていない |
 | 26-1 | `layout_market_screen_en` | クライアント | ✔ | 英語でも交易画面の各タブ（日本語と同じ状態）の文字が重ならず、はみ出さず、翻訳キーがそのまま出ないこと |
+| 13-12 | `config_basic_and_all` | クライアント | ✔ | 全部 |
 | 13-1 | `config_save_applies` | クライアント | ✔ | 全部 |
 | 33-3 | `special_settings` | クライアント | ✔ | 設定画面の「市場」タブに2つの設定があり、変えて保存するとすぐ設定とファイルに入ること（次の日の掘り出し物は見ていない） |
 | 1-3 | `layout_goods_manager` | クライアント | ✔ | 「追加の商品と消耗品」画面（3つのモード）の文字が重ならず、画面からはみ出さず、翻訳キーがそのまま出ないこと（ワールドの中で開く。日本語と英語、854×480 と 1920×1080） |
@@ -463,6 +465,9 @@
 | 58-2 | `lottery_tab` | クライアント | ✔ | 銀行タブの宝くじの「1枚」で 100c 減って券が1枚入ること（10枚・ツールチップ・お金が足りない時は見ていない） |
 | 59-1・59-8 | `stocks_tab` | クライアント | ✔ | 全部 |
 | 59-2・59-3・59-10 | `stocks_tab` | クライアント | ✔ | 銀行タブの株で商会を選んで「1株買う」と株価と手数料が減って1株持ち、「1,000c分買う」で手数料込みで 1,000c に収まるだけの株が増え、「全部売る」で持ち株が無くなること（10株・上限・お金が足りない時・押せない時のツールチップは見ていない） |
+| 71-1・71-17・71-23・71-35 | `company_page` | クライアント | ✔ | 「商会」タブで創業のページ（条件・費用）が出て、名前を打つ間は E で閉じず、「創業」で 5,000c 減って商会ができ、名前・紋・資金・村の順位が出て、「+1,000c」で資金が増え、支店の一覧・名前の変更・「たたむ」の確認に切り替わり、どれも3つの大きさ×日本語・英語で重ならないこと。商会の一覧と掲示板の先頭の勝負の行を押すと勝負のページが開き、「受ける」で参加費が減り、両方の売上が出ること。格が題の右に出て、「次の流行」と「方針」の行を押すと品の種類を選ぶページになり、選ぶと行に出て、依頼タブに「注文」の行が出ること。格が「地域一番」なら「記念像を作る」の行が出て、確かめてから 50,000c で像が手に入ること（位は切って見た。支店を出す・本店を移すボタンは見ていない） |
+| 71-9 | `company_page` | クライアント | ✔ | 掲示板の先頭に「村の勢力」の行が出て、押すと商会のページが開き、手帳の「商会」のページに支店の一覧が出て、どちらも重ならないこと（朝の日報は見ていない） |
+| 71-34 | `company_hall_pictures` | クライアント | ✔ | 平原の見た目の「商会の本店」を建てて、正面・中の壁の額縁・記念像の画像を撮り、額縁が勝った商会8つと本店の分あり、看板を使うと商会のページが開くこと（形と見た目は人が画像で見る。Lv2・Lv3 とほかの村の見た目は建物の画像にある） |
 | 59-15 | `board_news_stocks` | クライアント | ✔ | 全部 |
 | 8-7 | `exchange_refused_and_fee` | クライアント | ✔ | 全部 |
 | 35-1 | `exchange_fee_from_server` | クライアント | ✔ | 自分の設定の手数料が 0% の時に、サーバーから手数料 30% の設定（ConfigSyncS2C）が届くと、両替タブの「手数料 ◯%」が 30% になること（テストのサーバーとクライアントは同じプロセスで設定を共有するので、サーバーの設定ファイルを自分と違えた時は見ていない） |
@@ -483,8 +488,13 @@
 | 67-2・67-3・67-7・67-9 | `board_auction` | クライアント | ✔ | サーバーで足した競り（エリトラ、商会が 3,300c）が掲示板の一覧のいちばん上に出て、ツールチップに選び方と、値打ち・商会が競ってくる幅が出て、クリックで選ぶと（市場の品の一覧は開かない）右の欄に最高値・値打ちと「入札 3,630c」のボタンが出て、3つの大きさ×日本語・英語で文字とツールチップが重ならず、「入札」を押すとサーバーで自分がいちばん高くなること（上回られた時・締め切り・日報は見ていない） |
 | 68-1 | `staff_explorer` | クライアント | ✔ | 「探検家を雇う」で遺跡の一覧（日数・成功の見込み、ツールチップに給金）が出て、遺跡を選ぶと説明と「雇う（500c）」が出て、押すと探検家を雇え、雇う欄・遺跡の一覧・説明・探検家の欄が3つの大きさ×日本語・英語で重ならないこと（出かけて帰る所・村人の姿は見ていない） |
 | 68-8・68-9・68-10 | `staff_explorer_extras` | クライアント | ✔ | 遺跡の一覧で、近くにある遺跡に「約 1,300 ブロック」のツールチップ、まだ探していない遺跡に「調べている…」、無い遺跡に灰色の「近くに無い」が出て、無い遺跡は押しても選べず、探検家の欄の「食料」で手持ちのパンを1回分預けると「食料 ×16」になり、一覧のツールチップに腕前と預かった食料が出て、「変更」の遺跡の一覧で腕前の分だけ成功の見込みが上がり、3つの大きさ×日本語・英語で重ならないこと（近くの遺跡はテストで決めた場所） |
+| 55-1・55-5 | `staff_special_orders` | クライアント | ✔ | 番頭の「注文」から「＋ 注文を足す」→ 品 → 「注文する」で注文が1件入り、一覧の行に数と上限が出て、ボタンが「注文(1)」になり、ボタン・一覧・品の一覧・数と上限の設定の文字が日本語と英語・画面の大きさ3種で重ならない・はみ出さないこと。staff.clerkOrders が 0 だと「注文」のボタンが出ないこと（今日の掘り出し物の水色の行・運び屋に出ないこと・残った注文の取り消しは見ていない） |
+| 56-1・56-2 | `staff_figure_page` | クライアント | ✔ | 番頭の名前の右の「姿」のボタンで姿のページが開き、「姿を隠す」「場所を選ぶ」「自動の場所に戻す」「戻る」があり、「姿を隠す」でボタンが「姿を出す」に変わり、文字が日本語と英語・画面の大きさ3種で重ならない・はみ出さないこと（ほかの市場・辞めた雇い人に出ないことは見ていない） |
 | 59-16 | `staff_share_orders` | クライアント | ✔ | 番頭の「注文」に「＋ 株を買う注文を足す」「＋ 株を売る注文を足す」が出て、商会を選ぶと株数・値段・手数料と給金こみの額の説明が出て、「注文する」で注文が一覧に出ること（クリックして変える所・雇い人の一覧のツールチップも）。注文の一覧・商会の一覧・説明・右の欄が3つの大きさ×日本語・英語で重ならないこと（画面のボタンで取り消す所は見ていない） |
+| 63-49・63-50・63-52・63-62 | `quest_survey` | クライアント | ✔ | 製図家を入れた市場で、依頼タブの最後の行に「測量した地図の買い取り」が出て、選ぶと右の欄に値段（100チャンクで50c・1枚1,000cまで）と、持っている市場から約1,500ブロックの全部埋めた地図の見積もり（1枚・64チャンク・遠さと次元で約1.75倍・約56c）が出て、「地図を売る」を押すと地図が無くなり「買い取れる地図を持っていない」になり、行と右の欄が3つの大きさ×日本語・英語で重ならないこと（本当に歩いて埋めた地図・写し・重なった地図は見ていない） |
+| 63-57・63-60 | `quest_antiques` | クライアント | ✔ | 司書の仕事を入れた市場（学びの村）で、依頼タブの最後の行に「骨董品の鑑定」が出て、選ぶと右の欄に「3品そろいで1.5倍」・今日の残り・持っている3品の見積もり（3個・そろい1組・1,912c）が出て、「骨董品を売る」を押すと3品が無くなり、行と右の欄（売れる時・持っていない時・今日はもう買わない時）が3つの大きさ×日本語・英語で重ならないこと（博物館のある村・出土の記録のある品は見ていない） |
 | 65-8 | `settlement_title` | クライアント | ✔ | サーバーで開拓地にした市場で、タイトルに「開拓地」、ツールチップに村人とベッドの今の数と要る数が出て、3つの大きさ・日本語と英語ではみ出さないこと（前線の市場・村の特徴の行が一緒に出る時は見ていない） |
+| 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 | `quest_adventure` | クライアント | ✔ | 冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、救援の依頼（12 / 40 届いたもの）が「救援：○○ ×28」と緑で出て、選ぶと集まった数と自分の数が出て、収集家の依頼（鍛冶型）が「収集家：」で始まり報酬があり、受けた遺跡の品の依頼で「持っている数：0 / 1」が出て、掲示板に5種類の冒険のニュース（測量も）・救援の呼びかけ・遠くの市場のうわさが出て、5つの大きさ×日本語・英語で文字とツールチップが重ならないこと（本当に生まれた依頼・地図・報告・届ける所は見ていない） |
 | 60-11 | `villager_friend_discount` | クライアント | ✔ | 村人（12-1 の農民）を住人にして仲を顔なじみ（段階1）にすると、取引画面のコインの値段が、市場の商品でない鐘は 5% 安く（切り上げ）なって金色で出て、市場の商品のパンは変わらず、エメラルドをもらう取引には値段が出ないこと（屋台のおまけは見ていない） |
 | 61-3・61-9 | `shop_screen` | クライアント | ✔ | 店の棚（サーバーで置いて品と売上を入れたもの）を開くと、右の欄に選んだ品の相場「相場：1個 ○c」と売上が出て、「早く売る」「ふつう」「高く売る」のボタンに相場の 95%・105%・120% の値段が出て、「高く売る」を押すとサーバーの値段がその値段になって値段の欄にも入り、5つの大きさ×日本語・英語で文字が重ならないこと（値段の入力・村人の客が買う所・受け取るボタンは見ていない） |
 | 61-1 | `shop_shelf_look` | クライアント | ✔ | 店の棚（サーバーで置いてプレイヤーの方に向けたもの）が専用のテクスチャ（天板・正面の緑の布と金貨・側面・奥の日よけ・並べた品）で描かれ、モデルが見つからない形になっていないこと（画像は人が見る。レシピは見ていない） |
@@ -513,6 +523,7 @@
 | 26-11 | `staff_clerk` | クライアント | ✔ | 番頭の品の一覧（手持ちのある品が先・「1日 約○c・手持ち○」・おすすめのツールチップ）、下限の初期値がおすすめ（売値の85%）、雇うと品が預けられること（少しずつ売れ続けるのは見ていない） |
 | 26-15・26-17 | `staff_limit_and_other_market` | クライアント | ✔ | 全部 |
 | 26-5 | `staff_limit_and_other_market` | クライアント | ✔ | おまかせを選ぶと設定が「1回に運ぶ数」だけになり、画面から雇えること |
+| 71-27 | `staff_skill` | クライアント | ✔ | 全部 |
 | 26-25 | `staff_layout` | クライアント | ✔ | 全部 |
 | 26-23 | `staff_carrier_change` | クライアント | ✔ | 全部 |
 | 26-27・26-28・26-16 | `staff_carrier_change` | クライアント | ✔ | 売れ残りと帰り荷を持って戻った運び屋の右パネルが「荷 ×○個・帰り荷 ×○個」になり、ツールチップのログに帰り荷の仕入れが出ること。「変更」でおまかせに変えると、設定の画面に「今持っている荷 ×○個は手元に戻ります」が出て、売れ残りと帰り荷が手元に戻ること。画面の「解雇する」で、所持金と、売れ残りと2種類の帰り荷（サーバーで持たせる）が種類ごとに数どおり戻り、一覧から消えること（帰り荷の売れた文・「引取」での帰り荷は見ていない） |
@@ -535,6 +546,8 @@
 | 4-3 | `reopen_world_keeps_market` | クライアント | ✔ | 全部 |
 | 22-11・22-40・23-8・24-8 | `reopen_world_keeps_town_and_staff` | クライアント | ✔ | 全部 |
 | 26-18 | `reopen_world_keeps_town_and_staff` | クライアント | ✔ | 運び屋（運送中）と、おまかせの運び屋（2種類の荷と帰り荷、休止中）の所持金・荷（種類ごと）・様子・ログが保存データでも雇い人タブでも同じで、運送中の運び屋が続きから行き先に着くこと（番頭は見ていない） |
+| 62-4 | `reopen_world_keeps_crest_and_figures` | クライアント | ✔ | Lv2 の銀行に掲げた商人の紋（黄地に赤十字・黒枠）が、ワールドを閉じて開き直しても建物の記録とすべての旗に残り、外すと建物の元の旗に戻ること（7つの見た目は looksLevel=2c の画像で見る） |
+| 56-2 | `reopen_world_keeps_crest_and_figures` | クライアント | ✔ | 姿を隠した番頭がワールドを開き直しても隠れたままで、立つ場所を決めた番頭は同じ場所に立ち、雇い人タブの表示も同じこと |
 | 11-2 | `where_show_lines` | クライアント | ✔ | where show で、黄（同じ市場の範囲）・赤（新しい市場を作れない範囲）・青（数える範囲）の点がそれぞれの円の上に、地面（いちばん上のブロック＋0.3）に届き、where hide と30秒で止まること（緑の村の範囲は where_show_natural_village で見る。見やすさは画像で確認） |
 | 22-24b | `construction_effects` | クライアント | ✔ | 建設中の場所（サーバーで直接作った 7×7 の建物）に、床の高さのオレンジの点が枠の上に、木くず（オークの板）が範囲の中に、工事の音が範囲の中で届き、音の字幕が「工事の音」であること。48 ブロックより離れた時・constructionEffects を OFF にして reload した時・完成した後は届かないこと（見え方と、字幕が画面に出るところは見ていない） |
 | 2-6 | `stall_facing_and_shape` | クライアント | ✔ | 使うキーでプレイヤーの東西南北に置いた交易所が、それぞれプレイヤーの方を向くこと（見た目は画像で確認） |
@@ -552,13 +565,6 @@
 | 30-7・32-2 | `debug_tooltip_warehouse_and_consumables` | クライアント | ✔ | 全部 |
 | 7-6 | `died_with_wallet` | クライアント | ✔ | 全部 |
 | 7-7 | `died_with_wallet` | クライアント | ✔ | 財布を持って死んで生き返った後も、銀行タブの残高が変わらないこと（預け入れ・引き出しは bank_tab で見る） |
-| 2-16 | `screen_closes_when_away` | クライアント | ✔ | 全部 |
-| 14-1・14-5 | `dedicated_server_one_player` | クライアント | ✔ | 専用サーバー（このプロセスの中で起動）に1人で接続し、村に交易所を置いて交易画面を開け、買う・売るが1往復できること。サーバーで clock advance と設定（同じプロセスなので設定は共有）を変えた後に切断すると、設定が自分の設定ファイルの値に、市場の時計のずれが 0 に戻ること（2人と、切断の後に1人用の世界に入るところは見ていない） |
-| 13-2 | `dedicated_server_one_player` | クライアント | ✔ | 全部 |
-| 14-6 | `version_mismatch` | クライアント | ✔ | 専用サーバー（このプロセスの中で起動）に、通信の版を1つ上にして答えるクライアントで接続すると、入る前に切断され、切断の画面にサーバーの版とクライアントの版が出ること（本当に別の版の jar で入るところ・Mod が入っていないクライアントは見ていない） |
-| 68-9・63-68・63-72 | `explorer_real_sites` | クライアント | ✔ | 普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること、冒険の依頼と地図屋の目的地がどれも市場から 3,000 ブロック以内であること、前に出した場所は、ゲーム本体が地図の印を忘れた後でも避けて別の場所になること（遊びながら探した時の重さは見ていない） |
-| 11-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認） |
-| 6-1・6-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの世界で、スポーンの近くの村（最大7つ）のどれかに生成された屋台の建物があり、交易所のまわりに樽・干し草・ランタン・柵があり、建物の床（7×7）の上に草や花が無いこと。交易所の正面が建物の入口に向き、交易所と入口の間に通れないブロックが無く、入口の外に村の道（土の道）があること（村の種類ごとには見ていない。建物が道や家と自然につながって見えるかは画像で確認） |
 | 59-4・59-8 | `picture_stocks` | クライアント | ✔ | 30日分の値動きを入れた株の一覧（クライアントで作ったデータ）で、グラフ・▲▼・持ち株・損益が 854×480・GUI 4 の日本語と英語で重ならず、行のツールチップが画面に収まること（見た目は画像） |
 | 63-29 | `picture_bank_buttons` | クライアント | ✔ | 銀行タブのカードの発行と古い金貨の換金のボタンの文字が、854×480・GUI 4 の日本語と英語で切れずに全部出ること |
 | 49-1・49-2・63-29 | `picture_board_routes` | クライアント | ✔ | 掲示板に道標・鉄道・弱まった鉄道の市場と今週の収集家の品（いちばん長い名前）を並べて（クライアントで作ったデータ）、854×480・GUI 4 の日本語と英語で文字が重ならず、ツールチップに交易路の文が出ること（見た目は画像） |
@@ -566,19 +572,13 @@
 | 66-6・66-7 | `picture_help` | クライアント | ✔ | 使い方の全部の章が 854×480・GUI 4 の日本語と英語で重ならず、設定で発展と雇い人を OFF にするとその章が出ないこと（ネザーの市場は見ていない） |
 | 40-14 | `picture_lectern` | クライアント | ✔ | 書見台の手帳を使うキーで開くと「書見台から取る」が出て、854×480・GUI 4 の日本語と英語で日報のボタンとぶつからず、アドベンチャーではそのボタンが出ないこと（書見台の本の見た目は画像） |
 | 19-5 | `shrunk_screen_slots` | クライアント | ✔ | 1920×1080 で開いて小さくした交易画面で、見えている所をマウスでクリックすると、松明を売却枠に入れて、インベントリに戻せること |
-| 71-9 | `company_page` | クライアント | ✔ | 掲示板の先頭に「村の勢力」の行が出て、押すと商会のページが開き、手帳の「商会」のページに支店の一覧が出て、どちらも重ならないこと（朝の日報は見ていない） |
-| 71-27 | `staff_skill` | クライアント | ✔ | 全部 |
-| 71-1・71-17・71-23・71-35 | `company_page` | クライアント | ✔ | 「商会」タブで創業のページ（条件・費用）が出て、名前を打つ間は E で閉じず、「創業」で 5,000c 減って商会ができ、名前・紋・資金・村の順位が出て、「+1,000c」で資金が増え、支店の一覧・名前の変更・「たたむ」の確認に切り替わり、どれも3つの大きさ×日本語・英語で重ならないこと。商会の一覧と掲示板の先頭の勝負の行を押すと勝負のページが開き、「受ける」で参加費が減り、両方の売上が出ること。格が題の右に出て、「次の流行」と「方針」の行を押すと品の種類を選ぶページになり、選ぶと行に出て、依頼タブに「注文」の行が出ること。格が「地域一番」なら「記念像を作る」の行が出て、確かめてから 50,000c で像が手に入ること（位は切って見た。支店を出す・本店を移すボタンは見ていない） |
-| 71-34 | `company_hall_pictures` | クライアント | ✔ | 平原の見た目の「商会の本店」を建てて、正面・中の壁の額縁・記念像の画像を撮り、額縁が勝った商会8つと本店の分あり、看板を使うと商会のページが開くこと（形と見た目は人が画像で見る。Lv2・Lv3 とほかの村の見た目は建物の画像にある） |
-| 55-1・55-5 | `staff_special_orders` | クライアント | ✔ | 番頭の「注文」から「＋ 注文を足す」→ 品 → 「注文する」で注文が1件入り、一覧の行に数と上限が出て、ボタンが「注文(1)」になり、ボタン・一覧・品の一覧・数と上限の設定の文字が日本語と英語・画面の大きさ3種で重ならない・はみ出さないこと。staff.clerkOrders が 0 だと「注文」のボタンが出ないこと（今日の掘り出し物の水色の行・運び屋に出ないこと・残った注文の取り消しは見ていない） |
-| 56-1・56-2 | `staff_figure_page` | クライアント | ✔ | 番頭の名前の右の「姿」のボタンで姿のページが開き、「姿を隠す」「場所を選ぶ」「自動の場所に戻す」「戻る」があり、「姿を隠す」でボタンが「姿を出す」に変わり、文字が日本語と英語・画面の大きさ3種で重ならない・はみ出さないこと（ほかの市場・辞めた雇い人に出ないことは見ていない） |
-| 63-49・63-50・63-52・63-62 | `quest_survey` | クライアント | ✔ | 製図家を入れた市場で、依頼タブの最後の行に「測量した地図の買い取り」が出て、選ぶと右の欄に値段（100チャンクで50c・1枚1,000cまで）と、持っている市場から約1,500ブロックの全部埋めた地図の見積もり（1枚・64チャンク・遠さと次元で約1.75倍・約56c）が出て、「地図を売る」を押すと地図が無くなり「買い取れる地図を持っていない」になり、行と右の欄が3つの大きさ×日本語・英語で重ならないこと（本当に歩いて埋めた地図・写し・重なった地図は見ていない） |
-| 63-57・63-60 | `quest_antiques` | クライアント | ✔ | 司書の仕事を入れた市場（学びの村）で、依頼タブの最後の行に「骨董品の鑑定」が出て、選ぶと右の欄に「3品そろいで1.5倍」・今日の残り・持っている3品の見積もり（3個・そろい1組・1,912c）が出て、「骨董品を売る」を押すと3品が無くなり、行と右の欄（売れる時・持っていない時・今日はもう買わない時）が3つの大きさ×日本語・英語で重ならないこと（博物館のある村・出土の記録のある品は見ていない） |
-| 62-4 | `reopen_world_keeps_crest_and_figures` | クライアント | ✔ | Lv2 の銀行に掲げた商人の紋（黄地に赤十字・黒枠）が、ワールドを閉じて開き直しても建物の記録とすべての旗に残り、外すと建物の元の旗に戻ること（7つの見た目は looksLevel=2c の画像で見る） |
-| 56-2 | `reopen_world_keeps_crest_and_figures` | クライアント | ✔ | 姿を隠した番頭がワールドを開き直しても隠れたままで、立つ場所を決めた番頭は同じ場所に立ち、雇い人タブの表示も同じこと |
-| 2-2 | `placement_hint` | クライアント | ✔ | 全部 |
-| 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 | `quest_adventure` | クライアント | ✔ | 冒険の依頼（サーバーで足した、果たした探検と受けていない懸賞）が依頼タブに題名で黄色く出て報酬があり、選ぶと右の欄に「果たした！報告できる」・地図の場所で倒す数の案内が出て、救援の依頼（12 / 40 届いたもの）が「救援：○○ ×28」と緑で出て、選ぶと集まった数と自分の数が出て、収集家の依頼（鍛冶型）が「収集家：」で始まり報酬があり、受けた遺跡の品の依頼で「持っている数：0 / 1」が出て、掲示板に5種類の冒険のニュース（測量も）・救援の呼びかけ・遠くの市場のうわさが出て、5つの大きさ×日本語・英語で文字とツールチップが重ならないこと（本当に生まれた依頼・地図・報告・届ける所は見ていない） |
-| 13-12 | `config_basic_and_all` | クライアント | ✔ | 全部 |
+| 2-16 | `screen_closes_when_away` | クライアント | ✔ | 全部 |
+| 14-1・14-5 | `dedicated_server_one_player` | クライアント | ✔ | 専用サーバー（このプロセスの中で起動）に1人で接続し、村に交易所を置いて交易画面を開け、買う・売るが1往復できること。サーバーで clock advance と設定（同じプロセスなので設定は共有）を変えた後に切断すると、設定が自分の設定ファイルの値に、市場の時計のずれが 0 に戻ること（2人と、切断の後に1人用の世界に入るところは見ていない） |
+| 13-2 | `dedicated_server_one_player` | クライアント | ✔ | 全部 |
+| 14-6 | `version_mismatch` | クライアント | ✔ | 専用サーバー（このプロセスの中で起動）に、通信の版を1つ上にして答えるクライアントで接続すると、入る前に切断され、切断の画面にサーバーの版とクライアントの版が出ること（本当に別の版の jar で入るところ・Mod が入っていないクライアントは見ていない） |
+| 68-9・63-68・63-72 | `explorer_real_sites` | クライアント | ✔ | 普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること、冒険の依頼と地図屋の目的地がどれも市場から 3,000 ブロック以内であること、前に出した場所は、ゲーム本体が地図の印を忘れた後でも避けて別の場所になること（遊びながら探した時の重さは見ていない） |
+| 11-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認） |
+| 6-1・6-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの世界で、スポーンの近くの村（最大7つ）のどれかに生成された屋台の建物があり、交易所のまわりに樽・干し草・ランタン・柵があり、建物の床（7×7）の上に草や花が無いこと。交易所の正面が建物の入口に向き、交易所と入口の間に通れないブロックが無く、入口の外に村の道（土の道）があること（村の種類ごとには見ていない。建物が道や家と自然につながって見えるかは画像で確認） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -642,6 +642,9 @@
 - 1-5 `item_tooltips`：[1-5_card.png](../../Source/TradeExpansion/build/autotest/screenshots/1-5_card.png)
 - 21-2 `cargo_tooltip`：[21-2_cargo_tooltip.png](../../Source/TradeExpansion/build/autotest/screenshots/21-2_cargo_tooltip.png)
 - 21-8 `cargo_tooltip`：[21-8_cargo_expired.png](../../Source/TradeExpansion/build/autotest/screenshots/21-8_cargo_expired.png)
+- 2-2 `placement_hint`：[2-2_hint_join.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_join.png)
+- 2-2 `placement_hint`：[2-2_hint_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_refused.png)
+- 2-2 `placement_hint`：[2-2_hint_new.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_new.png)
 - 3-10 `buy_with_screen_buttons`：[3-10_bulk_64.png](../../Source/TradeExpansion/build/autotest/screenshots/3-10_bulk_64.png)
 - 3-1 `price_arrows`：[3-1_price_up.png](../../Source/TradeExpansion/build/autotest/screenshots/3-1_price_up.png)
 - 3-1 `price_arrows`：[3-1_price_down.png](../../Source/TradeExpansion/build/autotest/screenshots/3-1_price_down.png)
@@ -809,6 +812,7 @@
 - 19-6 `long_names_big_numbers`：[layout_long_ja_jp_854x480_GUI_auto_town.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_ja_jp_854x480_GUI_auto_town.png)
 - 19-6 `long_names_big_numbers`：[layout_long_ja_jp_854x480_GUI_auto_town_building_.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_ja_jp_854x480_GUI_auto_town_building_.png)
 - 19-6 `long_names_big_numbers`：[layout_long_ja_jp_854x480_GUI_auto_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_ja_jp_854x480_GUI_auto_staff.png)
+- 19-6 `long_names_big_numbers`：[layout_long_ja_jp_854x480_GUI_auto_company.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_ja_jp_854x480_GUI_auto_company.png)
 - 19-6 `long_names_big_numbers`：[layout_long_ja_jp_854x480_GUI_auto_wallet.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_ja_jp_854x480_GUI_auto_wallet.png)
 - 19-6 `long_names_big_numbers`：[layout_long_en_us_854x480_GUI_auto_buy.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_en_us_854x480_GUI_auto_buy.png)
 - 19-6 `long_names_big_numbers`：[layout_long_en_us_854x480_GUI_auto_sell.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_en_us_854x480_GUI_auto_sell.png)
@@ -820,6 +824,7 @@
 - 19-6 `long_names_big_numbers`：[layout_long_en_us_854x480_GUI_auto_town.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_en_us_854x480_GUI_auto_town.png)
 - 19-6 `long_names_big_numbers`：[layout_long_en_us_854x480_GUI_auto_town_building_.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_en_us_854x480_GUI_auto_town_building_.png)
 - 19-6 `long_names_big_numbers`：[layout_long_en_us_854x480_GUI_auto_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_en_us_854x480_GUI_auto_staff.png)
+- 19-6 `long_names_big_numbers`：[layout_long_en_us_854x480_GUI_auto_company.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_en_us_854x480_GUI_auto_company.png)
 - 19-6 `long_names_big_numbers`：[layout_long_en_us_854x480_GUI_auto_wallet.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_long_en_us_854x480_GUI_auto_wallet.png)
 - 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_buy.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_buy.png)
 - 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_sell.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_sell.png)
@@ -835,6 +840,9 @@
 - 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_town_building_.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_town_building_.png)
 - 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_staff.png)
 - 3-6・19-1・19-2・19-3・22-1・26-1 `layout_market_screen_ja`：[layout_ja_jp_854x480_GUI_auto_company.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_company.png)
+- 13-12 `config_basic_and_all`：[13-12_basic.png](../../Source/TradeExpansion/build/autotest/screenshots/13-12_basic.png)
+- 13-12 `config_basic_and_all`：[13-12_all_folded.png](../../Source/TradeExpansion/build/autotest/screenshots/13-12_all_folded.png)
+- 13-12 `config_basic_and_all`：[13-12_all_search.png](../../Source/TradeExpansion/build/autotest/screenshots/13-12_all_search.png)
 - 13-1 `config_save_applies`：[13-1_max_per_transaction_48.png](../../Source/TradeExpansion/build/autotest/screenshots/13-1_max_per_transaction_48.png)
 - 33-3 `special_settings`：[33-3_market_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/33-3_market_tab.png)
 - 13-6・13-8・13-9 `goods_manager`：[13-6_goods_added.png](../../Source/TradeExpansion/build/autotest/screenshots/13-6_goods_added.png)
@@ -859,6 +867,46 @@
 - 59-1・59-8 `stocks_tab`：[layout_stocks_ja_jp_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_ja_jp_854x480_GUI_4.png)
 - 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_auto.png)
 - 59-1・59-8 `stocks_tab`：[layout_stocks_en_us_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_stocks_en_us_854x480_GUI_4.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[71-1_company_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/71-1_company_tab.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_found_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_found_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_found_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_found_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_shares_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_shares_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_shares_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_shares_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_branches_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_branches_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_branches_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_branches_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_rename_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_rename_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_rename_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_rename_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_offer_row_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_row_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_offer_row_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_row_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_offer_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_offer_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_match_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_match_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_match_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_match_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_rank_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_rank_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_rank_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_rank_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_trend_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_trend_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_trend_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_trend_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_policy_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_policy_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_policy_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_policy_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_policy_chosen_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_policy_chosen_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_policy_chosen_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_policy_chosen_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_top_rank_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_top_rank_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_top_rank_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_top_rank_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_statue_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_statue_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_statue_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_statue_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_order_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_order_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_order_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_order_en_us_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_dissolve_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_dissolve_ja_jp_854x480_GUI_auto.png)
+- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_dissolve_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_dissolve_en_us_854x480_GUI_auto.png)
+- 71-9 `company_page`：[layout_board_with_company_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_board_with_company_ja_jp_854x480_GUI_auto.png)
+- 71-9 `company_page`：[layout_board_with_company_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_board_with_company_en_us_854x480_GUI_auto.png)
+- 71-9 `company_page`：[layout_notebook_company_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_company_ja_jp_854x480_GUI_auto.png)
+- 71-9 `company_page`：[layout_notebook_company_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_company_en_us_854x480_GUI_auto.png)
+- 71-34 `company_hall_pictures`：[71-34_hall_front.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_hall_front.png)
+- 71-34 `company_hall_pictures`：[71-34_hall_back_wall.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_hall_back_wall.png)
+- 71-34 `company_hall_pictures`：[71-34_hall_side_wall.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_hall_side_wall.png)
+- 71-34 `company_hall_pictures`：[71-34_statue.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_statue.png)
+- 71-34 `company_hall_pictures`：[71-34_sign_page.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_sign_page.png)
 - 59-15 `board_news_stocks`：[59-15_board_to_stocks.png](../../Source/TradeExpansion/build/autotest/screenshots/59-15_board_to_stocks.png)
 - 8-7 `exchange_refused_and_fee`：[8-7_exchange_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/8-7_exchange_refused.png)
 - 8-7 `exchange_refused_and_fee`：[8-7_exchange_fee.png](../../Source/TradeExpansion/build/autotest/screenshots/8-7_exchange_fee.png)
@@ -906,6 +954,20 @@
 - 68-8・68-9・68-10 `staff_explorer_extras`：[layout_ja_jp_854x480_GUI_0_explorer_extras_sites.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_explorer_extras_sites.png)
 - 68-8・68-9・68-10 `staff_explorer_extras`：[layout_en_us_854x480_GUI_0_explorer_extras_panel.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_explorer_extras_panel.png)
 - 68-8・68-9・68-10 `staff_explorer_extras`：[layout_en_us_854x480_GUI_0_explorer_extras_sites.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_explorer_extras_sites.png)
+- 55-1・55-5 `staff_special_orders`：[55-1_order_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/55-1_order_setup.png)
+- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_panel.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_panel.png)
+- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_list.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_list.png)
+- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_setup.png)
+- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_goods.png)
+- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_panel.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_panel.png)
+- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_list.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_list.png)
+- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_setup.png)
+- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_goods.png)
+- 56-1・56-2 `staff_figure_page`：[56-1_button.png](../../Source/TradeExpansion/build/autotest/screenshots/56-1_button.png)
+- 56-1・56-2 `staff_figure_page`：[layout_ja_jp_854x480_GUI_0_figure_shown_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_figure_shown_page.png)
+- 56-1・56-2 `staff_figure_page`：[layout_en_us_854x480_GUI_0_figure_shown_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_figure_shown_page.png)
+- 56-1・56-2 `staff_figure_page`：[layout_ja_jp_854x480_GUI_0_figure_hidden_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_figure_hidden_page.png)
+- 56-1・56-2 `staff_figure_page`：[layout_en_us_854x480_GUI_0_figure_hidden_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_figure_hidden_page.png)
 - 59-16 `staff_share_orders`：[59-16_share_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/59-16_share_setup.png)
 - 59-16 `staff_share_orders`：[layout_ja_jp_854x480_GUI_0_share_orders_panel.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_share_orders_panel.png)
 - 59-16 `staff_share_orders`：[layout_ja_jp_854x480_GUI_0_share_orders_list.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_share_orders_list.png)
@@ -917,8 +979,30 @@
 - 59-16 `staff_share_orders`：[layout_en_us_854x480_GUI_0_share_orders_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_share_orders_setup.png)
 - 59-16 `staff_share_orders`：[layout_en_us_854x480_GUI_0_share_orders_guilds_to_buy.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_share_orders_guilds_to_buy.png)
 - 59-16 `staff_share_orders`：[layout_en_us_854x480_GUI_0_share_orders_guilds_to_sell.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_share_orders_guilds_to_sell.png)
+- 63-49・63-50・63-52・63-62 `quest_survey`：[63-49_survey_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-49_survey_selected.png)
+- 63-49・63-50・63-52・63-62 `quest_survey`：[63-50_survey_sold.png](../../Source/TradeExpansion/build/autotest/screenshots/63-50_survey_sold.png)
+- 63-49・63-50・63-52・63-62 `quest_survey`：[layout_ja_jp_854x480_GUI_auto_survey.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_survey.png)
+- 63-49・63-50・63-52・63-62 `quest_survey`：[layout_en_us_854x480_GUI_auto_survey.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_survey.png)
+- 63-57・63-60 `quest_antiques`：[63-57_antiques_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-57_antiques_selected.png)
+- 63-57・63-60 `quest_antiques`：[63-57_antiques_sold.png](../../Source/TradeExpansion/build/autotest/screenshots/63-57_antiques_sold.png)
+- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_12_of_988.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_12_of_988.png)
+- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_0_of_6.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_0_of_6.png)
+- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_0_of_0.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_0_of_0.png)
+- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_12_of_988.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_12_of_988.png)
+- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_0_of_6.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_0_of_6.png)
+- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_0_of_0.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_0_of_0.png)
 - 65-8 `settlement_title`：[65-8_settlement_title_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/65-8_settlement_title_ja_jp.png)
 - 65-8 `settlement_title`：[65-8_settlement_title_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/65-8_settlement_title_en_us.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-1_adventure_rows.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_adventure_rows.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-3_explore_done.png](../../Source/TradeExpansion/build/autotest/screenshots/63-3_explore_done.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-1_bounty_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_bounty_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-10_relief_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-10_relief_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-16_collector_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-16_collector_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-17_relic_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-17_relic_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[69-7_expedition_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/69-7_expedition_selected.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-7_board_feats_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_ja_jp.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-8_adventure_en.png](../../Source/TradeExpansion/build/autotest/screenshots/63-8_adventure_en.png)
+- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-7_board_feats_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_en_us.png)
 - 60-11 `villager_friend_discount`：[60-11_friend_prices.png](../../Source/TradeExpansion/build/autotest/screenshots/60-11_friend_prices.png)
 - 61-3・61-9 `shop_screen`：[61-3_shop_screen.png](../../Source/TradeExpansion/build/autotest/screenshots/61-3_shop_screen.png)
 - 61-3・61-9 `shop_screen`：[61-9_shop_en.png](../../Source/TradeExpansion/build/autotest/screenshots/61-9_shop_en.png)
@@ -969,12 +1053,30 @@
 - 26-15・26-17 `staff_limit_and_other_market`：[26-5_auto_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-5_auto_setup.png)
 - 26-15・26-17 `staff_limit_and_other_market`：[26-17_limit.png](../../Source/TradeExpansion/build/autotest/screenshots/26-17_limit.png)
 - 26-15・26-17 `staff_limit_and_other_market`：[26-15_other_market.png](../../Source/TradeExpansion/build/autotest/screenshots/26-15_other_market.png)
+- 71-27 `staff_skill`：[71-27_ja_jp_854x480_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_854x480_carrier.png)
+- 71-27 `staff_skill`：[71-27_ja_jp_854x480_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_854x480_clerk.png)
+- 71-27 `staff_skill`：[71-27_ja_jp_854x480_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_854x480_carrier.png)
+- 71-27 `staff_skill`：[layout_71-27_staff_ja_jp_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_staff_ja_jp_854x480.png)
+- 71-27 `staff_skill`：[layout_71-27_notebook_ja_jp_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_notebook_ja_jp_854x480.png)
+- 71-27 `staff_skill`：[71-27_ja_jp_1920x1080_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_1920x1080_carrier.png)
+- 71-27 `staff_skill`：[71-27_ja_jp_1920x1080_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_1920x1080_clerk.png)
+- 71-27 `staff_skill`：[71-27_ja_jp_1920x1080_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_1920x1080_carrier.png)
+- 71-27 `staff_skill`：[71-27_en_us_854x480_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_854x480_carrier.png)
+- 71-27 `staff_skill`：[71-27_en_us_854x480_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_854x480_clerk.png)
+- 71-27 `staff_skill`：[71-27_en_us_854x480_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_854x480_carrier.png)
+- 71-27 `staff_skill`：[layout_71-27_staff_en_us_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_staff_en_us_854x480.png)
+- 71-27 `staff_skill`：[layout_71-27_notebook_en_us_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_notebook_en_us_854x480.png)
+- 71-27 `staff_skill`：[71-27_en_us_1920x1080_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_1920x1080_carrier.png)
+- 71-27 `staff_skill`：[71-27_en_us_1920x1080_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_1920x1080_clerk.png)
+- 71-27 `staff_skill`：[71-27_en_us_1920x1080_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_1920x1080_carrier.png)
 - 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__-1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__-1.png)
-- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__1.png)
-- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__2.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__2.png)
+- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__8.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__8.png)
+- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__9.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__9.png)
+- 26-25 `staff_layout`：[26-25_ja_jp_854x480_GUI_auto_staff__10.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_ja_jp_854x480_GUI_auto_staff__10.png)
 - 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__-1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__-1.png)
-- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__1.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__1.png)
-- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__2.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__2.png)
+- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__8.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__8.png)
+- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__9.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__9.png)
+- 26-25 `staff_layout`：[26-25_en_us_854x480_GUI_auto_staff__10.png](../../Source/TradeExpansion/build/autotest/screenshots/26-25_en_us_854x480_GUI_auto_staff__10.png)
 - 26-23 `staff_carrier_change`：[26-27_return_cargo.png](../../Source/TradeExpansion/build/autotest/screenshots/26-27_return_cargo.png)
 - 26-23 `staff_carrier_change`：[26-23_change_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/26-23_change_setup.png)
 - 26-23 `staff_carrier_change`：[26-23_changed.png](../../Source/TradeExpansion/build/autotest/screenshots/26-23_changed.png)
@@ -1011,6 +1113,7 @@
 - 22-11・22-40・23-8・24-8 `reopen_world_keeps_town_and_staff`：[22-40_reopened_town.png](../../Source/TradeExpansion/build/autotest/screenshots/22-40_reopened_town.png)
 - 22-11・22-40・23-8・24-8 `reopen_world_keeps_town_and_staff`：[26-18_reopened_staff.png](../../Source/TradeExpansion/build/autotest/screenshots/26-18_reopened_staff.png)
 - 22-11・22-40・23-8・24-8 `reopen_world_keeps_town_and_staff`：[22-40_completed_after_reopen.png](../../Source/TradeExpansion/build/autotest/screenshots/22-40_completed_after_reopen.png)
+- 62-4 `reopen_world_keeps_crest_and_figures`：[62-4_crest_after_reopen_1.png](../../Source/TradeExpansion/build/autotest/screenshots/62-4_crest_after_reopen_1.png)
 - 11-2 `where_show_lines`：[11-2_where_show_at_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_at_stall.png)
 - 11-2 `where_show_lines`：[11-2_where_show_red.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_red.png)
 - 22-24b `construction_effects`：[22-24b_site_under_construction.png](../../Source/TradeExpansion/build/autotest/screenshots/22-24b_site_under_construction.png)
@@ -1032,11 +1135,6 @@
 - 7-6 `died_with_wallet`：[7-6_cash_before_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-6_cash_before_dying.png)
 - 7-6 `died_with_wallet`：[7-6_cash_after_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-6_cash_after_dying.png)
 - 7-7 `died_with_wallet`：[7-7_bank_after_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-7_bank_after_dying.png)
-- 14-1・14-5 `dedicated_server_one_player`：[14-1_dedicated_trade_screen.png](../../Source/TradeExpansion/build/autotest/screenshots/14-1_dedicated_trade_screen.png)
-- 13-2 `dedicated_server_one_player`：[13-2_settings_on_server.png](../../Source/TradeExpansion/build/autotest/screenshots/13-2_settings_on_server.png)
-- 14-6 `version_mismatch`：[14-6_version_mismatch.png](../../Source/TradeExpansion/build/autotest/screenshots/14-6_version_mismatch.png)
-- 11-2 `where_show_natural_village`：[11-2_where_show_village.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_village.png)
-- 6-1・6-2 `where_show_natural_village`：[6-1_generated_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/6-1_generated_stall.png)
 - 59-4・59-8 `picture_stocks`：[layout_59-4_stocks_30days_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_59-4_stocks_30days_ja_jp.png)
 - 59-4・59-8 `picture_stocks`：[59-8_stocks_tooltip_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/59-8_stocks_tooltip_ja_jp.png)
 - 59-4・59-8 `picture_stocks`：[layout_59-4_stocks_30days_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_59-4_stocks_30days_en_us.png)
@@ -1102,101 +1200,11 @@
 - 19-5 `shrunk_screen_slots`：[layout_19-5_shrunk_854x480_GUI_0.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_19-5_shrunk_854x480_GUI_0.png)
 - 19-5 `shrunk_screen_slots`：[layout_19-5_shrunk_854x480_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_19-5_shrunk_854x480_GUI_4.png)
 - 19-5 `shrunk_screen_slots`：[layout_19-5_shrunk_1920x1080_GUI_4.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_19-5_shrunk_1920x1080_GUI_4.png)
-- 71-9 `company_page`：[layout_board_with_company_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_board_with_company_ja_jp_854x480_GUI_auto.png)
-- 71-9 `company_page`：[layout_board_with_company_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_board_with_company_en_us_854x480_GUI_auto.png)
-- 71-9 `company_page`：[layout_notebook_company_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_company_ja_jp_854x480_GUI_auto.png)
-- 71-9 `company_page`：[layout_notebook_company_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_notebook_company_en_us_854x480_GUI_auto.png)
-- 71-27 `staff_skill`：[71-27_ja_jp_854x480_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_854x480_carrier.png)
-- 71-27 `staff_skill`：[71-27_ja_jp_854x480_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_854x480_clerk.png)
-- 71-27 `staff_skill`：[layout_71-27_staff_ja_jp_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_staff_ja_jp_854x480.png)
-- 71-27 `staff_skill`：[layout_71-27_notebook_ja_jp_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_notebook_ja_jp_854x480.png)
-- 71-27 `staff_skill`：[71-27_ja_jp_1920x1080_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_1920x1080_carrier.png)
-- 71-27 `staff_skill`：[71-27_ja_jp_1920x1080_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_ja_jp_1920x1080_clerk.png)
-- 71-27 `staff_skill`：[71-27_en_us_854x480_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_854x480_carrier.png)
-- 71-27 `staff_skill`：[71-27_en_us_854x480_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_854x480_clerk.png)
-- 71-27 `staff_skill`：[layout_71-27_staff_en_us_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_staff_en_us_854x480.png)
-- 71-27 `staff_skill`：[layout_71-27_notebook_en_us_854x480.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_71-27_notebook_en_us_854x480.png)
-- 71-27 `staff_skill`：[71-27_en_us_1920x1080_carrier.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_1920x1080_carrier.png)
-- 71-27 `staff_skill`：[71-27_en_us_1920x1080_clerk.png](../../Source/TradeExpansion/build/autotest/screenshots/71-27_en_us_1920x1080_clerk.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[71-1_company_tab.png](../../Source/TradeExpansion/build/autotest/screenshots/71-1_company_tab.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_found_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_found_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_found_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_found_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_shares_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_shares_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_shares_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_shares_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_branches_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_branches_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_branches_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_branches_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_rename_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_rename_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_rename_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_rename_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_offer_row_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_row_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_offer_row_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_row_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_offer_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_offer_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_offer_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_match_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_match_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_match_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_match_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_rank_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_rank_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_rank_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_rank_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_trend_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_trend_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_trend_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_trend_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_policy_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_policy_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_policy_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_policy_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_policy_chosen_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_policy_chosen_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_policy_chosen_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_policy_chosen_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_top_rank_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_top_rank_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_top_rank_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_top_rank_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_statue_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_statue_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_statue_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_statue_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_order_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_order_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_order_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_order_en_us_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_dissolve_ja_jp_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_dissolve_ja_jp_854x480_GUI_auto.png)
-- 71-1・71-17・71-23・71-35 `company_page`：[layout_company_dissolve_en_us_854x480_GUI_auto.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_company_dissolve_en_us_854x480_GUI_auto.png)
-- 71-34 `company_hall_pictures`：[71-34_hall_front.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_hall_front.png)
-- 71-34 `company_hall_pictures`：[71-34_hall_back_wall.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_hall_back_wall.png)
-- 71-34 `company_hall_pictures`：[71-34_hall_side_wall.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_hall_side_wall.png)
-- 71-34 `company_hall_pictures`：[71-34_statue.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_statue.png)
-- 71-34 `company_hall_pictures`：[71-34_sign_page.png](../../Source/TradeExpansion/build/autotest/screenshots/71-34_sign_page.png)
-- 55-1・55-5 `staff_special_orders`：[55-1_order_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/55-1_order_setup.png)
-- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_panel.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_panel.png)
-- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_list.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_list.png)
-- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_setup.png)
-- 55-1・55-5 `staff_special_orders`：[layout_ja_jp_854x480_GUI_0_special_orders_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_special_orders_goods.png)
-- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_panel.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_panel.png)
-- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_list.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_list.png)
-- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_setup.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_setup.png)
-- 55-1・55-5 `staff_special_orders`：[layout_en_us_854x480_GUI_0_special_orders_goods.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_special_orders_goods.png)
-- 56-1・56-2 `staff_figure_page`：[56-1_button.png](../../Source/TradeExpansion/build/autotest/screenshots/56-1_button.png)
-- 56-1・56-2 `staff_figure_page`：[layout_ja_jp_854x480_GUI_0_figure_shown_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_figure_shown_page.png)
-- 56-1・56-2 `staff_figure_page`：[layout_en_us_854x480_GUI_0_figure_shown_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_figure_shown_page.png)
-- 56-1・56-2 `staff_figure_page`：[layout_ja_jp_854x480_GUI_0_figure_hidden_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_0_figure_hidden_page.png)
-- 56-1・56-2 `staff_figure_page`：[layout_en_us_854x480_GUI_0_figure_hidden_page.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_0_figure_hidden_page.png)
-- 63-49・63-50・63-52・63-62 `quest_survey`：[63-49_survey_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-49_survey_selected.png)
-- 63-49・63-50・63-52・63-62 `quest_survey`：[63-50_survey_sold.png](../../Source/TradeExpansion/build/autotest/screenshots/63-50_survey_sold.png)
-- 63-49・63-50・63-52・63-62 `quest_survey`：[layout_ja_jp_854x480_GUI_auto_survey.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_survey.png)
-- 63-49・63-50・63-52・63-62 `quest_survey`：[layout_en_us_854x480_GUI_auto_survey.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_survey.png)
-- 63-57・63-60 `quest_antiques`：[63-57_antiques_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-57_antiques_selected.png)
-- 63-57・63-60 `quest_antiques`：[63-57_antiques_sold.png](../../Source/TradeExpansion/build/autotest/screenshots/63-57_antiques_sold.png)
-- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_12_of_988.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_12_of_988.png)
-- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_0_of_6.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_0_of_6.png)
-- 63-57・63-60 `quest_antiques`：[layout_ja_jp_854x480_GUI_auto_antiques_0_of_0.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_ja_jp_854x480_GUI_auto_antiques_0_of_0.png)
-- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_12_of_988.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_12_of_988.png)
-- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_0_of_6.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_0_of_6.png)
-- 63-57・63-60 `quest_antiques`：[layout_en_us_854x480_GUI_auto_antiques_0_of_0.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_en_us_854x480_GUI_auto_antiques_0_of_0.png)
-- 62-4 `reopen_world_keeps_crest_and_figures`：[62-4_crest_after_reopen_1.png](../../Source/TradeExpansion/build/autotest/screenshots/62-4_crest_after_reopen_1.png)
-- 2-2 `placement_hint`：[2-2_hint_join.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_join.png)
-- 2-2 `placement_hint`：[2-2_hint_refused.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_refused.png)
-- 2-2 `placement_hint`：[2-2_hint_new.png](../../Source/TradeExpansion/build/autotest/screenshots/2-2_hint_new.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-1_adventure_rows.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_adventure_rows.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-3_explore_done.png](../../Source/TradeExpansion/build/autotest/screenshots/63-3_explore_done.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-1_bounty_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-1_bounty_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-10_relief_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-10_relief_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-16_collector_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-16_collector_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-17_relic_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/63-17_relic_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[69-7_expedition_selected.png](../../Source/TradeExpansion/build/autotest/screenshots/69-7_expedition_selected.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-7_board_feats_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_ja_jp.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-8_adventure_en.png](../../Source/TradeExpansion/build/autotest/screenshots/63-8_adventure_en.png)
-- 63-1・63-7・63-8・63-10・63-13・63-14・63-16・63-17・63-18・63-63 `quest_adventure`：[63-7_board_feats_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/63-7_board_feats_en_us.png)
-- 13-12 `config_basic_and_all`：[13-12_basic.png](../../Source/TradeExpansion/build/autotest/screenshots/13-12_basic.png)
-- 13-12 `config_basic_and_all`：[13-12_all_folded.png](../../Source/TradeExpansion/build/autotest/screenshots/13-12_all_folded.png)
-- 13-12 `config_basic_and_all`：[13-12_all_search.png](../../Source/TradeExpansion/build/autotest/screenshots/13-12_all_search.png)
+- 14-1・14-5 `dedicated_server_one_player`：[14-1_dedicated_trade_screen.png](../../Source/TradeExpansion/build/autotest/screenshots/14-1_dedicated_trade_screen.png)
+- 13-2 `dedicated_server_one_player`：[13-2_settings_on_server.png](../../Source/TradeExpansion/build/autotest/screenshots/13-2_settings_on_server.png)
+- 14-6 `version_mismatch`：[14-6_version_mismatch.png](../../Source/TradeExpansion/build/autotest/screenshots/14-6_version_mismatch.png)
+- 11-2 `where_show_natural_village`：[11-2_where_show_village.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_village.png)
+- 6-1・6-2 `where_show_natural_village`：[6-1_generated_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/6-1_generated_stall.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

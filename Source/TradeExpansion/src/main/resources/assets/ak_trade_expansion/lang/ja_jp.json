@@ -3173,7 +3173,7 @@
   "screen.ak_trade_expansion.staff.summary.skill.carrier": "往復を重ねると腕が上がり、移動が最大 %s%% 速くなる",
   "screen.ak_trade_expansion.staff.summary.skill.clerk": "売上を重ねると腕が上がり、給金の割合が最大 %s%% 少なくなる",
   "facility.ak_trade_expansion.company_hall": "商会の本店",
-  "facility.ak_trade_expansion.company_hall.effect": "この村を本店にしている「大手」以上の商会は、本店で1日に入る商い点の上限が上がる。中には、勝った商会と支店の記録が飾られる。建てられるのは、この村が本店で、商会の格が「大手」以上の人だけ",
+  "facility.ak_trade_expansion.company_hall.effect": "商会の本店で1日に入る商い点の上限が上がる。中には、勝った商会と支店の記録が飾られる。この村を本店にしている「大手」以上の商会だけが建てられる",
   "facility.ak_trade_expansion.company_hall.branch.a": "大商会の館",
   "facility.ak_trade_expansion.company_hall.branch.b": "町の世話役",
   "facility.ak_trade_expansion.company_hall.branch.a.desc": "1日に入る商い点の上限がさらに上がる",

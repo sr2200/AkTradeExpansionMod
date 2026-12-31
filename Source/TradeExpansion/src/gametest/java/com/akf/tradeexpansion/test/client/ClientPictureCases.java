@@ -169,8 +169,9 @@ final class ClientPictureCases {
 				MarketScreen screen = openTab(s, "bank");
 				resize(context, 854, 480, 4);
 				ClientChecklistTests.checkLayout(context, result, "63-29_bank_buttons " + language, true, problems, null);
+				// Without the tabs above the list (fitted buttons too since AF).
 				List<FittedButton> buttons = context.computeOnClient(c -> screen.children().stream()
-						.filter(w -> w instanceof FittedButton b && b.isVisible()).map(w -> (FittedButton) w).toList());
+						.filter(w -> w instanceof FittedButton b && b.isVisible() && b.getY() > topPos(screen) + 40).map(w -> (FittedButton) w).toList());
 				check(buttons.size() == 2, "63-29: %d fitted buttons on the bank tab, not 2", buttons.size());
 				for (FittedButton b : buttons) {
 					float scale = context.computeOnClient(c -> b.label(c.font).scale());
