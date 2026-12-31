@@ -196,6 +196,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, (s, r) -> layout(s, r, LANGUAGE)));
 		cases.add(new ClientCase("layout_market_screen_en", List.of("26-1"), "英語でも交易画面の各タブ（日本語と同じ状態）の文字が重ならず、はみ出さず、翻訳キーがそのまま出ないこと",
 				true, (s, r) -> layout(s, r, "en_us")));
+		cases.add(new ClientCase("config_basic_and_all", List.of("13-12"), null, true, ClientConfigCases::basicAndAll));
 		cases.add(new ClientCase("config_save_applies", List.of("13-1"), null, true, ClientConfigCases::saveApplies));
 		cases.add(new ClientCase("special_settings", List.of("33-3"), "設定画面の「市場」タブに2つの設定があり、変えて保存するとすぐ設定とファイルに入ること（次の日の掘り出し物は見ていない）",
 				true, ClientConfigCases::specialSettings));

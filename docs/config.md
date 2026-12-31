@@ -4,19 +4,21 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 カテゴリの見出しの「タブ」は、ゲーム内の設定画面でそのカテゴリがあるタブです。「設定例」は、そのカテゴリの `{ }` の中に書く形です（例：`"currency": { "exchangeFee": 0.02 }`）。計算方法や背景は、設計書の G章を参照してください。
 
+**★ は、よく使う設定です。** ゲーム内の設定画面は、はじめは ★ の項目だけを出します。それ以外は、各タブのいちばん下の「ほかの設定」→「すべて表示…」で、見出しごとに開いて変えられます。ふつうに遊ぶ時は、★ のない項目を変える必要はありません。
+
 ## 通貨（currency）
 
 タブ：通貨
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `currency.allowMinting` | `true` | true / false | 銅ブロック×9 → 銅貨の鋳造レシピ（鉄ブロックは下の `allowIronMinting` も必要）。反映は再起動か `/reload` の後 | `"allowMinting": false`（鋳造を禁止） |
-| `currency.allowIronMinting` | `false` | true / false | 鉄ブロック×9 → 鉄貨の鋳造レシピ。アイアンゴーレムトラップで鉄がいくらでも手に入り、お金が無限に増えるため既定は OFF。`allowMinting` も ON の時だけ有効。反映は再起動か `/reload` の後 | `"allowIronMinting": true`（鉄の鋳造を許可） |
+| ★ `currency.allowMinting` | `true` | true / false | 銅ブロック×9 → 銅貨の鋳造レシピ（鉄ブロックは下の `allowIronMinting` も必要）。反映は再起動か `/reload` の後 | `"allowMinting": false`（鋳造を禁止） |
+| ★ `currency.allowIronMinting` | `false` | true / false | 鉄ブロック×9 → 鉄貨の鋳造レシピ。アイアンゴーレムトラップで鉄がいくらでも手に入り、お金が無限に増えるため既定は OFF。`allowMinting` も ON の時だけ有効。反映は再起動か `/reload` の後 | `"allowIronMinting": true`（鉄の鋳造を許可） |
 | `currency.changeOwnerOnly` | `false` | true / false | インベントリに入りきらずに足元に落ちたお釣りを、取引した本人だけが拾えるようにする。OFF なら誰でも拾える | `"changeOwnerOnly": true` |
 | `currency.emeraldCoinFixedPrice` | `true` | true / false | エメラルド貨の値段を固定し（売っても値下がりせず、どの市場でも10枚で4c）、いくらでも買い取る（買取停止にならない）。OFF で相場によって動き、在庫上限（640枚）まで | `"emeraldCoinFixedPrice": false` |
-| `currency.exchangeFee` | `0.0` | 0〜0.5 | 両替タブの手数料の割合 | `"exchangeFee": 0.02`（2%） |
-| `currency.startingMoney` | `240` | 0〜1,000,000,000 | ワールドに初めて入った時に一度だけ渡す金額（c）。既定はパン10個分。財布があれば財布に、無ければコインで渡す。0 で渡さない | `"startingMoney": 1000` |
-| `currency.mobDropCoins` | `true` | true / false | プレイヤーが倒した敵対モブがコインを落とす（銅貨0〜2枚、まれに鉄貨。ネザーではごくまれに金貨も。襲撃者の旗持ちは 75% で金貨） | `"mobDropCoins": false` |
+| ★ `currency.exchangeFee` | `0.0` | 0〜0.5 | 両替タブの手数料の割合 | `"exchangeFee": 0.02`（2%） |
+| ★ `currency.startingMoney` | `240` | 0〜1,000,000,000 | ワールドに初めて入った時に一度だけ渡す金額（c）。既定はパン10個分。財布があれば財布に、無ければコインで渡す。0 で渡さない | `"startingMoney": 1000` |
+| ★ `currency.mobDropCoins` | `true` | true / false | プレイヤーが倒した敵対モブがコインを落とす（銅貨0〜2枚、まれに鉄貨。ネザーではごくまれに金貨も。襲撃者の旗持ちは 75% で金貨） | `"mobDropCoins": false` |
 | `currency.sneakUseExchange` | `true` | true / false | コインを持ってスニーク＋右クリックで、1枚を下位のコインに崩す | `"sneakUseExchange": false` |
 | `currency.emeraldCoinsPerBlock` | `1` | 0〜64 | エメラルドブロック1個から石切台で作れるエメラルド貨の枚数。0 でレシピ無効。反映は再起動か `/reload` の後 | `"emeraldCoinsPerBlock": 2` |
 
@@ -26,13 +28,13 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `price.defaultSpread` | `0.4` | 0.05〜0.9 | 買値と売値の差の割合（商品定義に無い時の既定）。0.4 なら買値＝基準×1.2、売値＝基準×0.8 | `"defaultSpread": 0.3` |
+| ★ `price.defaultSpread` | `0.4` | 0.05〜0.9 | 買値と売値の差の割合（商品定義に無い時の既定）。0.4 なら買値＝基準×1.2、売値＝基準×0.8 | `"defaultSpread": 0.3` |
 | `price.defaultElasticity` | `32` | 3〜10000 | 大きいほど売買しても値崩れしにくい（商品定義に無い時の既定） | `"defaultElasticity": 64` |
 | `price.minMultiplier` | `0.25` | 0.01〜1 | 売られすぎても、基準価格のこの倍率より下がらない | `"minMultiplier": 0.5` |
 | `price.maxMultiplier` | `3.0` | 1〜100 | 買われすぎても、基準価格のこの倍率より上がらない | `"maxMultiplier": 2.0` |
 | `price.jitter` | `0.15` | 0〜0.5 | 新しい市場の基準価格のばらつき（±15%）。既存の市場は変わらない | `"jitter": 0.3`（地域差を大きく） |
 | `price.defaultMaxStockMultiplier` | `2.0` | 1〜10 | 商品定義に `max_stock` が無い時の在庫上限＝目標在庫×この値 | `"defaultMaxStockMultiplier": 4.0` |
-| `price.globalMultiplier` | `1.0` | 0.01〜100 | すべての価格に掛ける倍率。既存の市場の価格もすぐ変わる | `"globalMultiplier": 2.0`（全部2倍） |
+| ★ `price.globalMultiplier` | `1.0` | 0.01〜100 | すべての価格に掛ける倍率。既存の市場の価格もすぐ変わる | `"globalMultiplier": 2.0`（全部2倍） |
 
 ## 回復（recovery）
 
@@ -40,9 +42,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `recovery.halfLifeDays` | `2.0` | 0.05〜100 | 相場のずれがゲーム内何日で半分元に戻るか | `"halfLifeDays": 1.0` |
-| `recovery.restockMultiplier` | `1.0` | 0〜100 | 在庫の補充・消費の速さの全体倍率 | `"restockMultiplier": 2.0` |
-| `recovery.clock` | `"GAME_TIME"` | "GAME_TIME" / "DAY_TIME" | GAME_TIME：寝ても回復は進まない／DAY_TIME：寝て飛ばした時間も数える | `"clock": "DAY_TIME"` |
+| ★ `recovery.halfLifeDays` | `2.0` | 0.05〜100 | 相場のずれがゲーム内何日で半分元に戻るか | `"halfLifeDays": 1.0` |
+| ★ `recovery.restockMultiplier` | `1.0` | 0〜100 | 在庫の補充・消費の速さの全体倍率 | `"restockMultiplier": 2.0` |
+| ★ `recovery.clock` | `"GAME_TIME"` | "GAME_TIME" / "DAY_TIME" | GAME_TIME：寝ても回復は進まない／DAY_TIME：寝て飛ばした時間も数える | `"clock": "DAY_TIME"` |
 | `recovery.consumableMultiplier` | `1.0` | 0〜10 | 消耗品（食料・松明・原木など）が在庫過多の時に1日に使われる量＝目標在庫×この値。1.0 なら1日で目標に戻る | `"consumableMultiplier": 0.5`（2日で戻る） |
 | `recovery.consumableHalfLifeDays` | `1.0` | 0.05〜100 | 消耗品の相場の半減期（日） | `"consumableHalfLifeDays": 0.5` |
 
@@ -71,10 +73,10 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 |---|---|---|---|---|
 | `distance.mergeRadius` | `64` | 8〜512 | この距離（ブロック）以内の交易所は同じ市場になる | `"mergeRadius": 96` |
 | `distance.nearRadius` | `128` | mergeRadius〜100000 | この距離以内の市場は相場が100%連動する | `"nearRadius": 256` |
-| `distance.farRadius` | `1536` | nearRadius+1〜100000 | この距離より遠い市場には相場の変化が伝わらない | `"farRadius": 3000` |
+| ★ `distance.farRadius` | `1536` | nearRadius+1〜100000 | この距離より遠い市場には相場の変化が伝わらない | `"farRadius": 3000` |
 | `distance.falloffExponent` | `2.0` | 0.5〜5 | 距離による影響の減り方。1＝直線、2＝近場を出た直後に大きく下がる | `"falloffExponent": 1.0` |
-| `distance.linkNetherToOverworld` | `true` | true / false | ネザー座標×8 をオーバーワールド座標とみなして、近くの市場どうしの相場を連動させる（両方で扱う商品だけ）。OFF でネザーは独立 | `"linkNetherToOverworld": false` |
-| `distance.minNewMarketDistance` | `256` | 0〜10000 | クラフトした交易所で新しい市場を作れるのは、既存の市場からこの距離以上離れた場所だけ | `"minNewMarketDistance": 128` |
+| ★ `distance.linkNetherToOverworld` | `true` | true / false | ネザー座標×8 をオーバーワールド座標とみなして、近くの市場どうしの相場を連動させる（両方で扱う商品だけ）。OFF でネザーは独立 | `"linkNetherToOverworld": false` |
+| ★ `distance.minNewMarketDistance` | `256` | 0〜10000 | クラフトした交易所で新しい市場を作れるのは、既存の市場からこの距離以上離れた場所だけ | `"minNewMarketDistance": 128` |
 
 ## 交易路（route）
 
@@ -82,7 +84,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `route.enabled` | `true` | true / false | 道標でつないだ交易路を使う。OFF にすると道標は置けるが何もつながらない | `"enabled": false` |
+| ★ `route.enabled` | `true` | true / false | 道標でつないだ交易路を使う。OFF にすると道標は置けるが何もつながらない | `"enabled": false` |
 | `route.signpostSpacing` | `64` | 16〜256 | この距離（ブロック、水平）以内の道標どうしが1本の道になる | `"signpostSpacing": 96` |
 | `route.roadWeight` | `0.5` | 0〜1 | 交易路でつながった市場に、少なくとも伝わる相場の変化の割合 | `"roadWeight": 0.8` |
 | `route.maxRoutesPerMarket` | `4` | 0〜16 | 1つの市場が持てる交易路の数（鉄道を先に、短い交易路から残る。0 で交易路なし） | `"maxRoutesPerMarket": 2` |
@@ -100,8 +102,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 |---|---|---|---|---|
 | `freight.waybill` | `true` | true / false | 送り状を入れたチェスト付きトロッコが、駅で荷箱を届け、送り状の行き先の市場で品を売る | `"waybill": false` |
 | `freight.sellFee` | `0.05` | 0〜0.5 | 送り状のトロッコが品を売った時に、代金から引く割合 | `"sellFee": 0.1` |
-| `freight.coach` | `true` | true / false | 駅のブロックの右クリックで乗合馬車を使える | `"coach": false` |
-| `freight.coachBaseFare` | `20` | 0〜1,000,000 | 乗合馬車の1回ごとの運賃（c） | `"coachBaseFare": 50` |
+| ★ `freight.coach` | `true` | true / false | 駅のブロックの右クリックで乗合馬車を使える | `"coach": false` |
+| ★ `freight.coachBaseFare` | `20` | 0〜1,000,000 | 乗合馬車の1回ごとの運賃（c） | `"coachBaseFare": 50` |
 | `freight.coachFarePer100Blocks` | `10` | 0〜10,000 | 市場の中心どうしの距離 100 ブロックごとに足す運賃（c） | `"coachFarePer100Blocks": 20` |
 | `freight.coachRailMultiplier` | `0.5` | 0〜1 | 鉄道でつながった市場へ行く時の、距離の運賃の倍率 | `"coachRailMultiplier": 1.0` |
 | `freight.coachCargoRate` | `0.1` | 0〜1 | 持っている商品の値段のうち、運賃に足す割合 | `"coachCargoRate": 0.25` |
@@ -113,26 +115,26 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `market.minGoods` | `10` | 1〜100 | レベル1の市場が扱う商品数（`market.staples` の品は別） | `"minGoods": 8` |
-| `market.maxGoods` | `20` | minGoods〜100 | レベル5の市場が扱う商品数（`market.staples` の品は別） | `"maxGoods": 30` |
+| ★ `market.minGoods` | `10` | 1〜100 | レベル1の市場が扱う商品数（`market.staples` の品は別） | `"minGoods": 8` |
+| ★ `market.maxGoods` | `20` | minGoods〜100 | レベル5の市場が扱う商品数（`market.staples` の品は別） | `"maxGoods": 30` |
 | `market.levelThresholds` | `[5, 10, 20, 40]` | 昇順の整数4つ | レベル2〜5になるベッドの数（オーバーワールド） | `"levelThresholds": [3, 8, 15, 30]` |
 | `market.villagerThresholds` | `[3, 6, 12, 24]` | 昇順の整数4つ | レベル2〜5になる村人の人数（ネザー・エンド。`levelUsesVillagers` が ON ならオーバーワールドでも） | `"villagerThresholds": [2, 4, 8, 16]` |
 | `market.levelUsesVillagers` | `true` | true / false | オーバーワールドのレベルを、ベッドで測ったレベルと村人で測ったレベルの低い方にする。OFF にするとベッドの数だけで測る | `"levelUsesVillagers": false` |
 | `market.levelRadius` | `64` | 16〜256 | ベッド・村人を数える水平半径 | `"levelRadius": 96` |
 | `market.levelCheckIntervalDays` | `1.0` | 0〜100 | 画面を開いた時、前回からこの日数以上たっていればレベルを測り直す | `"levelCheckIntervalDays": 0.5` |
-| `market.shrinkOnLevelDown` | `true` | true / false | レベルが下がった時に品揃えを減らす（外した商品はレベルが戻ると元の値段・在庫で戻る）。OFF にするとレベルは最高到達値のまま | `"shrinkOnLevelDown": false` |
+| ★ `market.shrinkOnLevelDown` | `true` | true / false | レベルが下がった時に品揃えを減らす（外した商品はレベルが戻ると元の値段・在庫で戻る）。OFF にするとレベルは最高到達値のまま | `"shrinkOnLevelDown": false` |
 | `market.specialGoods` | `[1, 1, 2, 2, 2]` | 0〜10 の整数5つ | レベル1〜5の市場に毎日並ぶ「本日の掘り出し物」の数。0 で並ばない | `"specialGoods": [0, 1, 1, 2, 3]` |
 | `market.specialPriceMultiplier` | `1.2` | 0.5〜5 | 掘り出し物の基準価格に掛ける倍率 | `"specialPriceMultiplier": 1.5` |
 | `market.specialStockRatio` | `0.5` | 0.01〜1 | 掘り出し物の最初の在庫（目標在庫に対する割合、最低1個） | `"specialStockRatio": 0.25` |
 | `market.specialUseGrade` | `true` | true / false | 掘り出し物を市場の規模に見合う商品（ふだん並び始めるレベルが、その市場のレベル以下の品）から選ぶ | `"specialUseGrade": false` |
 | `market.specialPriceExponent` | `0.3` | 0〜2 | 高い品の掘り出し物への出にくさ。大きいほど出にくい（0.5 なら値段が4倍の品は半分の確率）。0 でどの品も同じ確率 | `"specialPriceExponent": 0.5` |
-| `market.newMarketRequires` | `"BEDS_AND_VILLAGERS"` | `"VILLAGE"` / `"BEDS"` / `"VILLAGERS"` / `"BEDS_AND_VILLAGERS"` | クラフトした交易所で新しい市場を作れる場所。1 VILLAGE＝村の構造物の中だけ、2 BEDS＝ベッドが一定数以上、3 VILLAGERS＝村人が一定数以上、4 BEDS_AND_VILLAGERS＝村人が一定数以上かつベッドが一定数以上で、ベッド≧村人（ベッドが `newMarketEnoughBeds` 個以上ならベッド＜村人でもよい）。既存の市場に加わる時と村の屋台には関係しない。ネザー・エンドではベッドの条件を外す | `"newMarketRequires": "VILLAGE"` |
+| ★ `market.newMarketRequires` | `"BEDS_AND_VILLAGERS"` | `"VILLAGE"` / `"BEDS"` / `"VILLAGERS"` / `"BEDS_AND_VILLAGERS"` | クラフトした交易所で新しい市場を作れる場所。1 VILLAGE＝村の構造物の中だけ、2 BEDS＝ベッドが一定数以上、3 VILLAGERS＝村人が一定数以上、4 BEDS_AND_VILLAGERS＝村人が一定数以上かつベッドが一定数以上で、ベッド≧村人（ベッドが `newMarketEnoughBeds` 個以上ならベッド＜村人でもよい）。既存の市場に加わる時と村の屋台には関係しない。ネザー・エンドではベッドの条件を外す | `"newMarketRequires": "VILLAGE"` |
 | `market.newMarketMinBeds` | `3` | 0〜1000 | 新しい市場に必要なベッドの数（規模を測る半径の中） | `"newMarketMinBeds": 5` |
 | `market.newMarketMinVillagers` | `3` | 0〜1000 | 新しい市場に必要な村人の数（規模を測る半径の中） | `"newMarketMinVillagers": 1` |
 | `market.newMarketEnoughBeds` | `5` | 0〜1000 | 条件が `BEDS_AND_VILLAGERS` の時、ベッドがこの数以上あれば村人の方が多くても新しい市場を作れる。0 にすると常に「ベッド≧村人」が必要 | `"newMarketEnoughBeds": 8` |
 | `market.excludedDimensions` | `["ak_spare_earth:resource", "ak_spare_earth:resource_nether", "ak_spare_earth:resource_end"]` | 次元の ID のリスト | 市場を作らない次元（設定ファイルだけで直せます）。既定は AK Spare Earth の作り直される世界。ここの交易所と商人は取引しません | `"excludedDimensions": []` |
 | `market.staples` | `["ak_trade_expansion:iron_ingot", "ak_trade_expansion:gold_ingot", "ak_trade_expansion:leather"]` | 商品 ID のリスト | どの市場でも必ず扱う品（設定ファイルだけで直せます）。抽選で並ぶ品のほかに足されます。空の `[]` で無し | `"staples": ["iron_ingot", "coal"]` |
-| `market.renamePermission` | `"NAMER_OR_OP"` | "ANYONE" / "NAMER_OR_OP" / "OP_ONLY" | 市場名を変えられる人。NAMER_OR_OP＝名付けた人と管理者（名前の無い市場は誰でも） | `"renamePermission": "OP_ONLY"` |
+| ★ `market.renamePermission` | `"NAMER_OR_OP"` | "ANYONE" / "NAMER_OR_OP" / "OP_ONLY" | 市場名を変えられる人。NAMER_OR_OP＝名付けた人と管理者（名前の無い市場は誰でも） | `"renamePermission": "OP_ONLY"` |
 
 ## 財布（wallet）
 
@@ -140,8 +142,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `wallet.capacity` | `20000` | 1000〜1,000,000,000 | 財布1つに入る金額（c） | `"capacity": 50000` |
-| `wallet.autoCollect` | `true` | true / false | 財布を持っている間、拾ったコインを自動で財布に入れる | `"autoCollect": false` |
+| ★ `wallet.capacity` | `20000` | 1000〜1,000,000,000 | 財布1つに入る金額（c） | `"capacity": 50000` |
+| ★ `wallet.autoCollect` | `true` | true / false | 財布を持っている間、拾ったコインを自動で財布に入れる | `"autoCollect": false` |
 
 ## 商人の手帳（notebook）
 
@@ -149,7 +151,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `notebook.dailyReport` | `true` | true / false | 朝（日が昇った時・寝て起きた時）に、前の日の売上・利益・いちばん儲かった品・雇い人の稼ぎをチャットで知らせる。各プレイヤーは商人の手帳で止められる | `"dailyReport": false` |
+| ★ `notebook.dailyReport` | `true` | true / false | 朝（日が昇った時・寝て起きた時）に、前の日の売上・利益・いちばん儲かった品・雇い人の稼ぎをチャットで知らせる。各プレイヤーは商人の手帳で止められる | `"dailyReport": false` |
 | `notebook.keepDays` | `7` | 1〜30 | 商人の手帳に残す日数。何日か遊ばなかった後の日報も、この日数までをまとめる | `"keepDays": 14` |
 | `notebook.priceNotes` | `16` | 0〜64 | 商人の手帳の価格メモに残す市場の数（最近交易画面を開いた順）。0 で書き留めない | `"priceNotes": 32` |
 
@@ -159,8 +161,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `merchant.ranks` | `true` | true / false | 商人の位と、位ごとの特典。OFF にすると全員が見習い扱いで特典もない（数は記録し続ける） | `"ranks": false` |
-| `merchant.rankRequirementMultiplier` | `1.0` | 0.01〜100 | 位の条件（取引高・依頼・市場・図鑑）すべてに掛ける倍率 | `"rankRequirementMultiplier": 2.0` |
+| ★ `merchant.ranks` | `true` | true / false | 商人の位と、位ごとの特典。OFF にすると全員が見習い扱いで特典もない（数は記録し続ける） | `"ranks": false` |
+| ★ `merchant.rankRequirementMultiplier` | `1.0` | 0.01〜100 | 位の条件（取引高・依頼・市場・図鑑）すべてに掛ける倍率 | `"rankRequirementMultiplier": 2.0` |
 | `merchant.cargoRewardBonus` | `0.1` | 0〜10 | 行商人から：荷箱を届けた報酬に足す割合 | `"cargoRewardBonus": 0.2` |
 | `merchant.extraStaff` | `1` | 0〜50 | 商人から：雇い人の上限（`staff.maxPerPlayer`）に足す人数 | `"extraStaff": 2` |
 | `merchant.requestRewardBonus` | `0.1` | 0〜10 | 豪商から：納品依頼の報酬に足す割合 | `"requestRewardBonus": 0.2` |
@@ -175,9 +177,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `bank.minMarketLevel` | `3` | 1〜5 | このレベル以上の市場の交易画面に銀行タブが出る | `"minMarketLevel": 1`（どの市場でも銀行） |
-| `bank.interestRatePerDay` | `0.0003` | 0〜0.01 | 預金の利率（ゲーム内1日あたり、毎日複利。0.0003 で 0.03%、10日で約 0.3%）。0 で利息なし | `"interestRatePerDay": 0.001` |
-| `bank.interestMaxBalance` | `100000` | 0〜1,000,000,000,000 | 利息が付く残高の上限（超えた分には付かない）。0 で上限なし | `"interestMaxBalance": 1000000` |
+| ★ `bank.minMarketLevel` | `3` | 1〜5 | このレベル以上の市場の交易画面に銀行タブが出る | `"minMarketLevel": 1`（どの市場でも銀行） |
+| ★ `bank.interestRatePerDay` | `0.0003` | 0〜0.01 | 預金の利率（ゲーム内1日あたり、毎日複利。0.0003 で 0.03%、10日で約 0.3%）。0 で利息なし | `"interestRatePerDay": 0.001` |
+| ★ `bank.interestMaxBalance` | `100000` | 0〜1,000,000,000,000 | 利息が付く残高の上限（超えた分には付かない）。0 で上限なし | `"interestMaxBalance": 1000000` |
 | `bank.ancientCoinPrice` | `40` | 0〜1,000,000 | 銀行タブで古い金貨を1枚この値（c）で引き取り、口座に入れる。何枚でも値段は変わらない（0 で引き取らない） |
 | `bank.cardFee` | `100` | 0〜1,000,000 | カード発行・再発行の手数料（c、口座から） | `"cardFee": 0` |
 | `bank.cardTransactionFee` | `0.0` | 0〜0.1 | カードで買う時、1回ごとに代金に上乗せする手数料の割合 | `"cardTransactionFee": 0.01`（1%） |
@@ -188,7 +190,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `lottery.enabled` | `true` | true / false | 銀行タブで宝くじ（定期くじとスクラッチ）を買える。OFF でも、持っている券の引き換えとスクラッチは使える | `"enabled": false` |
+| ★ `lottery.enabled` | `true` | true / false | 銀行タブで宝くじ（定期くじとスクラッチ）を買える。OFF でも、持っている券の引き換えとスクラッチは使える | `"enabled": false` |
 | `lottery.ticketPrice` | `100` | 1〜1,000,000 | 定期くじ1枚の値段（c）。2等・3等の賞金と1等の積み立てもこれに比例する | `"ticketPrice": 1000` |
 | `lottery.scratchPrice` | `100` | 1〜1,000,000 | スクラッチ1枚の値段（c）。賞金もこれに比例する | `"scratchPrice": 500` |
 | `lottery.payoutRate` | `0.5` | 0.05〜1 | 売上のうち賞金に回す割合（0.5 で 50%）。残りは消える | `"payoutRate": 0.8` |
@@ -201,13 +203,13 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `stocks.enabled` | `true` | true / false | 銀行タブで商会の株を買える（`rivals.enabled` が ON の時だけ）。OFF でも、持っている株は売れる | `"enabled": false` |
+| ★ `stocks.enabled` | `true` | true / false | 銀行タブで商会の株を買える（`rivals.enabled` が ON の時だけ）。OFF でも、持っている株は売れる | `"enabled": false` |
 | `stocks.initialPrice` | `100` | 1〜1,000,000 | 株価の基準（c）。株価はこの 0.1〜10 倍の間で動く | `"initialPrice": 1000` |
 | `stocks.tradeFee` | `0.02` | 0〜0.5 | 株を買う時と売る時の手数料の割合（0.02 で 2%、切り上げ） | `"tradeFee": 0.05` |
 | `stocks.maxSharesPerGuild` | `100` | 1〜100,000 | 1人が1つの商会について持てる株の数 | `"maxSharesPerGuild": 1000` |
 | `stocks.campaignSensitivity` | `1.0` | 0〜10 | 商会の動きの成否で株価がどれだけ動くか（0 で動かない） | `"campaignSensitivity": 2.0` |
 | `stocks.maxCampaignMove` | `0.3` | 0〜2 | 1つの動きの成否の点数の上限（株価の対数で。0.3 なら約 1.35 倍・0.74 倍まで） | `"maxCampaignMove": 0.5` |
-| `stocks.dailyVolatility` | `0.03` | 0〜0.5 | 株価が毎日でたらめに動く大きさ（株価の対数で。0.03 なら1日に約 3%） | `"dailyVolatility": 0` |
+| ★ `stocks.dailyVolatility` | `0.03` | 0〜0.5 | 株価が毎日でたらめに動く大きさ（株価の対数で。0.03 なら1日に約 3%） | `"dailyVolatility": 0` |
 | `stocks.eventSensitivity` | `1.0` | 0〜10 | 市場イベントが株価をどれだけ動かすか（イベントの定義の `stocks` に掛ける。0 で動かない） | `"eventSensitivity": 2.0` |
 | `stocks.volumeSensitivity` | `0.05` | 0〜1 | 商会の品がふだんより多く・少なく売り買いされた日に、株価が動く最大の大きさ（株価の対数で。0.05 なら1日に約 5% まで。0 で動かない） | `"volumeSensitivity": 0` |
 
@@ -217,7 +219,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `residents.enabled` | `true` | true / false | 宿屋・品不足で村にやって来た村人に名前を付け、近くのプレイヤーに誰が来たかを知らせる（OFF なら引っ越しもしない） | `"enabled": false` |
+| ★ `residents.enabled` | `true` | true / false | 宿屋・品不足で村にやって来た村人に名前を付け、近くのプレイヤーに誰が来たかを知らせる（OFF なら引っ越しもしない） | `"enabled": false` |
 | `residents.moving` | `true` | true / false | 名前の付いた住人（取引をしていない人）が、近くのにぎやかな村へ引っ越す | `"moving": false` |
 | `residents.moveChancePerDay` | `0.25` | 0〜1 | 1日に、世界のどこかで住人が1人引っ越す確率 | `"moveChancePerDay": 0.5` |
 | `residents.moveRadius` | `512` | 64〜10,000 | 引っ越し先の市場までの最大の距離（市場の中心どうし、ブロック） | `"moveRadius": 1024` |
@@ -233,7 +235,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `settlement.enabled` | `true` | true / false | 「開拓の許可状」で、村人のいない場所に開拓地を作れる（`market.newMarketRequires` が `VILLAGE` の時は作れない。OFF でも今ある開拓地は残り、旅の人だけ来なくなる） | `"enabled": false` |
+| ★ `settlement.enabled` | `true` | true / false | 「開拓の許可状」で、村人のいない場所に開拓地を作れる（`market.newMarketRequires` が `VILLAGE` の時は作れない。OFF でも今ある開拓地は残り、旅の人だけ来なくなる） | `"enabled": false` |
 | `settlement.goods` | `5` | 1〜100 | 開拓地に並ぶ商品の数（本当の市場になると、ふつうの数に増える） | `"goods": 8` |
 | `settlement.settlerChancePerDay` | `0.5` | 0〜1 | 空いたベッドがある開拓地に、1日に旅の人が1人来る確率 | `"settlerChancePerDay": 1` |
 | `settlement.settlerChancePerFacility` | `0.15` | 0〜1 | 完成した建物1つごとに、旅の人が来る確率に足す分 | `"settlerChancePerFacility": 0.3` |
@@ -246,8 +248,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `shop.enabled` | `true` | true / false | 店の棚を使えるようにし、村人の客が買いに来る（OFF でも棚は開けて、品と売上はそのまま） | `"enabled": false` |
-| `shop.dailyBudget` | `100` | 0〜1,000,000 | 相場の値段の品1枠に、客が1日に使う額（c、レベル2の市場）。安い品はたくさん、高い品は少し売れる | `"dailyBudget": 200` |
+| ★ `shop.enabled` | `true` | true / false | 店の棚を使えるようにし、村人の客が買いに来る（OFF でも棚は開けて、品と売上はそのまま） | `"enabled": false` |
+| ★ `shop.dailyBudget` | `100` | 0〜1,000,000 | 相場の値段の品1枠に、客が1日に使う額（c、レベル2の市場）。安い品はたくさん、高い品は少し売れる | `"dailyBudget": 200` |
 | `shop.feeRate` | `0.05` | 0〜0.9 | 売れた額のうち手数料として引かれる割合（引いた分は消える） | `"feeRate": 0` |
 | `shop.maxPriceRatio` | `1.5` | 1.05〜10 | 相場のこの倍率以上の値段だと、村人の客は買わない | `"maxPriceRatio": 2.0` |
 
@@ -257,14 +259,14 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `trade.maxDistance` | `8` | 2〜32 | 交易所（商人）からこの距離以内でないと取引できない | `"maxDistance": 12` |
-| `trade.acceptDamaged` | `false` | true / false | 耐久が減った品を残り耐久の割合で安く買い取る（商品定義の `accept_damaged` が優先） | `"acceptDamaged": true` |
+| ★ `trade.maxDistance` | `8` | 2〜32 | 交易所（商人）からこの距離以内でないと取引できない | `"maxDistance": 12` |
+| ★ `trade.acceptDamaged` | `false` | true / false | 耐久が減った品を残り耐久の割合で安く買い取る（商品定義の `accept_damaged` が優先） | `"acceptDamaged": true` |
 | `trade.priceTolerance` | `0.0` | 0〜0.2 | 確定時の価格がプレビューからこの割合以上ずれたら中止する。0 なら1cでも違えば中止 | `"priceTolerance": 0.05` |
-| `trade.maxPerTransaction` | `64` | 1〜2304 | 1回の取引で選べる最大の数量 | `"maxPerTransaction": 128` |
+| ★ `trade.maxPerTransaction` | `64` | 1〜2304 | 1回の取引で選べる最大の数量 | `"maxPerTransaction": 128` |
 | `trade.allowShiftAll` | `true` | true / false | Shift＋確定で、できる最大の数量（最大2,304）までまとめて取引する | `"allowShiftAll": false` |
 | `trade.showPlacementHint` | `true` | true / false | 交易所を手に持っている間、置いた時の結果（市場に加わる／新しい市場ができる／置けない理由）を画面下に出す | `"showPlacementHint": false` |
 | `trade.bulkDiscounts` | 16個以上 5%、64個以上 10% | 個数 2〜2304、割引率 0〜0.5 | まとめ買い割引の段階（購入だけ）。売り戻して儲からないよう、商品ごとに割引率の上限が自動で付く。`[]` で割引なし | `"bulkDiscounts": [{"minQuantity": 32, "rate": 0.05}, {"minQuantity": 128, "rate": 0.15}]` |
-| `trade.allowCreative` | `false` | true / false | クリエイティブモードでの取引・銀行・両替を許可する | `"allowCreative": true`（テスト用） |
+| ★ `trade.allowCreative` | `false` | true / false | クリエイティブモードでの取引・銀行・両替を許可する | `"allowCreative": true`（テスト用） |
 
 ## 村の屋台（worldgen）
 
@@ -272,8 +274,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `worldgen.spawnStallsInVillages` | `true` | true / false | 新しく生成される村に屋台の建物を建てる。反映はサーバー（ワールド）の再起動後 | `"spawnStallsInVillages": false` |
-| `worldgen.protectNaturalStalls` | `false` | true / false | 村の交易所をサバイバルで壊せなくする | `"protectNaturalStalls": true` |
+| ★ `worldgen.spawnStallsInVillages` | `true` | true / false | 新しく生成される村に屋台の建物を建てる。反映はサーバー（ワールド）の再起動後 | `"spawnStallsInVillages": false` |
+| ★ `worldgen.protectNaturalStalls` | `false` | true / false | 村の交易所をサバイバルで壊せなくする | `"protectNaturalStalls": true` |
 | `worldgen.spawnTraderNpc` | `true` | true / false | 村の屋台の建物に商人NPCを置く | `"spawnTraderNpc": false` |
 
 ## 商人（trader）
@@ -290,7 +292,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `board.radius` | `512` | 64〜4096 | 掲示板に載せる市場の水平距離 | `"radius": 1024` |
+| ★ `board.radius` | `512` | 64〜4096 | 掲示板に載せる市場の水平距離 | `"radius": 1024` |
 | `board.dealThreshold` | `0.1` | 0.01〜1 | 掲示板で、今いる市場よりこの割合以上安く買える・高く売れる品をお買い得として表示する（0.1＝10%） | `"dealThreshold": 0.2` |
 | `board.maxMarkets` | `20` | 1〜100 | 掲示板に載せる市場の最大数（近い順） | `"maxMarkets": 10` |
 
@@ -300,18 +302,18 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `quest.maxPerMarket` | `3` | 0〜10 | 1つの市場に同時に出る依頼の最大数。0 で依頼なし | `"maxPerMarket": 5` |
+| ★ `quest.maxPerMarket` | `3` | 0〜10 | 1つの市場に同時に出る依頼の最大数。0 で依頼なし | `"maxPerMarket": 5` |
 | `quest.refreshDays` | `1.0` | 0.1〜30 | この日数ごとに空いた枠へ新しい依頼が出る | `"refreshDays": 0.5` |
-| `quest.durationDays` | `3.0` | 0.5〜30 | 依頼の期限（ゲーム内日） | `"durationDays": 5.0` |
+| ★ `quest.durationDays` | `3.0` | 0.5〜30 | 依頼の期限（ゲーム内日） | `"durationDays": 5.0` |
 | `quest.rewardMultipliers` | `[1.2, 1.5, 2.0]` | 各 0.1〜10（3つ） | ★1〜★3 の報酬倍率（報酬＝基準価格×数量×倍率） | `"rewardMultipliers": [1.1, 1.3, 1.6]` |
 | `quest.difficultyThresholds` | `[200, 1000]` | 昇順の整数2つ | ★2・★3 になる依頼の金額（c） | `"difficultyThresholds": [300, 1500]` |
-| `quest.transportPerMarket` | `1` | 0〜5 | 1つの市場に出る輸送依頼の最大数（普通の依頼とは別）。0 で輸送依頼なし | `"transportPerMarket": 2` |
+| ★ `quest.transportPerMarket` | `1` | 0〜5 | 1つの市場に出る輸送依頼の最大数（普通の依頼とは別）。0 で輸送依頼なし | `"transportPerMarket": 2` |
 | `quest.transportMinDistance` | `300` | 0〜100000 | 届け先の市場までの最短距離（ブロック） | `"transportMinDistance": 500` |
 | `quest.transportMaxDistance` | `2000` | 0〜100000 | 届け先の市場までの最長距離（ブロック。ネザーは座標×8） | `"transportMaxDistance": 4000` |
 | `quest.transportBaseMultiplier` | `0.2` | 0〜10 | 輸送依頼の報酬倍率の基本（報酬＝品の値段×倍率。保証金は別に戻る） | `"transportBaseMultiplier": 0.5` |
 | `quest.transportPerThousandBlocks` | `0.8` | 0〜10 | 距離1000ブロックごとに報酬倍率へ足す値 | `"transportPerThousandBlocks": 1.0` |
 | `quest.transportMaxMultiplier` | `2.0` | 0〜10 | 輸送依頼の報酬倍率の上限 | `"transportMaxMultiplier": 3.0` |
-| `quest.transportAmbushes` | `1` | 0〜10 | 荷箱を運ぶ途中で略奪者が襲う回数（道のりに等しく散らす。0 で襲わない） | `"transportAmbushes": 2` |
+| ★ `quest.transportAmbushes` | `1` | 0〜10 | 荷箱を運ぶ途中で略奪者が襲う回数（道のりに等しく散らす。0 で襲わない） | `"transportAmbushes": 2` |
 | `quest.transportAmbushRaiders` | `3` | 1〜10 | 荷箱を狙う1回の略奪者の数 | `"transportAmbushRaiders": 5` |
 | `quest.transportAmbushReward` | `0.25` | 0〜5 | 襲撃1回につき輸送依頼の報酬が増える割合（0.25 で +25%） | `"transportAmbushReward": 0.5` |
 
@@ -321,7 +323,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `adventure.requests` | `true` | true / false | 市場が討伐の懸賞と探検の依頼を出す | `"requests": false` |
+| ★ `adventure.requests` | `true` | true / false | 市場が討伐の懸賞と探検の依頼を出す | `"requests": false` |
 | `adventure.requestsPerMarket` | `1` | 0〜10 | 1つの市場が出す冒険の依頼の数。普通の依頼（`quest.maxPerMarket`）・輸送依頼とは別に数える。0 で出さない | `"requestsPerMarket": 2` |
 | `adventure.requestChance` | `0.6` | 0〜1 | 依頼を入れ替える時（`quest.refreshDays` ごと）に、空いた冒険の依頼の枠が埋まる確率 | `"requestChance": 1.0` |
 | `adventure.bountyShare` | `0.4` | 0〜1 | 冒険の依頼のうち討伐の懸賞になる割合（残りは探検）。どちらかの構造物がその次元に無ければ、もう片方になる | `"bountyShare": 0.5` |
@@ -341,12 +343,12 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.raidReward` | `300` | 0〜1,000,000 | 市場の近くで襲撃に勝った人（村の英雄）それぞれがもらうお礼のコイン（c）。0 で出さない | `"raidReward": 0` |
 | `adventure.raidReputation` | `100` | 0〜100,000 | 襲撃に勝った時に、その市場で上がる評判のポイント | `"raidReputation": 200` |
 | `adventure.raidDevelopment` | `300` | 0〜1,000,000 | 襲撃に勝った時に、その市場に入る発展度のポイント（村の発展が有効な時） | `"raidDevelopment": 0` |
-| `adventure.discovery` | `true` | true / false | 村の屋台を初めて使って市場ができた時、その人を発見者にして報酬を出す（クラフトした屋台では出ない） | `"discovery": false` |
+| ★ `adventure.discovery` | `true` | true / false | 村の屋台を初めて使って市場ができた時、その人を発見者にして報酬を出す（クラフトした屋台では出ない） | `"discovery": false` |
 | `adventure.discoveryReward` | `100` | 0〜1,000,000 | 村を見つけた報酬のもと（c） | `"discoveryReward": 200` |
 | `adventure.discoveryPerThousandBlocks` | `100` | 0〜1,000,000 | いちばん近いほかの市場から 1000 ブロック離れるごとに足す報酬（c） | `"discoveryPerThousandBlocks": 200` |
 | `adventure.discoveryMaxReward` | `600` | 0〜1,000,000 | 村を見つけた報酬の上限（c）。その次元にほかの市場が無い時はこの額 | `"discoveryMaxReward": 1000` |
 | `adventure.discoveryReputation` | `50` | 0〜100,000 | 見つけた村の市場で上がる評判のポイント | `"discoveryReputation": 100` |
-| `adventure.relief` | `true` | — | 村人が亡くなった村が救援を求め、食料・材木の救援の依頼を出す | `"relief": false`（救援なし） |
+| ★ `adventure.relief` | `true` | — | 村人が亡くなった村が救援を求め、食料・材木の救援の依頼を出す | `"relief": false`（救援なし） |
 | `adventure.reliefDeaths` | `2` | 1〜100 | 1日（ゲーム内）にこの数の村人が市場の近くで亡くなると救援を求める。プレイヤーが倒した村人は数えない | `"reliefDeaths": 4` |
 | `adventure.reliefGoods` | `2` | 1〜5 | 1回の救援で求める品の数（品ごとに救援の依頼が1つ） | `"reliefGoods": 1` |
 | `adventure.reliefValue` | `1500` | 10〜1,000,000 | 救援の依頼1つの量。基準価格でこの値打ち（c）になる数にする（8〜128個）。128個でもこの半分に届かない安い品は、ほかに品がある限り選ばれない | `"reliefValue": 3000`（多めに求める） |
@@ -359,7 +361,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.rumors` | `true` | — | 掲示板に、遠くのまだ取引していない市場の品不足のうわさを出す | `"rumors": false`（うわさなし） |
 | `adventure.rumorRadius` | `2000` | 100〜100,000 | この距離（ブロック）までの、掲示板の半径より遠い市場のうわさを出す | `"rumorRadius": 4000` |
 | `adventure.rumorCount` | `2` | 0〜5 | 1つの掲示板に出すうわさの数 | `"rumorCount": 3` |
-| `adventure.collector` | `true` | — | 市場の依頼に、収集家が商品ではない珍しい品（古い金貨・土器の破片・鍛冶型・レコード）を求める依頼を出す | `"collector": false` |
+| ★ `adventure.collector` | `true` | — | 市場の依頼に、収集家が商品ではない珍しい品（古い金貨・土器の破片・鍛冶型・レコード）を求める依頼を出す | `"collector": false` |
 | `adventure.collectorChance` | `0.2` | 0〜1 | 依頼の空きが収集家の依頼になる確率（1つの市場に同時に1件まで） | `"collectorChance": 0.5` |
 | `adventure.collectorValue` | `1.0` | 0.01〜100 | 収集家が求める品の値打ちの倍率。報酬はこの値打ちから決まる | `"collectorValue": 2.0` |
 | `adventure.collectorWeeklyItems` | `3` | 0〜5 | 7日ごとに、どの市場の収集家も特に欲しがる品の数。掲示板のニュースに出て、収集家の依頼の半分はこの中から出る（0 で無し） |
@@ -367,7 +369,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.relicShare` | `0.5` | 0〜1 | 探検の依頼のうち、構造物の品（鍛冶型・試練の鍵など）を持ち帰る依頼にする割合（品のある構造物だけ） | `"relicShare": 0` |
 | `adventure.relicReward` | `300` | 0〜1,000,000 | 遺跡の品の依頼の報酬のもと（c）。品ごとの倍率を掛け、遠いほど増える | `"relicReward": 500` |
 | `adventure.exploreBonusShare` | `0.5` | 0〜10 | 探検の依頼のおまけの品を納めた時の上乗せ（探検の報酬 × この値 × 品ごとの倍率）。0 でおまけを付けない | `"exploreBonusShare": 1.0` |
-| `adventure.mapShop` | `true` | — | 地図屋。交易画面の依頼タブで、近くの遺跡（`exploreStructures` の構造物）への地図をコインで売る | `"mapShop": false` |
+| ★ `adventure.mapShop` | `true` | — | 地図屋。交易画面の依頼タブで、近くの遺跡（`exploreStructures` の構造物）への地図をコインで売る | `"mapShop": false` |
 | `adventure.mapOffers` | `2` | 0〜5 | 1つの市場が1日に売る地図の数（構造物の種類はそれぞれ違う）。0 で売らない | `"mapOffers": 3` |
 | `adventure.mapPrice` | `80` | 1〜1,000,000 | 地図の値段（銅貨）。探検の報酬と同じく、遠いほど上がる（`rewardPerThousandBlocks`・`rewardMaxMultiplier`。既定では 80c〜240c） | `"mapPrice": 150` |
 | `adventure.mapSearchesPerDay` | `16` | 0〜1000 | 地図屋の品をそろえるために、サーバー全体で1日に構造物を探す回数の上限（冒険の依頼の `searchesPerDay` とは別）。重い時は下げる | `"mapSearchesPerDay": 8` |
@@ -386,7 +388,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.haulNetherMultiplier` | `1.3` | 1〜10 | 門の近くの市場での、ネザーの品の基準価格の倍率（売り買いとも） | `"haulNetherMultiplier": 1.5` |
 | `adventure.haulRelicMultiplier` | `1.25` | 1〜10 | 博物館のある市場での、遺物（骨董品を含む）の基準価格の倍率 | `"haulRelicMultiplier": 1.5` |
 | `adventure.haulMobMultiplier` | `1.15` | 1〜10 | 前線の市場での、モブの素材の基準価格の倍率 | `"haulMobMultiplier": 1.2` |
-| `adventure.escort` | `true` | true / false | 冒険の依頼に、行商人をほかの村まで送り届ける護衛の依頼を混ぜる | `"escort": false` |
+| ★ `adventure.escort` | `true` | true / false | 冒険の依頼に、行商人をほかの村まで送り届ける護衛の依頼を混ぜる | `"escort": false` |
 | `adventure.escortShare` | `0.3` | 0〜1 | 冒険の依頼のうち護衛の依頼になる割合（行き先の村がある時。無ければ構造物の依頼になる） | `"escortShare": 0.5` |
 | `adventure.escortMinDistance` | `160` | 0〜10000 | 護衛の行き先の村までの最も近い距離（ブロック） | `"escortMinDistance": 300` |
 | `adventure.escortMaxDistance` | `800` | `escortMinDistance`〜10000 | 護衛の行き先の村までの最も遠い距離（ブロック） | `"escortMaxDistance": 1500` |
@@ -398,7 +400,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.provenance` | `false` | true / false | 遺跡で見つけた遺物に出土の記録（見つけた場所と日）を付け、遠くの市場で売るとおまけを足す。場所や日が違う品は重ねられなくなる。`false` の間は、付いている記録も持ち物と開いた箱から消える | `"provenance": true` |
 | `adventure.provenancePerThousand` | `0.25` | 0〜10 | 出土した場所から 1,000 ブロック離れるごとに増える売値の割合（0.25 で 1,000 ブロック先は 1.25 倍） | `"provenancePerThousand": 0.5` |
 | `adventure.provenanceMax` | `1.5` | 1〜10 | 出土の記録による売値の倍率の上限（1 でおまけなし） | `"provenanceMax": 2.0` |
-| `adventure.surveyMaps` | `true` | true / false | 製図家のいる市場が、歩いて埋めた地図を、まだ誰も売っていない土地の広さで買い取る（依頼タブ） | `"surveyMaps": false` |
+| ★ `adventure.surveyMaps` | `true` | true / false | 製図家のいる市場が、歩いて埋めた地図を、まだ誰も売っていない土地の広さで買い取る（依頼タブ） | `"surveyMaps": false` |
 | `adventure.surveyPricePerChunk` | `0.5` | 0〜1000 | 地図に載った新しい土地1チャンクあたりの買い取り値（c）。縮尺0の地図を全部埋めると 64 チャンク | `"surveyPricePerChunk": 1.0` |
 | `adventure.surveyMaxPerMap` | `1000` | 0〜1000000 | 地図1枚の買い取り値の上限（c）。縮尺の大きい地図で稼ぎすぎないように | `"surveyMaxPerMap": 500` |
 | `adventure.surveyDistancePerThousand` | `0.5` | 0〜10 | 市場から 1,000 ブロック離れるごとに、地図の買い取り値が上がる割合（0.5 で 1,000 ブロック先は 1.5 倍。0 で遠さを見ない） | `"surveyDistancePerThousand": 1.0` |
@@ -413,7 +415,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.antiquePriceMultiplier` | `1.5` | 0〜10 | 目利きの買い取り値（骨董品の基準価格の何倍か） | `"antiquePriceMultiplier": 1.2` |
 | `adventure.antiqueSetMultiplier` | `1.5` | 1〜10 | 同じ時代の3品をそろえて売った時に、さらに掛かる倍率 | `"antiqueSetMultiplier": 2.0` |
 | `adventure.antiquesPerDay` | `6` | 0〜1000 | 1つの市場の目利きが1日に買い取る骨董品の数（全員の合計） | `"antiquesPerDay": 12` |
-| `adventure.expeditions` | `true` | true / false | AK Spare Earth の資源ワールドへの遠征（依頼・発見の報酬・許可証）。その Mod が入っていなければ何も起きない | `"expeditions": false` |
+| ★ `adventure.expeditions` | `true` | true / false | AK Spare Earth の資源ワールドへの遠征（依頼・発見の報酬・許可証）。その Mod が入っていなければ何も起きない | `"expeditions": false` |
 | `adventure.expeditionShare` | `0.25` | 0〜1 | 冒険の依頼のうち、遠征の依頼になる割合 | `"expeditionShare": 0.5` |
 | `adventure.expeditionStructures` | 砂漠のピラミッドなど11種類 | 構造物の ID のリスト | 遠征の依頼と発見の報酬の対象にする構造物。既定：`desert_pyramid`・`jungle_pyramid`・`igloo`・`swamp_hut`・`pillager_outpost`・`trial_chambers`・`ancient_city`・`monument`・`mansion`（資源ワールド）・`fortress`・`bastion_remnant`（資源ネザー） | `"expeditionStructures": ["minecraft:ancient_city"]` |
 | `adventure.expeditionReward` | `500` | 0〜1000000 | 遠征の依頼の報酬（c）。0 で依頼を出さない | `"expeditionReward": 800` |
@@ -424,7 +426,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `adventure.expeditionCamp` | `true` | true / false | 資源ワールドの世代ごとに1回、最初に入った人の近くに、屋台と商人のいる遠征の野営地ができる | `"expeditionCamp": false` |
 | `adventure.campSupplyMultiplier` | `1.4` | 1〜10 | 野営地で、食料・松明・矢・遠征の許可証・保険証の値段に掛ける倍率 | `"campSupplyMultiplier": 1.2` |
 | `adventure.campFindMultiplier` | `0.7` | 0.1〜1 | 野営地で、見つけた物の買い取りの値段に掛ける倍率 | `"campFindMultiplier": 0.9` |
-| `adventure.recovery` | `true` | true / false | 資源ワールドで死んだ時、「遠征の保険証」で持ち物を預かり、無い時は市場で頼むと落とした物を回収する。`false` でも、預かっている物は受け取れる | `"recovery": false` |
+| ★ `adventure.recovery` | `true` | true / false | 資源ワールドで死んだ時、「遠征の保険証」で持ち物を預かり、無い時は市場で頼むと落とした物を回収する。`false` でも、預かっている物は受け取れる | `"recovery": false` |
 | `adventure.recoveryBaseFee` | `50` | 0〜1000000 | 回収の手数料のうち、いつもかかる分 | `"recoveryBaseFee": 0` |
 | `adventure.recoveryFeeRate` | `0.2` | 0〜10 | 回収した物の値打ち（基準価格の合計）のうち、手数料に足す割合 | `"recoveryFeeRate": 0.1` |
 | `adventure.recoveryMaxFee` | `1000` | 0〜1000000 | 死んだ1回分の手数料の上限 | `"recoveryMaxFee": 500` |
@@ -435,7 +437,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `auction.enabled` | `true` | true / false | 市場が珍しい品を掲示板の競りに出す（OFF でも、始まっている競りは終わりまで続く） | `"enabled": false` |
+| ★ `auction.enabled` | `true` | true / false | 市場が珍しい品を掲示板の競りに出す（OFF でも、始まっている競りは終わりまで続く） | `"enabled": false` |
 | `auction.minLevel` | `2` | 1〜5 | このレベル以上の市場だけが競りを出す | `"minLevel": 3` |
 | `auction.chancePerDay` | `0.15` | 0〜1 | 競りの無い市場が1日に競りを出す確率 | `"chancePerDay": 0.3` |
 | `auction.durationDays` | `3` | 1〜30 | 競りを出してから締め切りの朝までの日数 | `"durationDays": 5` |
@@ -451,7 +453,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `demand.maxShortages` | `2` | 0〜10 | 1つの市場で同時に品不足になる商品の最大数。0 で無効 | `"maxShortages": 0`（品不足なし） |
+| ★ `demand.maxShortages` | `2` | 0〜10 | 1つの市場で同時に品不足になる商品の最大数。0 で無効 | `"maxShortages": 0`（品不足なし） |
 | `demand.durationDays` | `3.0` | 0.5〜30 | 品不足の商品を選び直す間隔（ゲーム内日） | `"durationDays": 7.0` |
 | `demand.minMultiplier` | `1.5` | 1〜5 | 品不足の商品の基準価格に掛ける倍率の下限 | `"minMultiplier": 1.2` |
 | `demand.maxMultiplier` | `2.0` | minMultiplier〜5 | 品不足の商品の基準価格に掛ける倍率の上限 | `"maxMultiplier": 1.5` |
@@ -471,7 +473,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
 | `trend.durationDays` | `5.0` | 0.5〜60 | 村の流行を選び直す間隔（ゲーム内日。村ごとに日をずらす） | `"durationDays": 10.0` |
-| `trend.popularCount` | `1` | 0〜5 | 1つの村で人気になる分野の数 | `"popularCount": 2` |
+| ★ `trend.popularCount` | `1` | 0〜5 | 1つの村で人気になる分野の数 | `"popularCount": 2` |
 | `trend.unpopularCount` | `1` | 0〜5 | 1つの村で余り気味になる分野の数（両方 0 で流行なし） | `"unpopularCount": 0` |
 | `trend.popularMin` / `trend.popularMax` | `1.15` / `1.30` | 1〜5 | 人気の分野の基準価格に掛ける倍率の範囲 | `"popularMax": 1.5` |
 | `trend.unpopularMin` / `trend.unpopularMax` | `0.80` / `0.90` | 0.1〜1 | 余り気味の分野の基準価格に掛ける倍率の範囲 | `"unpopularMin": 0.7` |
@@ -483,8 +485,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `rivals.enabled` | `true` | true / false | 商会の動きを使う。OFF にすると新しく始まらず、進んでいる動きも効かない | `"enabled": false` |
-| `rivals.chancePerDay` | `0.5` | 0〜1 | ゲーム内1日ごとに新しい動きが始まる確率 | `"chancePerDay": 0.8` |
+| ★ `rivals.enabled` | `true` | true / false | 商会の動きを使う。OFF にすると新しく始まらず、進んでいる動きも効かない | `"enabled": false` |
+| ★ `rivals.chancePerDay` | `0.5` | 0〜1 | ゲーム内1日ごとに新しい動きが始まる確率 | `"chancePerDay": 0.8` |
 | `rivals.maxActive` | `3` | 0〜20 | 同時に進む動きの最大数（ワールド全体） | `"maxActive": 5` |
 | `rivals.minDays` / `rivals.maxDays` | `2` / `4` | 1〜30 | 1件の動きが続く日数の範囲 | `"maxDays": 7` |
 | `rivals.minImpact` / `rivals.maxImpact` | `0.15` / `0.35` | 0〜2 | 最終日に中心の市場の値段がずれる大きさ（0.25 なら 1.25 倍、または 1.25 分の1） | `"maxImpact": 0.5` |
@@ -497,17 +499,17 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `events.enabled` | `true` | true / false | 市場イベントを使う。OFF にすると新しく起きず、進んでいるイベントも効かない | `"enabled": false` |
+| ★ `events.enabled` | `true` | true / false | 市場イベントを使う。OFF にすると新しく起きず、進んでいるイベントも効かない | `"enabled": false` |
 | `events.priceUp` | `true` | true / false | 値上がりのイベント（不作・鉱山の事故・山火事など）を起こす。`priceDown` と両方 OFF にすると何も起きない | `"priceUp": false` |
 | `events.priceDown` | `true` | true / false | 値下がりのイベント（豊作・新しい鉱脈・大漁）を起こす | `"priceDown": false` |
 | `events.forecast` | `true` | true / false | 始まる前の日に、掲示板とチャットで予報を出す | `"forecast": false` |
-| `events.notifyChat` | `true` | true / false | 予報と始まりを、中心の市場の近く（`board.radius` 以内）にいる人へチャットで知らせる | `"notifyChat": false` |
+| ★ `events.notifyChat` | `true` | true / false | 予報と始まりを、中心の市場の近く（`board.radius` 以内）にいる人へチャットで知らせる | `"notifyChat": false` |
 | `events.otherDimensions` | `true` | true / false | ネザー・エンドの市場でもイベントを起こす。OFF にするとネザーだけのイベント（砦の崩落）は起きない | `"otherDimensions": false` |
-| `events.chancePerDay` | `0.4` | 0〜1 | ゲーム内1日ごとに新しいイベントが決まる確率 | `"chancePerDay": 0.8` |
+| ★ `events.chancePerDay` | `0.4` | 0〜1 | ゲーム内1日ごとに新しいイベントが決まる確率 | `"chancePerDay": 0.8` |
 | `events.maxActive` | `2` | 0〜20 | 同時に進むイベントの最大数（ワールド全体） | `"maxActive": 4` |
 | `events.nearRadius` | `128` | 0〜100000 | 中心の市場からこの距離（ブロック）までは、中心と同じだけ効く | `"nearRadius": 256` |
 | `events.farRadius` | `640` | nearRadius〜100000 | 中心の市場からこの距離（ブロック）より遠い市場には効かない | `"farRadius": 1000` |
-| `events.strength` | `1.0` | 0〜2 | イベントの倍率のずれに掛ける強さ。0.5 で半分の効き（1.6 倍なら 1.3 倍） | `"strength": 0.5` |
+| ★ `events.strength` | `1.0` | 0〜2 | イベントの倍率のずれに掛ける強さ。0.5 で半分の効き（1.6 倍なら 1.3 倍） | `"strength": 0.5` |
 | `events.requestChance` | `0.5` | 0〜1 | 値上がりのイベントが届いている市場が、依頼を出し直す時にイベントの品の依頼を出す確率（1つの市場に1件まで）。0 で出さない | `"requestChance": 0` |
 
 ## 天気（weather）
@@ -516,11 +518,11 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `weather.enabled` | `true` | true / false | 天気で相場が動く（雨続きで作物が安くなる、雷雨の配達で報酬が上がる）。オーバーワールドの市場だけ | `"enabled": false` |
+| ★ `weather.enabled` | `true` | true / false | 天気で相場が動く（雨続きで作物が安くなる、雷雨の配達で報酬が上がる）。オーバーワールドの市場だけ | `"enabled": false` |
 | `weather.rainDays` | `1.0` | 0.1〜3 | 今日と前の2日に降った雨の合計（日。1 ＝ ゲーム内1日分）がこれ以上で雨続きになる | `"rainDays": 0.5` |
 | `weather.rainMultiplier` | `0.85` | 0.3〜1 | 雨続きの間、作物の基準価格に掛ける倍率 | `"rainMultiplier": 0.7` |
 | `weather.stormRewardMultiplier` | `1.5` | 1〜5 | 雷雨の間に荷箱を届けた時、輸送の報酬に掛ける倍率（1 で上がらない） | `"stormRewardMultiplier": 2.0` |
-| `weather.notifyChat` | `true` | true / false | 雨続きの始まり・終わりと、雷雨の始まり（荷箱を持っている人だけ）をチャットで知らせる | `"notifyChat": false` |
+| ★ `weather.notifyChat` | `true` | true / false | 雨続きの始まり・終わりと、雷雨の始まり（荷箱を持っている人だけ）をチャットで知らせる | `"notifyChat": false` |
 
 ## 村人（villager）
 
@@ -528,27 +530,27 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `villager.coinTrades` | `true` | true / false | 村人から買う時の代金をコインにする（財布・コインから自動で払う。エメラルドでも払えるかは `acceptEmeralds`）。行商人は下の項目で切り替え | `"coinTrades": false` |
+| ★ `villager.coinTrades` | `true` | true / false | 村人から買う時の代金をコインにする（財布・コインから自動で払う。エメラルドでも払えるかは `acceptEmeralds`）。行商人は下の項目で切り替え | `"coinTrades": false` |
 | `villager.wanderingTraderCoins` | `true` | true / false | `coinTrades` が ON の時、行商人から買う代金もコインにする | `"wanderingTraderCoins": false` |
 | `villager.minGoodsPriceMultiplier` | `1.4` | 0〜10 | 村人・行商人が市場の商品と同じ品を売る時の代金の下限＝基準価格 × この値 × 個数（近くに市場が無くても効く）。0 で無効 | `"minGoodsPriceMultiplier": 1.2` |
 | `villager.emeraldMultiplier` | `10` | 1〜64 | 村人・行商人にエメラルドで払う時、バニラのエメラルドの数の何倍を払うか（コインの代金は変わらない） | `"emeraldMultiplier": 3` |
-| `villager.acceptEmeralds` | `true` | true / false | コインで取引する村人・行商人にも、支払い欄に置いたエメラルドで払えるようにする（市場の商品と同じ品はコインだけ）。OFF でコインだけ | `"acceptEmeralds": false` |
+| ★ `villager.acceptEmeralds` | `true` | true / false | コインで取引する村人・行商人にも、支払い欄に置いたエメラルドで払えるようにする（市場の商品と同じ品はコインだけ）。OFF でコインだけ | `"acceptEmeralds": false` |
 | `villager.emeraldPrice` | `30` | 1〜10000 | 村人の代金をコインにする時、エメラルド1個を何cとするか。近くの市場がその品を売っていれば、市場の買値より安くはならない | `"emeraldPrice": 50` |
-| `villager.production` | `true` | true / false | 村の村人の職業に合う品（農民は作物、漁師は魚、鍛冶屋は鉄の道具など）の入荷が速くなり、品不足になりにくくなる。村人は市場の規模を測る時（1日に1回）に数える | `"production": false` |
+| ★ `villager.production` | `true` | true / false | 村の村人の職業に合う品（農民は作物、漁師は魚、鍛冶屋は鉄の道具など）の入荷が速くなり、品不足になりにくくなる。村人は市場の規模を測る時（1日に1回）に数える | `"production": false` |
 | `villager.productionPerLevel` | `0.1` | 0〜1 | 職業に合う村人のレベル（見習い1〜達人5）の合計1つにつき、入荷の速さがこれだけ増える | `"productionPerLevel": 0.05` |
 | `villager.productionMax` | `1.0` | 0〜5 | 村人の仕事による入荷の増え方の上限（入荷の速さは最大で 1 + この値 倍） | `"productionMax": 0.5` |
 | `villager.productionPricePerLevel` | `0.01` | 0〜0.5 | 職業に合う村人のレベルの合計1つにつき、その品の基準価格がこれだけ（割合）安くなる | `"productionPricePerLevel": 0.005` |
 | `villager.productionPriceMax` | `0.15` | 0〜0.9 | 村人の仕事による値下がりの上限（0.15 なら 15% 引きまで） | `"productionPriceMax": 0.1` |
 | `villager.productionExtraGoods` | `3` | 0〜10 | 熟練者・達人の村人1人につき、その職業の品が市場に1つ増える。その上限（0 で増やさない） | `"productionExtraGoods": 0` |
-| `villager.shopping` | `true` | true / false | 村の村人が毎日の暮らしに要る品（パン・野菜・肉・魚・松明など）を市場の在庫から買う。その品は入荷が遅くなり、値段が少し上がる | `"shopping": false` |
+| ★ `villager.shopping` | `true` | true / false | 村の村人が毎日の暮らしに要る品（パン・野菜・肉・魚・松明など）を市場の在庫から買う。その品は入荷が遅くなり、値段が少し上がる | `"shopping": false` |
 | `villager.shoppingPerVillager` | `1.0` | 0〜10 | 村人1人が1日に買う量（パン 0.2個など）に掛ける倍率 | `"shoppingPerVillager": 0.5` |
 | `villager.shoppingPriceMax` | `0.2` | 0〜2 | 村人の買い物による値上がりの上限（基準価格は最大で 1 + この値 倍） | `"shoppingPriceMax": 0.1` |
-| `villager.transport` | `true` | true / false | 村人のいる市場が1日に1回、余った在庫を近くの市場の足りない品へ運び、相手の余った品を持ち帰る（村の荷車） | `"transport": false` |
+| ★ `villager.transport` | `true` | true / false | 村人のいる市場が1日に1回、余った在庫を近くの市場の足りない品へ運び、相手の余った品を持ち帰る（村の荷車） | `"transport": false` |
 | `villager.transportRange` | `512` | 16〜4096 | 荷車が行く市場までのブロック数（同じディメンションの近い3つから日替わり） | `"transportRange": 1024` |
 | `villager.transportPerVillager` | `1.0` | 0〜10 | 荷車が1日に運ぶ品の数＝村人の数 × この値 | `"transportPerVillager": 0.5` |
 | `villager.transportMax` | `64` | 0〜1024 | 荷車が1日に運ぶ品の数の上限（行きと帰りの合計） | `"transportMax": 32` |
 | `villager.transportPressure` | `0.5` | 0〜2 | 運んだ1個ごとに、余っていた市場の安値と足りなかった市場の高値がこれだけ元に戻る（0 で値段は動かさない） | `"transportPressure": 0` |
-| `villager.goals` | `true` | true / false | 村人のいる村が作業目標（畑を広げる・鍛冶場を直すなど）を出し、資材とコインを集めて完成させると作業場のレベルが上がる（村の作業目標） | `"goals": false` |
+| ★ `villager.goals` | `true` | true / false | 村人のいる村が作業目標（畑を広げる・鍛冶場を直すなど）を出し、資材とコインを集めて完成させると作業場のレベルが上がる（村の作業目標） | `"goals": false` |
 | `villager.goalMinVillagers` | `3` | 0〜100 | 作業目標を出す村の村人の数（無職も含む） | `"goalMinVillagers": 5` |
 | `villager.goalMaxLevel` | `3` | 1〜10 | 作業場（作業目標の種類ごと）のレベルの上限 | `"goalMaxLevel": 5` |
 | `villager.goalStockPerLevel` | `0.25` | 0〜2 | 作業場のレベル1つにつき、その作業場の品の目標在庫がこれだけ（割合）増える | `"goalStockPerLevel": 0.5` |
@@ -566,15 +568,15 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `reputation.enabled` | `true` | true / false | 評判を使う。OFF にすると全員レベル0で、評判は上下しない | `"enabled": false` |
+| ★ `reputation.enabled` | `true` | true / false | 評判を使う。OFF にすると全員レベル0で、評判は上下しない | `"enabled": false` |
 | `reputation.levelThresholds` | `[50, 150, 400, 1000, 2500]` | 昇順の整数5つ | レベル1〜5に必要なポイント | `"levelThresholds": [30, 100, 300, 800, 2000]` |
-| `reputation.halfLifeDays` | `30.0` | 0〜1000 | ポイントが半分になる日数（ゲーム内）。0 で減らない | `"halfLifeDays": 0` |
+| ★ `reputation.halfLifeDays` | `30.0` | 0〜1000 | ポイントが半分になる日数（ゲーム内）。0 で減らない | `"halfLifeDays": 0` |
 | `reputation.pointsPerCoin` | `0.01` | 0〜10 | 取引1cあたりのポイント（0.01 で 100c＝1ポイント） | `"pointsPerCoin": 0.02` |
 | `reputation.shortageMultiplier` | `2.0` | 1〜10 | 品不足の商品を売った時の倍率 | `"shortageMultiplier": 3.0` |
 | `reputation.questPoints` | `[10, 25, 50]` | 整数3つ | ★1〜3の依頼を納めた時のポイント | `"questPoints": [5, 20, 60]` |
 | `reputation.acceptedQuestMultiplier` | `1.5` | 1〜10 | 自分が受けた依頼を納めた時の倍率 | `"acceptedQuestMultiplier": 2.0` |
 | `reputation.villagerTradePoints` | `1.0` | 0〜1000 | 市場の近くの村人と1回取引するごとのポイント | `"villagerTradePoints": 0.5` |
-| `reputation.attackPenalty` | `20.0` | 0〜100000 | 市場の近くの村人・商人に1回ダメージを与えると減るポイント | `"attackPenalty": 50` |
+| ★ `reputation.attackPenalty` | `20.0` | 0〜100000 | 市場の近くの村人・商人に1回ダメージを与えると減るポイント | `"attackPenalty": 50` |
 | `reputation.killPenalty` | `100.0` | 0〜100000 | 市場の近くの村人・商人を倒すと減るポイント | `"killPenalty": 500` |
 | `reputation.questFailPenalty` | `10.0` | 0〜100000 | 受けた依頼が期限切れになった時、★1つあたりに減るポイント | `"questFailPenalty": 0` |
 | `reputation.priceBonusPerLevel` | `0.01` | 0〜0.05 | レベルごとに買値を安く・売値を高くする割合（商品ごとに上限あり） | `"priceBonusPerLevel": 0.005` |
@@ -589,11 +591,11 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `development.enabled` | `true` | true / false | 村の発展を使う。OFF にすると「発展」タブが消え、発展度も貯まらない（建っている建物の効果は残る） | `"enabled": false` |
+| ★ `development.enabled` | `true` | true / false | 村の発展を使う。OFF にすると「発展」タブが消え、発展度も貯まらない（建っている建物の効果は残る） | `"enabled": false` |
 | `development.dimensions` | `["minecraft:overworld"]` | 次元 ID の一覧 | 村の発展を使える次元 | `"dimensions": ["minecraft:overworld", "minecraft:the_nether"]` |
 | `development.pointsPerCoin` | `1.0` | 0〜100 | コインの寄付 1c あたりの発展度 | `"pointsPerCoin": 0.5` |
-| `development.requireMaterials` | `true` | true / false | ほしい資材を全部寄付するまで建物を建てられないようにする | `"requireMaterials": false` |
-| `development.materialCountMultiplier` | `4.0` | 0.1〜100 | 建物のデータの資材の数に掛ける倍率（必要な数＝データの数×倍率、切り上げ） | `"materialCountMultiplier": 2.0` |
+| ★ `development.requireMaterials` | `true` | true / false | ほしい資材を全部寄付するまで建物を建てられないようにする | `"requireMaterials": false` |
+| ★ `development.materialCountMultiplier` | `4.0` | 0.1〜100 | 建物のデータの資材の数に掛ける倍率（必要な数＝データの数×倍率、切り上げ） | `"materialCountMultiplier": 2.0` |
 | `development.materialMultiplier` | `1.5` | 0〜10 | 資材の寄付の発展度（基準価格×個数に掛ける） | `"materialMultiplier": 2.0` |
 | `development.questRewardRatio` | `0.5` | 0〜10 | 依頼の報酬のうち発展度になる割合 | `"questRewardRatio": 1.0` |
 | `development.tradePointsPerCoin` | `0.02` | 0〜1 | 取引額 1c あたりの発展度 | `"tradePointsPerCoin": 0` |
@@ -602,13 +604,13 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `development.levelBonusThresholds` | `[2, 4]` | 昇順の整数（1〜4、4つまで） | レベルのボーナス +1、+2 … になる完成した建物の数 | `"levelBonusThresholds": [1, 2, 3, 4]` |
 | `development.buildReputationLevel` | `2` | 0〜5 | 建物を選べる評判のレベル（0 で誰でも） | `"buildReputationLevel": 0` |
 | `development.maxConcurrentBuilds` | `1` | 1〜4 | 1つの市場で同時に建設中にできる数 | `"maxConcurrentBuilds": 2` |
-| `development.buildDays` | `2.0` | 0〜100 | 建物が完成するまでの日数（ゲーム内） | `"buildDays": 0.5` |
+| ★ `development.buildDays` | `2.0` | 0〜100 | 建物が完成するまでの日数（ゲーム内） | `"buildDays": 0.5` |
 | `development.siteRadius` | `32` | 8〜64 | 建てる場所と杭を探す、市場の中心からの水平距離（市場レベル1の時） | `"siteRadius": 48` |
 | `development.siteRadiusPerLevel` | `8` | 0〜16 | 市場レベルが1上がるごとに、上の距離が広がるブロック数（最大64） | `"siteRadiusPerLevel": 0` |
 | `development.siteSearchLimit` | `4096` | 16〜4096 | 1回の場所探しで調べる地点の数 | `"siteSearchLimit": 1024` |
 | `development.rebuildCostRatio` | `0.5` | 0〜1 | 壊れた建物を建て直す時の発展度の割合 | `"rebuildCostRatio": 1.0` |
 | `development.constructionEffects` | `true` | true / false | 建設中の場所に点線の枠・木くず・作業の音を出す | `"constructionEffects": false` |
-| `development.protectFacilities` | `false` | true / false | 完成した建物をサバイバルで壊せない・爆発で壊れないようにする | `"protectFacilities": true` |
+| ★ `development.protectFacilities` | `false` | true / false | 完成した建物をサバイバルで壊せない・爆発で壊れないようにする | `"protectFacilities": true` |
 | `development.warehouseStockMultiplier` | `1.5` | 1〜10 | 倉庫：在庫上限の倍率 | `"warehouseStockMultiplier": 2.0` |
 | `development.warehouseRestockMultiplier` | `1.5` | 1〜10 | 倉庫：補充の速さの倍率 | `"warehouseRestockMultiplier": 2.0` |
 | `development.questHallExtraQuests` | `2` | 0〜10 | 依頼所：増える依頼の枠 | `"questHallExtraQuests": 3` |
@@ -653,9 +655,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `staff.enabled` | `true` | true / false | 雇い人を使う。OFF にすると雇えず、雇い人は止まり、「雇い人」タブも出ない（まだ雇い人がいる人にも出て、所持金と品の受け取り・解雇ができる） | `"enabled": false` |
-| `staff.maxPerPlayer` | `3` | 0〜50 | 1人が同時に雇える人数（辞めた雇い人は数えない） | `"maxPerPlayer": 5` |
-| `staff.minReputationLevel` | `2` | 0〜5 | 雇うのに必要な、その村での評判のレベル（2＝常連。評判が OFF の時は条件なし） | `"minReputationLevel": 0` |
+| ★ `staff.enabled` | `true` | true / false | 雇い人を使う。OFF にすると雇えず、雇い人は止まり、「雇い人」タブも出ない（まだ雇い人がいる人にも出て、所持金と品の受け取り・解雇ができる） | `"enabled": false` |
+| ★ `staff.maxPerPlayer` | `3` | 0〜50 | 1人が同時に雇える人数（辞めた雇い人は数えない） | `"maxPerPlayer": 5` |
+| ★ `staff.minReputationLevel` | `2` | 0〜5 | 雇うのに必要な、その村での評判のレベル（2＝常連。評判が OFF の時は条件なし） | `"minReputationLevel": 0` |
 | `staff.carrierHireFee` / `staff.clerkHireFee` | `300` / `300` | 0〜100000000 | 運び屋・番頭の契約金（銅換算。固定の給金がある時は最初の1日の分を含む） | `"carrierHireFee": 1000` |
 | `staff.carrierWagePerDay` / `staff.clerkWagePerDay` | `0` / `0` | 0〜100000000 | 働いた日ごとの固定の給金（雇い人の所持金から払う。足りないと休む。既定ではどちらも歩合だけ） | `"clerkWagePerDay": 10` |
 | `staff.carrierCommission` | `0.2` | 0〜1 | 運び屋の歩合：往復ごとの利益（売上 − 売った品の仕入れ値）のこの割合を払う。利益が無い往復は払わない | `"carrierCommission": 0.3` |
@@ -670,7 +672,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `staff.accidentLossMin` / `staff.accidentLossMax` | `0.1` / `0.3` | 0〜1 | 事故で失う荷の割合の範囲 | `"accidentLossMax": 0.5` |
 | `staff.accidentRestDays` | `0.5` | 0〜30 | 事故のあと休む日数 | `"accidentRestDays": 1.0` |
 | `staff.quitChance` | `0` | 0〜1 | 事故のあと運び屋が辞める確率（残りの荷も失う。契約金は戻らない） | `"quitChance": 0.2` |
-| `staff.notifyChat` | `true` | true / false | 事故・辞めた・給金が払えない・売り切れ・品を決めた運び屋が儲からなくなった、を雇った人のチャットで知らせる | `"notifyChat": false` |
+| ★ `staff.notifyChat` | `true` | true / false | 事故・辞めた・給金が払えない・売り切れ・品を決めた運び屋が儲からなくなった、を雇った人のチャットで知らせる | `"notifyChat": false` |
 | `staff.carrierBackhaul` | `true` | true / false | 運び屋の帰り荷：行き先で、雇った村で高く売れる品を自動で選んで仕入れ、帰ってから売る | `"carrierBackhaul": false` |
 | `staff.clerkCommission` | `0.1` | 0〜1 | 番頭の給金：売るたびに売上のこの割合を取る（残りが所持金に入る）。商人組合の会館があると 0.75 倍 | `"clerkCommission": 0.2` |
 | `staff.clerkPriceImpact` | `0.5` | 0.05〜1 | 番頭が1個売るごとに相場が動く量（プレイヤーは 1）。小さいほど同じ下限までに多く・速く売れる | `"clerkPriceImpact": 1.0` |
@@ -693,7 +695,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `staff.explorerSkillMax` | `0.45` | 0〜1 | その合計の上限（0.45 で 45%）。0 で腕は上がらない | `"explorerSkillMax": 0.6` |
 | `staff.explorerExpeditions` | `true` | true / false | AK Spare Earth を入れている時、探検家を今の世代の資源ワールドの遺跡へも送れる | `"explorerExpeditions": false` |
 | `staff.explorerExpeditionFee` | `1.5` | 0〜10 | 資源ワールドの遺跡へ送る時、探検家の給金に掛ける倍率 | `"explorerExpeditionFee": 2` |
-| `staff.showEmployees` | `true` | true / false | 番頭と、雇った村にいる運び屋を、市場の近くに村人として立たせる（話しかけると雇い人タブが開く） | `"showEmployees": false` |
+| ★ `staff.showEmployees` | `true` | true / false | 番頭と、雇った村にいる運び屋を、市場の近くに村人として立たせる（話しかけると雇い人タブが開く） | `"showEmployees": false` |
 
 ## 自分の商会（company）
 
@@ -701,22 +703,22 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `company.enabled` | `true` | true / false | 自分の商会を興し、村に支店を出せる。OFF でも、商会の資金を出す・商会をたたむことはできる | `"enabled": false` |
-| `company.foundingCost` | `5000` | 0〜1,000,000,000 | 商会を興す時に払う額（c） | `"foundingCost": 10000` |
+| ★ `company.enabled` | `true` | true / false | 自分の商会を興し、村に支店を出せる。OFF でも、商会の資金を出す・商会をたたむことはできる | `"enabled": false` |
+| ★ `company.foundingCost` | `5000` | 0〜1,000,000,000 | 商会を興す時に払う額（c） | `"foundingCost": 10000` |
 | `company.minReputationLevel` | `2` | 0〜5 | 創業する村・支店を出す村で要る評判の段階（2 = 常連、0 で条件なし） | `"minReputationLevel": 1` |
 | `company.branchCost` | `2000` | 0〜1,000,000,000 | 本店を除く1つ目の支店の費用（c）。2つ目からは、この額ずつ高くなる | `"branchCost": 1000` |
-| `company.maxBranches` | `8` | 1〜8 | 本店を含む支店の数の上限（商人の位が低いうちは、これより少ない） | `"maxBranches": 4` |
+| ★ `company.maxBranches` | `8` | 1〜8 | 本店を含む支店の数の上限（商人の位が低いうちは、これより少ない） | `"maxBranches": 4` |
 | `company.branchUpkeep` | `80` | 0〜1,000,000 | 本店以外の支店1つの1日の維持費（c）。持ち主がゲームに入った日だけかかる | `"branchUpkeep": 0` |
 | `company.moveCost` | `2000` | 0〜1,000,000,000 | 本店をほかの支店へ移す費用（c） | `"moveCost": 500` |
 | `company.branchesPerStaff` | `2` | 0〜8 | 本店以外の支店がこの数だけ開いているごとに、雇い人の上限が1人増える（0 で増えない） | `"branchesPerStaff": 1` |
 | `company.halfLifeDays` | `10` | 0〜1000 | 村で貯めた商い点が半分に減るまでの日数（0 で減らない） | `"halfLifeDays": 20` |
 | `company.dailyPoints` | `2000` | 0〜1,000,000 | 1つの村で1日に貯まる商い点の上限 | `"dailyPoints": 5000` |
 | `company.rivalStrength` | `1.0` | 0〜100 | 村で勢力を争う8つの商会の点の倍率（小さいほど勢力を取りやすい） | `"rivalStrength": 0.5` |
-| `company.matchChancePerDay` | `0.3` | 0〜1 | 商会が勝負を挑んでくる1日の確率（0 で挑まれない） | `"matchChancePerDay": 0.1` |
+| ★ `company.matchChancePerDay` | `0.3` | 0〜1 | 商会が勝負を挑んでくる1日の確率（0 で挑まれない） | `"matchChancePerDay": 0.1` |
 | `company.matchIntervalDays` | `7` | 0〜1000 | 勝負が終わってから（申し込みを断ってから）、次に挑まれるまでの最も短い日数 | `"matchIntervalDays": 14` |
 | `company.matchDays` | `7` | 1〜100 | 勝負の期間（日）。長いほど、売る額の目標も高くなる | `"matchDays": 5` |
 | `company.matchFee` | `500` | 0〜1,000,000,000 | 市場のレベル1つごとの参加費（c）。目標の半分を超えない。勝つと3倍になって戻る | `"matchFee": 200` |
-| `company.matchDifficulty` | `1.0` | 0.01〜100 | 勝つために売る額の倍率 | `"matchDifficulty": 0.5` |
+| ★ `company.matchDifficulty` | `1.0` | 0.01〜100 | 勝つために売る額の倍率 | `"matchDifficulty": 0.5` |
 | `company.matchMinGoal` | `500` | 0〜1,000,000,000 | 目標がこの額（c）より低くなる勝負は、商会が挑んでこない（0 でどんな額でも挑む）。`matchDifficulty` を下げた時は、これも下げる | `"matchMinGoal": 0` |
 | `company.hallDailyMultiplier` | `1.5` | 1〜10 | 村の建物「商会の本店」を建てた村で、本店に1日に入る商い点の上限の倍率 | `"hallDailyMultiplier": 2` |
 | `company.statueCost` | `50000` | 0〜1,000,000,000 | 商会の記念像を1つ作る費用（c） | `"statueCost": 10000` |
@@ -728,8 +730,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
 | `log.trades` | `true` | true / false | 誰が何をいくらで売買したか（銀行の出し入れも）と、雇い人の往復・市場イベント・遺跡の戦利品などの出来事をサーバーログに出す | `"trades": false` |
-| `command.permissionLevel` | `2` | 0〜4 | `/aktradeex` の管理用コマンドに必要な権限レベル（2＝OP） | `"permissionLevel": 3` |
-| `vanilla.disableVillagerTrades` | `false` | true / false | バニラの村人との交易をできなくする | `"disableVillagerTrades": true` |
+| ★ `command.permissionLevel` | `2` | 0〜4 | `/aktradeex` の管理用コマンドに必要な権限レベル（2＝OP） | `"permissionLevel": 3` |
+| ★ `vanilla.disableVillagerTrades` | `false` | true / false | バニラの村人との交易をできなくする | `"disableVillagerTrades": true` |
 
 ## 表示（client）
 
@@ -737,9 +739,9 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 
 | キー | 既定値 | 範囲 | 説明 | 設定例 |
 |---|---|---|---|---|
-| `client.showDebugTooltip` | `false` | true / false | 交易画面で商品の行にマウスを乗せると、基準価格・今の倍率・在庫・値段と在庫が戻るまでの時間を出す（設定画面では「相場の詳しい情報を表示」） | `"showDebugTooltip": true` |
-| `client.balancePosition` | `"INVENTORY_RIGHT"` | "INVENTORY_RIGHT" / "BELOW_SELL_SLOT" / "TOP_RIGHT" | 交易画面の所持金の表示位置（インベントリの右／売却枠の下／右上） | `"balancePosition": "TOP_RIGHT"` |
-| `client.trendPosition` | `"AFTER_REPUTATION"` | "AFTER_REPUTATION" / "TITLE_RIGHT" / "STATUS_ROW" | 交易画面の「流行」の表示位置（いちばん上の行の評判のすぐ後ろ／いちばん上の行の右端／一覧の下の状態表示の行の右端） | `"trendPosition": "STATUS_ROW"` |
+| ★ `client.showDebugTooltip` | `false` | true / false | 交易画面で商品の行にマウスを乗せると、基準価格・今の倍率・在庫・値段と在庫が戻るまでの時間を出す（設定画面では「相場の詳しい情報を表示」） | `"showDebugTooltip": true` |
+| ★ `client.balancePosition` | `"INVENTORY_RIGHT"` | "INVENTORY_RIGHT" / "BELOW_SELL_SLOT" / "TOP_RIGHT" | 交易画面の所持金の表示位置（インベントリの右／売却枠の下／右上） | `"balancePosition": "TOP_RIGHT"` |
+| ★ `client.trendPosition` | `"AFTER_REPUTATION"` | "AFTER_REPUTATION" / "TITLE_RIGHT" / "STATUS_ROW" | 交易画面の「流行」の表示位置（いちばん上の行の評判のすぐ後ろ／いちばん上の行の右端／一覧の下の状態表示の行の右端） | `"trendPosition": "STATUS_ROW"` |
 | `client.sellAllExclude` | `[]` | アイテムIDの一覧 | 「まとめて売る」で売らないアイテム（確認の枠で行をクリックすると追加・削除される） | `"sellAllExclude": ["minecraft:diamond"]` |
 | `client.sellAllInclude` | `[]` | アイテムIDの一覧 | 道具・防具（最初から除外）のうち、「まとめて売る」で売るアイテム | `"sellAllInclude": ["minecraft:bow"]` |
 | `client.helpHint` | `true` | true / false | 交易画面の一覧の下の行に「右下の「？」で、このModの使い方を見られます」と出す（使い方を一度開くと自動で OFF になる。設定画面では「交易画面で使い方の案内を出す」） | `"helpHint": false` |

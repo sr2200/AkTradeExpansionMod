@@ -2,11 +2,13 @@ package com.akf.tradeexpansion.client.config;
 
 import com.akf.tradeexpansion.config.ConfigManager;
 import com.akf.tradeexpansion.config.ServerConfig;
+import com.akf.tradeexpansion.config.SettingGuide;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import dev.isxander.yacl3.api.ButtonOption;
 import dev.isxander.yacl3.api.ConfigCategory;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionDescription;
+import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.api.controller.DoubleFieldControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
@@ -14,21 +16,27 @@ import dev.isxander.yacl3.api.controller.IntegerFieldControllerBuilder;
 import dev.isxander.yacl3.api.controller.LongFieldControllerBuilder;
 import dev.isxander.yacl3.api.controller.StringControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
+import dev.isxander.yacl3.gui.YACLScreen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
- * YACL settings screen opened from Mod Menu (design G, Q35). Edits a copy of {@code config/ak_trade_expansion.json};
+ * YACL settings screen opened from Mod Menu (design G, Q35). It opens with the settings most
+ * players change ({@link SettingGuide}); a button on each tab shows them all. Edits a copy of {@code config/ak_trade_expansion.json};
  * while connected to a remote server only the client settings can be changed.
  */
 public final class ConfigScreen {
@@ -38,17 +46,21 @@ public final class ConfigScreen {
 	/** Connected to a server we do not host: server-side options are read-only. */
 	private final boolean serverLocked;
 
-	private ConfigScreen() {
+	/** Every setting under headings, not only {@link SettingGuide#BASIC}. */
+	private final boolean all;
+
+	private ConfigScreen(boolean all) {
+		this.all = all;
 		this.edit = ConfigManager.read(ConfigManager.path());
 		Minecraft mc = Minecraft.getInstance();
 		this.serverLocked = mc.level != null && mc.getSingleplayerServer() == null;
 	}
 
 	public static Screen create(Screen parent) {
-		return new ConfigScreen().build().generateScreen(parent);
+		return new ConfigScreen(false).build(parent).generateScreen(parent);
 	}
 
-	private YetAnotherConfigLib build() {
+	private YetAnotherConfigLib build(Screen parent) {
 		TradeExpansionConfig d = TradeExpansionConfig.defaults();
 		TradeExpansionConfig.Currency cur = edit.currency;
 		TradeExpansionConfig.Price price = edit.price;
@@ -57,7 +69,7 @@ public final class ConfigScreen {
 		TradeExpansionConfig.Market market = edit.market;
 		TradeExpansionConfig.Trade trade = edit.trade;
 
-		ConfigCategory.Builder currency = category("currency");
+		Tab currency = category("currency");
 		currency.option(intField("currency.emeraldCoinsPerBlock", d.currency.emeraldCoinsPerBlock, () -> cur.emeraldCoinsPerBlock, v -> cur.emeraldCoinsPerBlock = v, 0, 64))
 				.option(bool("currency.sneakUseExchange", d.currency.sneakUseExchange, () -> cur.sneakUseExchange, v -> cur.sneakUseExchange = v))
 				.option(bool("currency.allowMinting", d.currency.allowMinting, () -> cur.allowMinting, v -> cur.allowMinting = v))
@@ -68,7 +80,7 @@ public final class ConfigScreen {
 				.option(longField("currency.startingMoney", d.currency.startingMoney, () -> cur.startingMoney, v -> cur.startingMoney = v, 0, 1_000_000_000L))
 				.option(bool("currency.mobDropCoins", d.currency.mobDropCoins, () -> cur.mobDropCoins, v -> cur.mobDropCoins = v));
 
-		ConfigCategory.Builder priceCat = category("price")
+		Tab priceCat = category("price")
 				.option(doubleField("price.defaultSpread", d.price.defaultSpread, () -> price.defaultSpread, v -> price.defaultSpread = v, 0.05, 0.9))
 				.option(doubleField("price.defaultElasticity", d.price.defaultElasticity, () -> price.defaultElasticity, v -> price.defaultElasticity = v, 3, 10000))
 				.option(doubleField("price.minMultiplier", d.price.minMultiplier, () -> price.minMultiplier, v -> price.minMultiplier = v, 0.01, 1))
@@ -77,7 +89,7 @@ public final class ConfigScreen {
 				.option(doubleField("price.defaultMaxStockMultiplier", d.price.defaultMaxStockMultiplier, () -> price.defaultMaxStockMultiplier, v -> price.defaultMaxStockMultiplier = v, 1, 10))
 				.option(doubleField("price.globalMultiplier", d.price.globalMultiplier, () -> price.globalMultiplier, v -> price.globalMultiplier = v, 0.01, 100));
 
-		ConfigCategory.Builder recovery = category("recovery")
+		Tab recovery = category("recovery")
 				.option(doubleField("recovery.halfLifeDays", d.recovery.halfLifeDays, () -> rec.halfLifeDays, v -> rec.halfLifeDays = v, 0.05, 100))
 				.option(doubleField("recovery.restockMultiplier", d.recovery.restockMultiplier, () -> rec.restockMultiplier, v -> rec.restockMultiplier = v, 0, 100))
 				.option(doubleField("recovery.consumableMultiplier", d.recovery.consumableMultiplier, () -> rec.consumableMultiplier, v -> rec.consumableMultiplier = v, 0, 10))
@@ -89,7 +101,7 @@ public final class ConfigScreen {
 						.controller(o -> EnumControllerBuilder.create(o).enumClass(TradeExpansionConfig.RecoveryClock.class))));
 
 		// v0.27: goods added by the config file and the consumables lists (B-3) are picked from icons on their own screen.
-		ConfigCategory.Builder goods = category("goods")
+		Tab goods = category("goods")
 				.option(ButtonOption.createBuilder()
 						.name(Component.translatable(KEY + "goods_manager.open"))
 						.text(Component.translatable(KEY + "goods_manager.open.button"))
@@ -99,7 +111,7 @@ public final class ConfigScreen {
 						.available(!serverLocked && Minecraft.getInstance().level != null)
 						.build());
 
-		ConfigCategory.Builder distance = category("distance")
+		Tab distance = category("distance")
 				.option(doubleField("distance.mergeRadius", d.distance.mergeRadius, () -> dist.mergeRadius, v -> dist.mergeRadius = v, 8, 512))
 				.option(doubleField("distance.nearRadius", d.distance.nearRadius, () -> dist.nearRadius, v -> dist.nearRadius = v, 8, 100000))
 				.option(doubleField("distance.farRadius", d.distance.farRadius, () -> dist.farRadius, v -> dist.farRadius = v, 9, 100000))
@@ -127,7 +139,7 @@ public final class ConfigScreen {
 				.option(doubleField("freight.coachCargoRate", d.freight.coachCargoRate, () -> edit.freight.coachCargoRate, v -> edit.freight.coachCargoRate = v, 0, 1))
 				.option(intField("freight.coachCooldownSeconds", d.freight.coachCooldownSeconds, () -> edit.freight.coachCooldownSeconds, v -> edit.freight.coachCooldownSeconds = v, 0, 3600));
 
-		ConfigCategory.Builder marketCat = category("market")
+		Tab marketCat = category("market")
 				.option(intField("market.minGoods", d.market.minGoods, () -> market.minGoods, v -> market.minGoods = v, 1, 100))
 				.option(intField("market.maxGoods", d.market.maxGoods, () -> market.maxGoods, v -> market.maxGoods = v, 1, 100));
 		thresholds(marketCat, "market.levelThresholds.", d.market.levelThresholds, market.levelThresholds);
@@ -161,12 +173,12 @@ public final class ConfigScreen {
 				.option(bool("market.specialUseGrade", d.market.specialUseGrade, () -> market.specialUseGrade, v -> market.specialUseGrade = v))
 				.option(doubleField("market.specialPriceExponent", d.market.specialPriceExponent, () -> market.specialPriceExponent, v -> market.specialPriceExponent = v, 0, 2));
 
-		ConfigCategory.Builder wallet = category("wallet")
+		Tab wallet = category("wallet")
 				.option(longField("wallet.capacity", d.wallet.capacity, () -> edit.wallet.capacity, v -> edit.wallet.capacity = v, 1000, 1_000_000_000L))
 				.option(bool("wallet.autoCollect", d.wallet.autoCollect, () -> edit.wallet.autoCollect, v -> edit.wallet.autoCollect = v));
 
 		// T (v0.81): the merchant's notebook and the morning report
-		ConfigCategory.Builder notebook = category("notebook")
+		Tab notebook = category("notebook")
 				.option(bool("notebook.dailyReport", d.notebook.dailyReport, () -> edit.notebook.dailyReport, v -> edit.notebook.dailyReport = v))
 				.option(intField("notebook.keepDays", d.notebook.keepDays, () -> edit.notebook.keepDays, v -> edit.notebook.keepDays = v, 1, 30))
 				.option(intField("notebook.priceNotes", d.notebook.priceNotes, () -> edit.notebook.priceNotes, v -> edit.notebook.priceNotes = v, 0, 64))
@@ -181,7 +193,7 @@ public final class ConfigScreen {
 				.option(doubleField("merchant.specialtyMaxMultiplier", d.merchant.specialtyMaxMultiplier, () -> edit.merchant.specialtyMaxMultiplier, v -> edit.merchant.specialtyMaxMultiplier = v, 1, 10))
 				.option(doubleField("merchant.specialtyOtherDimensionMultiplier", d.merchant.specialtyOtherDimensionMultiplier, () -> edit.merchant.specialtyOtherDimensionMultiplier, v -> edit.merchant.specialtyOtherDimensionMultiplier = v, 1, 10));
 
-		ConfigCategory.Builder bank = category("bank")
+		Tab bank = category("bank")
 				.option(intField("bank.minMarketLevel", d.bank.minMarketLevel, () -> edit.bank.minMarketLevel, v -> edit.bank.minMarketLevel = v, 1, 5))
 				.option(longField("bank.cardFee", d.bank.cardFee, () -> edit.bank.cardFee, v -> edit.bank.cardFee = v, 0, 1_000_000L))
 				.option(doubleField("bank.cardTransactionFee", d.bank.cardTransactionFee, () -> edit.bank.cardTransactionFee, v -> edit.bank.cardTransactionFee = v, 0, 0.1))
@@ -206,7 +218,7 @@ public final class ConfigScreen {
 				.option(doubleField("stocks.eventSensitivity", d.stocks.eventSensitivity, () -> edit.stocks.eventSensitivity, v -> edit.stocks.eventSensitivity = v, 0, 10))
 				.option(doubleField("stocks.volumeSensitivity", d.stocks.volumeSensitivity, () -> edit.stocks.volumeSensitivity, v -> edit.stocks.volumeSensitivity = v, 0, 1));
 
-		ConfigCategory.Builder tradeCat = category("trade")
+		Tab tradeCat = category("trade")
 				.option(doubleField("trade.maxDistance", d.trade.maxDistance, () -> trade.maxDistance, v -> trade.maxDistance = v, 2, 32))
 				.option(intField("trade.maxPerTransaction", d.trade.maxPerTransaction, () -> trade.maxPerTransaction, v -> trade.maxPerTransaction = v, 1, 2304))
 				.option(doubleField("trade.priceTolerance", d.trade.priceTolerance, () -> trade.priceTolerance, v -> trade.priceTolerance = v, 0, 0.2))
@@ -229,7 +241,7 @@ public final class ConfigScreen {
 							v -> trade.bulkDiscounts.set(index, new TradeExpansionConfig.BulkTier(trade.bulkDiscounts.get(index).minQuantity(), v)), 0, 0.5));
 		}
 
-		ConfigCategory.Builder other = category("other")
+		Tab other = category("other")
 				.option(bool("log.trades", d.log.trades, () -> edit.log.trades, v -> edit.log.trades = v))
 				.option(intField("command.permissionLevel", d.command.permissionLevel, () -> edit.command.permissionLevel, v -> edit.command.permissionLevel = v, 0, 4))
 				.option(bool("worldgen.spawnStallsInVillages", d.worldgen.spawnStallsInVillages, () -> edit.worldgen.spawnStallsInVillages, v -> edit.worldgen.spawnStallsInVillages = v))
@@ -239,7 +251,7 @@ public final class ConfigScreen {
 
 		TradeExpansionConfig.Quest quest = edit.quest;
 		TradeExpansionConfig.Demand demand = edit.demand;
-		ConfigCategory.Builder village = category("village")
+		Tab village = category("village")
 				.option(intField("board.radius", d.board.radius, () -> edit.board.radius, v -> edit.board.radius = v, 64, 4096))
 				.option(intField("board.maxMarkets", d.board.maxMarkets, () -> edit.board.maxMarkets, v -> edit.board.maxMarkets = v, 1, 100))
 				.option(doubleField("board.dealThreshold", d.board.dealThreshold, () -> edit.board.dealThreshold, v -> edit.board.dealThreshold = v, 0.01, 1))
@@ -479,7 +491,7 @@ public final class ConfigScreen {
 
 		// M (v0.29): reputation of each player with each market.
 		TradeExpansionConfig.Reputation rep = edit.reputation;
-		ConfigCategory.Builder reputation = category("reputation")
+		Tab reputation = category("reputation")
 				.option(bool("reputation.enabled", d.reputation.enabled, () -> rep.enabled, v -> rep.enabled = v));
 		for (int i = 0; i < 5; i++) {
 			int index = i;
@@ -508,7 +520,7 @@ public final class ConfigScreen {
 		// N (v0.36): village development.
 		TradeExpansionConfig.Development dev = edit.development;
 		TradeExpansionConfig.Development dd = d.development;
-		ConfigCategory.Builder development = category("development")
+		Tab development = category("development")
 				.option(bool("development.enabled", dd.enabled, () -> dev.enabled, v -> dev.enabled = v))
 				.option(stringField("development.dimensions", String.join(", ", dd.dimensions), () -> String.join(", ", dev.dimensions),
 						v -> dev.dimensions = splitList(v)))
@@ -593,7 +605,7 @@ public final class ConfigScreen {
 		// Q (v0.48): hired staff.
 		TradeExpansionConfig.Staff st = edit.staff;
 		TradeExpansionConfig.Staff sd = d.staff;
-		ConfigCategory.Builder staff = category("staff")
+		Tab staff = category("staff")
 				.option(bool("staff.enabled", sd.enabled, () -> st.enabled, v -> st.enabled = v))
 				.option(intField("staff.maxPerPlayer", sd.maxPerPlayer, () -> st.maxPerPlayer, v -> st.maxPerPlayer = v, 0, 50))
 				.option(intField("staff.minReputationLevel", sd.minReputationLevel, () -> st.minReputationLevel, v -> st.minReputationLevel = v, 0, 5))
@@ -667,7 +679,7 @@ public final class ConfigScreen {
 				.option(longField("company.statueCost", d.company.statueCost, () -> edit.company.statueCost, v -> edit.company.statueCost = v, 0, 1_000_000_000L));
 
 		// Client settings are always editable.
-		ConfigCategory.Builder client = category("client")
+		Tab client = category("client")
 				.option(Option.<Boolean>createBuilder()
 						.name(Component.translatable(KEY + "client.showDebugTooltip"))
 						.description(OptionDescription.of(Component.translatable(KEY + "client.showDebugTooltip.desc")))
@@ -697,9 +709,8 @@ public final class ConfigScreen {
 
 		return YetAnotherConfigLib.createBuilder()
 				.title(Component.translatable(KEY + "title"))
-				.categories(List.of(currency.build(), priceCat.build(), goods.build(), recovery.build(), distance.build(), marketCat.build(),
-						wallet.build(), notebook.build(), bank.build(), tradeCat.build(), village.build(), reputation.build(), development.build(), staff.build(), other.build(),
-						client.build()))
+				.categories(Stream.of(currency, priceCat, goods, recovery, distance, marketCat, wallet, notebook, bank, tradeCat, village,
+						reputation, development, staff, other, client).map(tab -> tab(tab, parent)).toList())
 				.save(this::save)
 				.build();
 	}
@@ -734,8 +745,80 @@ public final class ConfigScreen {
 
 	// ---- option helpers ----
 
-	private static ConfigCategory.Builder category(String name) {
-		return ConfigCategory.createBuilder().name(Component.translatable(KEY + "category." + name));
+	private static Tab category(String name) {
+		return new Tab(name, new ArrayList<>());
+	}
+
+	/** One tab: its options in order. Which of them are shown, and under which headings, is decided at the end ({@link #tab}). */
+	private record Tab(String name, List<Option<?>> options) {
+		Tab option(Option<?> option) {
+			options.add(option);
+			return this;
+		}
+	}
+
+	/** The setting an option edits ({@code quest.durationDays}; the entries of a list of numbers share one), or "" for a button. */
+	private static String keyOf(Option<?> option) {
+		if (option instanceof ButtonOption || !(option.name().getContents() instanceof TranslatableContents name)) return "";
+		String[] parts = name.getKey().substring(KEY.length()).split("\\.");
+		return parts[0] + "." + parts[1];
+	}
+
+	/**
+	 * The most used settings only, with a button to the rest; or every setting, under headings that start folded when
+	 * there is more than one (YACL's search opens them and looks through all tabs).
+	 */
+	private ConfigCategory tab(Tab tab, Screen parent) {
+		ConfigCategory.Builder builder = ConfigCategory.createBuilder().name(Component.translatable(KEY + "category." + tab.name()));
+		if (!all) {
+			int hidden = 0;
+			for (Option<?> option : tab.options()) {
+				String key = keyOf(option);
+				if (key.isEmpty() || SettingGuide.BASIC.contains(key)) builder.option(option);
+				else hidden++;
+			}
+			if (hidden > 0) builder.option(showAll(tab, hidden, parent));
+			return builder.build();
+		}
+		Map<String, List<Option<?>>> sections = new LinkedHashMap<>();
+		for (Option<?> option : tab.options()) {
+			String key = keyOf(option);
+			if (key.isEmpty()) builder.option(option);
+			else sections.computeIfAbsent(SettingGuide.section(key), k -> new ArrayList<>()).add(option);
+		}
+		if (sections.size() == 1) {
+			sections.values().iterator().next().forEach(builder::option);
+			return builder.build();
+		}
+		sections.forEach((name, options) -> builder.group(OptionGroup.createBuilder()
+				.name(Component.translatable(KEY + "section." + name))
+				.collapsed(true)
+				.options(options)
+				.build()));
+		return builder.build();
+	}
+
+	/** Opens the screen again with every setting, on the same tab. Unsaved changes stay: they have to be saved or undone first. */
+	private ButtonOption showAll(Tab tab, int hidden, Screen parent) {
+		return ButtonOption.createBuilder()
+				.name(Component.translatable(KEY + "show_all", hidden))
+				.text(Component.translatable(KEY + "show_all.button"))
+				.description(OptionDescription.of(Component.translatable(KEY + "show_all.desc")))
+				.action((screen, option) -> {
+					if (screen.pendingChanges()) {
+						screen.setSaveButtonMessage(Component.translatable("yacl.gui.save_before_exit").withStyle(ChatFormatting.RED),
+								Component.translatable("yacl.gui.save_before_exit.tooltip"));
+						return;
+					}
+					YACLScreen full = (YACLScreen) new ConfigScreen(true).build(parent).generateScreen(parent);
+					Minecraft.getInstance().gui.setScreen(full);
+					for (int i = 0; i < full.config.categories().size(); i++) {
+						if (full.config.categories().get(i).name().equals(Component.translatable(KEY + "category." + tab.name()))) {
+							full.tabNavigationBar.selectTab(i, false);
+						}
+					}
+				})
+				.build();
 	}
 
 	private OptionDescription description(String key) {
@@ -752,7 +835,7 @@ public final class ConfigScreen {
 		return builder.available(!serverLocked).build();
 	}
 
-	private void thresholds(ConfigCategory.Builder category, String prefix, List<Integer> defaults, List<Integer> values) {
+	private void thresholds(Tab category, String prefix, List<Integer> defaults, List<Integer> values) {
 		for (int i = 0; i < 4; i++) {
 			int index = i;
 			category.option(intField(prefix + i, defaults.get(i), () -> values.get(index), v -> values.set(index, v), 0, 100000));

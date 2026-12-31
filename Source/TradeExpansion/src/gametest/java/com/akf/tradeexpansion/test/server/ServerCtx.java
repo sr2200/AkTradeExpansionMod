@@ -261,8 +261,18 @@ public final class ServerCtx {
 			channel.runPendingTasks();
 			channel.flushOutbound();
 		}
-		while (channel != null && (msg = channel.readOutbound()) != null) list.add(msg);
+		while (channel != null && (msg = channel.readOutbound()) != null) {
+			list.add(msg);
+			if (msg instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket p && PacketCheck.ours(p.payload())) {
+				PacketCheck.roundTrip(server().registryAccess(), p.payload());
+			}
+		}
 		return list;
+	}
+
+	/** Also checks the packets the case did not look at (see {@link PacketCheck}). */
+	void checkPackets() {
+		List.copyOf(channels.keySet()).forEach(this::sent);
 	}
 
 	/** Forgets the packets sent so far, so the next checks see only what comes after. */
@@ -286,7 +296,10 @@ public final class ServerCtx {
 		List<String> out = new ArrayList<>();
 		for (Object msg : sent(player)) {
 			if (msg instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket p) {
-				out.add(p.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : p.content().getString());
+				// A command's failure arrives inside an empty red text.
+				net.minecraft.network.chat.Component text = p.content().getContents() == net.minecraft.network.chat.contents.PlainTextContents.EMPTY
+						&& p.content().getSiblings().size() == 1 ? p.content().getSiblings().getFirst() : p.content();
+				out.add(text.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : text.getString());
 			}
 		}
 		return out;

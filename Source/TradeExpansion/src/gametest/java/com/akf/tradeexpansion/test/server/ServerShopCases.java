@@ -193,6 +193,18 @@ final class ServerShopCases {
 					c.registry().addClockOffset(PriceModel.TICKS_PER_DAY * 3);
 					ShopService.update(level, shelf, false);
 					that(shelf.container().getItem(0).getCount() == 8, "sold while shops are off: %d left", shelf.container().getItem(0).getCount());
+					// Shift-click: to the player and back, nothing lost or doubled.
+					int carried = player.getInventory().countItem(item);
+					menu.quickMoveStack(player, 0);
+					that(shelf.container().getItem(0).isEmpty() && player.getInventory().countItem(item) == carried + 8,
+							"shift-click from the shelf: %d in the inventory (%d before)", player.getInventory().countItem(item), carried);
+					for (int i = ShopShelfBlockEntity.SLOTS; i < menu.slots.size() && shelf.container().getItem(0).isEmpty(); i++) {
+						if (menu.getSlot(i).getItem().is(item)) menu.quickMoveStack(player, i);
+					}
+					int moved = shelf.container().getItem(0).getCount();
+					that(moved >= 8 && player.getInventory().countItem(item) == carried + 8 - moved,
+							"shift-click to the shelf: %d on it, %d in the inventory", moved, player.getInventory().countItem(item));
+					shelf.container().getItem(0).setCount(8);
 					player.closeContainer();
 					c.config(cfg -> cfg.shop.enabled = true);
 
