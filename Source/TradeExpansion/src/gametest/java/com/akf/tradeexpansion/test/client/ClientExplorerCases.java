@@ -277,6 +277,7 @@ final class ClientExplorerCases {
 			// AB-2 (v1.85): the targets of adventure requests and maps for sale are never farther than adventure.maxDistance
 			int limit = 3000;
 			int targets = 0;
+			List<String> outOfReach = new ArrayList<>();
 			for (String id : TradeExpansionConfig.get().adventure.exploreStructures) {
 				Double distance = world.getServer().computeOnServer(server -> {
 					TradeExpansionConfig.get().adventure.maxDistance = limit;
@@ -286,12 +287,17 @@ final class ClientExplorerCases {
 					BlockPos target = AdventureService.findTarget(level, market, structure, 0, MarketClock.now(level));
 					return target == null ? null : market.horizontalDistanceTo(target);
 				});
-				if (distance == null) continue;
+				if (distance == null) {
+					if (world.getServer().computeOnServer(server -> !placed(server, id))) continue;
+					outOfReach.add(id);
+					continue;
+				}
 				targets++;
 				check(distance <= limit, "%s is a target %s blocks away", id, distance);
 			}
 			check(targets > 0, "no target for adventure requests within %s blocks of %s", limit, market.center());
 			notTheSamePlace(world, market);
+			explorationsAreFound(world, market, outOfReach);
 		} finally {
 			world.getServer().runOnServer(server -> ExplorerSites.clear());
 			world.close();
@@ -313,6 +319,48 @@ final class ClientExplorerCases {
 		});
 		AutotestReport.LOGGER.info("targets for {}: {}, then {}", id, first, other);
 		check(other != null && !other.equals(first), "the target after %s is %s", first, other);
+	}
+
+	/** Whether the overworld generates structures of the kind {@code id}. */
+	private static boolean placed(MinecraftServer server, String id) {
+		var structure = server.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(Identifier.parse(id)).orElse(null);
+		return structure != null && !server.overworld().getChunkSource().getGeneratorState().getPlacementsForStructure(structure).isEmpty();
+	}
+
+	/** AB-2 (v2.21): an exploration goes on to another kind of structure when the first one is not within reach. */
+	private static void explorationsAreFound(TestSingleplayerContext world, Market market, List<String> outOfReach) {
+		check(!outOfReach.isEmpty(), "every kind of structure is within reach of %s: nothing to go on from", market.center());
+		// One kind within reach among others that are not (fewer than the kinds searched for one request)
+		List<String> kinds = new ArrayList<>(outOfReach.subList(0, Math.min(5, outOfReach.size())));
+		kinds.add("minecraft:ruined_portal");
+		int days = 10;
+		int posted = 0;
+		for (int i = 0; i < days; i++) {
+			int day = i;
+			posted += world.getServer().computeOnServer(server -> {
+				TradeExpansionConfig.Adventure config = TradeExpansionConfig.get().adventure;
+				double chance = config.requestChance, bounties = config.bountyShare;
+				boolean escort = config.escort;
+				List<String> structures = config.exploreStructures;
+				config.exploreStructures = kinds;
+				config.requestChance = 1;
+				config.bountyShare = 0;
+				config.escort = false;
+				try {
+					market.requests().removeIf(r -> r.isAdventure());
+					long now = MarketClock.now(server.overworld()) + day * 24_000L; // the searches of another day
+					AdventureService.fill(server, market, new java.util.Random(day), now);
+					return (int) AdventureService.count(market);
+				} finally {
+					config.requestChance = chance;
+					config.bountyShare = bounties;
+					config.escort = escort;
+					config.exploreStructures = structures;
+				}
+			});
+		}
+		AutotestReport.LOGGER.info("explorations: {} of {} days, one kind within reach among {}", posted, days, kinds);
+		check(posted == days, "only %s explorations in %s days, one kind is within reach among %s", posted, days, kinds);
 	}
 
 	private static BlockPos target(MinecraftServer server, Market market, Identifier id) {

@@ -279,6 +279,8 @@ section('冒険の依頼（探検・懸賞・遺跡の品）', posted('explore|b
 	p(`行き先：${Object.keys(places).length}か所。2回以上出た所：${again.map(e => `${short(e[0])} ${e[1]}回`).join('、') || 'なし'}`);
 	const done = all(/ REPORT (\w+) (\S+) @market#\d+ reward=([\d,]+)c/).filter(m => m[1] !== 'escort' && m[1] !== 'expedition');
 	p(`果たした：${done.map(m => `${m[1]} ${short(m[2])} ${m[3]}c`).join('、') || 'なし'}`);
+	const none = all(/has no place for a (\w+) request \((\d+) kinds searched\)/);
+	if (none.length) p(`行き先が見つからず出なかった：${count(none.map(m => m[1]))}`);
 	p(`村の発見：${all(/found the village of market #/).length}回、襲撃のお礼：${all(/defended market #/).length}回`);
 });
 section('行商人の護衛', all(/ REPORT escort .*reward=([\d,]+)c/), ms => p(`果たした ${ms.length}回（${ms.map(m => `${m[1]}c`).join('、')}）、出た依頼 ${all(/posts an escort request/).length}、`
