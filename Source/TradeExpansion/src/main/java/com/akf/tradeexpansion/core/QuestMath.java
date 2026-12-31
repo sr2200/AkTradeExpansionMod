@@ -63,4 +63,13 @@ public final class QuestMath {
 		double progress = 1 - left / total;
 		return progress >= (done + 1) / (double) (planned + 1);
 	}
+
+	/**
+	 * AB-18 (v2.22): whether an attack that brought out {@code spawned} raiders counts. One that found no place for them
+	 * (on water, high up) is tried again further on, but once the next attack is due too it is given up: the attacks
+	 * that were missed must not come all at once.
+	 */
+	public static boolean ambushCounts(int spawned, int done, int planned, double left, double total) {
+		return spawned > 0 || ambushDue(done + 1, planned, left, total);
+	}
 }

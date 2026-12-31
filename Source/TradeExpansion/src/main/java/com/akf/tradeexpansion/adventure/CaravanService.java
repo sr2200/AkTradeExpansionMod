@@ -1,5 +1,9 @@
 package com.akf.tradeexpansion.adventure;
 
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.QuestMath;
 import com.akf.tradeexpansion.market.Market;
@@ -17,11 +21,15 @@ import net.minecraft.world.item.ItemStack;
 /**
  * AB-18 (v1.58): raiders go for the cargo crates. A player carrying a crate of a transport request (J-2) is attacked
  * {@code quest.transportAmbushes} times on the way, spread over the distance like the escorts' ambushes (AB-17); the
- * transport rewards are higher for it ({@code quest.transportAmbushReward}). The crate counts its attacks.
+ * transport rewards are higher for it ({@code quest.transportAmbushReward}). The crate counts its attacks;
+ * one without a place for the raiders is not counted and tried again a second later (v2.22).
  */
 public final class CaravanService {
 	/** No attack this close to the destination (the village guards it). */
 	private static final double SAFE_RADIUS = 32;
+
+	/** The players whose attack is waiting for a place, so that the log tells it only once. */
+	private static final Set<ServerPlayer> WAITING = Collections.newSetFromMap(new WeakHashMap<>());
 
 	private CaravanService() {
 	}
@@ -55,9 +63,17 @@ public final class CaravanService {
 			double dz = player.getZ() - (cargo.destinationCenter().getZ() + 0.5);
 			double left = Math.sqrt(dx * dx + dz * dz);
 			if (left <= SAFE_RADIUS || !QuestMath.ambushDue(cargo.ambushes(), config.transportAmbushes, left, total)) continue;
-			stack.set(ModDataComponents.CARGO, cargo.withAmbush());
 			int spawned = EscortService.ambush(player.level(), player, config.transportAmbushRaiders, player.getRandom().nextLong(),
 					EscortService.AMBUSH_MIN, EscortService.AMBUSH_MAX);
+			if (!QuestMath.ambushCounts(spawned, cargo.ambushes(), config.transportAmbushes, left, total)) {
+				if (WAITING.add(player)) {
+					TradeExpansionConfig.logPlay("{} CARGO AMBUSH waits: no place for the raiders, market#{} -> market#{} ({} blocks left)",
+							player.getPlainTextName(), cargo.source(), cargo.destination(), Math.round(left));
+				}
+				return false; // the other crates are at the same place
+			}
+			WAITING.remove(player);
+			stack.set(ModDataComponents.CARGO, cargo.withAmbush());
 			TradeExpansionConfig.logPlay("{} CARGO AMBUSH {} raiders, market#{} -> market#{} ({} blocks left)", player.getPlainTextName(), spawned,
 					cargo.source(), cargo.destination(), Math.round(left));
 			if (spawned > 0) player.sendSystemMessage(Component.translatable("message.ak_trade_expansion.caravan.ambush").withStyle(ChatFormatting.RED));
