@@ -399,7 +399,11 @@ final class BankTab {
 	/** Y: "手数料 2%・1つの商会に 100 株まで" (the right panel and the row tooltip). */
 	private Component stockHeader() {
 		return Component.translatable("screen.ak_trade_expansion.stocks.header",
-				String.valueOf(Math.round(stocks.fee() * 1000) / 10.0).replaceAll("\\.0$", ""), stocks.maxShares());
+				percent(stocks.fee()), stocks.maxShares());
+	}
+
+	private static String percent(double rate) {
+		return String.valueOf(Math.round(rate * 1000) / 10.0).replaceAll("\\.0$", "");
 	}
 
 	/** Y: a small line chart of the daily prices (green when up over the days shown, red when down). */
@@ -430,6 +434,7 @@ final class BankTab {
 		List<Component> lines = new ArrayList<>();
 		lines.add(row.known() ? RivalGuilds.name(row.guild()).copy().withStyle(net.minecraft.ChatFormatting.GOLD)
 				: Component.translatable("screen.ak_trade_expansion.stocks.unknown", row.guild().toString()));
+		lines.add(Component.translatable("screen.ak_trade_expansion.stocks.tooltip.worth", CoinItem.formatCopper(row.value()))); // Y-2
 		if (row.item() != null) {
 			Component item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(row.item()).getDefaultInstance().getHoverName();
 			lines.add(Component.translatable(row.campaignBuying() ? "screen.ak_trade_expansion.stocks.campaign.buying" : "screen.ak_trade_expansion.stocks.campaign.selling",
@@ -451,12 +456,19 @@ final class BankTab {
 			lines.add(Component.translatable("screen.ak_trade_expansion.stocks.tooltip.value", row.shares(), CoinItem.formatCopper(row.price() * row.shares()),
 					CoinItem.formatCopper(row.cost())));
 		}
+		if (stocks.dividendRate() > 0 && row.known()) { // Y-7
+			lines.add(Component.translatable("screen.ak_trade_expansion.stocks.tooltip.dividend", stocks.dividendDays(), percent(stocks.dividendRate()),
+					stocks.dividendIn()).withStyle(net.minecraft.ChatFormatting.AQUA));
+			long next = StockMath.dividend(row.shares(), row.value(), stocks.dividendRate());
+			if (next > 0) lines.add(Component.translatable("screen.ak_trade_expansion.stocks.tooltip.dividend.next", CoinItem.formatCopper(next))
+					.withStyle(net.minecraft.ChatFormatting.AQUA));
+		}
 		lines.add(Component.translatable("screen.ak_trade_expansion.stocks.tooltip.how").withStyle(net.minecraft.ChatFormatting.GRAY));
 		lines.add(stockHeader().copy().withStyle(net.minecraft.ChatFormatting.GRAY));
 		return lines;
 	}
 
-	/** Y: the chosen guild in the right panel: price, shares held, average cost and the gain or loss. */
+	/** Y: the chosen guild in the right panel: price, value, shares held, average cost and the gain or loss. */
 	private void extractStockPanel(GuiGraphicsExtractor g, int px, int y) {
 		var row = selectedStock();
 		int top = y + LIST_Y + 50;
@@ -475,14 +487,15 @@ final class BankTab {
 		Component name = row.known() ? RivalGuilds.name(row.guild())
 				: Component.translatable("screen.ak_trade_expansion.stocks.unknown", row.guild().toString());
 		screen.fit(g, name.getString(), px, top, PANEL_W, COLOR_TEXT, false);
-		screen.fit(g, Component.translatable("screen.ak_trade_expansion.stocks.price", CoinItem.formatCopper(row.price())).getString(), px, top + 11, PANEL_W, COLOR_TEXT, false);
-		screen.fit(g, Component.translatable("screen.ak_trade_expansion.stocks.held", row.shares()).getString(), px, top + 21, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.stocks.price", CoinItem.formatCopper(row.price())).getString(), px, top + 10, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.stocks.worth", CoinItem.formatCopper(row.value())).getString(), px, top + 19, PANEL_W, COLOR_TEXT, false);
+		screen.fit(g, Component.translatable("screen.ak_trade_expansion.stocks.held", row.shares()).getString(), px, top + 28, PANEL_W, COLOR_TEXT, false);
 		if (row.shares() > 0) {
 			long average = Math.round(row.cost() / (double) row.shares());
-			screen.fit(g, Component.translatable("screen.ak_trade_expansion.stocks.average", CoinItem.formatCopper(average)).getString(), px, top + 31, PANEL_W, COLOR_TEXT, false);
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.stocks.average", CoinItem.formatCopper(average)).getString(), px, top + 37, PANEL_W, COLOR_TEXT, false);
 			long gain = row.price() * row.shares() - row.cost();
 			String sign = gain > 0 ? "+" : gain < 0 ? "-" : "";
-			screen.fit(g, Component.translatable("screen.ak_trade_expansion.stocks.profit", sign + CoinItem.formatCopper(Math.abs(gain))).getString(), px, top + 41, PANEL_W,
+			screen.fit(g, Component.translatable("screen.ak_trade_expansion.stocks.profit", sign + CoinItem.formatCopper(Math.abs(gain))).getString(), px, top + 46, PANEL_W,
 					gain > 0 ? COLOR_PANEL_GAIN : gain < 0 ? COLOR_PANEL_WARN : COLOR_TEXT, false);
 		}
 	}

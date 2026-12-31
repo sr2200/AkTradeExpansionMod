@@ -16,8 +16,11 @@ import java.util.List;
  *
  * @param buying whether shares can be bought (selling is always possible)
  * @param shown  whether the bank tab shows the shares page (buying, or the player holds shares)
+ * @param dividendRate v2.19 (Y-7): the dividend as a share of the guild's value (0: none), every {@code dividendDays} days
+ * @param dividendIn   days until the next dividend
  */
-public record StocksS2C(boolean buying, boolean shown, double fee, int maxShares, List<Row> rows) implements CustomPacketPayload {
+public record StocksS2C(boolean buying, boolean shown, double fee, int maxShares, double dividendRate, int dividendDays, int dividendIn,
+		List<Row> rows) implements CustomPacketPayload {
 	public static final Type<StocksS2C> TYPE = new Type<>(TradeExpansion.id("stocks"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, StocksS2C> CODEC = StreamCodec.ofMember(StocksS2C::write, StocksS2C::read);
 
@@ -33,9 +36,10 @@ public record StocksS2C(boolean buying, boolean shown, double fee, int maxShares
 	 * @param events     v1.24 (Y-4): market events moving the guild's shares
 	 * @param volume     v1.24 (Y-5): copper traded in the guild's goods today (sales of event goods twice)
 	 * @param usualVolume v1.24 (Y-5): the usual daily volume
+	 * @param value      v2.19 (Y-2): what a share is worth, which the price goes back to
 	 */
 	public record Row(Identifier guild, boolean known, long price, long previous, List<Long> history, int shares, long cost,
-			Identifier item, boolean campaignBuying, Component center, int daysLeft, List<EventLine> events, long volume, long usualVolume) {
+			Identifier item, boolean campaignBuying, Component center, int daysLeft, List<EventLine> events, long volume, long usualVolume, long value) {
 	}
 
 	/**
@@ -54,6 +58,9 @@ public record StocksS2C(boolean buying, boolean shown, double fee, int maxShares
 		buf.writeBoolean(shown);
 		buf.writeDouble(fee);
 		buf.writeVarInt(maxShares);
+		buf.writeDouble(dividendRate);
+		buf.writeVarInt(dividendDays);
+		buf.writeVarInt(dividendIn);
 		buf.writeVarInt(rows.size());
 		for (Row r : rows) {
 			buf.writeIdentifier(r.guild());
@@ -80,6 +87,7 @@ public record StocksS2C(boolean buying, boolean shown, double fee, int maxShares
 			}
 			buf.writeVarLong(r.volume());
 			buf.writeVarLong(r.usualVolume());
+			buf.writeVarLong(r.value());
 		}
 	}
 
@@ -88,6 +96,9 @@ public record StocksS2C(boolean buying, boolean shown, double fee, int maxShares
 		boolean shown = buf.readBoolean();
 		double fee = buf.readDouble();
 		int maxShares = buf.readVarInt();
+		double dividendRate = buf.readDouble();
+		int dividendDays = buf.readVarInt();
+		int dividendIn = buf.readVarInt();
 		int n = buf.readVarInt();
 		List<Row> rows = new ArrayList<>();
 		for (int i = 0; i < n; i++) {
@@ -115,9 +126,10 @@ public record StocksS2C(boolean buying, boolean shown, double fee, int maxShares
 			for (int k = 0; k < ne; k++) events.add(new EventLine(buf.readIdentifier(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt()));
 			long volume = buf.readVarLong();
 			long usualVolume = buf.readVarLong();
-			rows.add(new Row(guild, known, price, previous, history, shares, cost, item, campaignBuying, center, daysLeft, events, volume, usualVolume));
+			long value = buf.readVarLong();
+			rows.add(new Row(guild, known, price, previous, history, shares, cost, item, campaignBuying, center, daysLeft, events, volume, usualVolume, value));
 		}
-		return new StocksS2C(buying, shown, fee, maxShares, rows);
+		return new StocksS2C(buying, shown, fee, maxShares, dividendRate, dividendDays, dividendIn, rows);
 	}
 
 	@Override

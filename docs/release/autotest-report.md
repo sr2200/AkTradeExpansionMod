@@ -2,7 +2,7 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.246+26.4.1、2026-12-31 11:14、353 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.251+26.4.1、2026-12-31 13:37、354 件中 0 件失敗
 - クライアント：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:04、208 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:05、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:05、2 件中 0 件失敗
@@ -13,7 +13,7 @@
 - クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:06、2 件中 0 件失敗
 - クライアント（AK Spare Earth）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:08、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.207+26.4.1、2026-12-30 10:05、2 件中 0 件失敗
-- チェックリスト 786 項目のうち、今回 自動で完了 263・一部を確認 445・失敗 0
+- チェックリスト 788 項目のうち、今回 自動で完了 263・一部を確認 447・失敗 0
 
 ## すべての項目
 
@@ -300,6 +300,7 @@
 | 59-4・59-5・59-20 | `stocks_price` | サーバー | ✔ | 日が変わると株価が1回動いて記録（グラフ）が1つ増え、同じ日にもう一度動かしても動かず、買い集めが始まる前から品が大きく値下がりしていても始まった日に株価がほとんど動かず（その分は保存し直しても残る）、買い集め中の商品が思ったより値上がりしていると上がり（1つの動きで上限の 0.3 まで）、プレイヤーに押し返されると下がり、動きが終わった日の次からは点数を付けず、株価は最初の値段の 10 倍で止まること（ゆらぎは 0 にして見た。ゆらぎ・日数の計算は単体テストで見ている） |
 | 59-11・59-12 | `stocks_drivers` | サーバー | ✔ | 豊作（豊穣 +0.06）の予報が出た日の株価の動きで豊穣商会の株価が半分（+0.03）動いて行に「予報」が出て、始まった日に残りの半分が動いて行に「あと ○ 日」が出て、次の日からは動かず、イベントが消えると記録も消え、予報を OFF にした鉱山の事故（鉄槌 −0.06）は始まった日に全部動き、予報の日は行に出ないこと。商会の品を買うと代金がその品の商会の取引高に入り、値上がりのイベントの品を売ると代金の2倍が入り、行に今日の取引高が出て、次の日にふだん（0）より多い分だけ株価が上がり（上限 +0.05）、ふだんの取引高が 1/4 だけ近づいて今日の取引高が 0 に戻り、取引の無かった商会は動かず、保存し直しても取引高とイベントの記録が残ること（ゆらぎ・商会の動きは 0 にして見た。式は単体テストで見ている。画面のツールチップは見ていない） |
 | 58-10・59-9 | `bank_tab_by_card` | サーバー | ✔ | カードを持って銀行タブで、定期くじ1枚と株1株をカードで買うと代金（株は手数料込み）にカードの手数料を足した額が口座から減って現金は減らず、株をカードで売ると代金が口座に入り、カードを持たずにカードで買おうとすると断られて何も動かないこと（支払いの切り替えボタン・「買う」が押せるかは見ていない） |
+| 59-21・59-22 | `stocks_dividend` | サーバー | ✔ | 配当の日に、株価ではなく実力の 1%（10株・実力 1,000c で 100c）が口座に入ってチャットで知らせ、サーバーにいない持ち主の口座にも入って知らせる分を保存し、同じ日に2回は払わず、割合を 0 にすると払わず、画面のデータに実力・割合・次までの日数が入ること（毎日が配当の日になる設定で見た。画面の見た目は見ていない） |
 | 59-17・59-18・59-19 | `clerk_share_orders` | サーバー | ✔ | 番頭に「株価 80c 以下で5株買う」と頼むと、100c の間は「株価待ち」で買わず、80c になると所持金から代金・手数料・給金（各2%）を払って5株買い、持ち主の持ち株に入って注文が消え、ログに出ること。所持金が足りないと買える分だけ買って残りを待ち「資金不足」、「120c 以上で売る」は 119c では売らず 120c で売って手数料と給金を引いた額が所持金に入り、持っている分だけ売って残りを待つこと。上限の株数を超えて買わず、同じ商会・同じ向きの注文は置きかわり、数0で取り消せ、件数の上限・知らない商会・銀行の無い市場・株が OFF・件数の設定が 0 の時は断られ、株が OFF の間は注文が残っていても売り買いせず、持ち主がサーバーにいなくても売り買いできること（チャットは見ていない） |
 | 71-2・71-3・71-4・71-7・71-8 | `company_found` | サーバー | ✔ | 位が見習い・評判が足りない・名前が空・お金が足りない時は創業を断られて何も減らず、条件がそろうと 5,000c で創業でき、2つ目は作れず、手に持った旗が紋になり、2つ目の村の支店は 2,000c、行商人は本店を入れて2つまで、大商人なら3つ目が 4,000c で出せ、資金の出し入れは支店のある村でだけでき、持っている額より多くは出せず、本店を移す（2,000c）・支店を閉める・名前を変える・たたむと資金が戻り、創業・支店・移転・閉鎖・たたむで API のイベントが来て、保存データを書き出して読み直しても残ること |
 | 71-6・71-9 | `company_share` | サーバー | ✔ | 本店の村で売る（1c で1点）・買う（0.5点）・品不足の品を売る（2点）・依頼（2点）・店の棚（0.25点）で商い点が増え、支店の無い村では増えず、1日 2,000 点で止まって次の日にまた増え、10日で半分になり、勢力が 10%・30%・50% になると一度だけ知らせが出て、村の順位に商会と8つの商会（扱う品のある所）が割合の大きい順に出て合計が 100% になり、ほかの人の商会は 10% から載り、手帳に商会のページが届くこと（雇い人とトロッコの点は見ていない） |
@@ -565,7 +566,7 @@
 | 30-7・32-2 | `debug_tooltip_warehouse_and_consumables` | クライアント | ✔ | 全部 |
 | 7-6 | `died_with_wallet` | クライアント | ✔ | 全部 |
 | 7-7 | `died_with_wallet` | クライアント | ✔ | 財布を持って死んで生き返った後も、銀行タブの残高が変わらないこと（預け入れ・引き出しは bank_tab で見る） |
-| 59-4・59-8 | `picture_stocks` | クライアント | ✔ | 30日分の値動きを入れた株の一覧（クライアントで作ったデータ）で、グラフ・▲▼・持ち株・損益が 854×480・GUI 4 の日本語と英語で重ならず、行のツールチップが画面に収まること（見た目は画像） |
+| 59-4・59-8・59-21 | `picture_stocks` | クライアント | ✔ | 30日分の値動きを入れた株の一覧（クライアントで作ったデータ）で、グラフ・▲▼・持ち株・損益が 854×480・GUI 4 の日本語と英語で重ならず、行のツールチップが画面に収まること（見た目は画像） |
 | 63-29 | `picture_bank_buttons` | クライアント | ✔ | 銀行タブのカードの発行と古い金貨の換金のボタンの文字が、854×480・GUI 4 の日本語と英語で切れずに全部出ること |
 | 49-1・49-2・63-29 | `picture_board_routes` | クライアント | ✔ | 掲示板に道標・鉄道・弱まった鉄道の市場と今週の収集家の品（いちばん長い名前）を並べて（クライアントで作ったデータ）、854×480・GUI 4 の日本語と英語で文字が重ならず、ツールチップに交易路の文が出ること（見た目は画像） |
 | 49-5・63-31 | `picture_requests` | クライアント | ✔ | イベントの依頼と、長い名前のおまけの付いた探検の依頼（受ける前・受けた後・果たした後）を選んだ時に、854×480・GUI 4 の日本語と英語で文字が重ならないこと（読める大きさかは画像） |
@@ -1135,11 +1136,11 @@
 - 7-6 `died_with_wallet`：[7-6_cash_before_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-6_cash_before_dying.png)
 - 7-6 `died_with_wallet`：[7-6_cash_after_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-6_cash_after_dying.png)
 - 7-7 `died_with_wallet`：[7-7_bank_after_dying.png](../../Source/TradeExpansion/build/autotest/screenshots/7-7_bank_after_dying.png)
-- 59-4・59-8 `picture_stocks`：[layout_59-4_stocks_30days_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_59-4_stocks_30days_ja_jp.png)
-- 59-4・59-8 `picture_stocks`：[59-8_stocks_tooltip_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/59-8_stocks_tooltip_ja_jp.png)
-- 59-4・59-8 `picture_stocks`：[layout_59-4_stocks_30days_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_59-4_stocks_30days_en_us.png)
-- 59-4・59-8 `picture_stocks`：[59-8_stocks_tooltip_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/59-8_stocks_tooltip_en_us.png)
-- 59-4・59-8 `picture_stocks`：[layout_59-8_stocks_loss_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_59-8_stocks_loss_en_us.png)
+- 59-4・59-8・59-21 `picture_stocks`：[layout_59-4_stocks_30days_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_59-4_stocks_30days_ja_jp.png)
+- 59-4・59-8・59-21 `picture_stocks`：[59-8_stocks_tooltip_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/59-8_stocks_tooltip_ja_jp.png)
+- 59-4・59-8・59-21 `picture_stocks`：[layout_59-4_stocks_30days_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_59-4_stocks_30days_en_us.png)
+- 59-4・59-8・59-21 `picture_stocks`：[59-8_stocks_tooltip_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/59-8_stocks_tooltip_en_us.png)
+- 59-4・59-8・59-21 `picture_stocks`：[layout_59-8_stocks_loss_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_59-8_stocks_loss_en_us.png)
 - 63-29 `picture_bank_buttons`：[layout_63-29_bank_buttons_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_63-29_bank_buttons_ja_jp.png)
 - 63-29 `picture_bank_buttons`：[layout_63-29_bank_buttons_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_63-29_bank_buttons_en_us.png)
 - 49-1・49-2・63-29 `picture_board_routes`：[layout_49-1_board_routes_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/layout_49-1_board_routes_ja_jp.png)

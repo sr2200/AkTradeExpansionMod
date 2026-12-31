@@ -131,10 +131,10 @@ final class ClientPictureCases {
 				boolean campaign = i % 3 == 0;
 				rows.add(new StocksS2C.Row(guild, true, price, history.get(28), history, shares, shares * 100L,
 						campaign ? Identifier.withDefaultNamespace("iron_ingot") : null, i == 0, Component.literal("Frontier Market #2"), 2,
-						List.of(), 1_229, 800));
+						List.of(), 1_229, 800, 90 + 4L * i));
 				i++;
 			}
-			StocksS2C made = new StocksS2C(true, true, real.fee(), real.maxShares(), rows);
+			StocksS2C made = new StocksS2C(true, true, real.fee(), real.maxShares(), 0.01, 7, 3, rows);
 			context.runOnClient(c -> {
 				set(bank, "stocks", made);
 				set(bank, "selectedGuild", rows.get(5).guild());

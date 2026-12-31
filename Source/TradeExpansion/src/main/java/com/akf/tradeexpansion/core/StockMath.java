@@ -7,8 +7,14 @@ package com.akf.tradeexpansion.core;
 public final class StockMath {
 	/** Y-2: the log price is kept within ln(0.1)..ln(10) of the initial price. */
 	public static final double MAX_LOG = Math.log(10);
-	/** Y-2: each day the log price keeps this share of itself (a pull back towards the initial price). */
-	public static final double DAILY_KEEP = 0.95;
+	/** Y-2 (v2.19): each day the price keeps this share of its distance (log) from the guild's value. */
+	public static final double DAILY_KEEP = 0.90;
+	/** Y-2 (v2.19): each day the value keeps this share of its distance (log) from the initial price (half of it in 34 days). */
+	public static final double VALUE_KEEP = 0.98;
+	/** Y-2 (v2.19): the share of a campaign's move that stays in the value. */
+	public static final double CAMPAIGN_SHARE = 0.3;
+	/** Y-2 (v2.19): the parts of the daily noise in the price alone and in the value (0.8² + 0.6² = 1). */
+	public static final double PRICE_NOISE = 0.8, VALUE_NOISE = 0.6;
 	/** Y-2: most days of drift added in one update. */
 	public static final int MAX_DAYS = 16;
 
@@ -63,21 +69,45 @@ public final class StockMath {
 	}
 
 	/**
-	 * Y-2: the log price after {@code days} days (1..{@link #MAX_DAYS}): pulled back towards 0, moved by the change of the
-	 * campaign scores × {@code sensitivity}, and drifted by {@code gaussian} (one standard normal draw) × volatility × √days.
+	 * Y-2 (v2.19): a guild's log value (what it is worth) and log share price; the difference is what moves the price for a while.
 	 */
-	public static double nextLog(double log, int days, double scoreChange, double sensitivity, double volatility, double gaussian) {
-		return nextLog(log, days, scoreChange, sensitivity, 0, volatility, gaussian);
+	public record Price(double value, double log) {
 	}
 
 	/**
-	 * Y-2 (v1.24): as {@link #nextLog(double, int, double, double, double, double)}, with {@code extra} (the market events
-	 * of Y-4 and the trading volume of Y-5, already scaled) added to the move.
+	 * Y-2 (v2.19): the value and the price after {@code days} days (1..{@link #MAX_DAYS}). The value is pulled back very slowly
+	 * towards the initial price ({@link #VALUE_KEEP}), and keeps {@link #CAMPAIGN_SHARE} of what the campaigns did. The price
+	 * is pulled back towards the value ({@link #DAILY_KEEP}), and moves by the rest of it for a while.
+	 *
+	 * @param campaign      the change of the campaign scores, already × the sensitivity
+	 * @param extra         the market events of Y-4 and the trading volume of Y-5, already scaled (they do not change the value)
+	 * @param volatility    the daily noise of the price in all: {@link #PRICE_NOISE} of it for a while, {@link #VALUE_NOISE} in the value
+	 * @param gaussian      one standard normal draw for the price
+	 * @param valueGaussian another one for the value
 	 */
-	public static double nextLog(double log, int days, double scoreChange, double sensitivity, double extra, double volatility, double gaussian) {
+	public static Price next(Price now, int days, double campaign, double extra, double volatility, double gaussian, double valueGaussian) {
 		int n = Math.clamp(days, 1, MAX_DAYS);
-		double next = log * Math.pow(DAILY_KEEP, n) + sensitivity * scoreChange + extra + volatility * Math.sqrt(n) * gaussian;
-		return Math.clamp(next, -MAX_LOG, MAX_LOG);
+		double noise = volatility * Math.sqrt(n);
+		double value = now.value() * Math.pow(VALUE_KEEP, n) + CAMPAIGN_SHARE * campaign + VALUE_NOISE * noise * valueGaussian;
+		value = Math.clamp(value, -MAX_LOG, MAX_LOG);
+		double away = (now.log() - now.value()) * Math.pow(DAILY_KEEP, n) + (1 - CAMPAIGN_SHARE) * campaign + extra + PRICE_NOISE * noise * gaussian;
+		return new Price(value, Math.clamp(value + away, -MAX_LOG, MAX_LOG));
+	}
+
+	/** Y-7 (v2.19): what {@code shares} shares of a guild worth {@code value} copper each pay at once, rounded down. */
+	public static long dividend(int shares, long value, double rate) {
+		return shares <= 0 || rate <= 0 ? 0 : (long) Math.floor(shares * (double) value * rate + 1e-9);
+	}
+
+	/** Y-7: how many dividend days (every {@code every} days of the market clock) the {@code days} days up to {@code today} hold. */
+	public static int dividendDays(long today, int days, int every) {
+		int n = Math.clamp(days, 0, MAX_DAYS);
+		return (int) (Math.floorDiv(today, (long) every) - Math.floorDiv(today - n, (long) every));
+	}
+
+	/** Y-7: days from {@code today} to the next dividend day (1..{@code every}). */
+	public static int daysToDividend(long today, int every) {
+		return every - (int) Math.floorMod(today, (long) every);
 	}
 
 	/** Y-5: the usual daily volume adapts by this share a day. */

@@ -28,6 +28,8 @@ public final class StockData extends SavedData {
 	/** A guild's log share price, its last daily prices (oldest first) and its trading volume (Y-5). */
 	public static final class Guild {
 		double log;
+		/** Y-2 (v2.19): the log of what the guild is worth, which the price goes back to. */
+		double value;
 		final List<Long> history = new ArrayList<>();
 		/** Y-5: copper traded in the guild's goods since the last move. */
 		long volume;
@@ -64,9 +66,20 @@ public final class StockData extends SavedData {
 			return history;
 		}
 
-		/** Sets the log price (tests). */
+		/** Y-2 (v2.19): the log of what the guild is worth. */
+		public double value() {
+			return value;
+		}
+
+		/** Sets the log price of a guild worth just that (tests). */
 		public void setLog(double log) {
+			setLog(log, log);
+		}
+
+		/** Sets the log price and value (tests). */
+		public void setLog(double log, double value) {
 			this.log = log;
+			this.value = value;
 		}
 	}
 
@@ -88,14 +101,16 @@ public final class StockData extends SavedData {
 		}
 	}
 
-	private record GuildEntry(Identifier id, double log, List<Long> history, long volume, double usualVolume, java.util.Optional<Double> usualLevel) {
+	private record GuildEntry(Identifier id, double log, List<Long> history, long volume, double usualVolume, java.util.Optional<Double> usualLevel,
+			java.util.Optional<Double> value) {
 		static final Codec<GuildEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Identifier.CODEC.fieldOf("id").forGetter(GuildEntry::id),
 				Codec.DOUBLE.optionalFieldOf("log_price", 0.0).forGetter(GuildEntry::log),
 				Codec.LONG.listOf().optionalFieldOf("history", List.of()).forGetter(GuildEntry::history),
 				Codec.LONG.optionalFieldOf("volume", 0L).forGetter(GuildEntry::volume),
 				Codec.DOUBLE.optionalFieldOf("volume_average", 0.0).forGetter(GuildEntry::usualVolume),
-				Codec.DOUBLE.optionalFieldOf("volume_level_average").forGetter(GuildEntry::usualLevel)
+				Codec.DOUBLE.optionalFieldOf("volume_level_average").forGetter(GuildEntry::usualLevel),
+				Codec.DOUBLE.optionalFieldOf("log_value").forGetter(GuildEntry::value)
 		).apply(i, GuildEntry::new));
 	}
 
@@ -130,7 +145,16 @@ public final class StockData extends SavedData {
 		).apply(i, Holder::new));
 	}
 
-	private record Stored(long day, long moves, List<GuildEntry> guilds, List<Tracked> tracked, List<Integer> done, List<EventEntry> events, List<Holder> holders) {
+	/** Y-7: dividends paid while the player was away, to be told when they join. */
+	private record Untold(UUID uuid, long amount) {
+		static final Codec<Untold> CODEC = RecordCodecBuilder.create(i -> i.group(
+				UUIDUtil.CODEC.fieldOf("uuid").forGetter(Untold::uuid),
+				Codec.LONG.fieldOf("amount").forGetter(Untold::amount)
+		).apply(i, Untold::new));
+	}
+
+	private record Stored(long day, long moves, List<GuildEntry> guilds, List<Tracked> tracked, List<Integer> done, List<EventEntry> events, List<Holder> holders,
+			List<Untold> untold) {
 		static final Codec<Stored> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.LONG.optionalFieldOf("day", Long.MIN_VALUE).forGetter(Stored::day),
 				Codec.LONG.optionalFieldOf("moves", 0L).forGetter(Stored::moves),
@@ -138,7 +162,8 @@ public final class StockData extends SavedData {
 				Tracked.CODEC.listOf().optionalFieldOf("tracked", List.of()).forGetter(Stored::tracked),
 				Codec.INT.listOf().optionalFieldOf("done", List.of()).forGetter(Stored::done),
 				EventEntry.CODEC.listOf().optionalFieldOf("events", List.of()).forGetter(Stored::events),
-				Holder.CODEC.listOf().optionalFieldOf("holders", List.of()).forGetter(Stored::holders)
+				Holder.CODEC.listOf().optionalFieldOf("holders", List.of()).forGetter(Stored::holders),
+				Untold.CODEC.listOf().optionalFieldOf("untold_dividends", List.of()).forGetter(Stored::untold)
 		).apply(i, Stored::new));
 	}
 
@@ -160,6 +185,8 @@ public final class StockData extends SavedData {
 	/** Y-4: market event id → the share of its stock move already given. */
 	final Map<Integer, Double> events = new java.util.TreeMap<>();
 	final Map<UUID, Map<Identifier, Holding>> holders = new LinkedHashMap<>();
+	/** Y-7: dividends paid while the player was away. */
+	final Map<UUID, Long> untoldDividends = new LinkedHashMap<>();
 
 	private StockData() {
 	}
@@ -170,6 +197,7 @@ public final class StockData extends SavedData {
 		for (GuildEntry g : s.guilds()) {
 			Guild guild = new Guild();
 			guild.log = g.log();
+			guild.value = g.value().orElse(g.log()); // saved before v2.19: worth what it costs, so the price does not jump
 			guild.history.addAll(g.history());
 			guild.volume = g.volume();
 			guild.usualVolume = g.usualVolume();
@@ -182,6 +210,7 @@ public final class StockData extends SavedData {
 		});
 		done.addAll(s.done());
 		s.events().forEach(e -> events.put(e.event(), e.applied()));
+		s.untold().forEach(u -> untoldDividends.put(u.uuid(), u.amount()));
 		for (Holder h : s.holders()) {
 			Map<Identifier, Holding> map = new LinkedHashMap<>();
 			for (HoldingEntry e : h.holdings()) {
@@ -198,7 +227,8 @@ public final class StockData extends SavedData {
 	private Stored stored() {
 		List<GuildEntry> g = new ArrayList<>();
 		guilds.forEach((id, guild) -> g.add(new GuildEntry(id, guild.log, List.copyOf(guild.history), guild.volume, guild.usualVolume,
-				Double.isFinite(guild.usualLevel) ? java.util.Optional.of(guild.usualLevel) : java.util.Optional.empty())));
+				Double.isFinite(guild.usualLevel) ? java.util.Optional.of(guild.usualLevel) : java.util.Optional.empty(),
+				java.util.Optional.of(guild.value))));
 		List<Tracked> t = new ArrayList<>();
 		tracked.forEach((id, score) -> {
 			Base base = bases.getOrDefault(id, new Base(0, 0));
@@ -212,7 +242,8 @@ public final class StockData extends SavedData {
 		});
 		List<EventEntry> e = new ArrayList<>();
 		events.forEach((id, applied) -> e.add(new EventEntry(id, applied)));
-		return new Stored(day, moves, g, t, new ArrayList<>(done), e, h);
+		return new Stored(day, moves, g, t, new ArrayList<>(done), e, h,
+				untoldDividends.entrySet().stream().map(u -> new Untold(u.getKey(), u.getValue())).toList());
 	}
 
 	public static StockData get(MinecraftServer server) {

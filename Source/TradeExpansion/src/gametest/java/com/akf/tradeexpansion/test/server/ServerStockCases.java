@@ -110,11 +110,11 @@ final class ServerStockCases {
 						that(result(c, player) == BankService.Result.NO_SHARES, "selling more than held: %s", result(c, player));
 
 						// 59-7: saved and read again
-						data.guild(guild).setLog(0.5);
+						data.guild(guild).setLog(0.5, 0.2);
 						Tag saved = StockData.CODEC.encodeStart(NbtOps.INSTANCE, data).getOrThrow();
 						StockData read = StockData.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow();
 						StockData.Holding readHeld = read.holding(player.getUUID(), guild);
-						that(Math.abs(read.find(guild).log() - 0.5) < 1e-9 && read.day() == data.day() && readHeld != null && readHeld.shares() == 10
+						that(Math.abs(read.find(guild).log() - 0.5) < 1e-9 && Math.abs(read.find(guild).value() - 0.2) < 1e-9 && read.day() == data.day() && readHeld != null && readHeld.shares() == 10
 										&& readHeld.cost() == held.cost() && read.find(guild).history().equals(data.find(guild).history()),
 								"read again: log %s, held %s", read.find(guild).log(), readHeld == null ? null : readHeld.shares());
 						data.guild(guild).setLog(0);
@@ -270,7 +270,10 @@ final class ServerStockCases {
 						int before = data.find(guild).history().size();
 						StockService.update(server);
 						double up = data.find(guild).log();
-						that(Math.abs(up - StockMath.nextLog(first, 1, 0.3 - first, 1, 0, 0)) < 1e-6, "log after a strong campaign: %s", up);
+						// v2.19: 30% of the score of the first day is in the value; the score is the price from 0
+						StockMath.Price strong = StockMath.next(new StockMath.Price(StockMath.CAMPAIGN_SHARE * first, first), 1, 0.3 - first, 0, 0, 0, 0);
+						that(Math.abs(up - strong.log()) < 1e-6 && Math.abs(data.find(guild).value() - strong.value()) < 1e-6,
+								"after a strong campaign: %s (value %s), not %s", up, data.find(guild).value(), strong);
 						that(data.day() == today && data.find(guild).history().size() == Math.min(StockData.HISTORY, before + 1)
 										&& data.find(guild).history().getLast() == StockService.price(data, guild),
 								"history after a day: %s", data.find(guild).history());
@@ -284,7 +287,8 @@ final class ServerStockCases {
 						data.setDay(today - 1);
 						StockService.update(server);
 						double down = data.find(guild).log();
-						that(Math.abs(down - StockMath.nextLog(up, 1, -0.6, 1, 0, 0)) < 1e-6, "log after pushing back: %s (from %s)", down, up);
+						StockMath.Price weak = StockMath.next(strong, 1, -0.6, 0, 0, 0, 0);
+						that(Math.abs(down - weak.log()) < 1e-6 && data.find(guild).value() < 0, "after pushing back: %s (from %s), not %s", down, up, weak);
 
 						// the day after the last push the campaign is scored for the last time
 						registry.campaigns().remove(camp);
@@ -293,11 +297,11 @@ final class ServerStockCases {
 						data.setDay(today - 1);
 						StockService.update(server);
 						that(data.isDone(camp.id()) && !data.isTracked(camp.id()), "the finished campaign is still scored");
-						double after = data.find(guild).log();
+						StockMath.Price after = new StockMath.Price(data.find(guild).value(), data.find(guild).log());
 						state.setPressure(-5 * p.elasticity());
 						data.setDay(today - 1);
 						StockService.update(server);
-						that(Math.abs(data.find(guild).log() - StockMath.nextLog(after, 1, 0, 1, 0, 0)) < 1e-6, "a done campaign moved the price: %s",
+						that(Math.abs(data.find(guild).log() - StockMath.next(after, 1, 0, 0, 0, 0, 0).log()) < 1e-6, "a done campaign moved the price: %s",
 								data.find(guild).log());
 
 						// 59-5: at most 10 times the starting price
@@ -550,6 +554,69 @@ final class ServerStockCases {
 						that(result(c, player) == BankService.Result.CARD_INVALID, "a scratch card by card without a card: %s", result(c, player));
 						that(account(player) == bank && c.balance(player) == cash && data.holding(player.getUUID(), guild) == null,
 								"something moved without a card: account %d (expected %d), cash %d (expected %d)", account(player), bank, c.balance(player), cash);
+					});
+				}));
+		cases.add(partial("stocks_dividend", List.of("59-21", "59-22"),
+				"配当の日に、株価ではなく実力の 1%（10株・実力 1,000c で 100c）が口座に入ってチャットで知らせ、サーバーにいない持ち主の口座にも入って知らせる分を保存し、"
+						+ "同じ日に2回は払わず、割合を 0 にすると払わず、画面のデータに実力・割合・次までの日数が入ること（毎日が配当の日になる設定で見た。画面の見た目は見ていない）",
+				ctx -> {
+					ctx.config(cfg -> {
+						cfg.bank.minMarketLevel = 1;
+						cfg.bank.interestRatePerDay = 0;
+						cfg.stocks.initialPrice = 1_000;
+						cfg.stocks.dailyVolatility = 0;
+						cfg.stocks.eventSensitivity = 0;
+						cfg.stocks.volumeSensitivity = 0;
+						cfg.stocks.maxSharesPerGuild = 20;
+						cfg.stocks.dividendRate = 0.01;
+						cfg.stocks.dividendDays = 1;
+						cfg.rivals.chancePerDay = 0;
+					});
+					ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+						var server = c.server();
+						MarketRegistry registry = MarketRegistry.get(server);
+						StockData data = StockData.get(server);
+						long today = RivalService.day(MarketClock.now(server.overworld()));
+						c.openStall(player, stall);
+						MarketUpkeep.touch(c.level(), market);
+						StockService.update(server);
+						registry.campaigns().clear();
+						Identifier guild = RivalGuilds.all().keySet().iterator().next();
+						if (data.holding(player.getUUID(), guild) != null) trade(player, market, guild, false, 0); // shares left by an earlier run
+						data.guild(guild).setLog(0);
+						c.giveMoney(player, 11_000);
+						trade(player, market, guild, true, 10);
+						java.util.UUID away = java.util.UUID.randomUUID();
+						StockService.clerkBuy(server, away, "Away", market, guild, 5, 6_000, 0);
+						that(shares(data, player, guild) == 10 && data.holding(away, guild) != null, "the shares were not bought");
+
+						// The price is well above the value: the dividend is of the value.
+						data.guild(guild).setLog(0.5, 0);
+						StocksS2C.Row row = row(c, player, guild);
+						StocksS2C page = last(c, player);
+						that(row != null && row.value() == 1_000 && row.price() == 1_649, "value and price on the screen: %s", row);
+						that(page.dividendRate() == 0.01 && page.dividendDays() == 1 && page.dividendIn() == 1, "the dividend on the screen: %s", page);
+						long before = account(player);
+						c.forget(player);
+						data.setDay(today - 1);
+						StockService.update(server);
+						that(account(player) == before + 100, "the account after a dividend: %d (before %d)", account(player), before);
+						that(c.messages(player).contains("message.ak_trade_expansion.stocks.dividend"), "no message: %s", c.messages(player));
+						that(BankService.accounts(server, away).balance(away) == 50, "the account of an absent holder: %d", BankService.accounts(server, away).balance(away));
+						String saved = StockData.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, data).getOrThrow().getAsJsonObject().get("untold_dividends").toString();
+						that(saved.contains("50") && !saved.contains("100"), "dividends still to be told: %s", saved);
+						double log = data.find(guild).log();
+						that(Math.abs(log - 0.5 * StockMath.DAILY_KEEP) < 1e-9 && data.find(guild).value() == 0, "the price did not go back towards the value: %s", log);
+						StockService.update(server);
+						that(account(player) == before + 100, "paid twice on one day: %d", account(player));
+
+						c.config(x -> x.stocks.dividendRate = 0);
+						data.setDay(today - 1);
+						StockService.update(server);
+						that(account(player) == before + 100, "paid with a rate of 0: %d", account(player));
+						StockService.clerkSell(server, away, "Away", market, guild, 5, 0);
+						trade(player, market, guild, false, 0);
+						data.guild(guild).setLog(0);
 					});
 				}));
 		cases.add(partial("clerk_share_orders", List.of("59-17", "59-18", "59-19"),

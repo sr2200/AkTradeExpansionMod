@@ -317,6 +317,22 @@ class ConfigTest {
 		assertEquals(0.02, ConfigManager.read(file).stocks.dailyVolatility);
 	}
 
+	/** v2.19: the share fee of 0.02 (the default until then) in an older file is read as 0.01; other values, and 0.02 written since, are kept. */
+	@Test
+	void oldStockFeeIsMigrated() throws IOException {
+		assertEquals(0.01, TradeExpansionConfig.defaults().stocks.tradeFee);
+		Path file = dir.resolve("ak_trade_expansion.json");
+		Files.writeString(file, "{\"defaultsVersion\": 3, \"stocks\": {\"tradeFee\": 0.02, \"dailyVolatility\": 0.02}}");
+		TradeExpansionConfig config = ConfigManager.read(file);
+		assertEquals(0.01, config.stocks.tradeFee);
+		assertEquals(0.02, config.stocks.dailyVolatility);
+		Files.writeString(file, "{\"defaultsVersion\": 3, \"stocks\": {\"tradeFee\": 0.05}}");
+		assertEquals(0.05, ConfigManager.read(file).stocks.tradeFee);
+		config.stocks.tradeFee = 0.02;
+		ConfigManager.write(file, config);
+		assertEquals(0.02, ConfigManager.read(file).stocks.tradeFee);
+	}
+
 	/** D-5: specials per level; a short list repeats its last entry, a wrong size falls back to the defaults. */
 	@Test
 	void specialGoodsPerLevel() throws IOException {

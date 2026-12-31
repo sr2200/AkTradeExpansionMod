@@ -216,7 +216,9 @@ public final class ConfigScreen {
 				.option(doubleField("stocks.maxCampaignMove", d.stocks.maxCampaignMove, () -> edit.stocks.maxCampaignMove, v -> edit.stocks.maxCampaignMove = v, 0, 2))
 				.option(doubleField("stocks.dailyVolatility", d.stocks.dailyVolatility, () -> edit.stocks.dailyVolatility, v -> edit.stocks.dailyVolatility = v, 0, 0.5))
 				.option(doubleField("stocks.eventSensitivity", d.stocks.eventSensitivity, () -> edit.stocks.eventSensitivity, v -> edit.stocks.eventSensitivity = v, 0, 10))
-				.option(doubleField("stocks.volumeSensitivity", d.stocks.volumeSensitivity, () -> edit.stocks.volumeSensitivity, v -> edit.stocks.volumeSensitivity = v, 0, 1));
+				.option(doubleField("stocks.volumeSensitivity", d.stocks.volumeSensitivity, () -> edit.stocks.volumeSensitivity, v -> edit.stocks.volumeSensitivity = v, 0, 1))
+				.option(doubleField("stocks.dividendRate", d.stocks.dividendRate, () -> edit.stocks.dividendRate, v -> edit.stocks.dividendRate = v, 0, 0.5))
+				.option(intField("stocks.dividendDays", d.stocks.dividendDays, () -> edit.stocks.dividendDays, v -> edit.stocks.dividendDays = v, 1, 100));
 
 		Tab tradeCat = category("trade")
 				.option(doubleField("trade.maxDistance", d.trade.maxDistance, () -> trade.maxDistance, v -> trade.maxDistance = v, 2, 32))

@@ -68,6 +68,7 @@ public final class ConfigManager {
 		migrateCarrierImpact(json, file);
 		migrateCartRange(json, file);
 		migrateStockNoise(json, file);
+		migrateStockFee(json, file);
 		if (!json.isJsonObject() || !(json.getAsJsonObject().get("development") instanceof com.google.gson.JsonObject dev)) return;
 		if (dev.has("siteRadiusPerLevel") || !(dev.get("siteSearchLimit") instanceof com.google.gson.JsonPrimitive limit)) return;
 		if (!limit.isNumber() || limit.getAsDouble() != OLD_SITE_SEARCH_LIMIT) return;
@@ -92,10 +93,10 @@ public final class ConfigManager {
 
 	/**
 	 * Written to the file next to the sections (not a setting): which defaults its values were written with. Files without
-	 * it are older than v1.91 (1: v1.91, 2: v1.92, 3: v2.10). Raise it when a default changes again and old files should follow.
+	 * it are older than v1.91 (1: v1.91, 2: v1.92, 3: v2.10, 4: v2.19). Raise it when a default changes again and old files should follow.
 	 */
 	static final String DEFAULTS_VERSION_KEY = "defaultsVersion";
-	static final int DEFAULTS_VERSION = 3;
+	static final int DEFAULTS_VERSION = 4;
 
 	/**
 	 * v1.91: a file written between v0.83 and v1.91 has the old default of {@code staff.carrierPriceImpact} (0.35) in it; it
@@ -120,6 +121,13 @@ public final class ConfigManager {
 		if (!json.isJsonObject() || defaultsVersion(json) >= 3) return;
 		if (!(json.getAsJsonObject().get("stocks") instanceof com.google.gson.JsonObject stocks)) return;
 		replaceOld("stocks", stocks, "dailyVolatility", 0.02, new TradeExpansionConfig.Stocks().dailyVolatility, file);
+	}
+
+	/** v2.19: {@code stocks.tradeFee} 0.02 (the default until then) in a file from before is read as the new one. */
+	static void migrateStockFee(JsonElement json, Path file) {
+		if (!json.isJsonObject() || defaultsVersion(json) >= 4) return;
+		if (!(json.getAsJsonObject().get("stocks") instanceof com.google.gson.JsonObject stocks)) return;
+		replaceOld("stocks", stocks, "tradeFee", 0.02, new TradeExpansionConfig.Stocks().tradeFee, file);
 	}
 
 	/** {@link #DEFAULTS_VERSION_KEY} of a file, 0 without it. */

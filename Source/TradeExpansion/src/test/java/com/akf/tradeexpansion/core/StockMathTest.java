@@ -57,15 +57,64 @@ class StockMathTest {
 		assertEquals(0, StockMath.expectedPressure(8, 2, 0.25, 10, 13, 9 * T), 1e-12);
 	}
 
+	private static StockMath.Price price(double value, double log) {
+		return new StockMath.Price(value, log);
+	}
+
+	/** Y-2 (v2.19): the price goes back to the value (10% a day), the value to the initial price (2% a day). */
 	@Test
-	void logPriceMoves() {
-		assertEquals(0.1, StockMath.nextLog(0, 1, 0.1, 1, 0.02, 0), 1e-9);
-		assertEquals(0.95 * 0.5, StockMath.nextLog(0.5, 1, 0, 1, 0.02, 0), 1e-9);
-		assertEquals(0.02 * 2, StockMath.nextLog(0, 4, 0, 1, 0.02, 1), 1e-9);
-		assertEquals(StockMath.MAX_LOG, StockMath.nextLog(2, 1, 5, 1, 0, 0), 1e-9);
+	void thePriceGoesBackToTheValue() {
+		StockMath.Price next = StockMath.next(price(0.5, 0.7), 1, 0, 0, 0, 0, 0);
+		assertEquals(0.98 * 0.5, next.value(), 1e-12);
+		assertEquals(0.98 * 0.5 + 0.9 * 0.2, next.log(), 1e-12);
+		assertEquals(0.5, Math.pow(StockMath.VALUE_KEEP, 34), 0.01); // half of it in 34 days
+		StockMath.Price once = StockMath.next(price(0.5, 0.7), 3, 0, 0, 0, 0, 0);
+		StockMath.Price day = price(0.5, 0.7);
+		for (int i = 0; i < 3; i++) day = StockMath.next(day, 1, 0, 0, 0, 0, 0);
+		assertEquals(day.value(), once.value(), 1e-12);
+		assertEquals(day.log(), once.log(), 1e-12);
+	}
+
+	/** Y-2 (v2.19): 30% of a campaign's move stays in the value; events and the trading volume do not. */
+	@Test
+	void whatStaysInTheValue() {
+		StockMath.Price campaign = StockMath.next(price(0, 0), 1, 0.1, 0, 0, 0, 0);
+		assertEquals(0.03, campaign.value(), 1e-12);
+		assertEquals(0.1, campaign.log(), 1e-12);
+		StockMath.Price event = StockMath.next(price(0, 0), 1, 0, 0.06, 0, 0, 0);
+		assertEquals(0, event.value(), 1e-12);
+		assertEquals(0.06, event.log(), 1e-12);
+	}
+
+	/** Y-2: the noise grows with √days, is {@code volatility} in all, and the price stays within 0.1 to 10 times. */
+	@Test
+	void noiseAndLimits() {
+		assertEquals(1, Math.hypot(StockMath.PRICE_NOISE, StockMath.VALUE_NOISE), 1e-12);
+		StockMath.Price noise = StockMath.next(price(0, 0), 4, 0, 0, 0.03, 1, 0.5);
+		assertEquals(0.03 * 2 * 0.6 * 0.5, noise.value(), 1e-12);
+		assertEquals(0.03 * 2 * (0.8 + 0.6 * 0.5), noise.log(), 1e-12);
+		assertEquals(StockMath.MAX_LOG, StockMath.next(price(2, 2), 1, 5, 0, 0, 0, 0).log(), 1e-9);
 		assertEquals(100, StockMath.price(100, 0));
 		assertEquals(1_000, StockMath.price(100, StockMath.MAX_LOG));
 		assertEquals(1, StockMath.price(1, -StockMath.MAX_LOG));
+	}
+
+	/** Y-7: the dividend is rounded down; days are counted whole, also over several days or below 0. */
+	@Test
+	void dividends() {
+		assertEquals(100, StockMath.dividend(100, 100, 0.01));
+		assertEquals(9, StockMath.dividend(9, 109, 0.01)); // 9.81
+		assertEquals(0, StockMath.dividend(1, 99, 0.01));
+		assertEquals(0, StockMath.dividend(100, 100, 0));
+		assertEquals(0, StockMath.dividend(0, 100, 0.01));
+		assertEquals(1, StockMath.dividendDays(14, 1, 7));
+		assertEquals(0, StockMath.dividendDays(15, 1, 7));
+		assertEquals(1, StockMath.dividendDays(15, 2, 7));
+		assertEquals(2, StockMath.dividendDays(21, 14, 7));
+		assertEquals(StockMath.MAX_DAYS, StockMath.dividendDays(100, 1_000, 1)); // no more days than the prices moved for
+		assertEquals(1, StockMath.dividendDays(-7, 1, 7));
+		assertEquals(7, StockMath.daysToDividend(14, 7));
+		assertEquals(1, StockMath.daysToDividend(20, 7));
 	}
 
 	@Test
@@ -147,15 +196,16 @@ class StockMathTest {
 		double[][] patterns = {{1, 2_000}, {0.5, 2_000}, {0.3, 5_000}, {0.2, 20_000}, {0.1, 50_000}, {0.05, 200_000}};
 		java.util.Random random = new java.util.Random(42);
 		for (double[] pattern : patterns) {
-			double log = 0, usual = 0, sum = 0;
+			StockMath.Price price = price(0, 0);
+			double usual = 0, sum = 0;
 			int days = 200_000, counted = 0;
 			for (int d = 0; d < days; d++) {
 				double volume = random.nextDouble() < pattern[0] ? pattern[1] * (0.5 + random.nextDouble()) : 0;
 				double level = StockMath.volumeLevel(volume, floor);
-				log = StockMath.nextLog(log, 1, 0, 0, StockMath.volumeMove(level, usual, 0.05), 0, 0);
+				price = StockMath.next(price, 1, 0, StockMath.volumeMove(level, usual, 0.05), 0, 0, 0);
 				usual = StockMath.nextUsualLevel(usual, level, 1);
 				if (d >= 1_000) {
-					sum += log;
+					sum += price.log();
 					counted++;
 				}
 			}
@@ -184,13 +234,6 @@ class StockMathTest {
 		assertEquals(1_000 - 750 * 0.75, StockMath.nextUsualVolume(250, 1_000, 1), 1e-9);
 		assertEquals(1_000 * (1 - Math.pow(0.75, 3)), StockMath.nextUsualVolume(0, 1_000, 3), 1e-9);
 		assertEquals(StockMath.nextUsualVolume(0, 1_000, StockMath.MAX_DAYS), StockMath.nextUsualVolume(0, 1_000, 100), 1e-9);
-	}
-
-	/** Y-2 (v1.24): the extra move is added as it is. */
-	@Test
-	void nextLogWithExtra() {
-		assertEquals(0.1 * 0.95 + 0.2 + 0.04, StockMath.nextLog(0.1, 1, 0.2, 1, 0.04, 0, 0), 1e-12);
-		assertEquals(StockMath.nextLog(0.1, 2, 0.2, 1, 0.02, 1), StockMath.nextLog(0.1, 2, 0.2, 1, 0, 0.02, 1), 1e-12);
 	}
 
 	@Test
