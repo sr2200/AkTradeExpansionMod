@@ -5,6 +5,7 @@ import com.akf.tradeexpansion.core.CoinMath;
 import com.akf.tradeexpansion.core.DevelopmentMath;
 import com.akf.tradeexpansion.development.FacilityEffects;
 import com.akf.tradeexpansion.development.FacilityKind;
+import com.akf.tradeexpansion.item.CoinItem;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.menu.MarketMenu;
@@ -75,6 +76,8 @@ public final class MintService {
 		InventoryUtil.removePlain(player, metal.block(), blocks);
 		WalletService.giveCoins(player, CoinMath.decompose(value, CoinType.valueTable()));
 		minted[0] = value;
+		TradeExpansionConfig.logPlay("{} MINT {} x{} @market#{} total={}", player.getPlainTextName(), metal.id(), blocks, market.id(),
+				CoinItem.formatCopper(value));
 		return TradeResult.SUCCESS;
 	}
 }

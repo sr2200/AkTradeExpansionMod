@@ -2139,6 +2139,15 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 		if (accent) for (const x of [0, W - 1]) if (idAt(x, top - 1, 0) === m.column) set(x, top - 1, 0, block(accent));
 	}
 
+	// v2.23: no rug right beside a door. A villager is 1.95 high: stepping onto the rug under the door frame its head hits
+	// the frame (2 high), so it could not get in (a player, 1.8 high, could).
+	const at = (x, y, z) => ids[get(x, y, z)] || '';
+	for (const key of [...grid.keys()]) {
+		const [x, y, z] = key.split(',').map(Number);
+		if (!at(x, y, z).endsWith('_carpet')) continue;
+		if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => at(x + dx, y, z + dz).endsWith('_door'))) grid.delete(key);
+	}
+
 	// Air everywhere else in the box (the site is checked to be free up to the top).
 	let H = 0;
 	for (const key of grid.keys()) H = Math.max(H, Number(key.split(',')[1]) + 1);

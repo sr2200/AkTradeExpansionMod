@@ -93,10 +93,9 @@ final class TownTab {
 		goalCoinButtons.clear();
 		for (int i = 0; i < 3; i++) {
 			int index = i;
-			goalCoinButtons.add(add.apply(Button.builder(Component.empty(), b -> goalCoins(index)).bounds(x + panelX, y + 50 + i * 16, PANEL_W, 14).build()));
+			goalCoinButtons.add(add.apply(FittedButton.create(Component.empty(), b -> goalCoins(index), x + panelX, y + 50 + i * 16, PANEL_W, 14)));
 		}
-		goalItemsButton = add.apply(Button.builder(Component.empty(), b -> townRequest(DevelopmentRequestC2S.Action.GOAL_ITEMS, ""))
-				.bounds(x + panelX, y + 104, PANEL_W, 14).build());
+		goalItemsButton = add.apply(FittedButton.create(Component.empty(), b -> townRequest(DevelopmentRequestC2S.Action.GOAL_ITEMS, ""), x + panelX, y + 104, PANEL_W, 14));
 		goalButton = add.apply(FittedButton.createWrapping(Component.empty(), b -> toggleGoal(), x + panelX, y + 139, PANEL_W, 14));
 	}
 

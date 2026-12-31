@@ -8,6 +8,7 @@ import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.data.GoodsDefinition;
+import com.akf.tradeexpansion.data.MarketEvents;
 import com.akf.tradeexpansion.data.MarketProfile;
 import com.akf.tradeexpansion.data.MarketProfiles;
 import com.akf.tradeexpansion.market.Market;
@@ -20,6 +21,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -123,6 +126,45 @@ final class ServerCommandCases {
 				that(after >= price * 2.5, "the buy price of %s went %d -> %d with prices x3", good, price, after);
 			});
 		}));
+
+		// ---- 13-13 / 13-14 completion and permission
+		cases.add(partial("command_suggestions", List.of("13-13"),
+				"チャットの補完の要求に、サーバーが商品（simulate・market setx・goods info）・イベント（events start）・アイテム（consumable add）の候補を返すこと。途中まで打つと合うものだけになること（入力欄の見た目は見ていない）",
+				ctx -> {
+					ServerPlayer player = ctx.player(ctx.center());
+					op(ctx, player, LevelBasedPermissionSet.OWNER);
+					for (String command : List.of("aktradeex simulate ", "aktradeex market setx ", "aktradeex goods info ")) {
+						suggested(ctx, player, command, found -> same(ids(GoodsCatalog.all().keySet()), found, "completions of /" + command));
+					}
+					suggested(ctx, player, "aktradeex events start ", found -> same(ids(MarketEvents.all().keySet()), found, "completions of the events"));
+					suggested(ctx, player, "aktradeex consumable add ", found -> that(found.contains("minecraft:bread"), "no bread among the items: %s", found));
+					suggested(ctx, player, "aktradeex consumable add minecraft:brea", found -> same(Set.of("minecraft:bread"), found, "completions of minecraft:brea"));
+				}));
+		cases.add(partial("command_permission_level", List.of("13-14"),
+				"設定ファイルの command.permissionLevel を 0〜4 に変えて /aktradeex reload すると、その権限以上のプレイヤーだけが管理用のコマンドを使え、入り直さなくても補完に使うコマンドの一覧が新しい権限で届くこと。balance はいつでも使えること",
+				ctx -> {
+					ctx.keepConfigFile();
+					ServerPlayer admin = ctx.player(ctx.center());
+					ServerPlayer player = ctx.player(ctx.center().east());
+					List<LevelBasedPermissionSet> levels = List.of(LevelBasedPermissionSet.ALL, LevelBasedPermissionSet.MODERATOR, LevelBasedPermissionSet.GAMEMASTER,
+							LevelBasedPermissionSet.ADMIN, LevelBasedPermissionSet.OWNER);
+					for (int needed = 0; needed <= 4; needed++) {
+						TradeExpansionConfig file = ConfigManager.read(ConfigManager.path());
+						file.command.permissionLevel = needed;
+						ConfigManager.write(ConfigManager.path(), file);
+						for (int has = 0; has <= 4; has++) {
+							op(ctx, player, levels.get(has));
+							ctx.forget(player);
+							ctx.command(admin, "aktradeex reload");
+							String what = "permissionLevel " + needed + ", a player of level " + has;
+							same(has >= needed, treeHas(ctx, player, "staff"), what + ": \"staff\" in the command tree sent by the reload");
+							that(treeHas(ctx, player, "balance"), "%s: no \"balance\" in the command tree", what);
+							boolean[] ran = {false};
+							ctx.server().getCommands().performPrefixedCommand(player.createCommandSourceStack().withCallback((ok, value) -> ran[0] = ok), "aktradeex events");
+							same(has >= needed, ran[0], what + ": /aktradeex events ran");
+						}
+					}
+				}));
 
 		// ---- 13-4 consumable / goods commands
 		cases.add(full("consumable_and_goods_commands", List.of("13-4"), ctx -> {
@@ -377,5 +419,66 @@ final class ServerCommandCases {
 					});
 				}));
 		return cases;
+	}
+
+	/** Gives {@code player} the permissions of {@code level} as an operator (taken back after the case). */
+	private static void op(ServerCtx c, ServerPlayer player, LevelBasedPermissionSet level) {
+		var ops = c.server().getPlayerList().getOps();
+		if (!c.server().getPlayerList().isOp(player.nameAndId())) c.atCleanUp(() -> ops.remove(player.nameAndId()));
+		if (level == LevelBasedPermissionSet.ALL) ops.remove(player.nameAndId());
+		else ops.add(new ServerOpListEntry(player.nameAndId(), level, false));
+	}
+
+	private static Set<String> ids(java.util.Collection<Identifier> ids) {
+		return ids.stream().map(Identifier::toString).collect(java.util.stream.Collectors.toSet());
+	}
+
+	private static void same(Object expected, Object actual, String what) {
+		that(expected.equals(actual), "%s: expected %s but was %s", what, expected, actual);
+	}
+
+	/** Asks the server as the chat box does how "/{@code command}" can go on; {@code check} gets the answer (it comes some ticks later). */
+	private static void suggested(ServerCtx ctx, ServerPlayer player, String command, java.util.function.Consumer<Set<String>> check) {
+		ctx.later(1, c -> {
+			c.forget(player);
+			player.connection.handleCustomCommandSuggestions(new net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket(1, "/" + command));
+			player.connection.tick();
+		});
+		ctx.later(10, c -> {
+			for (Object msg : c.sent(player)) {
+				if (msg instanceof net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket p) {
+					check.accept(p.suggestions().stream().map(e -> e.text()).collect(java.util.stream.Collectors.toSet()));
+					return;
+				}
+			}
+			throw new AutotestCheck.Failed("no answer to the completion of /" + command);
+		});
+	}
+
+	/** Whether the last command tree sent to {@code player} has {@code /aktradeex <literal>}. */
+	private static boolean treeHas(ServerCtx c, ServerPlayer player, String literal) {
+		net.minecraft.network.protocol.game.ClientboundCommandsPacket last = null;
+		for (Object msg : c.sent(player)) if (msg instanceof net.minecraft.network.protocol.game.ClientboundCommandsPacket p) last = p;
+		that(last != null, "the reload sent no command tree");
+		var root = last.getRoot(new net.minecraft.network.protocol.game.ClientboundCommandsPacket.NodeBuilder<Object>() {
+			@Override
+			public com.mojang.brigadier.builder.ArgumentBuilder<Object, ?> createLiteral(String name) {
+				return com.mojang.brigadier.builder.LiteralArgumentBuilder.literal(name);
+			}
+
+			@Override
+			public com.mojang.brigadier.builder.ArgumentBuilder<Object, ?> createArgument(String name, com.mojang.brigadier.arguments.ArgumentType<?> type,
+					net.minecraft.commands.suggestions.CustomSuggestion suggestion) {
+				return com.mojang.brigadier.builder.RequiredArgumentBuilder.argument(name, type);
+			}
+
+			@Override
+			public com.mojang.brigadier.builder.ArgumentBuilder<Object, ?> configure(com.mojang.brigadier.builder.ArgumentBuilder<Object, ?> builder,
+					boolean executable, boolean restricted) {
+				return builder;
+			}
+		});
+		var mod = root.getChild("aktradeex");
+		return mod != null && mod.getChild(literal) != null;
 	}
 }

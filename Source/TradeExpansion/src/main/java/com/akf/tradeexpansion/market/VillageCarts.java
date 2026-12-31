@@ -36,6 +36,7 @@ public final class VillageCarts {
 		if (last != Long.MIN_VALUE && last >= today) return false;
 		market.setCartDay(today);
 		VillageWork.log(market);
+		com.akf.tradeexpansion.development.FacilityLog.log(market, now);
 		TradeExpansionConfig.Villager c = TradeExpansionConfig.get().villager;
 		if (!c.transport) return true;
 		long days = last == Long.MIN_VALUE ? 1 : Math.min(today - last, VillageWorkMath.TRANSPORT_CATCH_UP_DAYS);

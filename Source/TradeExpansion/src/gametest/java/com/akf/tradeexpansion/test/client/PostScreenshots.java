@@ -69,7 +69,7 @@ final class PostScreenshots {
 	private PostScreenshots() {
 	}
 
-	private record Village(BlockPos stall, Direction facing, long market) {
+	record Village(BlockPos stall, Direction facing, long market) {
 	}
 
 	static void run(ClientGameTestContext context) {
@@ -224,7 +224,7 @@ final class PostScreenshots {
 	// ---- the world
 
 	/** Finds a village with a generated stall (or puts a stall building in the first one), its market and other markets. */
-	private static Village prepareVillage(MinecraftServer server) {
+	static Village prepareVillage(MinecraftServer server) {
 		ServerLevel level = server.overworld();
 		var villages = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(StructureTags.VILLAGE);
 		BlockPos spawn = level.getRespawnData().pos();
@@ -521,7 +521,7 @@ final class PostScreenshots {
 	 * The first eye position (around {@code baseYaw}, the direction from the target towards the camera, in degrees)
 	 * that is in the air and sees the target without a block in between.
 	 */
-	private static Vec3 findView(ServerLevel level, Vec3 target, double baseYaw, double[] distances, double[] heights) {
+	static Vec3 findView(ServerLevel level, Vec3 target, double baseYaw, double[] distances, double[] heights) {
 		double[] turns = {0, 20, -20, 40, -40, 65, -65, 90, -90};
 		for (double h : heights) {
 			for (double d : distances) {
@@ -549,7 +549,7 @@ final class PostScreenshots {
 	}
 
 	/** Spectator at {@code eye} looking at {@code target}, the HUD hidden, chunks drawn. */
-	private static void view(ClientGameTestContext context, TestSingleplayerContext world, Vec3 eye, Vec3 target) {
+	static void view(ClientGameTestContext context, TestSingleplayerContext world, Vec3 eye, Vec3 target) {
 		world.getServer().runCommand("gamemode spectator @a");
 		Vec3 d = target.subtract(eye);
 		float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90);

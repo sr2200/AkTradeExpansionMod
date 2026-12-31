@@ -2,10 +2,18 @@ package com.akf.tradeexpansion.test.server;
 
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.network.CargoDeliverC2S;
 import com.akf.tradeexpansion.network.NotebookRequestC2S;
 import com.akf.tradeexpansion.network.NotebookS2C;
+import com.akf.tradeexpansion.network.QuestAcceptC2S;
+import com.akf.tradeexpansion.network.QuestDeliverC2S;
+import com.akf.tradeexpansion.network.StaffRequestC2S;
+import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.notebook.LedgerService;
+import com.akf.tradeexpansion.quest.QuestService;
+import com.akf.tradeexpansion.quest.Request;
 import com.akf.tradeexpansion.registry.ModItems;
+import com.akf.tradeexpansion.staff.StaffTrading;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -151,6 +160,102 @@ final class ServerNotebookCases {
 										that(!c6.gotMessage(player, HINT), "the hint although the player has a notebook: %s", c6.messages(player));
 									});
 								});
+							});
+						});
+					});
+				})));
+		cases.add(full("notebook_request_rewards", List.of("40-4"), ctx -> ServerChapterCases.markets(ctx, new int[] {0, 600}, (c, player, m) -> {
+			Market a = m.get(0), b = m.get(1);
+			c.giveMoney(player, 200_000);
+			// Three delivered, two of them bought here: only those two cost something.
+			Identifier good = c.tradableGood(a, 2, 0);
+			long paid = buy(c, player, a, good, 2);
+			ServerCases.giveItems(player, c.item(good), 1);
+			Request request = new Request(a.takeRequestId(), good, 3, 500, c.now() + 3 * DAY, 1);
+			a.requests().add(0, request);
+			long before = c.balance(player);
+			QuestService.deliver(player, new QuestDeliverC2S(a.id(), request.id(), false));
+			that(a.requests().stream().noneMatch(q -> q.id() == request.id()), "the request was not delivered");
+			long reward = c.balance(player) - before;
+			that(reward > 0, "delivering paid %d", reward);
+			NotebookS2C.DayView today = today(notebook(c, player));
+			equal(reward, today.quests(), "request rewards");
+			equal(0L, today.sales(), "sales (a delivery is no sale)");
+			equal(reward - paid, today.totalProfit(), "profit (reward " + reward + "c, the goods cost " + paid + "c)");
+
+			// A transport request: the deposit comes back, only the reward is income.
+			Request transport = ServerChapterCases.transportOf(a, b);
+			long deposit = transport.transport().orElseThrow().deposit();
+			c.forget(player);
+			QuestService.accept(player, new QuestAcceptC2S(a.id(), transport.id(), false));
+			that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "taking the crate gave %s", ServerChapterCases.questResult(c, player));
+			equal(reward, today(notebook(c, player)).quests(), "request rewards after paying the deposit");
+			ServerChapterCases.openAt(c, player, m, 1);
+			before = c.balance(player);
+			c.forget(player);
+			QuestService.deliverCargo(player, new CargoDeliverC2S(b.id(), false));
+			that(ServerChapterCases.questResult(c, player) == TradeResult.SUCCESS, "delivering the crate gave %s", ServerChapterCases.questResult(c, player));
+			long cargo = c.balance(player) - before - deposit;
+			that(deposit > 0 && cargo > 0, "the crate paid %d besides the deposit %d", cargo, deposit);
+			today = today(notebook(c, player));
+			equal(reward + cargo, today.quests(), "request rewards with the crate");
+			equal(reward + cargo - paid, today.totalProfit(), "profit with the crate");
+		})));
+		cases.add(partial("notebook_staff_earnings", List.of("40-5"),
+				"番頭が売ると、持ち主がサーバーにいない間でも、売上から歩合を引いた額が手帳の「雇い人の稼ぎ」と利益に入り、自分の売上には入らないこと（運び屋の歩合と事故は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					c.openStall(player, stall);
+					c.command(player, "aktradeex reputation set 150");
+					c.giveMoney(player, 5_000);
+					StaffTrading.resetDaily();
+					Identifier good = c.tradableGood(market, 0, 20);
+					ServerCases.giveItems(player, c.item(good), 6);
+					TradeResult hired = ServerChapterCases.staff(c, player, market, StaffRequestC2S.Action.HIRE_CLERK, 0, good, 0, 6, 0, 1, 0, false);
+					that(hired == TradeResult.SUCCESS, "hiring a clerk gave %s", hired);
+					equal(0L, notebook(c, player).days().stream().mapToLong(NotebookS2C.DayView::staff).sum(), "staff earnings before the first sale");
+					ServerPlayer other = c.player(stall.south(3)); // runs the command while the owner is away
+					var back = c.leave(player);
+					c.command(other, "aktradeex staff hurry");
+					ServerPlayer owner = back.get();
+					c.openStall(owner, stall);
+					StaffS2C.View clerk = ServerChapterCases.only(c, owner, market);
+					that(clerk.earned() > 0, "the clerk sold nothing while its owner was away");
+					NotebookS2C.DayView today = today(notebook(c, owner));
+					equal(clerk.earned() - clerk.wages(), today.staff(), "staff earnings (sold for " + clerk.earned() + "c, pay " + clerk.wages() + "c)");
+					equal(today.staff(), today.totalProfit(), "profit");
+					equal(0L, today.sales(), "the owner's own sales");
+				})));
+		cases.add(partial("morning_report_after_sleep", List.of("40-6"),
+				"売った日の夜にベッドで寝ると、朝まで進んで起きた時にチャットに日報が1回だけ出ること（1人の時。画面の見え方は見ていない）",
+				ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+					var rules = c.level().getGameRules();
+					boolean advance = rules.get(GameRules.ADVANCE_TIME);
+					rules.set(GameRules.ADVANCE_TIME, true, c.server());
+					c.atCleanUp(() -> rules.set(GameRules.ADVANCE_TIME, advance, c.server()));
+					c.openStall(player, stall);
+					Identifier good = c.tradableGood(market, 0, 2);
+					ServerCases.giveItems(player, c.item(good), 1);
+					BlockPos bed = stall.south(4);
+					c.bed(bed);
+					c.later(REPORT_WAIT, c2 -> { // the first check notes today as seen
+						sell(c2, player, market, good, 1);
+						player.closeContainer();
+						long day = LedgerService.today(c2.server());
+						long time = Math.floorMod(c2.server().overworld().getOverworldClockTime(), DAY);
+						c2.command(player, "time add " + Math.floorMod(14_000 - time, DAY));
+						that(LedgerService.today(c2.server()) == day || time > 14_000, "it is another day already");
+						c2.later(REPORT_WAIT, c3 -> {
+							c3.forget(player);
+							long evening = LedgerService.today(c3.server());
+							c3.emptyHand(player);
+							c3.click(player, bed, Direction.UP);
+							that(player.isSleeping(), "the player does not sleep: %s", c3.messages(player));
+							// Nothing ticks a test player's connection, which counts how long it has slept.
+							for (int i = 0; i < 130; i++) c3.later(1, x -> player.doTick());
+							c3.later(REPORT_WAIT, c4 -> {
+								that(!player.isSleeping(), "the player is still asleep");
+								equal(evening + 1, LedgerService.today(c4.server()), "the day after sleeping");
+								equal(1L, c4.messages(player).stream().filter(HEADER::equals).count(), "morning reports: " + c4.messages(player));
 							});
 						});
 					});

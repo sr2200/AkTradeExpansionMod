@@ -265,6 +265,11 @@ final class CompanyTab {
 		}
 	}
 
+	/** Tab and the up / down keys move the focus out of a text box; the box itself does nothing with them. */
+	static boolean leavesBox(KeyEvent event) {
+		return event.isCycleFocus() || event.isUp() || event.isDown();
+	}
+
 	/** @return the key was for the name box */
 	boolean keyPressed(KeyEvent event) {
 		if (nameBox == null || !nameBox.isFocused() || !nameBox.isVisible() || event.isEscape()) return false;
@@ -272,7 +277,7 @@ final class CompanyTab {
 			confirm();
 			return true;
 		}
-		return nameBox.keyPressed(event) || nameBox.canConsumeInput(); // "E" must not close the screen
+		return nameBox.keyPressed(event) || nameBox.canConsumeInput() && !leavesBox(event); // "E" must not close the screen
 	}
 
 	// ---- widgets ----

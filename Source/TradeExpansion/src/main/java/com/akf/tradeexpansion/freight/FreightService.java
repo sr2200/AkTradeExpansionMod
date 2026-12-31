@@ -149,8 +149,8 @@ public final class FreightService {
 				changed.add(source.id());
 			}
 			if (TradeExpansionConfig.get().log.trades) {
-				TradeExpansion.LOGGER.info("{} DELIVER CARGO {} x{} market#{} -> market#{} paid={} (waybill)", waybill.ownerName(), cargo.item(),
-						cargo.quantity(), cargo.source(), market.id(), CoinItem.formatCopper(amount));
+				TradeExpansion.LOGGER.info("{} DELIVER CARGO {} x{} market#{} -> market#{} paid={} (waybill){}", waybill.ownerName(), cargo.item(),
+						cargo.quantity(), cargo.source(), market.id(), CoinItem.formatCopper(amount), storm > 1 ? " (storm)" : "");
 			}
 		}
 		return new long[] {delivered, paid};

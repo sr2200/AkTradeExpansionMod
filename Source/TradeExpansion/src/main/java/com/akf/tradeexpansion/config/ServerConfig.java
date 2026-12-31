@@ -47,6 +47,8 @@ public final class ServerConfig {
 		sync(server);
 		PriceLookupService.broadcastTradableItems(server); // goods overrides of the config file may have changed
 		ShopService.clearEstimates();
+		// command.permissionLevel may have changed: which commands a client completes comes with the command tree.
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) server.getCommands().sendCommands(player);
 		TradeExpansion.LOGGER.info("Reloaded {}", ConfigManager.path());
 	}
 

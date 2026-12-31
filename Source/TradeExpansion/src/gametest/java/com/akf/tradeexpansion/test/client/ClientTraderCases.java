@@ -2,14 +2,17 @@ package com.akf.tradeexpansion.test.client;
 
 import com.akf.tradeexpansion.client.TraderRenderer;
 import com.akf.tradeexpansion.core.TraderPalette;
+import com.akf.tradeexpansion.entity.HiredHandEntity;
 import com.akf.tradeexpansion.entity.TraderEntity;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.registry.ModEntities;
+import com.akf.tradeexpansion.staff.HiredHands;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.phys.AABB;
 
 import java.util.HashMap;
@@ -62,6 +65,7 @@ final class ClientTraderCases {
 			context.getInput().lookAt(at.offset(5, 0, 6));
 			context.waitTicks(5);
 			screenshot(context, result, "6-10b_robe_colours");
+			employeeClothes(s, result, at, "68-6_employee_clothes");
 
 			// Saved and loaded again: go far away until the traders are unloaded, then come back.
 			BlockPos far = s.world.getServer().computeOnServer(sv -> ground(sv, at.getX() + 2000, at.getZ()));
@@ -87,6 +91,7 @@ final class ClientTraderCases {
 			CompletableFuture<Void> reload = context.computeOnClient(c -> c.reloadResourcePacks());
 			for (int i = 0; i < 600 && !reload.isDone(); i++) context.waitTick();
 			check(reload.isDone() && !reload.isCompletedExceptionally(), "the resource reload did not finish");
+			context.waitFor(c -> c.gui.overlay() == null, 2400); // the loading screen fades out after the reload
 			context.waitTicks(10);
 			Identifier[] textures = (Identifier[]) get(null, TraderRenderer.class, "TEXTURES");
 			List<String> lost = context.computeOnClient(c -> {
@@ -110,9 +115,51 @@ final class ClientTraderCases {
 			context.getInput().lookAt(at.offset(5, 0, 6));
 			context.waitTicks(5);
 			screenshot(context, result, "6-10b_robe_colours_after_reload");
+			employeeClothes(s, result, at, "68-6_employee_clothes_after_reload");
 		} finally {
 			s.world.getServer().runCommand("kill @e[tag=" + TAG + "]");
 			teleport(s, home[0], home[1], home[2]);
+		}
+	}
+
+	/**
+	 * 68-6: a carrier, a clerk and an explorer side by side in front of the traders (from the left), for the picture of
+	 * their clothes. They stand for no real employee, so they are put among the shown ones by hand, or they would go away.
+	 */
+	@SuppressWarnings("unchecked")
+	private static void employeeClothes(Session s, CaseResult.Builder result, BlockPos at, String name) {
+		ClientGameTestContext context = s.context;
+		Map<Integer, HiredHandEntity> shown = (Map<Integer, HiredHandEntity>) get(null, HiredHands.class, "SHOWN");
+		int first = -9000;
+		int roles = 3;
+		try {
+			s.world.getServer().runOnServer(server -> {
+				for (int role = 0; role < roles; role++) {
+					HiredHandEntity hand = ModEntities.HIRED_HAND.create(server.overworld(), EntitySpawnReason.TRIGGERED);
+					hand.bind(first - role, -1, player(server).getUUID(), role);
+					hand.setNoAi(true);
+					// The player stands at z - 6.5 and looks south: its left is the east.
+					hand.snapTo(at.getX() + 2.0 - role * 1.5, at.getY(), at.getZ() - 3.0, 180.0f, 0.0f);
+					hand.setYHeadRot(180.0f);
+					hand.setYBodyRot(180.0f);
+					shown.put(first - role, hand);
+					server.overworld().addFreshEntity(hand);
+				}
+			});
+			context.getInput().lookAt(at.offset(0, 1, -3));
+			AABB box = new AABB(at).inflate(8);
+			check(waitClient(context, c -> c.level.getEntitiesOfClass(HiredHandEntity.class, box).stream().map(HiredHandEntity::role).distinct().count() == roles, 15),
+					"the client does not see the %d employees with their roles", roles);
+			context.waitTicks(3);
+			screenshot(context, result, name);
+		} finally {
+			s.world.getServer().runOnServer(server -> {
+				for (int role = 0; role < roles; role++) {
+					HiredHandEntity hand = shown.remove(first - role);
+					if (hand != null) hand.discard();
+				}
+				server.overworld().getEntitiesOfClass(HiredHandEntity.class, new AABB(at).inflate(8), h -> h.employeeId() <= first).forEach(HiredHandEntity::discard);
+			});
 		}
 	}
 

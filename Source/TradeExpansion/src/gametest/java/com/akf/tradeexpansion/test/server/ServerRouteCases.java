@@ -61,6 +61,7 @@ final class ServerRouteCases {
 		List<ServerCase> cases = new ArrayList<>();
 		mint(cases);
 		routes(cases);
+		hub(cases);
 		signpostDistance(cases);
 		railways(cases);
 		return cases;
@@ -213,6 +214,25 @@ final class ServerRouteCases {
 						for (int x = 100; x <= 580; x += 60) TradeRoutes.onRemoved(c.level(), a.center().east(x));
 					});
 				}));
+	}
+
+	private static void hub(List<ServerCase> cases) {
+		cases.add(partial("trade_hub_advancement", List.of("49-3"),
+				"300 ブロックおきの5つの市場を1本の道標の道でつなぐと、交易路が3本の間は「交易の要」が付かず、5つ目の市場に届いて4本になった時に付くこと（道標は保存データに登録した）",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0, 300, 600, 900, 1200}, (c, player, m) -> {
+					MarketRegistry registry = c.registry();
+					Market first = m.get(0);
+					c.atCleanUp(() -> {
+						for (int x = 60; x <= 1200; x += 60) TradeRoutes.onRemoved(c.level(), first.center().east(x));
+					});
+					for (int x = 60; x <= 900; x += 60) TradeRoutes.onPlaced(c.level(), first.center().east(x), player);
+					equal(3, TradeRoutes.partners(registry, first).size(), "routes of the first market with four markets on the road");
+					ServerAdvancementCases.done(c, player, "trade_route", "after opening trade routes");
+					ServerAdvancementCases.notYet(c, player, "trade_hub");
+					for (int x = 960; x <= 1200; x += 60) TradeRoutes.onPlaced(c.level(), first.center().east(x), player);
+					equal(4, TradeRoutes.partners(registry, first).size(), "routes of the first market with five markets on the road");
+					ServerAdvancementCases.done(c, player, "trade_hub", "after connecting a market with four routes");
+				})));
 	}
 
 	private static void signpostDistance(List<ServerCase> cases) {
