@@ -183,25 +183,24 @@ final class ClientBoardCases {
 			List<Double> distances = board.markets().stream().map(e -> Math.sqrt((double) e.dx() * e.dx() + (double) e.dz() * e.dz())).toList();
 			for (int i = 1; i < distances.size(); i++) check(distances.get(i - 1) <= distances.get(i), "the board is not nearest first: %s", distances);
 
-			int listY = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y");
+			int listY = ClientDisplayCases.boardRowsY(context, screen);
 			int rowH = constant(MarketScreen.class, "ROW_H");
 			int x0 = listX(context, screen);
 			context.runOnClient(c -> set(screen, "scroll", 0));
 			mouseAway(context);
 			List<TextRecorder.Text> texts = TextRecorder.capture(context);
-			int news = board.news().size();
-			int rows = context.computeOnClient(c -> (Integer) get(screen, "rows"));
-			check(news + order.indexOf(third[0]) < rows, "the third market's row is below the list (%d news)", news);
-			for (int i = 0; i < board.markets().size() && news + i < rows; i++) {
+			int rows = context.computeOnClient(c -> (Integer) get(screen, "rows")) - 1; // under the view buttons
+			check(order.indexOf(third[0]) < rows, "the third market's row is below the list");
+			for (int i = 0; i < board.markets().size() && i < rows; i++) {
 				BoardS2C.Entry e = board.markets().get(i);
-				List<TextRecorder.Text> row = rowTexts(texts, listY + (news + i) * rowH);
+				List<TextRecorder.Text> row = rowTexts(texts, listY + i * rowH);
 				String where = text("screen." + NS + ".board.where", Directions.of(e.dx(), e.dz()), (int) Math.round(Math.sqrt((double) e.dx() * e.dx() + (double) e.dz() * e.dz())));
-				check(row.stream().anyMatch(t -> t.text().equals(where)), "row %d (%s) does not say \"%s\": %s", news + i, e.title().getString(), where, strings(row));
+				check(row.stream().anyMatch(t -> t.text().equals(where)), "row %d (%s) does not say \"%s\": %s", i, e.title().getString(), where, strings(row));
 				String title = e.title().getString();
-				check(row.stream().anyMatch(t -> !t.text().isEmpty() && title.startsWith(t.text())), "row %d does not show \"%s\": %s", news + i, title, strings(row));
+				check(row.stream().anyMatch(t -> !t.text().isEmpty() && title.startsWith(t.text())), "row %d does not show \"%s\": %s", i, title, strings(row));
 			}
 			BoardS2C.Entry east = board.markets().get(order.indexOf(eastId));
-			int eastY = listY + (news + order.indexOf(eastId)) * rowH;
+			int eastY = listY + order.indexOf(eastId) * rowH;
 			if (!east.title().getString().startsWith(name)) nameProblems.add("the renamed market is \"" + east.title().getString() + "\" on the board");
 			if (rowTexts(texts, eastY).stream().noneMatch(t -> t.text().startsWith(name))) {
 				nameProblems.add("the row of the renamed market does not start with \"" + name + "\": " + strings(rowTexts(texts, eastY)));
@@ -267,10 +266,10 @@ final class ClientBoardCases {
 			east.trends().forEach(t -> sent.put(t.group(), t.multiplier()));
 			check(Math.abs(sent.getOrDefault(groups[0], 0.0) - up) < 1e-6 && Math.abs(sent.getOrDefault(groups[1], 0.0) - down) < 1e-6,
 					"the board sends the theater village's trends as %s, not %.4f / %.4f (from %.4f / %.4f)", sent, up, down, eastRaw[0], eastRaw[1]);
-			int listY = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y");
+			int listY = ClientDisplayCases.boardRowsY(context, screen);
 			int rowH = constant(MarketScreen.class, "ROW_H");
-			int index = board.news().size() + board.markets().indexOf(east);
-			int rows = context.computeOnClient(c -> (Integer) get(screen, "rows"));
+			int index = board.markets().indexOf(east);
+			int rows = context.computeOnClient(c -> (Integer) get(screen, "rows")) - 1; // under the view buttons
 			int scroll = Math.max(0, index - rows + 1);
 			context.runOnClient(c -> set(screen, "scroll", scroll));
 			moveTo(context, listX(context, screen) + 40, listY + (index - scroll) * rowH + 8);

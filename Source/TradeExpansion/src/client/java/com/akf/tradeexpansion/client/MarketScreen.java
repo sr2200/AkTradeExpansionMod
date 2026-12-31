@@ -800,7 +800,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		return switch (tab) {
 			case BUY, SELL -> visibleGoods().size();
 			case QUEST -> questTab.rowCount(); // AB-14 (v1.44): the map shop under the requests, AB-20 (v1.62): the surveyed maps, AB-21 (v1.65): the appraiser
-			// A market's goods list has a header line, so one row fewer fits: count it as one more row.
+			// The board's view buttons (or the header line of a market's goods) take a row: counted as one more.
 			case BOARD -> boardTab.rowCount();
 			case STAFF -> staffTab.rowCount();
 			case COMPANY -> companyTab.rowCount();
@@ -1121,7 +1121,8 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 		double my = event.y() - topPos;
 		if (tab == Tab.BANK && bankTab.click(mx, my)) return true;
 		if (tab == Tab.TOWN && townTab.click(mx, my)) return true;
-		if (mx >= LIST_X && mx < LIST_X + listW - SCROLLBAR_W && my >= LIST_Y && my < LIST_Y + rows * ROW_H
+		int headerRows = tab == Tab.BOARD ? boardTab.headerRows() : 0; // I (v2.31): the board's view buttons
+		if (mx >= LIST_X && mx < LIST_X + listW - SCROLLBAR_W && my >= LIST_Y + headerRows * ROW_H && my < LIST_Y + rows * ROW_H
 				&& (tradeTab() || tab == Tab.QUEST || tab == Tab.BOARD || tab == Tab.COMPANY || tab == Tab.STAFF && staffTab.scrollable())) {
 			int index = scroll + (int) ((my - LIST_Y) / ROW_H);
 			switch (tab) {
@@ -1135,7 +1136,7 @@ public class MarketScreen extends AbstractContainerScreen<MarketMenu> {
 				case QUEST -> questTab.clickRow(index);
 				case STAFF -> staffTab.clickRow(index);
 				case COMPANY -> companyTab.clickRow(index);
-				case BOARD -> boardTab.clickRow(index);
+				case BOARD -> boardTab.clickRow(index - headerRows);
 				default -> {
 				}
 			}

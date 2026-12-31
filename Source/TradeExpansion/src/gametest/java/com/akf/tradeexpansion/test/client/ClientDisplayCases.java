@@ -409,6 +409,30 @@ final class ClientDisplayCases {
 		return context.computeOnClient(c -> (BoardS2C) get(screen, "board"));
 	}
 
+	/** I (v2.31): presses the board's button of a view ({@code MARKETS}, {@code AUCTIONS}, {@code NEWS}). */
+	static void boardView(ClientGameTestContext context, MarketScreen screen, String view) {
+		board(context, screen);
+		int index = List.of("MARKETS", "AUCTIONS", "NEWS").indexOf(view);
+		Object tab = get(screen, "boardTab");
+		if (!context.computeOnClient(c -> String.valueOf(get(tab, "view")).equals(view))) {
+			net.minecraft.client.gui.components.AbstractWidget button = context.computeOnClient(c -> ((net.minecraft.client.gui.components.Button[]) get(tab, "viewButtons"))[index]);
+			clickWidget(context, button);
+		}
+		context.waitTicks(2);
+		check(context.computeOnClient(c -> String.valueOf(get(tab, "view")).equals(view)), "the board's button did not open the view %s", view);
+	}
+
+	/** Top of the board's first row, under the view buttons. */
+	static int boardRowsY(ClientGameTestContext context, MarketScreen screen) {
+		return context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y") + constant(MarketScreen.class, "ROW_H");
+	}
+
+	/** The rows of the board's news view, in its order (without the row of the company's match). */
+	@SuppressWarnings("unchecked")
+	static List<Record> newsRows(ClientGameTestContext context, MarketScreen screen) {
+		return context.computeOnClient(c -> (List<Record>) call(get(screen, "boardTab"), "newsRows"));
+	}
+
 	/**
 	 * 23-3 / 23-4 / 24-4 / 9-1: a rival campaign centered on the other market. The board lists its news first (the
 	 * good, the guild, where and the days left; the tooltip says what happens and that a click opens the market), the
@@ -435,8 +459,9 @@ final class ClientDisplayCases {
 			BoardS2C board = board(context, screen);
 			BoardS2C.News news = board.news().stream().filter(n -> n.marketId() == ids[0]).findFirst()
 					.orElseThrow(() -> new AssertionError("the board has no news of the campaign: " + board.news()));
-			int index = board.news().indexOf(news);
-			int listY = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y");
+			boardView(context, screen, "NEWS");
+			int index = newsRows(context, screen).indexOf(news);
+			int listY = boardRowsY(context, screen);
 			int rowH = constant(MarketScreen.class, "ROW_H");
 			int x0 = listX(context, screen);
 			context.runOnClient(c -> set(screen, "scroll", 0));
@@ -463,8 +488,9 @@ final class ClientDisplayCases {
 			// 24-4 / 9-1: the market row: its name, where it is, and its trends on hover.
 			BoardS2C.Entry entry = board.markets().stream().filter(e -> e.id() == ids[0]).findFirst()
 					.orElseThrow(() -> new AssertionError("the other market is not on the board"));
-			int marketIndex = board.news().size() + board.markets().indexOf(entry);
-			int rows = context.computeOnClient(c -> (Integer) get(screen, "rows"));
+			boardView(context, screen, "MARKETS");
+			int marketIndex = board.markets().indexOf(entry);
+			int rows = context.computeOnClient(c -> (Integer) get(screen, "rows")) - 1; // under the view buttons
 			int scroll = Math.max(0, marketIndex - rows + 1);
 			context.runOnClient(c -> set(screen, "scroll", scroll));
 			int marketY = listY + (marketIndex - scroll) * rowH;
@@ -485,7 +511,7 @@ final class ClientDisplayCases {
 			screenshot(context, result, "24-4_board_market_trends");
 
 			// 23-4: a click on the news opens the center market.
-			context.runOnClient(c -> set(screen, "scroll", 0));
+			boardView(context, screen, "NEWS");
 			clickAt(context, x0 + 60, listY + index * rowH + 8);
 			mouseAway(context);
 			long opened = context.computeOnClient(c -> (Long) get(screen, "boardMarket"));
@@ -622,7 +648,7 @@ final class ClientDisplayCases {
 			int listY = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y");
 			int rowH = constant(MarketScreen.class, "ROW_H");
 			int x0 = listX(context, screen);
-			int index = board.news().size() + board.markets().indexOf(entry);
+			int index = board.markets().indexOf(entry) + 1; // the view buttons take the first row
 			int rows = context.computeOnClient(c -> (Integer) get(screen, "rows"));
 			int scroll = Math.max(0, index - rows + 1);
 			context.runOnClient(c -> set(screen, "scroll", scroll));

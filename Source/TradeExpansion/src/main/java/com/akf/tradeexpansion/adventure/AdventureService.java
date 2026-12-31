@@ -57,7 +57,7 @@ import java.util.UUID;
  */
 public final class AdventureService {
 	/** AB-5: feats stay on the boards this many days. */
-	public static final int NEWS_DAYS = 5;
+	public static final int NEWS_DAYS = 3;
 	/** AB-2: players are checked for entering an exploration target this often (ticks). */
 	private static final int CHECK_INTERVAL = 20;
 	/** AB-2: an exploration target is checked only this close (blocks, horizontally). */

@@ -68,9 +68,14 @@ final class ClientAuctionCases {
 		}
 	}
 
+	/** The label of the board's button of the auctions. */
+	private static Component viewLabel(ClientGameTestContext context, Object boardTab) {
+		return context.computeOnClient(c -> ((net.minecraft.client.gui.components.Button[]) get(boardTab, "viewButtons"))[1].getMessage());
+	}
+
 	/**
-	 * The stall's market holds an auction (set on the server: elytra, the guild bid 3,300c): its row comes first on the
-	 * board, a click chooses it, the right panel shows the highest bid and the bid buttons, at every size and in both
+	 * The stall's market holds an auction (set on the server: elytra, the guild bid 3,300c): its row is in the board's
+	 * auctions, a click chooses it, the right panel shows the highest bid and the bid buttons, at every size and in both
 	 * languages; "Bid" makes the player the leader on the server.
 	 */
 	static void board(Session s, CaseResult.Builder result) {
@@ -93,9 +98,15 @@ final class ClientAuctionCases {
 				context.clickScreenButton("screen.ak_trade_expansion.tab.board");
 				context.waitTicks(10);
 				Object tab = get(screen, "boardTab");
-				context.runOnClient(c -> set(screen, "scroll", 0));
+				// v2.31: the markets first; the button of the auctions tells how many
+				check(context.computeOnClient(c -> String.valueOf(get(tab, "view")).equals("MARKETS")), "the board did not open with the markets: %s", get(tab, "view"));
+				String one = context.computeOnClient(c -> Component.translatable("screen.ak_trade_expansion.board.view.count",
+						Component.translatable("screen.ak_trade_expansion.board.view.auctions"), 1).getString());
+				check(viewLabel(context, tab).getString().equals(one), "the button does not say \"%s\": %s", one, viewLabel(context, tab).getString());
+				check(viewLabel(context, tab).getStyle().getColor() == null, "the button is coloured with nothing to collect");
+				ClientDisplayCases.boardView(context, screen, "AUCTIONS");
 				int x = context.computeOnClient(c -> leftPos(screen)) + constant(MarketScreen.class, "LIST_X") + 20;
-				int y = context.computeOnClient(c -> topPos(screen)) + constant(MarketScreen.class, "LIST_Y") + 5;
+				int y = ClientDisplayCases.boardRowsY(context, screen) + 5;
 				// the row's tooltip
 				moveTo(context, x, y);
 				context.waitTicks(2);
@@ -160,8 +171,11 @@ final class ClientAuctionCases {
 				context.runOnClient(c -> {
 					BoardS2C now = (BoardS2C) get(boardTab, "board");
 					set(boardTab, "board", new BoardS2C(now.marketId(), now.radius(), now.markets(), now.news(), now.events(), now.moves(), now.feats(), List.of(waiting)));
-					set(again, "scroll", 0);
+					call(again, "updateButtons");
 				});
+				check(viewLabel(context, boardTab).getStyle().getColor() != null, "the button is not coloured with a lot to collect");
+				screenshot(context, result, "9-10_board_views_" + language);
+				ClientDisplayCases.boardView(context, again, "AUCTIONS");
 				moveTo(context, x, y);
 				context.waitTicks(2);
 				String fetch = context.computeOnClient(c -> Component.translatable("screen.ak_trade_expansion.board.auction.tooltip.fetch", waiting.market()).getString());

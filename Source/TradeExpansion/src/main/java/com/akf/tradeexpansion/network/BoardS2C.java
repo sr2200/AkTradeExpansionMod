@@ -266,39 +266,6 @@ public record BoardS2C(long marketId, int radius, List<Entry> markets, List<News
 				FeatNews::new);
 	}
 
-	/**
-	 * Rows of news on the board: the auctions first (AE, v1.59), then market events, the moves of residents (Z-2), the
-	 * feats of players (AB-5), then the rival campaigns.
-	 */
-	public int newsCount() {
-		return lots.size() + events.size() + moves.size() + feats.size() + news.size();
-	}
-
-	/** AE (v1.59): the lot of news row {@code index}, or {@code null}. */
-	public LotView newsLot(int index) {
-		return index >= 0 && index < lots.size() ? lots.get(index) : null;
-	}
-
-	/** The center market of news row {@code index} ({@link #newsCount}), or -1. */
-	public long newsMarket(int index) {
-		if (index < 0) return -1;
-		if (index < lots.size()) return lots.get(index).marketId();
-		index -= lots.size();
-		if (index < events.size()) return events.get(index).marketId();
-		index -= events.size();
-		if (index < moves.size()) return moves.get(index).toId();
-		index -= moves.size();
-		if (index < feats.size()) return feats.get(index).marketId();
-		index -= feats.size();
-		return index < news.size() ? news.get(index).marketId() : -1;
-	}
-
-	/** Y (v1.32): the guild of news row {@code index} when it is a rival campaign, or {@code null}. */
-	public Identifier newsGuild(int index) {
-		int i = index - lots.size() - events.size() - moves.size() - feats.size();
-		return i >= 0 && i < news.size() ? news.get(i).guild() : null;
-	}
-
 	public static final StreamCodec<RegistryFriendlyByteBuf, BoardS2C> CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_LONG, BoardS2C::marketId,
 			ByteBufCodecs.VAR_INT, BoardS2C::radius,

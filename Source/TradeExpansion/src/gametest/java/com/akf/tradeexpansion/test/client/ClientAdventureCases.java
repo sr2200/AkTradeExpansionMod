@@ -217,19 +217,26 @@ final class ClientAdventureCases {
 				long mine = b.feats().stream().filter(f -> f.player().equals(HERO)).count();
 				check(mine == 6, "the board has %d feats of the case, not 6: %s", mine, b.feats());
 				check(b.feats().stream().anyMatch(f -> f.kind() == BoardS2C.FeatNews.APPEAL), "no call for relief on the board: %s", b.feats());
-				int first = b.events().size() + b.moves().size();
+				ClientDisplayCases.boardView(context, board, "NEWS");
+				List<Record> news = ClientDisplayCases.newsRows(context, board);
+				check(news.getFirst() instanceof BoardS2C.FeatNews f && f.kind() == BoardS2C.FeatNews.APPEAL, "the call for relief is not the first news: %s", news);
+				check(news.getLast() instanceof BoardS2C.FeatNews f && f.kind() < BoardS2C.FeatNews.APPEAL, "the feats are not the last news: %s", news);
+				check(news.size() == b.feats().size() + b.events().size() + b.moves().size() + b.news().size(), "rows are missing: %s", news);
 				for (int[] size : SIZES) {
 					resize(context, size);
-					context.runOnClient(c -> set(board, "scroll", first));
+					context.runOnClient(c -> set(board, "scroll", 0));
 					String where = String.format("%s %dx%d GUI %s board(feats)", language, size[0], size[1], size[2] == 0 ? "auto" : size[2]);
 					ClientChecklistTests.checkLayout(context, result, where, false, problems, null);
 					if (size == SIZES[0]) screenshot(context, result, "63-7_board_feats_" + language);
 					// the rows of the feats under the mouse: their tooltips fit
-					int y = context.computeOnClient(c -> topPos(board)) + constant(MarketScreen.class, "LIST_Y");
+					int y = ClientDisplayCases.boardRowsY(context, board);
+					int visible = context.computeOnClient(c -> (Integer) get(board, "rows")) - 1;
 					int x = listX(context, board);
 					int rowH = constant(MarketScreen.class, "ROW_H");
-					for (int row = 0; row < Math.min(b.feats().size(), 7); row++) {
-						moveTo(context, x + 60, y + row * rowH + 8);
+					for (int row = 0; row < news.size(); row++) {
+						int scroll = Math.clamp(row, 0, Math.max(0, news.size() - visible));
+						context.runOnClient(c -> set(board, "scroll", scroll));
+						moveTo(context, x + 60, y + (row - scroll) * rowH + 8);
 						context.waitTicks(2);
 						try {
 							ClientDisplayCases.tip(context);

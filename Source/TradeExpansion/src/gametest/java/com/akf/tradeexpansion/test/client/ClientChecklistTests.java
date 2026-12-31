@@ -147,7 +147,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				true, ClientBoardCases::theaterTrends));
 		cases.add(new ClientCase("board_no_markets", List.of("20-5"), "近くに市場が無い時（board.radius 150）も「この市場の座標」が出て、押すとこの市場の名前と座標が自分のチャットに出ること（JourneyMap なし）",
 				true, ClientBoardCases::noMarkets, List.of("35-2"), "1人用の世界で、近くに市場が無い時の「半径 ◯ ブロック以内にほかの市場はありません」の数字が board.radius で、酒場のある村ではサーバーが使った半径（tavernBoardMultiplier 倍）になること（サーバーと自分の設定が違う時は見ていない）"));
-		cases.add(new ClientCase("board_market_event", List.of("47-2", "47-3"), "この市場で進んでいるイベントと、400 ブロック東の市場の明日からのイベント（予報）が、掲示板の一番上に近い順に並び、見出し（値下がりは緑・値上がりは赤）と「この市場 あと N 日」予報の「東 400m」（「明日から」は書かない）が重ならずに出て、ツールチップに名前・説明・中心の倍率・「始まってから3日かけて…」・この市場の値段も動くこと・クリックで開けることが出て、クリックでその市場の商品が開くこと。交易画面のイベントの品の行のツールチップに「豊作：基準価格 ×0.9x（あと N 日）」が色つきで出ること。日本語と英語、854×480 と 1920×1080 の GUI 1〜4 で掲示板の文字が重ならず、はみ出さず、ツールチップが画面に収まること（品のアイコンの見た目・前の日のチャット・中心から離れた市場の倍率は見ていない。チャットと倍率はサーバーのテストで見ている）",
+		cases.add(new ClientCase("board_market_event", List.of("47-2", "47-3"), "この市場で進んでいるイベントと、400 ブロック東の市場の明日からのイベント（予報）が、掲示板のお知らせの上のほうに近い順に並び、見出し（値下がりは緑・値上がりは赤）と「この市場 あと N 日」予報の「東 400m」（「明日から」は書かない）が重ならずに出て、ツールチップに名前・説明・中心の倍率・「始まってから3日かけて…」・この市場の値段も動くこと・クリックで開けることが出て、クリックでその市場の商品が開くこと。交易画面のイベントの品の行のツールチップに「豊作：基準価格 ×0.9x（あと N 日）」が色つきで出ること。日本語と英語、854×480 と 1920×1080 の GUI 1〜4 で掲示板の文字が重ならず、はみ出さず、ツールチップが画面に収まること（品のアイコンの見た目・前の日のチャット・中心から離れた市場の倍率は見ていない。チャットと倍率はサーバーのテストで見ている）",
 				true, ClientEventCases::board));
 		cases.add(new ClientCase("shortage_left_and_vigor", List.of("9-5"), "5個売った品不足の品の行のツールチップに、オレンジの品不足の行の下に灰色で「あと N 個売ると品不足が満たされ、村が育つ」が出ること（売って満たすこと・チャットはサーバーのテストで見ている）",
 				true, ClientScreenMoreCases::shortageAndVigor, List.of("9-6"), "「発展」タブの上の行に「元気 N」が点数と段階の間に重ならずに出て、80 は緑・30 は黄・10 は赤になり、マウスで元気・50 より下の時だけ「貯まる発展度が ×0.9N」・満たした回数とあと何回で村人が来るか・説明が出ること（元気が下がること・上がることはサーバーのテストで見ている）"));
@@ -215,7 +215,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				List.of("59-2", "59-3", "59-10"), "銀行タブの株で商会を選んで「1株買う」と株価と手数料が減って1株持ち、「1,000c分買う」で手数料込みで 1,000c に収まるだけの株が増え、「全部売る」で持ち株が無くなること（10株・上限・お金が足りない時・押せない時のツールチップは見ていない）"));
 		cases.add(new ClientCase("company_page", List.of("71-1", "71-17", "71-23", "71-35"), "「商会」タブで創業のページ（条件・費用）が出て、名前を打つ間は E で閉じず、「創業」で 5,000c 減って商会ができ、名前・紋・資金・村の順位が出て、「+1,000c」で資金が増え、支店の一覧・名前の変更・「たたむ」の確認に切り替わり、どれも3つの大きさ×日本語・英語で重ならないこと。商会の一覧と掲示板の先頭の勝負の行を押すと勝負のページが開き、「受ける」で参加費が減り、両方の売上が出ること。格が題の右に出て、「次の流行」と「方針」の行を押すと品の種類を選ぶページになり、選ぶと行に出て、依頼タブに「注文」の行が出ること。格が「地域一番」なら「記念像を作る」の行が出て、確かめてから 50,000c で像が手に入ること（位は切って見た。支店を出す・本店を移すボタンは見ていない）",
 				true, ClientCompanyCases::companyPage, // AF (v1.99)
-				List.of("71-9"), "掲示板の先頭に「村の勢力」の行が出て、押すと商会のページが開き、手帳の「商会」のページに支店の一覧が出て、どちらも重ならないこと（朝の日報は見ていない）"));
+				List.of("71-9"), "掲示板の「お知らせ」の先頭に勝負の行が出て（「村の勢力」の行は無い）、押すと勝負のページが開き、手帳の「商会」のページに支店の一覧が出て、どちらも重ならないこと（朝の日報は見ていない）"));
 		cases.add(new ClientCase("company_hall_pictures", List.of("71-34"), "平原の見た目の「商会の本店」を建てて、正面・中の壁の額縁・記念像の画像を撮り、額縁が勝った商会8つと本店の分あり、看板を使うと商会のページが開くこと（形と見た目は人が画像で見る。Lv2・Lv3 とほかの村の見た目は建物の画像にある）",
 				true, ClientCompanyCases::companyHall)); // AF-10 (v2.03)
 		cases.add(new ClientCase("board_news_stocks", List.of("59-15"), null, true, ClientStockCases::boardNewsStocks)); // Y (v1.32)
@@ -238,9 +238,9 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		cases.add(new ClientCase("town_residents", List.of("60-13"), null, true, ClientResidentCases::list));
 		cases.add(new ClientCase("quest_resident_favour", List.of("60-12"), "友だちの住人の頼みごと（サーバーで足した依頼）が依頼タブに「○○の頼み：△△ ×N」と桃色で出て報酬があり、選ぶと右の欄に「○○の頼みごと」が出て（説明はツールチップ）、5つの大きさ×日本語・英語で文字が重ならないこと（贈り物で頼みごとが出ること・届けた時は見ていない）",
 				true, ClientResidentMoreCases::favour));
-		cases.add(new ClientCase("board_resident_moves", List.of("60-8"), "引っ越しの記録（サーバーで足した、今日ここへ・2日前に東の市場へ）が掲示板のニュースにイベントの後で新しい順に並び、「○○がBへ引っ越し」が水色で、右に方角と距離・「今日」「2日前」が重ならずに出て、ツールチップに「○○がAからBへ引っ越しました」・引っ越す理由・開ける案内が出て、クリックで行き先の市場が開き、5つの大きさ×日本語・英語で文字とツールチップが重ならず画面に収まること（7日で消えること・本当に引っ越した時は見ていない）",
+		cases.add(new ClientCase("board_resident_moves", List.of("60-8"), "引っ越しの記録（サーバーで足した、今日ここへ・2日前に東の市場へ）が掲示板のお知らせに新しい順に並び、「○○がBへ引っ越し」が水色で、右に方角と距離・「今日」「2日前」が重ならずに出て、ツールチップに「○○がAからBへ引っ越しました」・引っ越す理由・開ける案内が出て、クリックで行き先の市場が開き、5つの大きさ×日本語・英語で文字とツールチップが重ならず画面に収まること（「お知らせへ」でお知らせに戻ること。3日で消えること・本当に引っ越した時は見ていない）",
 				true, ClientResidentMoreCases::moves));
-		cases.add(new ClientCase("board_auction", List.of("67-2", "67-3", "67-7", "67-9"), "サーバーで足した競り（エリトラ、商会が 3,300c）が掲示板の一覧のいちばん上に出て、ツールチップに選び方と、値打ち・商会が競ってくる幅が出て、クリックで選ぶと（市場の品の一覧は開かない）右の欄に最高値・値打ちと「入札 3,630c」のボタンが出て、3つの大きさ×日本語・英語で文字とツールチップが重ならず、「入札」を押すとサーバーで自分がいちばん高くなること（上回られた時・締め切り・日報は見ていない）",
+		cases.add(new ClientCase("board_auction", List.of("9-10", "67-2", "67-3", "67-7", "67-9"), "掲示板が「市場」で開き、「競り 1」のボタンが受け取り待ちの品がある時だけ金色で、押すと、サーバーで足した競り（エリトラ、商会が 3,300c）が出て、ツールチップに選び方と、値打ち・商会が競ってくる幅が出て、クリックで選ぶと（市場の品の一覧は開かない）右の欄に最高値・値打ちと「入札 3,630c」のボタンが出て、3つの大きさ×日本語・英語で文字とツールチップが重ならず、「入札」を押すとサーバーで自分がいちばん高くなること（上回られた時・締め切り・日報は見ていない）",
 				true, ClientAuctionCases::board));
 		cases.add(new ClientCase("auction_notice", List.of("67-12"), "上回られると、いちばん長い名前の品でも、ホットバーの上の文が画面の幅に入り、チャットの行が消えた後も出ていること（日本語・英語、854×480。画像あり。鐘の音は聞いていない）",
 				true, ClientAuctionCases::notice));
@@ -884,6 +884,12 @@ public class ClientChecklistTests implements FabricClientGameTest {
 					switch (tab.substring(tab.lastIndexOf('.') + 1)) {
 						case "board" -> {
 							BoardS2C board = context.computeOnClient(client -> (BoardS2C) get(screen, "board"));
+							if (board != null) {
+								for (String view : List.of("AUCTIONS", "NEWS", "MARKETS")) { // v2.31
+									ClientDisplayCases.boardView(context, screen, view);
+									if (!view.equals("MARKETS")) checkLayout(context, result, where + "(" + view + ")", everyTab, problems, null);
+								}
+							}
 							if (board != null && !board.markets().isEmpty()) {
 								setOnScreen(context, screen, "boardMarket", board.markets().getFirst().id());
 								checkLayout(context, result, where + "(market)", everyTab, problems, null);
