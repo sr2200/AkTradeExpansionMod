@@ -32,7 +32,7 @@ import com.akf.tradeexpansion.quest.QuestService;
 import com.akf.tradeexpansion.quest.Request;
 import com.akf.tradeexpansion.registry.ModItems;
 import com.akf.tradeexpansion.staff.Employee;
-import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.staff.StaffRequests;
 import com.akf.tradeexpansion.trade.SellAllService;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.core.BlockPos;
@@ -1269,7 +1269,7 @@ final class ServerChapterCases {
 	static TradeResult staff(ServerCtx c, ServerPlayer player, Market market, StaffRequestC2S.Action action, int employee, Identifier goods,
 			long destination, int quantity, long buyLimit, long sellLimit, long amount, boolean card) {
 		c.forget(player);
-		StaffService.handle(player, new StaffRequestC2S(market.id(), action, employee, goods, destination, quantity, buyLimit, sellLimit, amount, card));
+		StaffRequests.handle(player, new StaffRequestC2S(market.id(), action, employee, goods, destination, quantity, buyLimit, sellLimit, amount, card));
 		List<StaffS2C> answers = c.payloads(player, StaffS2C.class);
 		return answers.isEmpty() ? null : answers.getLast().result().orElse(null);
 	}
@@ -1277,7 +1277,7 @@ final class ServerChapterCases {
 	/** The player's employees as the staff tab lists them (opened at {@code market}). */
 	static List<StaffS2C.View> list(ServerCtx c, ServerPlayer player, Market market) {
 		c.forget(player);
-		StaffService.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.LIST, 0, Employee.AUTO, 0, 0, 0, 0, 0, false));
+		StaffRequests.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.LIST, 0, Employee.AUTO, 0, 0, 0, 0, 0, false));
 		List<StaffS2C> answers = c.payloads(player, StaffS2C.class);
 		that(!answers.isEmpty(), "no staff list was sent");
 		return answers.getLast().staff();
@@ -1286,7 +1286,7 @@ final class ServerChapterCases {
 	/** The row of {@code to} when the player at {@code market} chooses where a carrier of {@code goods} goes. */
 	static StaffS2C.Destination destination(ServerCtx c, ServerPlayer player, Market market, Identifier goods, Market to) {
 		c.forget(player);
-		StaffService.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.DESTINATIONS, 0, goods, 0, 0, 0, 0, 0, false));
+		StaffRequests.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.DESTINATIONS, 0, goods, 0, 0, 0, 0, 0, false));
 		return c.payloads(player, StaffS2C.class).getLast().destinations().stream().filter(d -> d.id() == to.id()).findFirst()
 				.orElseThrow(() -> new AssertionError("market #" + to.id() + " is not among the destinations"));
 	}

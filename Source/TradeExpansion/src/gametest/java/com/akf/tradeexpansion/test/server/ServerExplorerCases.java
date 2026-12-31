@@ -13,7 +13,8 @@ import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.registry.ModDataComponents;
 import com.akf.tradeexpansion.staff.Employee;
 import com.akf.tradeexpansion.staff.ExplorerSites;
-import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.staff.StaffRequests;
+import com.akf.tradeexpansion.staff.StaffTrading;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -65,7 +66,7 @@ final class ServerExplorerCases {
 								"minecraft:desert_pyramid|minecraft:chests/desert_pyramid|3|1.0|1.0|minecraft:sandstone",
 								"minecraft:ancient_city|minecraft:chests/ancient_city|2|1.0|0.0|minecraft:sculk"));
 					});
-					StaffService.resetDaily();
+					StaffTrading.resetDaily();
 					markets(ctx, new int[] {0}, (c, player, m) -> {
 						Market a = m.get(0);
 						c.command(player, "aktradeex reputation set 150");
@@ -75,7 +76,7 @@ final class ServerExplorerCases {
 						for (Identifier g : foods) a.good(g).setStock(a.params(g).maxStock());
 						// the sites come with the list
 						c.forget(player);
-						StaffService.handle(player, new StaffRequestC2S(a.id(), StaffRequestC2S.Action.LIST, 0, Employee.AUTO, 0, 0, 0, 0, 0, false));
+						StaffRequests.handle(player, new StaffRequestC2S(a.id(), StaffRequestC2S.Action.LIST, 0, Employee.AUTO, 0, 0, 0, 0, 0, false));
 						List<StaffS2C.Site> sites = c.payloads(player, StaffS2C.class).getLast().sites();
 						equal(2, sites.size(), "sites listed");
 						equal(100, sites.getFirst().fee(), "the pay of one expedition");
@@ -177,7 +178,7 @@ final class ServerExplorerCases {
 								"minecraft:desert_pyramid|minecraft:chests/desert_pyramid|8|1.0|1.0|minecraft:sandstone",
 								"minecraft:ancient_city|minecraft:chests/ancient_city|2|1.0|1.0|minecraft:sculk"));
 					});
-					StaffService.resetDaily();
+					StaffTrading.resetDaily();
 					markets(ctx, new int[] {0}, (c, player, m) -> {
 						Market a = m.get(0);
 						c.command(player, "aktradeex reputation set 150");
@@ -285,7 +286,7 @@ final class ServerExplorerCases {
 	/** The sites as listed; {@code looking} 1: the page of the sites is open. */
 	private static List<StaffS2C.Site> sites(ServerCtx c, ServerPlayer player, Market market, int looking) {
 		c.forget(player);
-		StaffService.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.LIST, 0, Employee.AUTO, 0, looking, 0, 0, 0, false));
+		StaffRequests.handle(player, new StaffRequestC2S(market.id(), StaffRequestC2S.Action.LIST, 0, Employee.AUTO, 0, looking, 0, 0, 0, false));
 		return c.payloads(player, StaffS2C.class).getLast().sites();
 	}
 

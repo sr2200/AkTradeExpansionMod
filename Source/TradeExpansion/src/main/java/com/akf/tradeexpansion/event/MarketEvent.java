@@ -33,11 +33,6 @@ public record MarketEvent(int id, Identifier event, long market, List<Identifier
 		return day >= startDay && day < endDay;
 	}
 
-	/** Running on {@code day} or starting the next day (the forecast). */
-	public boolean currentOrForecast(long day) {
-		return day + 1 >= startDay && day < endDay;
-	}
-
 	/** Days in the same period: overlapping running time. */
 	public boolean overlaps(long start, long end) {
 		return start < endDay && startDay < end;

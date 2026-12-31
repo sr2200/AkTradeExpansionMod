@@ -19,7 +19,7 @@ import com.akf.tradeexpansion.notebook.Ledger;
 import com.akf.tradeexpansion.notebook.LedgerService;
 import com.akf.tradeexpansion.notebook.MerchantRanks;
 import com.akf.tradeexpansion.network.NotebookS2C;
-import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.staff.StaffRequests;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -411,7 +411,7 @@ final class ServerCompanyCases {
 		that(expected.equals(actual), "%s: expected %s but was %s", what, expected, actual);
 	}
 
-	private static TradeResult ask(ServerCtx c, ServerPlayer player, Market market, Action action, long amount, String name) {
+	static TradeResult ask(ServerCtx c, ServerPlayer player, Market market, Action action, long amount, String name) {
 		c.forget(player);
 		CompanyService.handle(player, new CompanyRequestC2S(market.id(), action, amount, name, false));
 		return page(c, player).result();
@@ -437,12 +437,12 @@ final class ServerCompanyCases {
 		}
 	}
 
-	private static CompanyData.Company company(ServerCtx c, ServerPlayer player) {
+	static CompanyData.Company company(ServerCtx c, ServerPlayer player) {
 		return CompanyData.get(c.server()).find(player.getUUID());
 	}
 
 	/** The player has good standing at every market, the money, and gives the company up after the case. */
-	private static void ready(ServerCtx c, ServerPlayer player, List<Market> markets) {
+	static void ready(ServerCtx c, ServerPlayer player, List<Market> markets) {
 		if (!listening) {
 			listening = true;
 			TradeExpansionEvents.COMPANY_CHANGED.register(CHANGES::add);
@@ -798,13 +798,13 @@ final class ServerCompanyCases {
 	private static void upkeep(ServerCtx c, ServerPlayer player, List<Market> markets) {
 		ready(c, player, markets);
 		Market a = markets.get(0), b = markets.get(1), third = markets.get(2);
-		int staff = StaffService.maxPerPlayer(c.server(), player.getUUID());
+		int staff = StaffRequests.maxPerPlayer(c.server(), player.getUUID());
 		same(TradeResult.SUCCESS, ask(c, player, a, Action.FOUND, 0, "暁商会"), "founding");
 		for (int i = 1; i <= 2; i++) {
 			ServerChapterCases.openAt(c, player, markets, i);
 			same(TradeResult.SUCCESS, ask(c, player, markets.get(i), Action.OPEN), "branch " + i);
 		}
-		equal(staff + 1, StaffService.maxPerPlayer(c.server(), player.getUUID()), "staff limit with two branches");
+		equal(staff + 1, StaffRequests.maxPerPlayer(c.server(), player.getUUID()), "staff limit with two branches");
 		equal(160L, page(c, player).company().orElseThrow().upkeep(), "the upkeep of two branches");
 		same(TradeResult.SUCCESS, ask(c, player, third, Action.DEPOSIT, 250, ""), "funds");
 		CompanyData.Company co = company(c, player);
@@ -821,7 +821,7 @@ final class ServerCompanyCases {
 		equal(10L, co.funds(), "funds after two days");
 		that(!co.branch(b.id()).closed() && co.branch(third.id()).closed() && !co.branch(a.id()).closed(), "the wrong branch closed");
 		that(c.gotMessage(player, "message.ak_trade_expansion.company.closed"), "no message about the closed branch");
-		equal(staff, StaffService.maxPerPlayer(c.server(), player.getUUID()), "staff limit with a closed branch");
+		equal(staff, StaffRequests.maxPerPlayer(c.server(), player.getUUID()), "staff limit with a closed branch");
 		equal(2, CompanyService.reportLines(player).size(), "report lines with a closed branch");
 		CompanyService.onTrade(player, third, null, 100, false, false);
 		near(0, points(c, player, third), "points of a closed branch");

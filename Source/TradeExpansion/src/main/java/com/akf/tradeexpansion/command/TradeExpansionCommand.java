@@ -24,6 +24,7 @@ import com.akf.tradeexpansion.market.Reputation;
 import com.akf.tradeexpansion.market.TradeRoutes;
 import com.akf.tradeexpansion.menu.MarketMenu;
 import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.staff.StaffViews;
 import com.akf.tradeexpansion.trade.TradeResult;
 import com.akf.tradeexpansion.trade.TradeService;
 import com.mojang.brigadier.CommandDispatcher;
@@ -471,7 +472,7 @@ public final class TradeExpansionCommand {
 
 	/** Q: {@code /aktradeex staff} lists every hired employee of the world. */
 	private static int staffList(CommandContext<CommandSourceStack> context) {
-		List<Component> lines = StaffService.list(context.getSource().getServer());
+		List<Component> lines = StaffViews.list(context.getSource().getServer());
 		context.getSource().sendSuccess(() -> Component.translatable("command.ak_trade_expansion.staff.header", lines.size()), false);
 		for (Component line : lines) context.getSource().sendSuccess(() -> line, false);
 		return lines.size();

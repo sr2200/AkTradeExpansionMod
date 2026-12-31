@@ -28,7 +28,7 @@ import com.akf.tradeexpansion.network.TradeRequestC2S;
 import com.akf.tradeexpansion.quest.QuestService;
 import com.akf.tradeexpansion.quest.Request;
 import com.akf.tradeexpansion.registry.ModItems;
-import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.staff.StaffRequests;
 import com.akf.tradeexpansion.trade.SellAllService;
 import com.akf.tradeexpansion.trade.TradeResult;
 import com.akf.tradeexpansion.trade.TradeService;
@@ -263,7 +263,7 @@ final class ServerRequestCases {
 					.anyMatch(r -> r.result().isPresent() && r.result().get() != TradeResult.TOO_FAR);
 			Identifier good = c.tradableGood(a, 0, 1);
 			ServerCases.giveItems(player, c.item(good), 1);
-			refusesWrongRequests(c, player, a, b, stall, id -> StaffService.handle(player,
+			refusesWrongRequests(c, player, a, b, stall, id -> StaffRequests.handle(player,
 					new StaffRequestC2S(id, StaffRequestC2S.Action.HIRE_CLERK, 0, good, 0, 1, 0, 1, 0, false)), reachedTheAction);
 		})));
 

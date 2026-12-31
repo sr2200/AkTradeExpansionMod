@@ -32,7 +32,6 @@ import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.rival.Campaign;
 import com.akf.tradeexpansion.rival.RivalService;
 import com.akf.tradeexpansion.staff.Employee;
-import com.akf.tradeexpansion.staff.StaffService;
 import com.akf.tradeexpansion.trade.TradeResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -650,7 +649,7 @@ final class ServerFacilityCases {
 	private static final int ACCIDENT_TRIES = 400;
 
 	/**
-	 * Rolls the accident at the end of {@link #ACCIDENT_TRIES} loaded trips of the carrier (StaffService's own roll) and
+	 * Rolls the accident at the end of {@link #ACCIDENT_TRIES} loaded trips of the carrier (CarrierWork's own roll) and
 	 * counts the accidents (a new line in its log). Each trip has its own number and ends 3,600 ticks after the last, as
 	 * real round trips do: the roll is seeded with them (with the same arrival time every roll would come out the same).
 	 */
@@ -658,7 +657,7 @@ final class ServerFacilityCases {
 		Class<?> changes = Class.forName("com.akf.tradeexpansion.staff.StaffService$Changes");
 		java.lang.reflect.Constructor<?> newChanges = changes.getDeclaredConstructor();
 		newChanges.setAccessible(true);
-		java.lang.reflect.Method roll = StaffService.class.getDeclaredMethod("accident", net.minecraft.server.MinecraftServer.class,
+		java.lang.reflect.Method roll = Class.forName("com.akf.tradeexpansion.staff.CarrierWork").getDeclaredMethod("accident", net.minecraft.server.MinecraftServer.class,
 				MarketRegistry.class, Employee.class, double.class, long.class, changes);
 		roll.setAccessible(true);
 		java.lang.reflect.Field stock = Employee.class.getDeclaredField("stock");

@@ -16,7 +16,7 @@ import com.akf.tradeexpansion.network.MarketSnapshotS2C.GoodView;
 import com.akf.tradeexpansion.network.StaffRequestC2S;
 import com.akf.tradeexpansion.network.StaffS2C;
 import com.akf.tradeexpansion.staff.Employee;
-import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.staff.StaffRequests;
 import com.akf.tradeexpansion.test.CaseResult;
 import com.akf.tradeexpansion.test.client.ClientChecklistTests.Session;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -102,7 +102,7 @@ final class ClientStaffMoreCases {
 	static void request(Session s, StaffRequestC2S.Action action, int id, Identifier goods, long destination, int quantity, long buyLimit,
 			long sellLimit, long amount) {
 		long market = s.world.getServer().computeOnServer(server -> market(server, s.stall).id());
-		s.world.getServer().runOnServer(server -> StaffService.handle(player(server),
+		s.world.getServer().runOnServer(server -> StaffRequests.handle(player(server),
 				new StaffRequestC2S(market, action, id, goods, destination, quantity, buyLimit, sellLimit, amount, false)));
 		s.context.waitTicks(3);
 	}

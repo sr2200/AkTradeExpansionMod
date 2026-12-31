@@ -581,13 +581,6 @@ public record MarketSnapshotS2C(long marketId, BlockPos center, long gameTime, i
 		}, buf -> new GoalView(Identifier.STREAM_CODEC.decode(buf), Identifier.STREAM_CODEC.decode(buf), buf.readVarInt(),
 				WantedView.CODEC.apply(ByteBufCodecs.list()).decode(buf), buf.readVarLong(), buf.readVarLong(), buf.readVarInt() - 1, buf.readDouble(),
 				Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf)));
-
-		/** Items still to give. */
-		public int itemsLeft() {
-			int n = 0;
-			for (WantedView w : materials) n += Math.max(0, w.required() - w.donated());
-			return n;
-		}
 	}
 
 	/** AC-5: a finished work site and its level. */

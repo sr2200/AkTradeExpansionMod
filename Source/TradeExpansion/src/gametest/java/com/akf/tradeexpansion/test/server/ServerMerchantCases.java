@@ -14,7 +14,7 @@ import com.akf.tradeexpansion.notebook.Ledger;
 import com.akf.tradeexpansion.notebook.LedgerService;
 import com.akf.tradeexpansion.notebook.MerchantRanks;
 import com.akf.tradeexpansion.registry.ModItems;
-import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.staff.StaffRequests;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
@@ -189,9 +189,9 @@ final class ServerMerchantCases {
 					// 54-3: the perks
 					int staff = TradeExpansionConfig.get().staff.maxPerPlayer;
 					that(MerchantRanks.cargoReward(server, me, 100) == 110, "peddler: cargo reward %d", MerchantRanks.cargoReward(server, me, 100));
-					that(StaffService.maxPerPlayer(server, me) == staff, "peddler: staff limit %d", StaffService.maxPerPlayer(server, me));
+					that(StaffRequests.maxPerPlayer(server, me) == staff, "peddler: staff limit %d", StaffRequests.maxPerPlayer(server, me));
 					set(book, "rank", MerchantRanks.MERCHANT);
-					that(StaffService.maxPerPlayer(server, me) == staff + 1, "merchant: staff limit %d", StaffService.maxPerPlayer(server, me));
+					that(StaffRequests.maxPerPlayer(server, me) == staff + 1, "merchant: staff limit %d", StaffRequests.maxPerPlayer(server, me));
 					that(MerchantRanks.requestReward(server, me, 100) == 100, "merchant: request reward raised");
 					set(book, "rank", MerchantRanks.WEALTHY);
 					that(MerchantRanks.requestReward(server, me, 100) == 110, "wealthy: request reward %d", MerchantRanks.requestReward(server, me, 100));
@@ -228,7 +228,7 @@ final class ServerMerchantCases {
 					// 54-6: off
 					c.config(cfg -> cfg.merchant.ranks = false);
 					that(MerchantRanks.rank(server, me) == 0 && MerchantRanks.cargoReward(server, me, 100) == 100
-							&& StaffService.maxPerPlayer(server, me) == staff, "with ranks off the perks stay");
+							&& StaffRequests.maxPerPlayer(server, me) == staff, "with ranks off the perks stay");
 					c.config(cfg -> cfg.merchant.ranks = true);
 					player.getInventory().clearContent();
 					player.getInventory().add(new ItemStack(ModItems.MERCHANT_NOTEBOOK));

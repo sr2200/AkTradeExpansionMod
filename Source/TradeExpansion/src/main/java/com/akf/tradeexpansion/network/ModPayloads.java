@@ -11,7 +11,7 @@ import com.akf.tradeexpansion.freight.CoachService;
 import com.akf.tradeexpansion.shop.ShopService;
 import com.akf.tradeexpansion.notebook.LedgerService;
 import com.akf.tradeexpansion.quest.QuestService;
-import com.akf.tradeexpansion.staff.StaffService;
+import com.akf.tradeexpansion.staff.StaffRequests;
 import com.akf.tradeexpansion.stocks.StockService;
 import com.akf.tradeexpansion.trade.SellAllService;
 import com.akf.tradeexpansion.trade.TradeService;
@@ -116,7 +116,7 @@ public final class ModPayloads {
 		ServerPlayNetworking.registerGlobalReceiver(PriceLookupC2S.TYPE,
 				(payload, context) -> PriceLookupService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(StaffRequestC2S.TYPE,
-				(payload, context) -> StaffService.handle(context.player(), payload));
+				(payload, context) -> StaffRequests.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(MintRequestC2S.TYPE,
 				(payload, context) -> MintService.handle(context.player(), payload));
 		ServerPlayNetworking.registerGlobalReceiver(NotebookRequestC2S.TYPE,
