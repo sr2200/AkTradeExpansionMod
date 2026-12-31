@@ -47,6 +47,8 @@ public final class Ledger extends SavedData {
 		final TreeMap<Long, LedgerMath.Day> days = new TreeMap<>();
 		/** The day the last morning report was made on (it covered the days before); MIN_VALUE: none yet. */
 		long reportedDay = Long.MIN_VALUE;
+		/** v2.16: how often the share prices had moved at the last morning report; -1: not known (an older ledger). */
+		long reportedStockMoves = -1;
 		/** The player turned the morning report off in the notebook. */
 		boolean reportOff;
 		/** Newest first. */
@@ -165,7 +167,7 @@ public final class Ledger extends SavedData {
 	 * One player's saved ledger. W (v1.09): {@code seen_goods} and {@code volume} are missing in older worlds; they are then
 	 * started from what the ledger still knows (the goods bought and not sold yet, the goods and takings of the days kept).
 	 */
-	private record Entry(UUID uuid, List<BasisEntry> basis, List<LedgerMath.Day> days, long reportedDay, boolean reportOff,
+	private record Entry(UUID uuid, List<BasisEntry> basis, List<LedgerMath.Day> days, long reportedDay, long reportedStockMoves, boolean reportOff,
 			List<PriceNote> notes, java.util.Optional<List<Identifier>> seen, java.util.Optional<Long> volume, long requests,
 			List<Long> markets, int rank, long shopTakings, long shopCustomerItems,
 			java.util.Optional<com.akf.tradeexpansion.development.MerchantCrest.Crest> crest) {
@@ -174,6 +176,7 @@ public final class Ledger extends SavedData {
 				BasisEntry.CODEC.listOf().optionalFieldOf("basis", List.of()).forGetter(Entry::basis),
 				DAY_CODEC.listOf().optionalFieldOf("days", List.of()).forGetter(Entry::days),
 				Codec.LONG.optionalFieldOf("reported_day", Long.MIN_VALUE).forGetter(Entry::reportedDay),
+				Codec.LONG.optionalFieldOf("reported_stock_moves", -1L).forGetter(Entry::reportedStockMoves),
 				Codec.BOOL.optionalFieldOf("report_off", false).forGetter(Entry::reportOff),
 				PriceNote.CODEC.listOf().optionalFieldOf("price_notes", List.of()).forGetter(Entry::notes),
 				Identifier.CODEC.listOf().optionalFieldOf("seen_goods").forGetter(Entry::seen),
@@ -203,6 +206,7 @@ public final class Ledger extends SavedData {
 			e.basis().forEach(b -> book.basis.put(b.goods(), new LedgerMath.Basis(b.items(), b.cost())));
 			e.days().forEach(d -> book.days.put(d.day(), d));
 			book.reportedDay = e.reportedDay();
+			book.reportedStockMoves = e.reportedStockMoves();
 			book.reportOff = e.reportOff();
 			book.notes.addAll(e.notes());
 			// W: an older ledger starts the encyclopedia and the trade volume from what it still knows.
@@ -235,7 +239,7 @@ public final class Ledger extends SavedData {
 			book.basis.forEach((goods, b) -> {
 				if (!b.isEmpty()) basis.add(new BasisEntry(goods, b.items(), b.cost()));
 			});
-			list.add(new Entry(uuid, basis, book.days(), book.reportedDay, book.reportOff, book.notes(), java.util.Optional.of(List.copyOf(book.seen)),
+			list.add(new Entry(uuid, basis, book.days(), book.reportedDay, book.reportedStockMoves, book.reportOff, book.notes(), java.util.Optional.of(List.copyOf(book.seen)),
 					java.util.Optional.of(book.volume), book.requests, List.copyOf(book.markets), book.rank, book.shopTakings, book.shopCustomerItems,
 					java.util.Optional.ofNullable(book.crest)));
 		});

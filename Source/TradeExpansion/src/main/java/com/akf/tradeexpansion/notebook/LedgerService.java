@@ -327,11 +327,14 @@ public final class LedgerService {
 		if (players.isEmpty()) return;
 		long today = today(server);
 		Ledger ledger = Ledger.get(server);
+		long stockMoves = com.akf.tradeexpansion.stocks.StockData.get(server).moves();
 		for (ServerPlayer player : players) {
 			Ledger.Book book = ledger.book(player.getUUID());
 			if (book.reportedDay == today) continue;
 			long last = book.reportedDay;
+			long seenStockMoves = book.reportedStockMoves;
 			book.reportedDay = today;
+			book.reportedStockMoves = stockMoves;
 			ledger.setDirty();
 			// First time seen, or the clock was set back: nothing to report.
 			if (last == Long.MIN_VALUE || last > today) continue;
@@ -342,7 +345,7 @@ public final class LedgerService {
 			// v1.32 (Y) / v1.33 (X): the shares held and the draws of the tickets carried get lines too, and are worth a
 			// report on a day without trading
 			List<Component> notes = new ArrayList<>();
-			Component stocks = StockService.reportLine(player, (int) (range[1] - range[0] + 1));
+			Component stocks = StockService.reportLine(player, (int) (range[1] - range[0] + 1), seenStockMoves);
 			if (stocks != null) notes.add(stocks);
 			notes.addAll(LotteryService.reportLines(player, last, today));
 			notes.addAll(com.akf.tradeexpansion.board.AuctionService.reportLines(player, last, today)); // AE (v1.59)

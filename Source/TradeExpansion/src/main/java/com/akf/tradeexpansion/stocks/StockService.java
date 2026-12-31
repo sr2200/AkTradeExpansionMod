@@ -155,6 +155,7 @@ public final class StockService {
 			while (g.history.size() > StockData.HISTORY) g.history.removeFirst();
 		}
 		data.day = today;
+		data.moves++;
 		data.setDirty();
 		if (TradeExpansionConfig.get().log.trades) {
 			StringBuilder sb = new StringBuilder();
@@ -433,11 +434,16 @@ public final class StockService {
 
 	/**
 	 * T-2 (v1.32): the morning report's line on the shares {@code player} holds: their value at today's prices and its
-	 * change over the last {@code days} price moves (one per market-clock day), with each guild on hover. {@code null}
-	 * when no shares are held.
+	 * change since the last report, with each guild on hover. {@code null} when no shares are held.
+	 *
+	 * @param days the days the report covers
+	 * @param seenMoves {@link StockData#moves} at the player's last report (v2.16: the prices move on the market clock, so
+	 *         a night slept through may bring a report without a move, which must not tell the last change again);
+	 *         negative when unknown: then one move per day is taken
 	 */
-	public static Component reportLine(ServerPlayer player, int days) {
+	public static Component reportLine(ServerPlayer player, int days, long seenMoves) {
 		StockData data = StockData.get(player.level().getServer());
+		int moves = seenMoves < 0 ? days : (int) Math.clamp(data.moves - seenMoves, 0, StockData.HISTORY);
 		Map<Identifier, StockData.Holding> holdings = data.holdings(player.getUUID());
 		long value = 0;
 		long change = 0;
@@ -447,7 +453,7 @@ public final class StockService {
 			if (shares <= 0) continue;
 			StockData.Guild g = data.find(e.getKey());
 			long price = price(data, e.getKey());
-			long before = StockMath.priceAgo(g == null ? List.of() : g.history(), price, days);
+			long before = StockMath.priceAgo(g == null ? List.of() : g.history(), price, moves);
 			value += price * shares;
 			change += (price - before) * shares;
 			Component name = RivalGuilds.get(e.getKey()) != null ? RivalGuilds.name(e.getKey()) : Component.literal(e.getKey().toString());
