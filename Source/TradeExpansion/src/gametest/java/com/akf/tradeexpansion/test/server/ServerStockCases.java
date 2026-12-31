@@ -145,7 +145,7 @@ final class ServerStockCases {
 				}));
 		cases.add(partial("stocks_extras", List.of("59-13", "59-14"),
 				"株を買うと進捗「株主」が付き、買った値段より安く売っても「売り抜け」は付かず、手数料を引いても高く売ると付くこと。"
-						+ "株を持っていると朝の日報の行（持ち株の値打ちと前の日からの動き、何日分かの時は「この N 日で」）ができ、取引の無い日でも見出しと株の行だけの日報になり、"
+						+ "株を持っていると朝の日報の行（持ち株の値打ちと前の日からの動き、何日分かの時は「この N 日で」、前の日報から株価が動いていなければ ±0c）ができ、取引の無い日でも見出しと株の行だけの日報になり、"
 						+ "持っていなければ行ができないこと（本当の朝の日報のチャットとツールチップの見た目は見ていない）",
 				ctx -> {
 					ctx.config(cfg -> {
@@ -164,7 +164,7 @@ final class ServerStockCases {
 						}
 						c.command(player, "advancement revoke @s only ak_trade_expansion:shareholder");
 						c.command(player, "advancement revoke @s only ak_trade_expansion:stock_profit");
-						that(StockService.reportLine(player, 1) == null, "a report line without shares");
+						that(StockService.reportLine(player, 1, -1) == null, "a report line without shares");
 
 						// 59-13: the advancements
 						data.guild(guild).setLog(0);
@@ -186,15 +186,23 @@ final class ServerStockCases {
 						history.add(100L);
 						history.add(120L);
 						data.guild(guild).setLog(Math.log(1.2)); // 120c now
-						var line = StockService.reportLine(player, 1);
+						var line = StockService.reportLine(player, 1, data.moves() - 1);
 						that(line != null && line.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
 										&& t.getKey().equals("notebook.ak_trade_expansion.report.stocks") && t.getArgs().length == 2
 										&& String.valueOf(t.getArgs()[0]).contains("1,080c") && String.valueOf(t.getArgs()[1]).contains("+180c"),
 								"the report line (9 shares, 100c -> 120c): %s", line);
-						var days = StockService.reportLine(player, 2);
+						var days = StockService.reportLine(player, 2, -1);
 						that(days != null && days.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t2
 										&& t2.getKey().equals("notebook.ak_trade_expansion.report.stocks_days") && String.valueOf(t2.getArgs()[2]).contains("+270c"),
 								"the report line of two days (90c -> 120c): %s", days);
+						// v2.16: a night slept through before the prices moved again must not tell the last change once more
+						var same = StockService.reportLine(player, 1, data.moves());
+						that(same != null && same.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t3
+										&& String.valueOf(t3.getArgs()[0]).contains("1,080c") && String.valueOf(t3.getArgs()[1]).contains("±0c"),
+								"the report line without a price move since the last report: %s", same);
+						var two = StockService.reportLine(player, 1, data.moves() - 2);
+						that(two != null && two.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t4
+								&& String.valueOf(t4.getArgs()[1]).contains("+270c"), "the report line after two moves: %s", two);
 						var lines = com.akf.tradeexpansion.notebook.LedgerService.report(player, new com.akf.tradeexpansion.core.LedgerMath.Day(0), 0, 0, List.of(line));
 						that(lines.size() == 2 && lines.get(1) == line, "a report of a day without trading: %s", lines);
 

@@ -82,6 +82,7 @@ public final class AdventureService {
 	}
 
 	public static void init() {
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> EscortService.allowDamage(entity, source)); // AB-17 (v2.16)
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
 			if (entity instanceof Raider && source.getEntity() instanceof ServerPlayer player) onRaiderKilled(player, entity.blockPosition());
 			if (entity.entityTags().contains(EscortService.TAG)) EscortService.onTraderDied(entity, source); // AB-17

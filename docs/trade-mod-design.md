@@ -1,9 +1,9 @@
 # AK Trade Expansion 設計書（Minecraft Java Edition 26.4.1 / Fabric）
 
-- 版：v2.15（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q67 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-31
+- 版：v2.17（全機能（段階0〜14と拡張機能）の実装結果と、確認事項 Q1〜Q67 の決定を反映。版ごとの変更は付録B）　作成日：2026-11-02　更新日：2026-12-31
 - 対象：Minecraft Java Edition 26.4.1、Java 25（v1.00 までは 26.3、v1.01〜v1.94 は 26.4）
 - ビルド環境（テンプレート `fabric-example-mod-26.3` 準拠、v1.01 で 26.4、v1.95 で 26.4.1 に移した）：Fabric Loader 0.20.1、Fabric API 0.170.1+26.4.1（遊ぶ人に要るのは 0.169.3 以上のまま）、Loom 1.20-SNAPSHOT（実際に解決されたのは 1.20.2、`net.fabricmc.fabric-loom`）、Gradle 9.9.4、`splitEnvironmentSourceSets()`（共通コードとクライアントコードを別フォルダに分ける）
-- 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、村人と村の生産 AC、開拓地 AD（v1.54））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
+- 実装状況：段階0〜14（5-1 の表）と拡張機能（交易路・鉄道・送り状・乗合馬車 C-5〜C-8、輸送依頼 J-2、評判 M、村の発展 N、商会 O、村の流行 P、雇い人 Q、進捗 R、他 Mod 向けの API S、商人の手帳と朝の日報 T、天気と相場 U、市場イベント V、商人の位・品物の図鑑・名産品 W、宝くじ X、商会の株 Y、村の住人 Z、プレイヤーの店 AA、冒険と市場 AB の段階1（救援・うわさは v1.36）と、段階2の古い金貨と収集家（v1.37）・遺跡の品の依頼（v1.38）・ネザーとエンドの名産品・前線の市場・博物館（v1.40）、AB-13 から後（遺物・地図屋・骨董品・護衛・遠征など、v1.41〜v1.76）、村人と村の生産 AC、開拓地 AD（v1.54）、競り AE（v1.59）、自分の商会 AF（v1.99〜v2.03））をすべて実装済み。ソースは `Source/TradeExpansion`。ゲーム内での確認の状況は `docs/release/ingame-checklist.md`
 - Mod名：**AK Trade Expansion**（v0.25 で「Trade Expansion」から変更。Mod ID・アイテムID・コマンド・設定ファイル名・パッケージ名は変えていない）
 - 配布ファイル：jar は `ak_trade_expansion-<バージョン>.jar`、配布用 zip は `AKTradeExpansion-<バージョン>.zip`（v0.25）
 - ライセンス：GNU LGPL v2.1 のみ（`LGPL-2.1-only`。リポジトリ直下の [LICENSE](../LICENSE)）
@@ -125,7 +125,7 @@ Q1〜Q67 はすべて決定済み（Q44〜Q50 は実装時の決定を後から�
 | ブロックエンティティ | 持つ（`market_id` を long で保存。未割当は `-1`）。**プレイヤーが設置した時**はその場で市場を割当（生成元 `crafted`）。**プレイヤー以外の方法で置かれたもの**（自然生成・`/setblock` 等）は、最初に右クリックされた時に割当（生成元 `natural`）。ワールド生成は別スレッドで動くため、生成中に SavedData を触らない。【v0.4.1】生成元 `origin`（`natural`/`crafted`）も一緒に保存する（段階8で実装済み） |
 | 割り当て直し（v0.4.1） | 所属市場が `/aktradeex market delete`（4-2）で削除されていた場合、次の右クリックで割り当て直す。判定には**保存した生成元**を使う（クラフト品は C-1 の最小距離制限がそのままかかり、自然生成品はかからない）。クラフト品が制限に引っかかった時は、画面を開かずに理由をチャットに表示し、**ブロックは壊さない**（設置時と違い、他人の屋台を右クリックしただけで壊れるのを防ぐ。プレイヤーは壊して置き直す）。`origin` が保存されていない古い屋台は、`market_id = -1` なら `natural`、それ以外なら `crafted` とみなす（制限がかかる安全側） |
 | 設置の拒否（C-1） | 実装上は「いったん設置 → 割当に失敗したら即座に破壊」。サバイバルではアイテムが戻り、クリエイティブでは戻らない。理由（最寄り市場までの距離、統合半径、最小距離）をチャットに表示 |
-| 破壊 | 自然生成品は破壊不可にする設定 `worldgen.protectNaturalStalls`（既定 false。v0.14 実装：ON の時、`origin` が `natural` の屋台はサバイバルでは壊せず、アクションバーに理由を出す。クリエイティブでは壊せる）。破壊時は市場の `stallPositions` から外す（市場自体は残す）。画面を開いているプレイヤーの画面は、メニューの有効性チェック（`stillValid`：屋台がまだ存在し、`trade.maxDistance` 以内にいるか）で自動的に閉じる。【v0.13】紐付いた商人NPC（A-5）も一緒に消える |
+| 破壊 | 自然生成品は破壊不可にする設定 `worldgen.protectNaturalStalls`（既定 false。v0.14 実装：ON の時、`origin` が `natural` の屋台はサバイバルでは壊せず、アクションバーに理由を出す。クリエイティブでは壊せる）。破壊時は市場の屋台の一覧（`Market.stalls`）から外す（市場自体は残す）。画面を開いているプレイヤーの画面は、メニューの有効性チェック（`stillValid`：屋台がまだ存在し、`trade.maxDistance` 以内にいるか）で自動的に閉じる。【v0.13】紐付いた商人NPC（A-5）も一緒に消える |
 
 #### A-4. 交易画面（UI）
 
@@ -888,7 +888,7 @@ w(d) = 1                                  (d ≤ Rnear)
 - 地域間の価格差で儲ける遊び（Q7）の対象にはならない（どこでも買えないため）。
 - 村人交易を無効化する設定（Q5）を使うとエメラルドの入手が減るが、エメラルド貨の仕組みはそのまま使える。
 - 【v0.29 まで】村の判定は「市場の中心が村の構造物の範囲内か」だったので、村の外れに作った市場はエメラルド貨を扱わないことがあった。v0.30 からはすべての市場で扱う。
-- `currency.emeraldCoinsPerBlock` を増やすとエメラルド貨が作りやすくなる。v0.30 の既定（値段固定・上限なし）では換金量の上限が無いので、エメラルド1個あたり約 0.04c がそのまま経済に入る（村人交易はエメラルドの入手に手間がかかるので、影響は小さいと判断）。量を抑えたい時は `currency.emeraldCoinUnlimited` を OFF にする（在庫上限で1市場1日あたり約 320枚まで）。
+- `currency.emeraldCoinsPerBlock` を増やすとエメラルド貨が作りやすくなる。v0.30 の既定（値段固定・上限なし）では換金量の上限が無いので、エメラルド1個あたり約 0.04c がそのまま経済に入る（村人交易はエメラルドの入手に手間がかかるので、影響は小さいと判断）。量を抑えたい時は `currency.emeraldCoinFixedPrice` を OFF にする（在庫上限で1市場1日あたり約 320枚まで）。
 
 #### E-6. 財布【v0.9 追加】
 
@@ -2163,7 +2163,7 @@ v0.36 で残していた点は v0.36.1 ですべて決めた（N-1 の「細部�
 - **見た目**（`tools/structures/genfacility.js`）：段階ごとに構造物 `<structure>_lv2`・`_lv3`・`_lv3_tall` を作る（7つの見た目すべて）。Lv2・Lv3 は Lv1 の形に飾りを足しただけで、敷地と高さは同じ：空いている所にだけ置き、入り口や看板の前はふさがない。Lv2 は正面の壁（固いブロック。ガラスには掛けない）に見た目の色の旗2つ（壁の無い広場は入り口に立てる旗）、正面の角と入り口の横の植木鉢（エンドはランタン）、角の低い柱や柵の上のランタン。Lv3 はさらに2色目の旗、横の壁の旗、奥の角のランタン、正面の吊りランタン、広場の内側の四隅のランタン、石造りの建物はポーチの両端の柱の頂を金（会館はエメラルド、鋳造所は銅）にする（v0.87）。**2階建て**（`_lv3_tall`、木組みの家8種・銀行・鋳造所・商人組合の会館・村役場）は壁を4ブロック高くして2階の床・窓・吊りランタン・敷物を入れる。木組みの家は玄関の上をバルコニー（手すりと2階の扉）にし、石造りの建物はポーチの柱を2階分の高さにする（v0.87）。
 - 【v0.87】**2階への階段**（`staircase`）：2階建ての部屋の右の列（`R`）に、手前から奥へ4段（最後の段は2階の床の高さ）。段の下は床の材料で埋め、どの段も上の3ブロックを空ける（【v0.89】1段目の上の2階の床も開ける。上る人は2つの段にまたがって立つので、2ブロックだけでは1段目から2段目へ上がる時に頭が1段目の上の床に当たって上れなかった）。途中にあった家具は除く（ベッドは両方の半分）。宿屋は2階の左の壁にもベッド2つ。依頼所（5×5）は狭いので、奥の壁に右の本棚の代わりにはしご（2階の床まで）。【v0.89】はしごの前の製図台（と段階の飾りのろうそく）は置かない（製図台・看板・吊りランタンにはさまれて、はしごに取り付けなかった）。サーバーの自動テスト `upstairs_reachable` で、プレイヤーの大きさの箱を入口から2階の床まで動かして確かめる。【v2.13】1段目だけは奥ではなく横の壁へ向け、低い側を部屋に向ける（1段目は正面の壁のすぐ後ろにあり、奥へ向けると低い側に歩いて乗れず、横から跳ぶしかなかった。奥行き7の建物は部屋の奥まで階段が続くので、位置はずらせない）。横のマスは空ける（学舎の椅子を1つ除いた）。もう建っている建物は、ワールドを開いてから初めて建物の全体が読み込まれた時に、1段目が前の形のままなら向きを変える（`FacilityBuilder.turnFirstStep`。替えてある段と、ほかの Mod の見た目の建物は触らない）。`upstairs_reachable` は跳ばずに上がれることも確かめる。
 - 【v0.87】**高い形**（`_lv3_tall`、設定の `high`）：2階を足さない5種類も、上が空いていれば Lv3 で高くなる（2階建てと同じ扱いで、上が空いていなければ普通の Lv3）。礼拝堂は正面の鐘楼を塔（3×3 の石の塔・窓・帯・柱の上に鐘・尖塔・避雷針、高さ 18）に、駅舎は屋根の棟に時計の小塔（前後に文字盤、高さ 13）、噴水広場は柱を4高くして2段目の受け皿（水は2段目から水盤へ落ちる、高さ 12）、時計塔は軒の後ろに手すりと四隅の小塔（ランタン）の回廊・真ん中の灯りの台・高い尖塔、文字盤の四隅を金に（高さ 23）、見張り塔は塔を4高くして（矢狭間を1段足す）見張り台の下の三方にも旗（高さ 25）。
-- 【v0.88】**高い形**を6種類に足した（高い形は11種類、2階建てと合わせて Lv3 で高くなるのは23種類すべて）：公園は東屋の屋根に柵の柱の小さな灯りの塔（寄棟と避雷針、高さ 12）、屋根つき市場は棟の真ん中に柱の灯りの塔（吊りランタン・寄棟・避雷針、高さ 15）、港は事務所を3高くして（上の段は窓を一周）屋上に手すりと灯りの部屋（ガラスと光るブロック・小さな屋根、高さ 10）、野外劇場は舞台の枠と幕を3高くし、幕に旗をもう2つ、屋根の正面の両端にランタン、内側に立てる旗（高さ 14）、温泉は4本の柱と梁で湯船の上に寄棟の屋根（吊りランタン、高さ 10）、祭りの広場はやぐらに2段目（幕・台・柵）を足して屋根と鐘をその上に、下の段にランタンと旗（高さ 13）。
+- 【v0.88】**高い形**を6種類に足した（高い形は11種類、2階建てと合わせて Lv3 で高くなるのは23種類すべて。後から足した博物館と商会の本店は2階建て）：公園は東屋の屋根に柵の柱の小さな灯りの塔（寄棟と避雷針、高さ 12）、屋根つき市場は棟の真ん中に柱の灯りの塔（吊りランタン・寄棟・避雷針、高さ 15）、港は事務所を3高くして（上の段は窓を一周）屋上に手すりと灯りの部屋（ガラスと光るブロック・小さな屋根、高さ 10）、野外劇場は舞台の枠と幕を3高くし、幕に旗をもう2つ、屋根の正面の両端にランタン、内側に立てる旗（高さ 14）、温泉は4本の柱と梁で湯船の上に寄棟の屋根（吊りランタン、高さ 10）、祭りの広場はやぐらに2段目（幕・台・柵）を足して屋根と鐘をその上に、下の段にランタンと旗（高さ 13）。
 - 【v0.87】**方向ごとの旗の色**：方向 b の見た目（`_lv2_b`・`_lv3_b`・`_lv3_b_tall`）は、旗の1色目が見た目ごとの別の色（`branchColour`：平原は青、砂漠は水色、サバンナは緑、雪原は赤、タイガは茶、ネザーは黒、エンドは赤紫）。ほかは a と同じ。`FacilityBuilder.template(…, branch)` は b の見た目が無ければ a の見た目を使う。
 - 【v0.87】**建物ごとの飾り**（`levelExtras`、共通の規則で置き場所が少ない建物）：依頼所は Lv2 で玄関の吊り看板と製図台のろうそく、Lv3 で正面の破風に旗（砂漠は無し）。噴水広場は Lv3 で水盤のまわりの斜めの4か所に灯りの柱（台・柱・ランタン）。屋根つき市場は Lv2 で中の正面の破風に旗2つ、Lv3 は奥の破風にも。港は Lv2 で波止場に荷（横にした原木）2つ、Lv3 で桟橋の杭（柵）の上にランタン。温泉は Lv3 で入り口に門（柱2本・梁・ハーフブロックの屋根・吊りランタン）。
 - 【v0.87】共通の飾りの規則は、コーラスの植物を固いブロックと見ない（エンドの公園で木に旗を掛けて落ちていた）。
@@ -2660,7 +2660,7 @@ TODO.todo の「雇い人「探検家」」。3つ目の雇い人。お金を渡
 
 ### R. 進捗【v0.49 追加】
 
-Mod 専用の進捗タブ「商いの始まり」を足す。進捗はデータパック（`data/ak_trade_expansion/advancement/*.json`、v1.36 で58個。v1.09 で8個、v1.35 で冒険の5個、v1.36 で救援の1個を足した）で、`tools/advancements/genadv.js` が JSON と言語ファイルの title・description をまとめて作る（表を直したらスクリプトを実行し直す）。報酬は経験値だけ（コインを報酬にすると経済の調整が崩れるため）。
+Mod 専用の進捗タブ「商いの始まり」を足す。進捗はデータパック（`data/ak_trade_expansion/advancement/*.json`、v2.03 で69個。v1.09 で8個、v1.35 で冒険の5個、v1.36 で救援の1個を足した）で、`tools/advancements/genadv.js` が JSON と言語ファイルの title・description をまとめて作る（表を直したらスクリプトを実行し直す）。報酬は経験値だけ（コインを報酬にすると経済の調整が崩れるため）。
 
 #### R-1 トリガー
 
@@ -3004,7 +3004,7 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
   詳しくは商人の手帳で（本＋銅貨で作れる）    ← インベントリに手帳が無い時だけ（濃い灰色）
 ```
 
-- 【v1.32】商会の株（Y章）を持っている時は、稼ぎ頭の下に「持ち株 12,345c（前の日から +321c）」の行を足す（何日分かの時は「この 3日で」）。値打ちは今の株価 × 持っている数（売る時の手数料は引かない）、動きは株価の記録（Y-2、1日に1つ）を日報の日数だけさかのぼった株価との差 × 数（記録が足りない時はいちばん古い株価と比べる。`StockMath.priceAgo`）。マウスを乗せると商会ごとの「豊穣商会 20株 105c（+5c）」。日報の日（日の時計）と株価の日（市場の時計）は別なので、その朝に株価がまだ動いていなければ前の日の動きになる。取引の無い日でも株を持っていれば、見出しと株の行だけの日報を出す（株を持っていなければ今までどおり出さない）
+- 【v1.32】商会の株（Y章）を持っている時は、稼ぎ頭の下に「持ち株 12,345c（前の日から +321c）」の行を足す（何日分かの時は「この 3日で」）。値打ちは今の株価 × 持っている数（売る時の手数料は引かない）、動きは株価の記録（Y-2、1日に1つ）を日報の日数だけさかのぼった株価との差 × 数（【v2.16】さかのぼる回数は、前の日報の後に株価が動いた回数にした。帳簿の `reported_stock_moves` と株の `moves` の差。覚えていない古い帳簿は日数のまま。記録が足りない時はいちばん古い株価と比べる。`StockMath.priceAgo`）。マウスを乗せると商会ごとの「豊穣商会 20株 105c（+5c）」。日報の日（日の時計）と株価の日（市場の時計）は別なので、その朝に株価がまだ動いていないことがある。前は、その時に前の日報と同じ動きをもう一度出していた（寝て朝にすると起きやすい）。【v2.16】今は「±0c」と出し、動いた分は次の日報に出る。取引の無い日でも株を持っていれば、見出しと株の行だけの日報を出す（株を持っていなければ今までどおり出さない）
 - 【v1.33】宝くじ（X章）：インベントリに持っている定期くじの券の回のうち、前の日報の後に抽選された回（抽選した日が「最後に日報を出した日」より後で今日まで、`LotteryMath.drawnSince`）ごとに「宝くじ 第3回の当選番号 427」の行を足す（当たったかは書かない。券を使って確かめる楽しみを残すため）。マウスを乗せると券の使い方。日報を出す前に今日の抽選を済ませる（抽選と日報の確かめの順番で、その朝の抽選を出し損ねないように）。取引の無い日でも、この行があれば見出しとこの行だけの日報を出す。抽選の時にオフラインだった人も、次に入った朝に分かる
 - 項目名は灰色、数字・品の名前は白、利益と雇い人の稼ぎは緑（+）・赤（−）。1行を短くして、既定の幅のチャットで折り返さないようにする（v1.22 までは売上・仕入れ・利益を1行に並べていて、日本語では折り返していた。また「利益」が売上−仕入れと合わないのが分かりにくかった）。
 - 設定 `notebook.dailyReport`（既定 ON）が OFF なら誰にも出さない（「出した日」は進める）。各プレイヤーは手帳の「朝の日報：受け取る／受け取らない」で止められる（帳簿の `report_off`）。
@@ -3051,7 +3051,7 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 
 #### T-5. 保存・通信・設定
 
-- 保存（F-1）：`ak_trade_expansion:ledger` の `players` にプレイヤーごとに `uuid`・`basis`（`goods`・`items`・`cost`）・`days`（`day`・`sales`・`purchases`・`profit`・`quests`・`staff`・`trades`・`goods`（`goods`・`items`・`sales`・`profit`））・`reported_day`・`report_off`・`price_notes`（`market`・`day`・`prices`（`goods`・`buy`・`sell`））・【v1.31】`shop_takings`・`shop_customer_items`（AA-5）。どれも省略可能。
+- 保存（F-1）：`ak_trade_expansion:ledger` の `players` にプレイヤーごとに `uuid`・`basis`（`goods`・`items`・`cost`）・`days`（`day`・`sales`・`purchases`・`profit`・`quests`・`staff`・`trades`・`goods`（`goods`・`items`・`sales`・`profit`））・`reported_day`・【v2.16】`reported_stock_moves`（前の日報の時に株価が動いていた回数）・`report_off`・`price_notes`（`market`・`day`・`prices`（`goods`・`buy`・`sell`））・【v1.31】`shop_takings`・`shop_customer_items`（AA-5）。どれも省略可能。
 - パケット（F-2）：`NotebookS2C`（開くか・日報を受け取るか・サーバーで日報が有効か・今日・日ごと（よく儲かった品は5つまで）・価格メモ・【v0.83】雇い人（`StaffS2C.View`、どこでも変えられないものとして））、`NotebookRequestC2S`（日報を受け取る／受け取らない。インベントリに手帳がある時だけ受け付け、新しい `NotebookS2C` を返す）。【v0.85】`NotebookS2C` に「書見台から開いたか」、`NotebookRequestC2S` に「書見台から取る」（`TAKE`、返事なし）。書見台から開いた時は、手帳を持っていなくてもその書見台の近く（8 ブロック以内）なら受け付ける。
 - 設定（G章、設定画面の「商人の手帳」タブ）：`notebook.dailyReport`・`notebook.keepDays`・`notebook.priceNotes`。どれもサーバーの設定で、クライアントに同期しない（表示に使う値は `NotebookS2C` で送る）。
 - 計算（`core/LedgerMath`）：仕入れ値（`Basis`）・1日の記録（`Day`）・よく儲かった品（`top`）・日報がまとめる日（`reportRange`）。テスト `LedgerMathTest`。サーバーの処理は `notebook/Ledger`（保存データ）と `notebook/LedgerService`（記録・日報・送信）。
@@ -3337,7 +3337,7 @@ FacilityLook.register(Identifier.parse("ak_blueprints:blueprint"), new FacilityL
 
 #### Y-3. 保存・通信
 
-- 保存データ `ak_trade_expansion:stocks`（`stocks/StockData`、サーバー全体）：`day`（株価を動かした最後の日）、`guilds`（商会ごとの `id`・`log_price`・`history`、【v1.24】`volume`（前に株価を動かしてからの取引高、Y-5）・`volume_average`（ふだんの1日の取引高、表示用）、【v1.26】`volume_level_average`（ふだんの取引の水準 u、Y-5。無い時は `volume_average` から作る））、`tracked`（見ている動きの `campaign`（ID）と前の日の `score`、【v2.07】始まる前からあった相場のずれ `base` とそれを測った時刻 `base_time`（省略可能、無ければ 0））、`done`（見終わった動きの ID。初めて動かす日に進んでいた動きもここに入れ、成績を付けない）、【v1.24】`events`（株価に効かせた市場イベントの `event`（ID）と、効かせた割合 `applied`、Y-4）、`holders`（プレイヤーごとの `uuid` と `holdings`：`guild`・`shares`・`cost`（買った代金の合計。売ると平均で引く））。
+- 保存データ `ak_trade_expansion:stocks`（`stocks/StockData`、サーバー全体）：`day`（株価を動かした最後の日）、【v2.16】`moves`（株価を動かした回数、無い時は 0）、`guilds`（商会ごとの `id`・`log_price`・`history`、【v1.24】`volume`（前に株価を動かしてからの取引高、Y-5）・`volume_average`（ふだんの1日の取引高、表示用）、【v1.26】`volume_level_average`（ふだんの取引の水準 u、Y-5。無い時は `volume_average` から作る））、`tracked`（見ている動きの `campaign`（ID）と前の日の `score`、【v2.07】始まる前からあった相場のずれ `base` とそれを測った時刻 `base_time`（省略可能、無ければ 0））、`done`（見終わった動きの ID。初めて動かす日に進んでいた動きもここに入れ、成績を付けない）、【v1.24】`events`（株価に効かせた市場イベントの `event`（ID）と、効かせた割合 `applied`、Y-4）、`holders`（プレイヤーごとの `uuid` と `holdings`：`guild`・`shares`・`cost`（買った代金の合計。売ると平均で引く））。
 - 通信：`StocksS2C`（株が使えるか・手数料・上限・商会ごとの行：ID・株価・前の日の株価・14日の株価・持っている数・買った代金・進んでいる動き（品・向き・中心の市場の名前・あと何日）、【v1.24】株価に効いているイベント（イベントの ID・上げるか・予報か・あと何日）・今日の取引高・ふだんの取引高）を、交易画面を開いた時と株の操作の後に送る。要求は `StockRequestC2S`（市場ID・商会ID・買うか売るか・数。売る数 0 は全部）。結果は `AccountS2C` の結果コード（`SHARES_BOUGHT`・`SHARES_SOLD`・`SHARES_LIMIT`・`NO_SHARES`・`STOCKS_OFF`）。
 - 株の売り買いは帳簿（T-1）に入れない。
 - データパックから商会が消えた時：その商会の株を持っている人の行は ID のまま出し、最後の株価で売れる（新しく買えない）。株価は動かない。
@@ -3823,8 +3823,9 @@ TODO.todo の「持ち帰りの得意品」。冒険で手に入れた品を、�
 |---|---|
 | 出方 | 冒険の依頼の空きを埋める時（AB-2）に、`adventure.escort` が入っていれば `adventure.escortShare`（0.3）の割合でまず護衛を作る。行き先は同じ次元で `escortMinDistance`（160）〜`escortMaxDistance`（800）ブロックの市場から抽選（無ければ構造物の依頼にする）。構造物を探さないので、1日の探索回数（`searchesPerDay`）を使わない。報酬は `adventure.escortReward`（200）を探検と同じく距離で増やす（`rewardPerThousandBlocks`・`rewardMaxMultiplier`）。依頼の `goods` は `minecraft:wandering_trader`、`target` は行き先の中心 |
 | 受ける | 受けられるのは1人だけ（ほかの人は `ESCORT_TAKEN`「ほかの人がこの行商人を護衛しています」）。クリエイティブでは受けられない。受けると、受けた人の足元に行商人（エンティティのタグ `ak_trade_expansion.escort`、ラマは連れない）が出て、行き先に印の付いた「護衛の地図（○○村）」がもらえる。行商人は依頼の期限まで消えない（その後はふつうの行商人と同じく去る） |
-| 道中 | 1秒ごとに、受けた人が同じ次元で 64 ブロック以内なら、3 ブロックより離れると人の方へ歩き（速さ 0.6）、20 ブロックより離れると人の足元へ呼び寄せられる（人が地面にいる時。飼い慣らした動物と同じ）。64 ブロックより離れると、その場で待つ。行商人のいる所が読み込まれていない時は何もしない |
+| 道中 | 1秒ごとに、受けた人が同じ次元で 64 ブロック以内なら、3 ブロックより離れると人の方へ歩き（速さ 0.6）、20 ブロックより離れると人の足元へ呼び寄せられる（人が地面にいる時。飼い慣らした動物と同じ）。64 ブロックより離れると、その場で待つ。行商人のいる所が読み込まれていない時は何もしない。【v2.16】行商人が透明の間（夜に自分で透明化のポーションを飲む）は、発光の効果（2秒、粒なし、1秒ごとにかけ直す）で輪郭が見える |
 | 襲撃 | 道のりを `adventure.escortAmbushes`（2）＋1 に分け、行商人が k／(n＋1) を過ぎた時（受けた人が 32 ブロック以内）に、略奪者 `escortRaiders`（3）体（ピリジャーとヴィンディケーターを交互）が行商人から 14〜20 ブロックの地面に出て、行商人を狙う（襲撃には加わらない）。チャット「略奪者が行商人を狙っています！」（赤）。地面が無い所では出ない（回数は数える） |
+| 味方の攻撃 | 【v2.16】護衛の間は、プレイヤー（護衛していない人も）の攻撃は行商人に効かない（`ServerLivingEntityEvents.ALLOW_DAMAGE`。矢なども撃った人で見る）。遊んだ記録で、夜に透明だった行商人にプレイヤーの攻撃が当たり、倒れて失敗したため。略奪者・ゾンビ・落下などのダメージは今までどおり。依頼が無くなった行商人（期限切れ・着いた後）には効く |
 | 着く | 行商人が行き先の中心から 16 ブロック以内に入ると、その場で報酬を払う（報告は要らない。報告と同じく評判・発展度・帳簿・商人の位・進捗の依頼の数に入る）。行商人は印を外され、行き先の中心をうろつき、`escortStayDays`（1）日だけ残る。品の値段（1つ目の代金）は `escortDiscount`（0.5）だけ安くなる（最低1個。だれが買っても安い）。行き先の市場のニュース（AB-5 の `feats`、種類 `escort`）に「○○が行商人を△△まで護衛」。【v2.14】護衛している人が死亡画面の間は、着いたことにしない（生き返ってから払う） |
 | 失敗 | 行商人が倒れると依頼は消え、受けた人の評判が期限切れと同じだけ下がり、チャット「行商人が倒れました。護衛の依頼は失敗です」（赤）。期限が切れると依頼が消え（評判が下がる）、行商人はふつうの行商人に戻る |
 | 画面 | 依頼タブの一覧はリードの絵と「行商人の護衛 → ○○村」。右の欄に行き先の方角と距離・報酬・残り時間、受ける前は「受けると行商人が出てきます。着けばすぐ報酬（行商人が倒れると失敗）」、受けた後は「行商人を連れて行き先へ。離れすぎると行商人は待っています」、ほかの人が受けたら「ほかの人が護衛しています」（報酬の欄も「運んでいる人がいます」になる）。報告ボタンは出さない |
@@ -4756,6 +4757,34 @@ src/client/java/com/akf/tradeexpansion/client/   ★クライアント専用
 └─ （widget/ への分離は見送り。一覧は今も MarketScreen の中で描画する）
 ```
 
+上の図にまだ無いクラス（v2.17 の照合で足した。役目は各クラスの Javadoc と、各機能の章の「実装」の行）：
+
+| 場所 | クラス |
+|---|---|
+| `src/main` `adventure` | `AdventureNames`・`AdventureRelics`・`AdventureService`・`AntiqueShop`・`CaravanService`・`CollectorRequests`・`EscortService`・`ExpeditionCamp`・`ExpeditionData`・`ExpeditionService`・`Feat`・`MapShop`・`Museum`・`Provenance`・`ProvenanceService`・`RecoveryData`・`RecoveryService`・`ReliefService`・`RumorService`・`SurveyData`・`SurveyShop`・`TargetData` |
+| `src/main` `api` | `FacilityLook`・`ItemValuation`・`RequestProvider` |
+| `src/main` `bank` | `Payments` |
+| `src/main` `block` | `CompanyStatueBlock`・`CompanyStatueBlockEntity`・`StationBlockEntity` |
+| `src/main` `board` | `AuctionService` |
+| `src/main` `command` | `CompanyCommand`・`EventCommand` |
+| `src/main` `company` | `CompanyHall` |
+| `src/main` `compat/sparearth` | `Expeditions`・`SpareEarthBridge` |
+| `src/main` `core` | `AdventureMath`・`AntiqueMath`・`AuctionMath`・`CompanyMath`・`DemandMath`・`EventMath`・`ExplorerMath`・`FacilityLevelMath`・`FreightMath`・`GoalMath`・`LedgerMath`・`LotteryMath`・`PriceEstimate`・`ProvenanceMath`・`ResidentMath`・`SettlerMath`・`ShopMath`・`SpotMath`・`StockMath`・`SurveyMath`・`TargetHistory`・`VillageWorkMath`・`XaeroShareText` |
+| `src/main` `data` | `MarketEvents`・`PriceSuggester`・`RainGoods`・`WorkGoals` |
+| `src/main` `development` | `FacilityBonuses`・`FacilityEffects`・`FacilityLooks`・`FacilitySignLook`・`MerchantCrest`・`WorkGoalService`・`WorkSiteDecor` |
+| `src/main` `entity` | `HiredHandEntity` |
+| `src/main` `event` | `EventService`・`MarketEvent` |
+| `src/main` `item` | `ExpeditionPermitItem`・`LotteryTicketItem`・`ScratchCardItem`・`SettlementPermitItem` |
+| `src/main` `loot` | `AncientCoins`・`Antiques` |
+| `src/main` `market` | `AuctionLot`・`Frontier`・`HaulDemand`・`SettlementService`・`SettlementSpots`・`VillageCarts`・`VillageWork` |
+| `src/main` `mixin` | `AbstractVillagerMixin`・`ItemFrameAccessor`・`MerchantContainerMixin`・`MerchantMenuAccessor`・`MerchantMenuMixin`・`MerchantResultSlotMixin`・`PlayerMixin`・`RaidMixin`・`ServerPlayerMixin`・`SlotAccessor`・`StructureTemplateAccessor` |
+| `src/main` `network` | `AntiqueAppraisalS2C`・`AntiqueSellC2S`・`AuctionBidC2S`・`CoachRideC2S`・`CoachS2C`・`CompanyRequestC2S`・`CompanyS2C`・`LotteryS2C`・`MapAppraisalS2C`・`MapBuyC2S`・`MapSellC2S`・`RecoverC2S`・`ShopBuyC2S`・`ShopBuyS2C`・`ShopRequestC2S`・`ShopS2C`・`StockRequestC2S`・`StocksS2C`・`VersionCheck` |
+| `src/main` `quest` | `RequestProviders` |
+| `src/main` `staff` | `ExplorerSites`・`Explorers`・`HiredHands` |
+| `src/main` `trade` | `ItemValuations` |
+| `src/client` `client` | `CompanyTab`・`HelpPanel` |
+| `src/client` `mixin/client` | `AbstractContainerScreenAccessor`・`MerchantTradeButtonMixin` |
+
 テスト（`src/test/java/com/akf/tradeexpansion/`。JUnit 5、ゲームは起動しない。件数は `gradlew test` の結果で見る。v0.66 時点で30クラス・約220件）：
 
 | クラス | 確かめること |
@@ -4862,13 +4891,13 @@ src/main/resources/
     ├─ ak_trade_expansion/recipe/market_stall.json, wallet.json, signpost.json（v0.74、C-5）, emerald_coin.json, copper_coin_minting.json, iron_coin_minting.json ✅（エメラルド貨は石切台、鋳造は独自形式。どちらも読み込み条件つき）
     ├─ ak_trade_expansion/structure/village/<5種類>/market_stall.nbt ✅（村の屋台の建物、段階9。`tools/structures/genstall.js` で生成）
     ├─ ak_trade_expansion/structure/facility/<見た目>/<建物>.nbt ✅（村の発展の建物、v0.38。`tools/structures/genfacility.js` で生成）
-    ├─ ak_trade_expansion/ak_trade_expansion/facility/*.json ✅（村の発展の建物の定義、14件。v0.38 で4件、v0.50・v0.51 で足した）
-    ├─ ak_trade_expansion/advancement/*.json ✅（進捗 29個、R章。`tools/advancements/genadv.js` で生成）
-    ├─ ak_trade_expansion/ak_trade_expansion/goods_group/*.json（11件）, rival_guild/*.json（4件） ✅（商品グループ O-1、商会 O-2、v0.46）
+    ├─ ak_trade_expansion/ak_trade_expansion/facility/*.json ✅（村の発展の建物の定義、25件、N-4）
+    ├─ ak_trade_expansion/advancement/*.json ✅（進捗 69個、R章。`tools/advancements/genadv.js` で生成）
+    ├─ ak_trade_expansion/ak_trade_expansion/goods_group/*.json（13件）, rival_guild/*.json（8件）, market_event/*.json（13件、うち5件は世代のテーマ）, work_goal/*.json（6件）, rain_goods/*.json（1件） ✅（商品グループ O-1、商会 O-2、イベント V・AB-23、作業目標 AC-5、雨 U）
     ├─ ak_trade_expansion/tags/item/consumables.json, tags/entity_type/drops_coins.json, tags/block/facility_ground.json ✅（消耗品 B-3、コインを落とすモブ E-2、建物を建てられる地面 N-10）
     ├─ ak_trade_expansion/loot_table/blocks/market_stall.json, construction_marker.json, signpost.json（v0.74） ✅
     ├─ minecraft/tags/block/mineable/axe.json              ✅
-    └─ ak_trade_expansion/ak_trade_expansion/goods/*.json（249件。160種と、エメラルド貨・遺物など数に入れない品。中身は別紙 2章）, specialty/*.json（12件、W-3）, market_profile/*.json（13件、別紙 3章） ✅
+    └─ ak_trade_expansion/ak_trade_expansion/goods/*.json（249件。160種と、エメラルド貨・遺物など数に入れない品。中身は別紙 2章）, specialty/*.json（12件、W-3）, market_profile/*.json（14件、別紙 3章と AB-24） ✅
 ```
 
 ### 4-3. データフロー（売却の例）
@@ -5277,6 +5306,8 @@ src/main/resources/
 | v2.13 | 2026-12-30 | 2階への階段（N-11）：1段目の向きを部屋の側に変え、ジャンプしなくても上がれるようにした。もう建っている建物の1段目も直す（`turnFirstStep`） |
 | v2.14 | 2026-12-31 | 公開前の見直しで見つけた直し：死亡画面の間に受け取る物が消えないようにした（競りの品は生き返ってから、襲撃のお礼は口座へ、護衛の到着は生き返ってから。AE章・AB-3・AB-17）。市場をコマンドで消した時、競りに入札していたお金を口座に戻す（AE章） |
 | v2.15 | 2026-12-31 | 数値は変えず、試算を足した：市場イベントと商会の動きが重なっても、値段が動きすぎず、運び屋の儲けもほとんど変わらない（V-4） |
+| v2.16 | 2026-12-31 | 遊んだ記録からの直し：行商人の護衛（AB-17）の間はプレイヤーの攻撃が行商人に効かず、夜に透明になっても輪郭が見えるようにした。朝の日報（T-2・Y-3・F-1）が、株価の動いていない朝に前の日と同じ持ち株の動きをもう一度出していたのを直した（保存に `moves`・`reported_stock_moves`、どちらも省略可能） |
+| v2.17 | 2026-12-31 | 文書とソースの照合：先頭の実装状況（競り・自分の商会など）、クラスの一覧（4-2）、進捗・建物・商品グループ・商会の数、消した設定 `emeraldCoinUnlimited` を使うように書いていた所（E-5）を今のソースに合わせた。設定の既定値・範囲、通信の一覧、保存データは一致していた。動きは変わらない |
 | v1.75 | 2026-12-26 | 落とし物の回収と保険（AB-25 新設。AB-22・D-2・F-1・F-2・G章）：AK Spare Earth の資源ワールドで死んだ時、「遠征の保険証」があれば持ち物を落とさず預かってもらえ、無ければ市場で手数料を払って、残っている物を拾ってきてもらえる。保存に `recoveries`、`RecoverC2S`、`VersionCheck.PROTOCOL` 29 |
 | v1.74 | 2026-12-26 | 遠征の野営地（AB-24 新設。AB-22・D-1・D-3・F-1・G章・付録）：AK Spare Earth の資源ワールド・資源ネザーの世代ごとに1回、最初に入った人の近くに、補給品を高めに売り、見つけた物を安めに買い取る屋台と商人の野営地ができる。世代と一緒に消える |
 | v1.53 | 2026-12-24 | 負荷を減らした（遊び方・値段・保存の形は変えていない。AB-11・G章）：前線の市場の判定で構造物を探す広さを `frontierRadius` が届く分だけにした。市場プロファイルの商品ごとの倍率を読み込み時に表にした。サーバーが止まった時に市場のデータを手放す（W-3 の距離の計算用）。交易画面の品の一覧を1フレームに何度も作り直さない。`searchRadiusChunks` の説明の誤り（チャンク数ではなく配置間隔いくつ分か）を直した |

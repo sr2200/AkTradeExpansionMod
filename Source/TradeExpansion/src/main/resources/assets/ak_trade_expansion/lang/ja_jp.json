@@ -1446,6 +1446,7 @@
   "message.ak_trade_expansion.scratch.lost": "スクラッチ：はずれ",
   "message.ak_trade_expansion.scratch.many": "スクラッチを %s 枚削りました：%s、合計 %s",
   "message.ak_trade_expansion.scratch.many.lost": "スクラッチを %s 枚削りました：すべてはずれ",
+  "facility.ak_trade_expansion.unknown": "不明な建物",
   "facility.ak_trade_expansion.quest_hall": "依頼所",
   "facility.ak_trade_expansion.warehouse": "倉庫",
   "facility.ak_trade_expansion.inn": "宿屋",

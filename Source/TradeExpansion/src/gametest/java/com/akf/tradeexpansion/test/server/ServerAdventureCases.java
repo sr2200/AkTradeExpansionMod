@@ -593,11 +593,12 @@ final class ServerAdventureCases {
 					that(c.balance(player) - before >= 300, "the reward was %d", c.balance(player) - before);
 					ServerAdvancementCases.done(c, player, "bounty_done", "after reporting a bounty");
 				})));
-		cases.add(partial("adventure_escort", List.of("63-40", "63-41", "63-42", "63-43"),
+		cases.add(partial("adventure_escort", List.of("63-40", "63-41", "63-42", "63-43", "63-73"),
 				"護衛の依頼が 160〜800 ブロックの別の市場を行き先に作られ（範囲に市場が無ければ作られない）、受けると行商人が出て護衛の地図がもらえ、ほかの人は ESCORT_TAKEN で受けられないこと。"
 						+ "行商人は 3 ブロックより離れると受けた人の方へ歩き、20 ブロックより離れると呼び寄せられ、道のりの 1/3 を過ぎると略奪者の襲撃が1回数えられ（2回目はまだ）、"
 						+ "略奪者は行商人を狙うこと。行き先の 16 ブロック以内に着くと報酬が入って依頼が消え、行き先の掲示板に護衛のニュースが出て、行商人が印を外され値引きして"
-						+ "しばらく残ること。行商人が倒れると依頼が消えて評判が下がり、失敗のチャットが届くこと（本当に歩いて連れて行く所・略奪者との戦い・画面の表示は見ていない）",
+						+ "しばらく残ること。行商人が倒れると依頼が消えて評判が下がり、失敗のチャットが届くこと。"
+						+ "護衛の間はプレイヤーの攻撃が効かず、ほかのダメージは効き、透明の間は光って見え、依頼が無くなった行商人には攻撃が効くこと（本当に歩いて連れて行く所・略奪者との戦い・画面の表示は見ていない）",
 				ctx -> {
 					BlockPos mid = ctx.center().east(150);
 					ctx.floor(mid);
@@ -660,6 +661,19 @@ final class ServerAdventureCases {
 						that(spawned.getFirst().isDeadOrDying(), "the raider did not die");
 						spawned.forEach(net.minecraft.world.entity.Entity::discard);
 
+						// 63-73 (v2.16): players cannot hurt the trader, anything else can; its outline shows while it is invisible
+						float health = trader.getHealth();
+						trader.hurtServer(c.level(), c.level().damageSources().playerAttack(player), 5);
+						trader.hurtServer(c.level(), c.level().damageSources().playerAttack(other), 5);
+						that(trader.getHealth() == health, "a player hurt the escorted trader (%.1f -> %.1f)", health, trader.getHealth());
+						trader.hurtServer(c.level(), c.level().damageSources().generic(), 1);
+						that(trader.getHealth() < health, "nothing hurts the escorted trader (%.1f)", trader.getHealth());
+						that(!trader.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "a visible trader glows");
+						trader.setInvisible(true);
+						com.akf.tradeexpansion.adventure.EscortService.tick(c.level().getServer());
+						that(trader.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "an invisible trader does not glow");
+						trader.setInvisible(false);
+
 						// 63-42: arriving
 						long before = c.balance(player);
 						BlockPos bs = b.center();
@@ -696,6 +710,12 @@ final class ServerAdventureCases {
 						that(a.requests().stream().noneMatch(r -> r.id() == second.id()), "the escort is still listed after the trader died");
 						that(Reputation.points(a, player.getUUID(), c.now()) < rep, "no reputation lost (%s, before %s)", Reputation.points(a, player.getUUID(), c.now()), rep);
 						that(c.gotMessage(player, "message.ak_trade_expansion.escort.failed"), "no failure message: %s", c.messages(player));
+
+						// 63-73: once the request is gone the trader is an ordinary one again, even with the tag still on it
+						trader.addTag(com.akf.tradeexpansion.adventure.EscortService.TAG);
+						float left = trader.getHealth();
+						trader.hurtServer(c.level(), c.level().damageSources().playerAttack(player), 5);
+						that(trader.getHealth() < left, "a trader no longer under escort cannot be hurt (%.1f)", trader.getHealth());
 						trader.discard();
 					});
 				}));

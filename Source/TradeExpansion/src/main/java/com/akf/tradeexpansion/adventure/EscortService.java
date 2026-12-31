@@ -27,12 +27,15 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -59,6 +62,8 @@ public final class EscortService {
 	private static final double TELEPORT_DISTANCE = 20;
 	/** Ambushes come only while the player is this close to the trader. */
 	private static final double AMBUSH_RANGE = 32;
+	/** v2.16: an invisible trader's outline is renewed every second and lasts this long (ticks). */
+	private static final int GLOW_TICKS = 40;
 
 	private EscortService() {
 	}
@@ -158,6 +163,8 @@ public final class EscortService {
 			arrive(level, registry, market, r, destination, trader, player, now);
 			return true;
 		}
+		// v2.16: traders drink a potion of invisibility at night; the outline shows the players where the trader is.
+		if (trader.isInvisible()) trader.addEffect(new MobEffectInstance(MobEffects.GLOWING, GLOW_TICKS, 0, false, false));
 		double distance = trader.distanceTo(player);
 		if (distance <= FOLLOW_RANGE && !player.isSpectator()) {
 			if (distance > TELEPORT_DISTANCE && player.onGround()) {
@@ -264,28 +271,50 @@ public final class EscortService {
 		}
 	}
 
+	/** The market whose escort request {@code trader} belongs to, with the request; {@code null} when it is not under escort (any more). */
+	private static Escorted find(MarketRegistry registry, Entity trader) {
+		UUID id = trader.getUUID();
+		for (Market market : registry.all()) {
+			for (Request r : market.requests()) {
+				if (r.isEscort() && r.adventure().get().escort().flatMap(Request.Adventure.Escort::trader).map(id::equals).orElse(false)) {
+					return new Escorted(market, r);
+				}
+			}
+		}
+		return null;
+	}
+
+	private record Escorted(Market market, Request request) {
+	}
+
+	/**
+	 * v2.16: players cannot hurt a trader under escort (a stray blow in a fight, or at night when it is invisible, would
+	 * fail the escort). Everything else still hurts it.
+	 */
+	static boolean allowDamage(LivingEntity entity, net.minecraft.world.damagesource.DamageSource source) {
+		if (!(source.getEntity() instanceof Player) || !entity.entityTags().contains(TAG)) return true;
+		return !(entity.level() instanceof ServerLevel level) || find(MarketRegistry.get(level.getServer()), entity) == null;
+	}
+
 	/** An escorted trader died: its escort fails (the escort loses reputation as for an expired request). */
 	public static void onTraderDied(Entity trader, net.minecraft.world.damagesource.DamageSource source) {
 		if (!(trader.level() instanceof ServerLevel level)) return;
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
-		UUID id = trader.getUUID();
-		for (Market market : registry.all()) {
-			for (Request r : List.copyOf(market.requests())) {
-				if (!r.isEscort() || !r.adventure().get().escort().flatMap(Request.Adventure.Escort::trader).map(id::equals).orElse(false)) continue;
-				long now = MarketClock.now(level);
-				Reputation.onExpired(market, r, now);
-				market.requests().remove(r);
-				registry.setDirty();
-				for (UUID uuid : r.accepted()) {
-					ServerPlayer p = level.getServer().getPlayerList().getPlayer(uuid);
-					if (p != null) p.sendSystemMessage(Component.translatable("message.ak_trade_expansion.escort.failed").withStyle(ChatFormatting.RED));
-				}
-				TradeExpansion.LOGGER.info("The escort of market #{} failed: the trader died ({})", market.id(),
-						source.getEntity() == null ? source.getMsgId() : source.getEntity().getType().toShortString()
-								+ (source.getEntity().entityTags().contains(AMBUSH_TAG) ? ", ambush" : ""));
-				com.akf.tradeexpansion.trade.TradeService.broadcast(level.getServer(), registry, java.util.Set.of(market.id()), now);
-				return;
-			}
+		Escorted found = find(registry, trader);
+		if (found == null) return;
+		Market market = found.market();
+		Request r = found.request();
+		long now = MarketClock.now(level);
+		Reputation.onExpired(market, r, now);
+		market.requests().remove(r);
+		registry.setDirty();
+		for (UUID uuid : r.accepted()) {
+			ServerPlayer p = level.getServer().getPlayerList().getPlayer(uuid);
+			if (p != null) p.sendSystemMessage(Component.translatable("message.ak_trade_expansion.escort.failed").withStyle(ChatFormatting.RED));
 		}
+		TradeExpansion.LOGGER.info("The escort of market #{} failed: the trader died ({})", market.id(),
+				source.getEntity() == null ? source.getMsgId() : source.getEntity().getType().toShortString()
+						+ (source.getEntity().entityTags().contains(AMBUSH_TAG) ? ", ambush" : ""));
+		com.akf.tradeexpansion.trade.TradeService.broadcast(level.getServer(), registry, java.util.Set.of(market.id()), now);
 	}
 }

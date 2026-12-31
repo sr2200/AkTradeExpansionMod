@@ -130,9 +130,10 @@ public final class StockData extends SavedData {
 		).apply(i, Holder::new));
 	}
 
-	private record Stored(long day, List<GuildEntry> guilds, List<Tracked> tracked, List<Integer> done, List<EventEntry> events, List<Holder> holders) {
+	private record Stored(long day, long moves, List<GuildEntry> guilds, List<Tracked> tracked, List<Integer> done, List<EventEntry> events, List<Holder> holders) {
 		static final Codec<Stored> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Codec.LONG.optionalFieldOf("day", Long.MIN_VALUE).forGetter(Stored::day),
+				Codec.LONG.optionalFieldOf("moves", 0L).forGetter(Stored::moves),
 				GuildEntry.CODEC.listOf().optionalFieldOf("guilds", List.of()).forGetter(Stored::guilds),
 				Tracked.CODEC.listOf().optionalFieldOf("tracked", List.of()).forGetter(Stored::tracked),
 				Codec.INT.listOf().optionalFieldOf("done", List.of()).forGetter(Stored::done),
@@ -147,6 +148,8 @@ public final class StockData extends SavedData {
 
 	/** The last market-clock day the prices were moved for ({@code Long.MIN_VALUE}: never). */
 	long day = Long.MIN_VALUE;
+	/** v2.16: how many times the prices have moved (one entry of the price record each), for the morning reports. */
+	long moves;
 	final Map<Identifier, Guild> guilds = new LinkedHashMap<>();
 	/** Campaign id → its score of the last update. */
 	final Map<Integer, Double> tracked = new HashMap<>();
@@ -163,6 +166,7 @@ public final class StockData extends SavedData {
 
 	private StockData(Stored s) {
 		day = s.day();
+		moves = s.moves();
 		for (GuildEntry g : s.guilds()) {
 			Guild guild = new Guild();
 			guild.log = g.log();
@@ -208,7 +212,7 @@ public final class StockData extends SavedData {
 		});
 		List<EventEntry> e = new ArrayList<>();
 		events.forEach((id, applied) -> e.add(new EventEntry(id, applied)));
-		return new Stored(day, g, t, new ArrayList<>(done), e, h);
+		return new Stored(day, moves, g, t, new ArrayList<>(done), e, h);
 	}
 
 	public static StockData get(MinecraftServer server) {
@@ -217,6 +221,10 @@ public final class StockData extends SavedData {
 
 	public long day() {
 		return day;
+	}
+
+	public long moves() {
+		return moves;
 	}
 
 	/** Sets the day of the last move (tests: a day has passed). */
