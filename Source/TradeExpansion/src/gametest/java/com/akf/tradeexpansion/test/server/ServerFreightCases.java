@@ -1,11 +1,13 @@
 package com.akf.tradeexpansion.test.server;
 
+import com.akf.tradeexpansion.TradeExpansion;
 import com.akf.tradeexpansion.bank.BankService;
 import com.akf.tradeexpansion.core.FreightMath;
 import com.akf.tradeexpansion.core.GoodParams;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.core.WeatherMath;
 import com.akf.tradeexpansion.data.GoodsCatalog;
+import com.akf.tradeexpansion.development.Facility;
 import com.akf.tradeexpansion.freight.CoachService;
 import com.akf.tradeexpansion.freight.FreightService;
 import com.akf.tradeexpansion.freight.Stations;
@@ -40,6 +42,8 @@ import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -58,6 +62,7 @@ final class ServerFreightCases {
 		List<ServerCase> cases = new ArrayList<>();
 		waybills(cases);
 		coach(cases);
+		coachArrival(cases);
 		return cases;
 	}
 
@@ -304,6 +309,89 @@ final class ServerFreightCases {
 						cfg.freight.coachCooldownSeconds = 10;
 					});
 				})));
+	}
+
+	private static void coachArrival(List<ServerCase> cases) {
+		cases.add(partial("coach_arrival", List.of("51-5"),
+				"Bの駅のまわり（3ブロックまで）を石でふさぐと、「乗る」が「降りられる場所がありません」になって、お金が減らず、その場から動かず、"
+						+ "空いた1か所がレールか水の中の時も同じで、そこを空けるとすぐに（待ち時間なしで）乗れてその場所に着き、"
+						+ "Bの駅のブロックを壊して駅舎だけにしてもBが行き先に出て、乗ると駅舎の入口の前の、体が埋まらない固い床の上に着くこと",
+				ctx -> ServerFacilityCases.townMarkets(ctx, new int[] {0, 600}, (c, player, m) -> {
+					Market a = m.get(0), b = m.get(1);
+					MarketRegistry registry = c.registry();
+					var level = c.level();
+					player.closeContainer();
+					c.emptyInventory(player);
+					BlockPos stationA = station(c, player, a);
+					BlockPos stationB = station(c, player, b);
+					registry.recordRailway(level.dimension(), a.id(), b.id(), MarketClock.now(level));
+					c.giveMoney(player, 1000);
+
+					// Every place beside B's station is filled: refused, nothing paid, not moved
+					List<BlockPos> filled = new ArrayList<>();
+					for (BlockPos p : BlockPos.betweenClosed(stationB.offset(-3, 0, -3), stationB.offset(3, 2, 3))) {
+						if (level.getBlockState(p).isAir()) filled.add(p.immutable());
+					}
+					for (BlockPos p : filled) level.setBlock(p, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+					noArrival(c, player, stationA, b, "with B's station walled in");
+
+					// One gap, but with a rail or water in it: still no place
+					BlockPos gap = stationB.east(2);
+					that(filled.contains(gap) && filled.contains(gap.above()), "the place for the gap %s was not free", gap);
+					level.setBlock(gap.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+					level.setBlock(gap, Blocks.RAIL.defaultBlockState(), Block.UPDATE_ALL);
+					noArrival(c, player, stationA, b, "with only a rail to stand on");
+					level.setBlock(gap, Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+					noArrival(c, player, stationA, b, "with only water to stand in");
+
+					// The gap is free: the refused rides started no waiting time, and the player arrives in it
+					level.setBlock(gap, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+					ride(c, player, stationA, b);
+					is(gap, player.blockPosition(), "the place of arrival with one gap");
+					for (BlockPos p : filled) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+
+					// Only a station building: in front of its entrance
+					that(ServerDevelopmentCases.breakBlock(player, stationB), "B's station could not be broken");
+					that(CoachService.destinations(registry, a).isEmpty(), "B is a destination without a station");
+					ServerDevelopmentCases.builder(c, player, b);
+					Identifier id = TradeExpansion.id("station");
+					ServerDevelopmentCases.buildAndComplete(c, player, b, id);
+					that(b.stationBlocks().isEmpty(), "B has station blocks: %s", b.stationBlocks());
+					Facility building = b.facilities().get(id);
+					player.closeContainer();
+					c.emptyInventory(player);
+					c.giveMoney(player, 1000);
+					c.config(cfg -> cfg.freight.coachCooldownSeconds = 0);
+					ride(c, player, stationA, b);
+					BlockPos at = player.blockPosition();
+					BlockPos front = building.front();
+					that(Math.max(Math.abs(at.getX() - front.getX()), Math.abs(at.getZ() - front.getZ())) <= 3 && Math.abs(at.getY() - front.getY()) <= 1,
+							"arrived at %s, the front of the station building is %s", at, front);
+					that(level.noCollision(player), "the player is stuck in blocks at %s", at);
+					that(level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP), "no floor under the player at %s", at);
+				})));
+	}
+
+	/** At A's station: the ride to {@code b} is refused for want of a place, with nothing paid and the player not moved. */
+	private static void noArrival(ServerCtx c, ServerPlayer player, BlockPos stationA, Market b, String what) {
+		player.teleportTo(stationA.getX() + 0.5, stationA.getY(), stationA.getZ() + 2.5);
+		long fare = open(c, player, stationA).destinations().getFirst().fare();
+		long money = c.balance(player);
+		Vec3 before = player.position();
+		is(TradeResult.NO_ARRIVAL, rideResult(c, player, b.id(), fare), what);
+		is(money, c.balance(player), "money " + what);
+		that(player.position().distanceTo(before) < 0.01, "%s the player moved from %s to %s", what, before, player.position());
+		that(!c.gotMessage(player, "message.ak_trade_expansion.coach.arrived"), "%s: a message about arriving", what);
+	}
+
+	/** Rides from A's station to {@code b}, its only destination, for the fare on the screen. */
+	private static void ride(ServerCtx c, ServerPlayer player, BlockPos stationA, Market b) {
+		player.teleportTo(stationA.getX() + 0.5, stationA.getY(), stationA.getZ() + 2.5);
+		List<CoachS2C.Destination> to = open(c, player, stationA).destinations();
+		that(to.size() == 1 && to.getFirst().id() == b.id(), "destinations from A: %s", to);
+		long money = c.balance(player);
+		is(TradeResult.SUCCESS, rideResult(c, player, b.id(), to.getFirst().fare()), "riding to B");
+		is(money - to.getFirst().fare(), c.balance(player), "money after the ride");
 	}
 
 	/** Right-click on the station at {@code pos} (empty hand): the coach screen sent. */
