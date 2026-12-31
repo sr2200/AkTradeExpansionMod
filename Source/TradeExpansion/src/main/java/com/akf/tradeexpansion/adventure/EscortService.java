@@ -134,7 +134,7 @@ public final class EscortService {
 				if (escort == null || escort.trader().isEmpty()) continue;
 				ServerLevel level = server.getLevel(market.dimension());
 				ServerPlayer player = server.getPlayerList().getPlayer(r.accepted().getFirst());
-				if (level == null || player == null || player.level() != level) continue;
+				if (level == null || player == null || !player.isAlive() || player.level() != level) continue; // dead: the reward would be lost
 				long now = MarketClock.now(level);
 				if (r.deadline() < now) continue; // the refresh removes it
 				if (!(level.getEntity(escort.trader().get()) instanceof WanderingTrader trader) || !trader.isAlive()) continue; // not loaded

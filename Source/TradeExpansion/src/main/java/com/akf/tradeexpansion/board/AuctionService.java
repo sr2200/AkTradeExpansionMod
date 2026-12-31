@@ -101,7 +101,7 @@ public final class AuctionService {
 		}
 		if (!lot.delivered()) {
 			ServerPlayer winner = lot.bidder().map(id -> server.getPlayerList().getPlayer(id)).orElse(null);
-			if (winner == null) return false;
+			if (winner == null || !winner.isAlive()) return false; // on the death screen it would be lost with the old inventory
 			ItemStack stack = stack(server.registryAccess(), lot.item());
 			if (!stack.isEmpty()) {
 				Inventory inventory = winner.getInventory();
@@ -185,6 +185,19 @@ public final class AuctionService {
 							CoinItem.formatCopper(AuctionMath.nextBid(newBid, true, config().raise)))).withStyle(ChatFormatting.YELLOW));
 			BankService.sendAccount(online);
 		}
+	}
+
+	/** {@code market} is about to be deleted by a command: a bid on its lot goes back, also when the item was not handed over yet. */
+	public static void onMarketDeleted(MinecraftServer server, Market market) {
+		AuctionLot lot = market.auction();
+		if (lot == null || lot.delivered() || lot.bidder().isEmpty()) return;
+		market.setAuction(null);
+		UUID player = lot.bidder().get();
+		BankService.accounts(server, player).add(player, lot.bid());
+		TradeExpansionConfig.logPlay("{} BID BACK {} @market#{} {} (the market was deleted)", lot.bidderName(), lot.item(), market.id(),
+				CoinItem.formatCopper(lot.bid()));
+		ServerPlayer online = server.getPlayerList().getPlayer(player);
+		if (online != null) BankService.sendAccount(online);
 	}
 
 	private static AuctionLot finish(MinecraftServer server, Market market, AuctionLot lot) {

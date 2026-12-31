@@ -370,7 +370,7 @@ public final class AdventureService {
 		if (market == null || market.isCamp()) return;
 		long now = MarketClock.now(level);
 		long reward = MarketMenu.creativeBlocked(hero) ? 0 : Math.max(0, config.raidReward);
-		Payments.receive(hero, reward, false);
+		Payments.receive(hero, reward, !hero.isAlive()); // on the death screen coins would be lost: into the account
 		if (config.raidReputation > 0) Reputation.add(market, hero.getUUID(), config.raidReputation, now);
 		if (config.raidDevelopment > 0 && Development.enabled(market)) Development.add(market, hero, config.raidDevelopment, now);
 		addFeat(market, new Feat(Feat.Kind.RAID, hero.getPlainTextName(), day(now), Optional.empty()));

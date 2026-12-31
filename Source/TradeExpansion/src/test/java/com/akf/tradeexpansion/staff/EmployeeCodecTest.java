@@ -53,6 +53,30 @@ class EmployeeCodecTest {
 		assertTrue(json.getAsJsonObject().getAsJsonObject("settings").has("buy_limit"));
 	}
 
+	/** An explorer brought an item of a mod that is gone now: only that item is lost (saved data keeps what could be read). */
+	@Test
+	void itemOfAMissingModLosesNothingElse() {
+		net.minecraft.SharedConstants.tryDetectVersion();
+		net.minecraft.server.Bootstrap.bootStrap();
+		com.google.gson.JsonObject json = JsonParser.parseString("""
+				{"schema_version": 2, "currency_ratios": [10, 20, 10, 10], "next_id": 3,
+				 "markets": [{"id": 1, "dimension": "minecraft:overworld", "center": [0, 64, 0], "origin": "natural",
+				              "stalls": [], "last_update": 0, "goods": []}],
+				 "next_employee_id": 6}
+				""").getAsJsonObject();
+		com.google.gson.JsonArray employees = new com.google.gson.JsonArray();
+		for (int id = 4; id <= 5; id++) {
+			employees.add(Employee.CODEC.encodeStart(JsonOps.INSTANCE, Employee.hire(id, OWNER, "Alex", Employee.Role.EXPLORER, 1,
+					Identifier.parse("minecraft:trail_ruins"), -1, 0, 1, 1, 0, 24_000)).getOrThrow());
+		}
+		employees.get(0).getAsJsonObject().add("finds", JsonParser.parseString("[{\"id\": \"gone_mod:thing\", \"count\": 1}]"));
+		json.add("employees", employees);
+		var registry = com.akf.tradeexpansion.market.MarketRegistry.CODEC.parse(JsonOps.INSTANCE, json).resultOrPartial(e -> { }).orElseThrow();
+		assertEquals(1, registry.all().size());
+		assertEquals(List.of(4, 5), registry.employees().stream().map(Employee::id).toList());
+		assertEquals(6, registry.takeEmployeeId());
+	}
+
 	@Test
 	void employeesOfOlderSavesGetNamesOfTheirOwn() { // AF-9
 		java.util.ArrayList<Employee> all = new java.util.ArrayList<>();
