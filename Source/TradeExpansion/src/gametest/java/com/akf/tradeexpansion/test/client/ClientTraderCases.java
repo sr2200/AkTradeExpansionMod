@@ -172,6 +172,7 @@ final class ClientTraderCases {
 		ClientGameTestContext context = s.context;
 		ClientChecklistTests.ensureStall(s);
 		context.setScreen(() -> null);
+		steady(s);
 		BlockPos feet = s.world.getServer().computeOnServer(server -> player(server).blockPosition());
 		net.minecraft.core.Direction[] sides = {net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.EAST,
 				net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST};
@@ -181,9 +182,15 @@ final class ClientTraderCases {
 			for (net.minecraft.core.Direction side : sides) {
 				// The shared stall is 2 north of the player: the north one goes a little to the east of it.
 				BlockPos column = side == net.minecraft.core.Direction.NORTH ? feet.north(3).east(2) : feet.relative(side, 3);
+				steady(s);
 				BlockPos pos = s.world.getServer().computeOnServer(server -> {
 					holdStall(player(server));
-					return ground(server, column.getX(), column.getZ());
+					BlockPos at = ground(server, column.getX(), column.getZ());
+					// a villager or a hired hand standing there would be in the way
+					for (var mob : server.overworld().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(at).inflate(1))) {
+						if (!(mob instanceof com.akf.tradeexpansion.entity.TraderEntity)) mob.teleportTo(mob.getX() + 12, mob.getY(), mob.getZ() + 6);
+					}
+					return at;
 				});
 				// The middle of the ground block's top face (its centre may be behind a side face seen from the player).
 				float[] aim = context.computeOnClient(c -> {
