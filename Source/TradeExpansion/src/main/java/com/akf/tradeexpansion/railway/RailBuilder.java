@@ -19,7 +19,6 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -29,10 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -42,9 +38,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PoweredRailBlock;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
-import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.phys.Vec3;
 
@@ -54,14 +48,14 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
  * C-9 (v2.27): lays a railway from a station block to the station block of another market, with the rails (and powered
  * rails and redstone torches) in the container beside the station. It goes over the player's stakes ({@link RailWorks})
  * and follows the ground ({@link RailTerrain}, {@link RailPlanner}), over bridges where there are blocks for them. The whole
- * way is found first, loading the chunks it looks at, so that no rail is wasted when there is none. Without material the
+ * way is found first, loading the chunks it looks at, so that no rail is wasted when there is none, and the player is told
+ * what it takes before anything is laid (v2.34). Without material the
  * work waits. It rests while the player is away.
  * The trade route itself still comes from running a cart (C-6).
  */
@@ -74,9 +68,10 @@ public final class RailBuilder {
 	private static final long LOOK_NANOS = 3_000_000L;
 	/**
 	 * Between two stakes: a careful look first; where hills and forests have too many ways around (over about 1,000
-	 * blocks), a second one that goes straighter to the goal.
+	 * blocks, or with tunnels), others that go straighter to the goal.
 	 */
-	private static final List<RailPlanner.Search> SEARCHES = List.of(new RailPlanner.Search(2, 300_000), new RailPlanner.Search(4, 1_000_000));
+	private static final List<RailPlanner.Search> SEARCHES = List.of(new RailPlanner.Search(2, 300_000), new RailPlanner.Search(4, 1_000_000),
+			new RailPlanner.Search(8, 300_000));
 	/** Rails beside the station start and end at most this far from it: carts are seen there ({@code RailService}). */
 	private static final int BESIDE = 2;
 	private static final int CHECK_MATERIAL = 40;
@@ -116,7 +111,7 @@ public final class RailBuilder {
 
 	/** Opens the screen (from the station block when the coach is off). */
 	public static void open(ServerPlayer player) {
-		handle(player, new RailWorkC2S(RailWorkC2S.Action.OPEN, 0));
+		handle(player, new RailWorkC2S(RailWorkC2S.Action.OPEN, 0, RailOptions.NONE));
 	}
 
 	public static void handle(ServerPlayer player, RailWorkC2S request) {
@@ -127,12 +122,34 @@ public final class RailBuilder {
 		if (player.position().distanceToSqr(Vec3.atCenterOf(station)) > REACH * REACH || !level.getBlockState(station).is(ModBlocks.STATION)) return;
 		RailWorks data = RailWorks.get(level.getServer());
 		Work work = data.work(player.getUUID());
+		moveStation(data, level, station, player);
 		Component notice = Component.empty();
 		switch (request.action()) {
 			case OPEN, REFRESH -> { }
-			case START -> notice = work != null ? Component.empty() : start(player, level, station, request.destination());
+			case START -> notice = work != null || data.removing(player.getUUID()) != null ? Component.empty()
+					: start(player, level, station, request.destination(), request.options());
+			case LAY -> {
+				if (work != null && work.state == State.READY && work.known) notice = approve(data, work, RailChest.find(level, work.station, true));
+			}
+			case REMOVE -> {
+				RailLine line = data.lines().stream().filter(l -> l.id == request.destination() && here(data, l, player, level, station)).findFirst().orElse(null);
+				if (line != null && work == null && data.removing(player.getUUID()) == null) {
+					if (RailChest.find(level, station, true) == null) {
+						notice = text("no_chest");
+					} else {
+						line.station = station.immutable();
+						line.removing = true;
+						line.total = line.rails();
+						data.setDirty();
+						TradeExpansionConfig.logPlay("RAILWORK {} REMOVE market#{} rails={}", player.getPlainTextName(), line.toMarket, line.total);
+					}
+				}
+			}
 			case RESUME -> {
-				if (work != null) resume(data, work, container(level, work.station, true));
+				if (work != null) {
+					work.options = request.options();
+					resume(data, work, RailChest.find(level, work.station, true));
+				}
 			}
 			case STOP -> {
 				if (work != null) {
@@ -140,10 +157,37 @@ public final class RailBuilder {
 					data.setDirty();
 					TradeExpansionConfig.logPlay("RAILWORK {} STOP laid={}", work.ownerName, work.laid);
 					notice = text("stopped", work.laid);
+				} else if (data.removing(player.getUUID()) instanceof RailLine line) {
+					line.removing = false;
+					data.setDirty();
+					TradeExpansionConfig.logPlay("RAILWORK {} REMOVE stopped, left={}", player.getPlainTextName(), line.rails());
 				}
 			}
 		}
 		send(player, level, station, request.action() == RailWorkC2S.Action.OPEN, notice);
+	}
+
+	/** The market the station at {@code pos} belongs to, or null. */
+	private static Market market(ServerLevel level, BlockPos pos) {
+		return MarketRegistry.get(level.getServer()).nearestWithin(level.dimension(), pos, TradeExpansionConfig.get().distance.mergeRadius);
+	}
+
+	/** The player broke the station and placed it anew in the same market: the container is beside the new one. */
+	private static void moveStation(RailWorks data, ServerLevel level, BlockPos station, ServerPlayer player) {
+		Work work = data.work(player.getUUID());
+		if (work == null || work.dimension != level.dimension() || work.station.equals(station)) return;
+		Market here = market(level, station);
+		if (here == null || market(level, work.station) != here || level.getBlockState(work.station).is(ModBlocks.STATION)) return;
+		TradeExpansionConfig.logPlay("RAILWORK {} station moved from {} to {}", work.ownerName, work.station.toShortString(), station.toShortString());
+		work.moveTo(station);
+		data.setDirty();
+	}
+
+	/** A railway of {@code player} that begins or ends in the market of this station. */
+	private static boolean here(RailWorks data, RailLine line, ServerPlayer player, ServerLevel level, BlockPos station) {
+		if (!line.owner.equals(player.getUUID()) || line.dimension != level.dimension()) return false;
+		Market here = market(level, station);
+		return line.station.equals(station) || here != null && (line.toMarket == here.id() || market(level, line.station) == here);
 	}
 
 	private static net.minecraft.network.chat.MutableComponent text(String key, Object... args) {
@@ -157,7 +201,17 @@ public final class RailBuilder {
 		List<BlockPos> stakes = data.stakes(level.dimension(), player.getUUID());
 		Work work = data.work(player.getUUID());
 		List<RailWorkS2C.Destination> list = new ArrayList<>();
-		if (work == null && here != null) {
+		RailLine removing = data.removing(player.getUUID());
+		List<RailWorkS2C.Line> lines = new ArrayList<>();
+		if (work == null && removing == null) {
+			for (RailLine l : data.lines().reversed()) {
+				if (!here(data, l, player, level, station)) continue;
+				Market to = registry.get(l.toMarket);
+				lines.add(new RailWorkS2C.Line(l.id, to == null ? Component.literal("?") : MarketNames.name(to), l.target.getX() - station.getX(),
+						l.target.getZ() - station.getZ(), l.rails()));
+			}
+		}
+		if (work == null && removing == null && here != null) {
 			for (Market m : destinations(registry, here, station)) {
 				BlockPos target = target(m, stakes.isEmpty() ? station : stakes.getLast());
 				int length = RailMath.length(plan(stakes, station, target), xz(station), xz(target));
@@ -165,17 +219,22 @@ public final class RailBuilder {
 						(int) Math.round(Math.sqrt(station.distSqr(target))), RailMath.railsNeeded(length), RailMath.boostersNeeded(length)));
 			}
 		}
-		Container chest = container(level, work == null ? station : work.station, work != null);
+		BlockPos at = work != null ? work.station : removing != null ? removing.station : station;
+		Container chest = RailChest.find(level, at, work != null || removing != null);
 		RailWorkS2C.Progress progress = null;
 		if (work != null) {
 			Market to = registry.get(work.toMarket);
 			progress = new RailWorkS2C.Progress(to == null ? Component.literal("?") : MarketNames.name(to),
 					work.state == State.WORKING && !work.known ? State.SEARCHING : work.state, work.laid, Math.max(work.laid + 1, work.estimate),
-					work.place());
+					work.place(), work.station, work.options, work.needs);
+		} else if (removing != null) {
+			Market to = registry.get(removing.toMarket);
+			progress = new RailWorkS2C.Progress(to == null ? Component.literal("?") : MarketNames.name(to), State.REMOVING, removing.total - removing.rails(),
+					Math.max(1, removing.total), removing.parts.isEmpty() ? removing.station : removing.parts.getLast().pos(), removing.station, RailOptions.NONE, RailNeeds.NONE);
 		}
 		ServerPlayNetworking.send(player, new RailWorkS2C(open, here == null ? Component.literal("?") : MarketNames.name(here), list,
-				chest == null ? -1 : chest.countItem(Items.RAIL), chest == null ? 0 : chest.countItem(Items.POWERED_RAIL),
-				chest == null ? 0 : chest.countItem(Items.REDSTONE_TORCH), chest == null ? 0 : blocks(chest), stakes.size(), java.util.Optional.ofNullable(progress), notice));
+				lines, chest == null ? RailWorkS2C.Chest.NONE : new RailWorkS2C.Chest(chest.countItem(Items.RAIL), chest.countItem(Items.POWERED_RAIL),
+						chest.countItem(Items.REDSTONE_TORCH), RailChest.blocks(chest), chest.countItem(Items.TORCH)), stakes.size(), java.util.Optional.ofNullable(progress), notice));
 	}
 
 	/** Markets of the dimension with a station block within {@code route.railBuildMaxDistance}, the nearest first. */
@@ -207,40 +266,53 @@ public final class RailBuilder {
 				< RailMath.length(stakes.stream().map(RailBuilder::xz).toList(), xz(from), xz(to)) ? back : stakes;
 	}
 
-	private static Component start(ServerPlayer player, ServerLevel level, BlockPos station, long destination) {
+	private static Component start(ServerPlayer player, ServerLevel level, BlockPos station, long destination, RailOptions options) {
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
 		Market here = registry.nearestWithin(level.dimension(), station, TradeExpansionConfig.get().distance.mergeRadius);
 		Market to = here == null ? null : destinations(registry, here, station).stream().filter(m -> m.id() == destination).findFirst().orElse(null);
 		if (to == null) return text("no_target");
-		Container chest = container(level, station, false);
+		Container chest = RailChest.find(level, station, false);
 		if (chest == null) return text("no_chest");
-		if (chest.countItem(Items.RAIL) == 0) return text("no_rails");
 		List<BlockPos> stakes = RailWorks.get(level.getServer()).stakes(level.dimension(), player.getUUID());
-		boolean boosters = begin(player, level, station, target(to, stakes.isEmpty() ? station : stakes.getLast()), to.id(), chest).boosters;
-		return boosters ? text("started") : text("started_plain");
+		begin(player, level, station, target(to, stakes.isEmpty() ? station : stakes.getLast()), to.id(), chest, options);
+		return text("started");
 	}
 
-	/** Starts the work from {@code station} to {@code target} over the player's stakes (the tests call it too). */
-	public static Work begin(ServerPlayer player, ServerLevel level, BlockPos station, BlockPos target, long toMarket, Container chest) {
+	/** The player saw what the way takes, and wants it (the tests call it too). */
+	public static Component approve(RailWorks data, Work work, Container chest) {
+		if (chest == null) return text("no_chest");
+		if (chest.countItem(Items.RAIL) == 0) return text("no_rails");
+		work.boosters = RailChest.boosters(chest); // what was put in since counts
+		work.approved = true;
+		work.state = State.WORKING;
+		data.setDirty();
+		TradeExpansionConfig.logPlay("RAILWORK {} LAY boosters={} chest rails={} blocks={}", work.ownerName, work.boosters, chest.countItem(Items.RAIL), RailChest.blocks(chest));
+		return work.boosters ? Component.empty() : text("started_plain");
+	}
+
+	/** Starts looking for the way from {@code station} to {@code target} over the player's stakes (the tests call it too). */
+	public static Work begin(ServerPlayer player, ServerLevel level, BlockPos station, BlockPos target, long toMarket, Container chest,
+			RailOptions options) {
 		RailWorks data = RailWorks.get(level.getServer());
 		List<BlockPos> stakes = inOrder(data.stakes(level.dimension(), player.getUUID()), station, target);
 		int length = RailMath.length(stakes.stream().map(RailBuilder::xz).toList(), xz(station), xz(target));
 		Work work = new Work(player.getUUID(), player.getPlainTextName(), level.dimension(), toMarket, station, target, stakes, java.util.Optional.empty(), 0,
-				RailMath.railsNeeded(length), RailMath.BOOST_FLAT, boosters(chest), blocks(chest) > 0, State.WORKING,
-				java.util.Optional.empty());
+				RailMath.railsNeeded(length), RailMath.BOOST_FLAT, RailChest.boosters(chest), RailChest.blocks(chest) > 0, State.WORKING,
+				java.util.Optional.empty(), new Work.More(options, false, 0, RailTrackside.LIGHT_EVERY / 2, RailTrackside.PILLAR_EVERY / 2, 0));
 		data.works().add(work);
 		data.setDirty();
-		TradeExpansionConfig.logPlay("RAILWORK {} START -> market#{} length={} stakes={} boosters={} bridges={}", work.ownerName, toMarket, length,
-				stakes.size(), work.boosters, work.bridges);
+		TradeExpansionConfig.logPlay("RAILWORK {} START -> market#{} length={} stakes={} boosters={} bridges={} trees={} torches={} dig={} high={} lights={}", work.ownerName, toMarket, length,
+				stakes.size(), work.boosters, work.bridges, options.trees(), options.torches(), options.dig(), options.high(), options.lights());
 		return work;
 	}
 
 	/** "Go on": looks for a way again, over the stakes placed since too. */
 	private static void resume(RailWorks data, Work work, Container chest) {
 		if (chest != null) { // what was put in since counts
-			work.boosters = boosters(chest);
-			work.bridges = blocks(chest) > 0;
+			work.boosters = RailChest.boosters(chest);
+			work.bridges = RailChest.blocks(chest) > 0;
 		}
+		if (work.laid == 0) work.approved = false; // another way: told again what it takes
 		List<int[]> route = new ArrayList<>(work.stakes.stream().map(RailBuilder::xz).toList());
 		for (BlockPos stake : data.stakes(work.dimension, work.owner)) {
 			if (work.stakes.contains(stake)) continue;
@@ -257,6 +329,12 @@ public final class RailBuilder {
 	private static void tick(MinecraftServer server) {
 		if (!enabled()) return;
 		RailWorks data = RailWorks.get(server);
+		for (RailLine line : List.copyOf(data.lines())) {
+			if (!line.removing) continue;
+			ServerPlayer owner = server.getPlayerList().getPlayer(line.owner);
+			ServerLevel level = server.getLevel(line.dimension);
+			if (owner != null && level != null) RailRemover.step(data, line, level, owner, server.getTickCount(), ticket);
+		}
 		if (data.works().isEmpty()) return;
 		for (Work work : List.copyOf(data.works())) {
 			ServerPlayer owner = server.getPlayerList().getPlayer(work.owner);
@@ -268,10 +346,10 @@ public final class RailBuilder {
 	private static void step(RailWorks data, Work work, ServerLevel level, ServerPlayer owner, int tick) {
 		if (tick % CHECK_MATERIAL == 0) {
 			level.getChunkSource().addTicketWithRadius(ticket, ChunkPos.containing(work.station), 1);
-			if (work.known && !work.state.material()) level.getChunkSource().addTicketWithRadius(ticket, ChunkPos.containing(work.at()), RADIUS);
+			if (work.known && work.state == State.WORKING) level.getChunkSource().addTicketWithRadius(ticket, ChunkPos.containing(work.at()), RADIUS);
 		}
 		if (work.state.material()) {
-			if (tick % CHECK_MATERIAL != 0 || !loaded(level, ChunkPos.containing(work.station), 1)) return;
+			if (tick % CHECK_MATERIAL != 0 || !RailChest.loaded(level, ChunkPos.containing(work.station), 1)) return;
 			if (missing(level, work) == null) {
 				work.state = State.WORKING;
 				data.setDirty();
@@ -282,15 +360,9 @@ public final class RailBuilder {
 			look(data, work, level, owner);
 			return;
 		}
+		if (work.state == State.READY) return;
 		int speed = Math.max(1, TradeExpansionConfig.get().route.railBuildSpeed);
 		if (tick % Math.max(1, 20 / speed) == 0) lay(data, work, level, owner);
-	}
-
-	private static boolean loaded(ServerLevel level, ChunkPos center, int radius) {
-		for (int x = -radius; x <= radius; x++) {
-			for (int z = -radius; z <= radius; z++) if (level.getChunkSource().getChunkNow(center.x() + x, center.z() + z) == null) return false;
-		}
-		return true;
 	}
 
 	/** Looks for the way over all the stakes to the station, a slice each tick; nothing is laid before it is known. */
@@ -326,6 +398,10 @@ public final class RailBuilder {
 		work.planner = null;
 		if (planner.end() != RailPlanner.End.GOAL) {
 			boolean limit = planner.end() == RailPlanner.End.LIMIT;
+			if (work.terrain.lower(limit)) {
+				TradeExpansionConfig.logPlay("RAILWORK {} looks again with lower bridges after {} places, boats pass: {}", work.ownerName, planner.expanded(), work.terrain.boatsPass());
+				return;
+			}
 			Cell near = planner.nearest();
 			TradeExpansionConfig.logPlay("RAILWORK {} {} after {} places", work.ownerName, limit ? "gave up" : "no way", planner.expanded());
 			stop(data, work, owner, limit ? State.TOO_FAR : State.BLOCKED, near == null ? null : new BlockPos(near.x(), near.y(), near.z()));
@@ -346,15 +422,23 @@ public final class RailBuilder {
 		work.estimate = work.laid + work.queue.size() + 1;
 		int bridge = work.terrain.bridged(work.head) ? 1 : 0;
 		for (Cell c : work.queue) if (work.terrain.bridged(c)) bridge++;
+		List<Cell> way = new ArrayList<>(work.queue);
+		way.addFirst(work.head);
+		RailNeeds n = work.needs = work.terrain.needs(way, work.sinceBooster, work.sinceLight, work.sincePillar);
+		boolean boats = work.terrain.boatsPass();
 		work.terrain = null;
+		if (!work.approved) work.state = State.READY;
 		data.setDirty();
-		owner.sendSystemMessage(text(bridge > 0 ? "planned_bridge" : "planned", work.queue.size() + 1, bridge).withStyle(ChatFormatting.GRAY));
-		TradeExpansionConfig.logPlay("RAILWORK {} WAY rails={} bridge={}", work.ownerName, work.queue.size() + 1, bridge);
+		owner.sendSystemMessage(text(work.approved ? bridge > 0 ? "planned_bridge" : "planned" : "ready", way.size(), bridge)
+				.withStyle(work.approved ? ChatFormatting.GRAY : ChatFormatting.GREEN));
+		if (!boats) owner.sendSystemMessage(text("low_bridges").withStyle(ChatFormatting.YELLOW));
+		TradeExpansionConfig.logPlay("RAILWORK {} WAY rails={} bridge={} powered={} blocks={} lights={} trees={} dug={}", work.ownerName, way.size(), bridge,
+				n.boosters(), n.blocks(), n.lights(), n.trees(), n.dug());
 	}
 
 	/** Lays the rail at the head of the line: the one after it is known, so its shape is too. */
 	private static void lay(RailWorks data, Work work, ServerLevel level, ServerPlayer owner) {
-		if (!loaded(level, ChunkPos.containing(work.at()), 1) || !loaded(level, ChunkPos.containing(work.station), 0)) return;
+		if (!RailChest.loaded(level, ChunkPos.containing(work.at()), 1) || !RailChest.loaded(level, ChunkPos.containing(work.station), 0)) return;
 		Cell next = work.queue.peekFirst();
 		if (next == null && !level.getBlockState(work.target).is(ModBlocks.STATION)) {
 			stop(data, work, owner, State.NO_TARGET, null);
@@ -372,7 +456,9 @@ public final class RailBuilder {
 		data.works().remove(work);
 		Market to = MarketRegistry.get(level.getServer()).get(work.toMarket);
 		owner.sendSystemMessage(text("done", to == null ? "?" : MarketNames.name(to), work.laid).withStyle(ChatFormatting.GREEN));
-		TradeExpansionConfig.logPlay("RAILWORK {} DONE market#{} laid={}", work.ownerName, work.toMarket, work.laid);
+		RailLine line = data.line(work);
+		TradeExpansionConfig.logPlay("RAILWORK {} DONE market#{} laid={} powered={} blocks={} lights={} dug={}", work.ownerName, work.toMarket, work.laid,
+				line.count(RailLine.Kind.REDSTONE_TORCH), line.count(RailLine.Kind.BLOCK), line.count(RailLine.Kind.TORCH), work.dug);
 	}
 
 	/** The line has come to the stake: it goes back into the container (or drops where it stood). */
@@ -383,7 +469,7 @@ public final class RailBuilder {
 		if (!stood) return;
 		level.setBlock(stake, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		ItemStack left = new ItemStack(ModBlocks.RAIL_STAKE);
-		Container chest = container(level, work.station, true);
+		Container chest = RailChest.find(level, work.station, true);
 		if (chest != null) left = HopperBlockEntity.addItem(null, chest, left, null);
 		if (!left.isEmpty()) Block.popResource(level, stake, left);
 	}
@@ -411,10 +497,10 @@ public final class RailBuilder {
 
 	/** What the next rail lacks, or null. */
 	private static State missing(ServerLevel level, Work work) {
-		Container chest = container(level, work.station, true);
+		Container chest = RailChest.find(level, work.station, true);
 		if (chest == null) return State.NO_CHEST;
 		if (chest.countItem(Items.RAIL) == 0) return State.NO_RAILS;
-		if (work.state == State.NO_BLOCKS && blocks(chest) == 0) return State.NO_BLOCKS;
+		if (work.state == State.NO_BLOCKS && RailChest.blocks(chest) < work.blocksMissing) return State.NO_BLOCKS;
 		if (work.boosters && (chest.countItem(Items.POWERED_RAIL) == 0 || chest.countItem(Items.REDSTONE_TORCH) == 0)) return State.NO_BOOSTERS;
 		return null;
 	}
@@ -422,7 +508,7 @@ public final class RailBuilder {
 	/** Lays the rail at the head; false when it could not (the work waits, stops, or looks for another way). */
 	private static boolean place(RailWorks data, Work work, ServerLevel level, ServerPlayer owner, Cell next) {
 		Cell cell = work.head;
-		RailTerrain terrain = new RailTerrain(level, owner, work, ticket);
+		RailTerrain terrain = new RailTerrain(level, owner, work, ticket).laying();
 		if (terrain.look(cell.x(), cell.y(), cell.z()) < 0) {
 			stop(data, work, owner, State.BLOCKED, null); // somebody built here since
 			return false;
@@ -434,70 +520,93 @@ public final class RailBuilder {
 			work.replan();
 			return false;
 		}
+		boolean low = RailPlanner.low(cell, next);
+		if (low && !terrain.headroom(cell.x(), cell.y(), cell.z())) {
+			TradeExpansionConfig.logPlay("RAILWORK {} no headroom at {}, laid={}", work.ownerName, work.at().toShortString(), work.laid);
+			work.replan();
+			return false;
+		}
 		State missing = missing(level, work);
-		if (missing == null && RailTerrain.clear(level.getBlockState(work.at().below())) && blocks(container(level, work.station, true)) == 0) missing = State.NO_BLOCKS;
+		BlockPos pos = work.at();
+		// A rail that goes up leans on the block under the next one: on a bridge that has to be there first, or the rail falls off.
+		BlockPos lean = next != null && next.dy() > 0 ? new BlockPos(next.x(), next.y() - 1, next.z()) : null;
+		if (lean != null && !RailTerrain.clear(level.getBlockState(lean))) lean = null;
+		int needed = (RailTerrain.clear(level.getBlockState(pos.below())) ? 1 : 0) + (lean != null ? 1 : 0);
+		if (missing == null && RailChest.blocks(RailChest.find(level, work.station, true)) < needed) {
+			missing = State.NO_BLOCKS;
+			work.blocksMissing = needed;
+		}
 		if (missing != null) {
 			stop(data, work, owner, missing, null);
 			return false;
 		}
-		Container chest = container(level, work.station, true);
-		BlockPos pos = work.at();
+		Container chest = RailChest.find(level, work.station, true);
+		RailLine line = data.line(work);
+		RailTrackside side = new RailTrackside(level, owner, work, terrain.digging);
 		Shape shape = RailPlanner.shape(cell, next);
 		boolean slope = cell.dy() != 0 || next != null && next.dy() != 0;
-		BlockPos torch = work.boosters && shape.straight() && work.sinceBooster >= (slope ? RailMath.BOOST_SLOPE : RailMath.BOOST_FLAT)
-				? torchSpot(work, level, owner, pos, shape, blocks(chest) > 1) : null;
+		work.sinceSlope = slope ? 0 : work.sinceSlope + 1;
+		int away = work.sinceSlope, ahead = 0;
+		for (Cell c : work.queue) {
+			if (ahead >= away) break;
+			if (c.dy() != 0) away = ahead; // the rail before it is the first one on the slope
+			ahead++;
+		}
+		BlockPos torch = work.boosters && shape.straight() && work.sinceBooster >= RailMath.boostEvery(away)
+				? side.torchSpot(pos, shape, RailChest.blocks(chest) > needed) : null;
+		boolean tunnel = false;
 
-		clearAway(level, pos);
-		clearAway(level, pos.above());
-		if (slope) clearAway(level, pos.above(2));
+		for (int up = 0; up <= (low ? 2 : 1); up++) {
+			terrain.clearing.clear(pos.above(up), chest);
+			tunnel |= terrain.digging.dig(pos.above(up), chest) && up == 1;
+			clearAway(level, pos.above(up));
+		}
 		if (RailTerrain.clear(level.getBlockState(pos.below()))) {
 			clearAway(level, pos.below());
-			level.setBlock(pos.below(), takeBlock(chest), Block.UPDATE_ALL);
+			level.setBlock(pos.below(), RailChest.takeBlock(chest, false), Block.UPDATE_ALL);
+			line.add(pos.below(), RailLine.Kind.BLOCK);
+		}
+		boolean bridge = line.placed(pos.below());
+		if (bridge && work.options.high() && ++work.sincePillar >= RailTrackside.PILLAR_EVERY) side.pillar(pos.below(), chest, line);
+		if (lean != null && RailChest.blocks(chest) > 0) {
+			clearAway(level, lean);
+			level.setBlock(lean, RailChest.takeBlock(chest, false), Block.UPDATE_ALL);
+			line.add(lean, RailLine.Kind.BLOCK);
 		}
 		if (level.getBlockState(pos.below()).is(Blocks.DIRT_PATH)) level.setBlock(pos.below(), Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+		if (next != null && next.dy() > 0) { // a path is too low to lean on
+			BlockPos up = new BlockPos(next.x(), next.y() - 1, next.z());
+			if (level.getBlockState(up).is(Blocks.DIRT_PATH)) level.setBlock(up, Blocks.DIRT.defaultBlockState(), Block.UPDATE_ALL);
+		}
 		if (torch != null) {
-			take(chest, Items.POWERED_RAIL);
-			take(chest, Items.REDSTONE_TORCH);
+			RailChest.take(chest, Items.POWERED_RAIL);
+			RailChest.take(chest, Items.REDSTONE_TORCH);
 			level.setBlock(pos, Blocks.POWERED_RAIL.defaultBlockState().setValue(PoweredRailBlock.SHAPE, railShape(shape)).setValue(PoweredRailBlock.POWERED, true), LAY);
+			line.add(pos, RailLine.Kind.RAIL);
+			if (torch.equals(pos.below(2))) side.bury(torch, chest);
+			else terrain.digging.dig(torch, chest);
 			clearAway(level, torch);
 			if (RailTerrain.clear(level.getBlockState(torch.below()))) { // on a bridge
 				clearAway(level, torch.below());
-				level.setBlock(torch.below(), takeBlock(chest), Block.UPDATE_ALL);
+				level.setBlock(torch.below(), RailChest.takeBlock(chest, false), Block.UPDATE_ALL);
+				line.add(torch.below(), RailLine.Kind.BLOCK);
 			}
 			level.setBlock(torch, Blocks.REDSTONE_TORCH.defaultBlockState(), Block.UPDATE_ALL);
+			line.add(torch, RailLine.Kind.REDSTONE_TORCH);
 			work.sinceBooster = 0;
 		} else {
-			take(chest, Items.RAIL);
+			RailChest.take(chest, Items.RAIL);
 			level.setBlock(pos, Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, railShape(shape)), LAY);
+			line.add(pos, RailLine.Kind.RAIL);
 			work.sinceBooster++;
 		}
+		if (++work.sinceLight >= RailTrackside.LIGHT_EVERY && torch == null && !bridge && (tunnel || work.options.lights())) side.light(pos, shape, chest, line);
 		level.getBlockState(pos).getSounds(level).placeSound().ifPresent(s -> level.playSound(null, pos, s.value(), SoundSource.BLOCKS, 0.6f, 1.0f));
 		work.laid++;
 		return true;
 	}
 
-	/**
-	 * Beside the rail, where a redstone torch powers it: free, on firm ground, and not where the line goes on
-	 * (also two below: the block under the torch would be in its way, where a line winds down a hill). On a
-	 * bridge ({@code blocks} to spare) a block for the torch is added.
-	 */
-	private static BlockPos torchSpot(Work work, ServerLevel level, ServerPlayer owner, BlockPos pos, Shape shape, boolean blocks) {
-		BlockPos bridge = null;
-		for (int side : new int[] {(shape.a() + 1) & 3, (shape.a() + 3) & 3}) {
-			BlockPos p = pos.relative(Direction.from2DDataValue(side));
-			BlockState state = level.getBlockState(p);
-			BlockState under = level.getBlockState(p.below());
-			boolean open = RailTerrain.clear(under);
-			if (!RailTerrain.clear(state) || under.hasBlockEntity() || !open && !under.isFaceSturdy(level, p.below(), Direction.UP)) continue;
-			if (!level.mayInteract(owner, p)) continue;
-			if (work.queue.stream().anyMatch(c -> c.x() == p.getX() && c.z() == p.getZ() && Math.abs(c.y() - p.getY()) <= 2)) continue;
-			if (!open) return p;
-			if (bridge == null) bridge = p;
-		}
-		return blocks && work.bridges ? bridge : null;
-	}
-
-	private static void clearAway(ServerLevel level, BlockPos pos) {
+	static void clearAway(ServerLevel level, BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		if (!state.isAir() && RailTerrain.clear(state)) level.destroyBlock(pos, false);
 	}
@@ -515,63 +624,5 @@ public final class RailBuilder {
 		boolean south = s.a() == 0 || s.b() == 0;
 		boolean east = s.a() == 3 || s.b() == 3;
 		return south ? east ? RailShape.SOUTH_EAST : RailShape.SOUTH_WEST : east ? RailShape.NORTH_EAST : RailShape.NORTH_WEST;
-	}
-
-	// ---- the container
-
-	/** The container beside the station (or on or under it), one with rails first; null without one. */
-	private static Container container(ServerLevel level, BlockPos station, boolean onlyLoaded) {
-		if (onlyLoaded && !loaded(level, ChunkPos.containing(station), 0)) return null;
-		Container first = null;
-		for (Direction d : Direction.values()) {
-			BlockPos p = station.relative(d);
-			if (!level.getBlockState(p).hasBlockEntity() || level.getBlockState(p).is(ModBlocks.SHOP_SHELF)) continue;
-			Container c = HopperBlockEntity.getContainerAt(level, p);
-			if (c == null) continue;
-			if (c.countItem(Items.RAIL) > 0) return c;
-			if (first == null) first = c;
-		}
-		return first;
-	}
-
-	private static boolean boosters(Container chest) {
-		return chest.countItem(Items.POWERED_RAIL) > 0 && chest.countItem(Items.REDSTONE_TORCH) > 0;
-	}
-
-	/** What bridges are built of besides planks and wooden slabs: cheap stone, nothing anybody keeps for decoration. */
-	private static final Set<Item> BRIDGE_BLOCKS = Set.of(Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.STONE_BRICKS, Items.STONE, Items.ANDESITE,
-			Items.DIORITE, Items.GRANITE, Items.DEEPSLATE, Items.COBBLESTONE_SLAB, Items.COBBLED_DEEPSLATE_SLAB, Items.STONE_BRICK_SLAB);
-
-	private static boolean isBlock(ItemStack stack) {
-		return stack.is(ItemTags.PLANKS) || stack.is(ItemTags.WOODEN_SLABS) || BRIDGE_BLOCKS.contains(stack.getItem());
-	}
-
-	private static int blocks(Container chest) {
-		int n = 0;
-		for (int slot = 0; slot < chest.getContainerSize(); slot++) if (isBlock(chest.getItem(slot))) n += chest.getItem(slot).getCount();
-		return n;
-	}
-
-	private static BlockState takeBlock(Container chest) {
-		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-			ItemStack stack = chest.getItem(slot);
-			if (!isBlock(stack) || !(stack.getItem() instanceof BlockItem item)) continue;
-			BlockState state = item.getBlock().defaultBlockState();
-			if (state.hasProperty(SlabBlock.TYPE)) state = state.setValue(SlabBlock.TYPE, SlabType.TOP); // a rail does not lie on a lower slab
-			chest.removeItem(slot, 1);
-			chest.setChanged();
-			return state;
-		}
-		throw new IllegalStateException("no blocks for the bridge"); // missing() looked
-	}
-
-	private static void take(Container chest, Item item) {
-		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-			if (chest.getItem(slot).is(item)) {
-				chest.removeItem(slot, 1);
-				chest.setChanged();
-				return;
-			}
-		}
 	}
 }

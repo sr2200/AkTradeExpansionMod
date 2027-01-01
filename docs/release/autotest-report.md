@@ -2,8 +2,8 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.295+26.4.1、2027-01-01 10:45、367 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 10:19、220 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.298+26.4.1、2027-01-01 12:41、372 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 10:19、221 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 09:35、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 09:35、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 09:35、2 件中 0 件失敗
@@ -13,7 +13,7 @@
 - クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 09:36、2 件中 0 件失敗
 - クライアント（AK Spare Earth）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:08、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.207+26.4.1、2026-12-30 10:05、2 件中 0 件失敗
-- チェックリスト 811 項目のうち、今回 自動で完了 265・一部を確認 475・失敗 0
+- チェックリスト 822 項目のうち、今回 自動で完了 265・一部を確認 484・失敗 0
 
 ## すべての項目
 
@@ -361,6 +361,11 @@
 | 67-12・67-13 | `auction_notice` | サーバー | ✔ | 上回られた時に、アクションバーに短い文が18回（約20秒）続けて届き、鐘の音が初めの1回だけ鳴ること。寝ている間と交易画面を開いている間は出ず、その後に出ること。もう一度入札すると出なくなること。締め切りの朝は落とせなかった文になること。いない間に上回られると、次に入った時にチャットとアクションバーに出て、その次は出ないこと。いない間に終わった競りは落とせなかった文になること |
 | 73-1・73-2・73-3・73-4・73-5・73-6 | `rail_builder` | サーバー | ✔ | 280ブロック離れた2つの市場の駅の間（丘・壁・川と橋・道・木の葉・花がある、テスト用の地面）で、駅の隣のチェストの線路を使って線路が敷かれること。線路の杭を通り、杭はチェストに戻ること。壁を回り、川は橋だけを渡り、置いてあるブロックは変わらないこと。線路が足りないと待って知らせ、足すと続くこと。パワードレールがすべて光っていること。敷けた線路を、荷物でいっぱいのチェスト付きトロッコが走り切って鉄道の交易路になること。地面が切れていると、線路を1本も使わずに止まって場所を知らせること。チェストに橋のブロックを入れて「続ける」で橋をかけて進み、足りなくなると待って、足すと続くこと。「やめる」で終わること。保存し直しても続きが残ること（普通の世界の地形は見ていない） |
 | 73-10 | `rail_around_torch` | サーバー | ✔ | 平らな地面で、線路のまっすぐ先にたいまつがあると、チェストにハーフブロックがあっても、橋で上を越えずに横によけること（線路がすべて地面の高さで、ハーフブロックは減らず、たいまつは残る。テスト用の地面） |
+| 73-12・73-13 | `rail_clears_way` | サーバー | ✔ | 線路の通り道（幅1の地面）に木と松明がある時：両方 OFF なら止まって何も変わらないこと。ON でも、板材が触れている木は切らずに止まること。板材を外すと、木を丸ごと切って原木がすべてチェストに入り、松明は線路の横に移って、駅まで敷けること（テスト用の地面と木。見た目は見ていない） |
+| 73-20 | `rail_up_a_bridge` | サーバー | ✔ | 幅1の地面から、橋を上って2段高い地面（土の道）へ進む所で、坂のパワードレールが外れて落ちないこと（敷いた線路がすべて残っている。テスト用の地面） |
+| 73-22・73-20 | `rail_river` | サーバー | ✔ | 幅9ブロックの川に橋をかけると、真ん中の5ブロックは水面の上が2ブロック空き、村人の乗ったボートが下を通り抜けられること。両側が土の壁の坂でも、パワードレールが土台の下のトーチで光ること（テスト用の川と坂） |
+| 73-15・73-19 | `rail_tunnel` | サーバー | ✔ | 通り道を石の山がふさいでいる時：「山を掘る」がオフなら止まること。オンなら掘って通り、出た丸石がチェストに入り、山の中の水と板材とそのまわりは変わらず、壁のくぼみに松明が置かれ、パワードレールも光っていること（テスト用の山） |
+| 73-16・73-17・73-18・73-19 | `rail_high_bridge` | サーバー | ✔ | ほかの線路が横切り、深さ8ブロックの谷がある幅1の地面で：「高い橋」がオフなら谷で止まること。オンなら、ほかの線路の上を3ブロック空けた橋で越え、谷に柱のある橋をかけ、「松明で照らす」で松明を置いて届くこと。片付けると、敷いた線路・橋・柱・トーチがすべてチェストに戻り、ほかの線路は残ること（テスト用の地面） |
 | 68-2・68-3・68-4・68-5 | `explorer` | サーバー | ✔ | 探検家を雇うと、所持金が足りる時に給金を払い市場で食料を買って出かけ（食料の在庫が減る）、帰ると遺跡の戦利品を持ち帰って「引取」で受け取れること、しくじると手ぶらで休むこと、行き先を変えられること、荷がいっぱいだと出かけず受け取ると出かけること、出かけている間は解雇できないこと（画面の表示・村人の姿は見ていない） |
 | 68-8・68-9・68-10 | `explorer_extras` | サーバー | ✔ | 探検家に食料を預けると（金のリンゴと名前を付けたパンは預からない、数の上限まで）、出かける時に先に使って足りない分だけ市場で買うこと、品が無い時の「引取」と解雇で食料が返ること、近くに無い遺跡では雇えず、行き先が近くに無くなると「行ける遺跡なし」で待ち、遺物の出土の記録が見つけた場所になること、うまくいった探検で腕（しくじりにくさ）が上がること（本当の世界で遺跡を探す所は explorer_real_sites、画面は staff_explorer_extras） |
 | 40-1 | `notebook_recipe` | サーバー | ✔ | 全部 |
@@ -605,6 +610,7 @@
 | 73-8 | `rail_screen` | クライアント | ✔ | 全部 |
 | 73-7 | `rail_normal_world` | クライアント | ✔ | 決まったシードの普通の世界で、4つの向きに約350ブロックの線路を敷き、3本以上が駅まで届き、届かない時は線路を使わないこと（届いた数・線路の長さ・いちばん遅い tick はログに出る。画像あり） |
 | 73-11 | `rail_long_world` | クライアント | ✔ | 決まったシードの普通の世界で、約1,400ブロック先の駅へ、急な坂を下る所から始まる線路を1本、途中で止まらずに最後まで敷くこと（チェストの材料は足し続ける。見た目は画像で確認） |
+| 73-15・73-17・73-19 | `rail_options_world` | クライアント | ✔ | 決まったシードの普通の世界で、木を切る・松明をずらす・山を掘る・高い橋・松明で照らすをすべてオンにして、4つの向きに約350ブロックの線路を敷き、3本以上が駅まで届き、敷いた線路が1つも外れていないこと（要る物の見積もりと使った数はログに出る。画像あり） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -1369,19 +1375,29 @@
 - 6-1・6-2 `where_show_natural_village`：[6-1_generated_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/6-1_generated_stall.png)
 - 73-8 `rail_screen`：[73-8_rail_list_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_ja_jp.png)
 - 73-8 `rail_screen`：[73-8_rail_blocked_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_ja_jp.png)
+- 73-8 `rail_screen`：[73-8_rail_ready_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_ready_ja_jp.png)
 - 73-8 `rail_screen`：[73-8_rail_list_ja_jp_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_ja_jp_gui4.png)
+- 73-8 `rail_screen`：[73-8_rail_lines_ja_jp_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_lines_ja_jp_gui4.png)
 - 73-8 `rail_screen`：[73-8_rail_blocked_ja_jp_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_ja_jp_gui4.png)
 - 73-8 `rail_screen`：[73-8_rail_too_far_ja_jp_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_too_far_ja_jp_gui4.png)
+- 73-8 `rail_screen`：[73-8_rail_ready_ja_jp_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_ready_ja_jp_gui4.png)
 - 73-8 `rail_screen`：[73-8_rail_list_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_en_us.png)
 - 73-8 `rail_screen`：[73-8_rail_blocked_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_en_us.png)
+- 73-8 `rail_screen`：[73-8_rail_ready_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_ready_en_us.png)
 - 73-8 `rail_screen`：[73-8_rail_list_en_us_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_en_us_gui4.png)
+- 73-8 `rail_screen`：[73-8_rail_lines_en_us_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_lines_en_us_gui4.png)
 - 73-8 `rail_screen`：[73-8_rail_blocked_en_us_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_en_us_gui4.png)
 - 73-8 `rail_screen`：[73-8_rail_too_far_en_us_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_too_far_en_us_gui4.png)
+- 73-8 `rail_screen`：[73-8_rail_ready_en_us_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_ready_en_us_gui4.png)
 - 73-7 `rail_normal_world`：[73-7_railway_0.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_0.png)
 - 73-7 `rail_normal_world`：[73-7_railway_1.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_1.png)
 - 73-7 `rail_normal_world`：[73-7_railway_2.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_2.png)
 - 73-7 `rail_normal_world`：[73-7_railway_3.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_3.png)
 - 73-11 `rail_long_world`：[73-11_long_railway_0.png](../../Source/TradeExpansion/build/autotest/screenshots/73-11_long_railway_0.png)
+- 73-15・73-17・73-19 `rail_options_world`：[73-15_railway_0.png](../../Source/TradeExpansion/build/autotest/screenshots/73-15_railway_0.png)
+- 73-15・73-17・73-19 `rail_options_world`：[73-15_railway_1.png](../../Source/TradeExpansion/build/autotest/screenshots/73-15_railway_1.png)
+- 73-15・73-17・73-19 `rail_options_world`：[73-15_railway_2.png](../../Source/TradeExpansion/build/autotest/screenshots/73-15_railway_2.png)
+- 73-15・73-17・73-19 `rail_options_world`：[73-15_railway_3.png](../../Source/TradeExpansion/build/autotest/screenshots/73-15_railway_3.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)

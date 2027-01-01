@@ -248,8 +248,14 @@ final class ServerNotebookCases {
 							c3.forget(player);
 							long evening = LedgerService.today(c3.server());
 							c3.emptyHand(player);
+							// A villager may have gone to bed in it: using the bed would only wake it up.
+							if (c3.level().getBlockState(bed).getValue(net.minecraft.world.level.block.BedBlock.OCCUPIED)) {
+								com.akf.tradeexpansion.test.AutotestReport.LOGGER.info("A villager sleeps in the bed: woken up");
+								c3.level().getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class, new net.minecraft.world.phys.AABB(bed).inflate(3)).stream()
+										.filter(v -> v.isSleeping()).forEach(v -> v.stopSleeping());
+							}
 							c3.click(player, bed, Direction.UP);
-							that(player.isSleeping(), "the player does not sleep: %s", c3.messages(player));
+							that(player.isSleeping(), "the player does not sleep: %s, time %d, at %s", c3.messages(player), c3.server().overworld().getOverworldClockTime(), player.position());
 							// Nothing ticks a test player's connection, which counts how long it has slept.
 							for (int i = 0; i < 130; i++) c3.later(1, x -> player.doTick());
 							c3.later(REPORT_WAIT, c4 -> {

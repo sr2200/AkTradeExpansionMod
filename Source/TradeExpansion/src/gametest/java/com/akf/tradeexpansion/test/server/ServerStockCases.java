@@ -603,8 +603,11 @@ final class ServerStockCases {
 						that(account(player) == before + 100, "the account after a dividend: %d (before %d)", account(player), before);
 						that(c.messages(player).contains("message.ak_trade_expansion.stocks.dividend"), "no message: %s", c.messages(player));
 						that(BankService.accounts(server, away).balance(away) == 50, "the account of an absent holder: %d", BankService.accounts(server, away).balance(away));
-						String saved = StockData.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, data).getOrThrow().getAsJsonObject().get("untold_dividends").toString();
-						that(saved.contains("50") && !saved.contains("100"), "dividends still to be told: %s", saved);
+						var saved = StockData.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, data).getOrThrow().getAsJsonObject().getAsJsonArray("untold_dividends");
+						java.util.Map<java.util.UUID, Long> untold = new java.util.HashMap<>();
+						saved.forEach(e -> untold.put(net.minecraft.core.UUIDUtil.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, e.getAsJsonObject().get("uuid")).getOrThrow(),
+								e.getAsJsonObject().get("amount").getAsLong()));
+						that(untold.getOrDefault(away, 0L) == 50 && !untold.containsKey(player.getUUID()), "dividends still to be told: %s", saved);
 						double log = data.find(guild).log();
 						that(Math.abs(log - 0.5 * StockMath.DAILY_KEEP) < 1e-9 && data.find(guild).value() == 0, "the price did not go back towards the value: %s", log);
 						StockService.update(server);

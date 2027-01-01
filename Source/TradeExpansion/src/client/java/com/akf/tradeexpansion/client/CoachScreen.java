@@ -100,7 +100,7 @@ public class CoachScreen extends Screen {
 		}
 		// C-9 (v2.27): laying a railway from this station
 		addRenderableWidget(FittedButton.create(Component.translatable("screen.ak_trade_expansion.railwork.button"),
-				b -> ClientPlayNetworking.send(new com.akf.tradeexpansion.network.RailWorkC2S(com.akf.tradeexpansion.network.RailWorkC2S.Action.OPEN, 0)),
+				b -> ClientPlayNetworking.send(new com.akf.tradeexpansion.network.RailWorkC2S(com.akf.tradeexpansion.network.RailWorkC2S.Action.OPEN, 0, com.akf.tradeexpansion.railway.RailOptions.NONE)),
 				left + panelW - 124, by, 66, 16));
 		addRenderableWidget(FittedButton.create(Component.translatable("gui.done"), b -> onClose(), left + panelW - 54, by, 48, 16));
 	}

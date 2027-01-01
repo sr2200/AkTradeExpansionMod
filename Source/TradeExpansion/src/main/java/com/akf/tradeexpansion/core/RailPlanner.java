@@ -3,11 +3,13 @@ package com.akf.tradeexpansion.core;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
+import java.util.Set;
 
 /**
  * C-9 (v2.27): finds where a railway can run over the terrain (A*), one block up or down a step. The work is done in
@@ -20,7 +22,11 @@ public final class RailPlanner {
 	private static final int[] DZ = {1, 0, -1, 0};
 	private static final double TURN = 0.5;
 	private static final double SLOPE = 0.8;
-	/** How far back a path is checked for running into itself. */
+	/** Rails of one line in the same column are at least this far apart: a bridge over a cart with a rider. */
+	public static final int APART = 4;
+	/** Times to look again, when the way found runs into itself. */
+	private static final int RETRIES = 30;
+	/** How far back a path is checked for running into itself while looking. */
 	private static final int LOOP_CHECK = 16;
 
 	public interface Terrain {
@@ -83,6 +89,8 @@ public final class RailPlanner {
 	private Search search;
 	private final PriorityQueue<Node> open = new PriorityQueue<>(Comparator.comparingDouble(Node::f).thenComparingDouble(Node::h));
 	private final Map<Cell, Double> best = new HashMap<>();
+	/** Where a way found before ran into itself. */
+	private final Set<Cell> banned = new HashSet<>();
 	private int expanded;
 	private int before;
 	private End end;
@@ -101,6 +109,10 @@ public final class RailPlanner {
 
 	private void begin() {
 		search = searches.next();
+		restart();
+	}
+
+	private void restart() {
 		before = expanded;
 		open.clear();
 		best.clear();
@@ -155,12 +167,13 @@ public final class RailPlanner {
 	private void step(Node n, int d, int dy) {
 		Cell c = n.cell;
 		int x = c.x + DX[d], y = c.y + dy, z = c.z + DZ[d];
+		if (banned.contains(Cell.start(x, y, z))) return;
 		double cost = terrain.cost(x, y, z);
 		if (cost < 0) return;
 		if (dy > 0 && !terrain.headroom(c.x, c.y, c.z) || dy < 0 && !terrain.headroom(x, y, z)) return;
 		Node p = n;
 		for (int i = 0; p != null && i < LOOP_CHECK; i++, p = p.parent) {
-			if (p.cell.x == x && p.cell.z == z && Math.abs(p.cell.y - y) < 3) return;
+			if (p.cell.x == x && p.cell.z == z && Math.abs(p.cell.y - y) < APART) return;
 		}
 		double g = n.g + 1 + cost + (c.dir >= 0 && d != c.dir ? TURN : 0) + (dy != 0 ? SLOPE : 0);
 		add(new Cell(x, y, z, d, dy), n, g);
@@ -178,10 +191,39 @@ public final class RailPlanner {
 		LinkedList<Cell> cells = new LinkedList<>();
 		for (Node p = n; p != null; p = p.parent) cells.addFirst(p.cell);
 		path = new ArrayList<>(cells);
-		// a longer loop than LOOP_CHECK that meets itself cannot be built
-		long places = path.stream().map(c -> Cell.start(c.x, c.y, c.z)).distinct().count();
-		end = places == path.size() ? End.GOAL : End.NONE;
-		if (end == End.NONE) path = List.of();
+		Cell clash = clash(path);
+		end = clash == null ? End.GOAL : End.NONE;
+		if (clash == null) return;
+		path = List.of();
+		if (banned.size() >= RETRIES) return;
+		banned.add(Cell.start(clash.x, clash.y, clash.z));
+		end = null;
+		restart();
+	}
+
+	/** The first rail that comes too close over or under one laid before it (a longer loop than {@link #LOOP_CHECK}), or null. */
+	private static Cell clash(List<Cell> path) {
+		Map<Long, List<Cell>> columns = new HashMap<>();
+		for (Cell c : path) {
+			List<Cell> column = columns.computeIfAbsent((long) c.x << 32 | c.z & 0xFFFFFFFFL, k -> new ArrayList<>(1));
+			for (Cell o : column) if (Math.abs(o.y - c.y) < APART) return c;
+			column.add(c);
+		}
+		return null;
+	}
+
+	/** For each rail how many rails away the nearest slope is, 0 on it. */
+	public static int[] fromSlopes(List<Cell> path) {
+		int[] away = new int[path.size()];
+		int since = path.size();
+		for (int i = 0; i < away.length; i++) away[i] = since = path.get(i).dy != 0 || i + 1 < away.length && path.get(i + 1).dy != 0 ? 0 : since + 1;
+		for (int i = away.length - 2; i >= 0; i--) away[i] = Math.min(away[i], away[i + 1] + 1);
+		return away;
+	}
+
+	/** The lower end of a slope: a third block above the rail has to be free. */
+	public static boolean low(Cell c, Cell next) {
+		return c.dy < 0 || next != null && next.dy > 0;
 	}
 
 	public End end() {
