@@ -283,7 +283,7 @@ public final class QuestService {
 			// The stars are those of all that is wanted: they set what each one pays, also when fewer are asked for (v2.39).
 			int difficulty = QuestMath.difficulty(price * wanted, thresholds());
 			double each = price * multipliers()[difficulty - 1] * CompanyMath.ORDER_REWARD;
-			int quantity = CompanyMath.orderUnits(wanted, each, max);
+			int quantity = QuestMath.unitsWithin(wanted, each, max);
 			if (quantity < 1) continue; // one alone pays too much
 			return Request.order(market.takeRequestId(), goodsId, quantity, Math.max(1, Math.round(each * quantity)), deadline, difficulty, owner);
 		}
@@ -307,9 +307,12 @@ public final class QuestService {
 		Identifier goodsId = pool.get(random.nextInt(pool.size()));
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		int quantity = 1 + random.nextInt(Math.max(1, (int) Math.round(def.targetStock())));
-		double value = requestPrice(registry, market, goodsId, now) * quantity; // V-6: with the market events
-		int difficulty = QuestMath.difficulty(value, thresholds());
-		long reward = Math.max(1, QuestMath.reward(value, difficulty, multipliers()));
+		double price = requestPrice(registry, market, goodsId, now); // V-6: with the market events
+		int difficulty = QuestMath.difficulty(price * quantity, thresholds());
+		// v2.40: fewer of dear goods, one at least; the stars, and so what each one pays, stay those of all that was wanted.
+		quantity = Math.max(1, QuestMath.unitsWithin(quantity, price * multipliers()[difficulty - 1],
+				QuestMath.MAX_REWARD * TradeExpansionConfig.get().price.globalMultiplier));
+		long reward = Math.max(1, QuestMath.reward(price * quantity, difficulty, multipliers()));
 		long deadline = now + Math.round(config.durationDays * PriceModel.TICKS_PER_DAY);
 		return new Request(market.takeRequestId(), goodsId, quantity, reward, deadline, difficulty);
 	}

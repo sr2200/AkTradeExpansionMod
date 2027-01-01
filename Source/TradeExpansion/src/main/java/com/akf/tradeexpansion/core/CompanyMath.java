@@ -172,14 +172,6 @@ public final class CompanyMath {
 		return Math.max(1, (int) Math.round(targetStock * (1 + fraction / 2)));
 	}
 
-	/**
-	 * AF-8 (v2.39): of {@code quantity} units that pay {@code unitReward} each, how many an order asks for so that it pays at
-	 * most {@code max}. What each pays stays the same. 0: a single one pays more already, so these goods are not ordered.
-	 */
-	public static int orderUnits(int quantity, double unitReward, double max) {
-		return unitReward <= 0 ? quantity : (int) Math.min(quantity, Math.floor(max / unitReward + 1e-9));
-	}
-
 	/** AF-8: days until a policy chosen on {@code chosen} can be changed (0: now, also when the clock was set back). */
 	public static int policyDays(long chosen, long today) {
 		if (chosen == Long.MIN_VALUE || chosen > today) return 0;

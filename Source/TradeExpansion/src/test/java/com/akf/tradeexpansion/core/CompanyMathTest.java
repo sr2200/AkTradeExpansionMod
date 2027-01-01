@@ -148,10 +148,10 @@ class CompanyMathTest {
 		assertEquals(48, CompanyMath.orderQuantity(32, 1));
 		assertEquals(1, CompanyMath.orderQuantity(0.4, 0));
 		// v2.39: an order pays at most so much: golden carrots, golden apples, a diamond chestplate, leather
-		assertEquals(8, CompanyMath.orderUnits(18, 237.5, CompanyMath.ORDER_MAX_REWARD));
-		assertEquals(1, CompanyMath.orderUnits(5, 2_000, CompanyMath.ORDER_MAX_REWARD));
-		assertEquals(0, CompanyMath.orderUnits(5, 9_000, CompanyMath.ORDER_MAX_REWARD));
-		assertEquals(40, CompanyMath.orderUnits(40, 37.5, CompanyMath.ORDER_MAX_REWARD));
+		assertEquals(8, QuestMath.unitsWithin(18, 237.5, CompanyMath.ORDER_MAX_REWARD));
+		assertEquals(1, QuestMath.unitsWithin(5, 2_000, CompanyMath.ORDER_MAX_REWARD));
+		assertEquals(0, QuestMath.unitsWithin(5, 9_000, CompanyMath.ORDER_MAX_REWARD));
+		assertEquals(40, QuestMath.unitsWithin(40, 37.5, CompanyMath.ORDER_MAX_REWARD));
 		assertEquals(0, CompanyMath.policyDays(Long.MIN_VALUE, 3));
 		assertEquals(5, CompanyMath.policyDays(3, 3));
 		assertEquals(1, CompanyMath.policyDays(3, 7));

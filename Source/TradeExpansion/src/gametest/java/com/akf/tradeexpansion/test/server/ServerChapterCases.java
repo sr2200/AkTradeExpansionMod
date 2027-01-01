@@ -372,6 +372,21 @@ final class ServerChapterCases {
 					equal(money + reward, c.balance(player), "money after delivering");
 					that(market.requests().stream().noneMatch(r -> r.id() == request.id()), "the request is still listed");
 				})));
+		cases.add(full("quest_highest_reward", List.of("9-11"), ctx -> ServerCases.withMarket(ctx, (c, player, market, stall) -> {
+			c.openStall(player, stall);
+			int single = 0, checked = 0;
+			for (int i = 0; i < 400; i++) {
+				QuestService.reroll(c.level(), market, c.now() + i);
+				for (Request r : market.requests()) {
+					if (r.isTransport() || r.isAdventure() || r.isRelief() || r.isOrder() || r.isCustom() || r.event().isPresent()) continue;
+					checked++;
+					that(r.quantity() >= 1 && (r.reward() <= com.akf.tradeexpansion.core.QuestMath.MAX_REWARD || r.quantity() == 1), "%s x%d pays %d",
+							r.goods(), r.quantity(), r.reward());
+					if (r.reward() > com.akf.tradeexpansion.core.QuestMath.MAX_REWARD) single++;
+				}
+			}
+			that(checked > 300 && single > 0, "%d requests, %d of one dear good", checked, single);
+		})));
 		cases.add(full("quests_expire_and_refill", List.of("9-3"), ctx -> {
 			dayClock(ctx);
 			ServerCases.withMarket(ctx, (c, player, market, stall) -> {
