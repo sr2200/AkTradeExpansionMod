@@ -196,7 +196,12 @@ final class ClientTraderCases {
 				context.getInput().pressKey(options -> options.keyUse);
 				context.waitTicks(5);
 				var state = s.world.getServer().computeOnServer(server -> server.overworld().getBlockState(pos));
-				check(state.is(ModBlocks.MARKET_STALL), "no stall was placed to the %s at %s (%s)", side, pos.toShortString(), state);
+				// Why not: somebody standing there (a block cannot be placed into a mob), another item in the hand, a screen in the way.
+				String why = state.is(ModBlocks.MARKET_STALL) ? "" : s.world.getServer().computeOnServer(server -> "in the way: "
+						+ server.overworld().getEntities(player(server), new AABB(pos).inflate(1.5)) + ", in hand: " + player(server).getMainHandItem()
+						+ ", at " + player(server).position()) + ", screen: " + context.computeOnClient(c -> String.valueOf(c.gui.screen()) + ", hit: "
+						+ (c.hitResult == null ? null : c.hitResult.getType() + " " + c.hitResult.getLocation()) + ", client hand: " + c.player.getMainHandItem());
+				check(state.is(ModBlocks.MARKET_STALL), "no stall was placed to the %s at %s (%s; %s)", side, pos.toShortString(), state, why);
 				placed.add(pos);
 				var facing = state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
 				check(facing == side.getOpposite(), "the stall placed to the %s faces %s, not the player (%s)", side, facing, side.getOpposite());
