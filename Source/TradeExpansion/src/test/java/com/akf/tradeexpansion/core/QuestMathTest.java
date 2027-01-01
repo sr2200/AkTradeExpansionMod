@@ -61,6 +61,15 @@ class QuestMathTest {
 		assertEquals(25, QuestMath.reward(20.4, 1, MULTIPLIERS)); // 24.48 rounds up
 	}
 
+	/** J (v2.40): fewer of dear goods; the caller keeps one when even that is too much. */
+	@Test
+	void unitsWithinTheHighestReward() {
+		assertEquals(15, QuestMath.unitsWithin(16, 190, QuestMath.MAX_REWARD)); // golden carrots
+		assertEquals(1, QuestMath.unitsWithin(6, 1_800, QuestMath.MAX_REWARD)); // diamond hoes
+		assertEquals(0, QuestMath.unitsWithin(4, 7_200, QuestMath.MAX_REWARD)); // diamond chestplates
+		assertEquals(64, QuestMath.unitsWithin(64, 6, QuestMath.MAX_REWARD));
+	}
+
 	/** A difficulty outside 1..3 uses the nearest multiplier instead of failing. */
 	@Test
 	void rewardClampsTheDifficulty() {

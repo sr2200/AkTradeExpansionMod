@@ -57,6 +57,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -261,7 +262,7 @@ public final class QuestService {
 	/**
 	 * AF-8 (v2.01): an order to the company of {@code owner} for goods of {@code group}, more of them and better paid than an
 	 * ordinary request. Never goods this market sells to players (buying them here to deliver them here would pay);
-	 * {@code null} when the group has no others.
+	 * {@code null} when the group has no others. It pays at most {@link CompanyMath#ORDER_MAX_REWARD} (v2.39).
 	 */
 	public static Request createOrder(MarketRegistry registry, Market market, Identifier group, UUID owner, Random random, long now) {
 		Set<Identifier> taken = requestedGoods(market);
@@ -273,13 +274,20 @@ public final class QuestService {
 		}
 		if (pool.isEmpty()) return null;
 		pool.sort(Identifier::compareTo);
-		Identifier goodsId = pool.get(random.nextInt(pool.size()));
-		int quantity = CompanyMath.orderQuantity(GoodsCatalog.get(goodsId).targetStock(), random.nextDouble());
-		double value = requestPrice(registry, market, goodsId, now) * quantity;
-		int difficulty = QuestMath.difficulty(value, thresholds());
-		long reward = Math.max(1, Math.round(QuestMath.reward(value, difficulty, multipliers()) * CompanyMath.ORDER_REWARD));
+		Collections.shuffle(pool, random);
+		double max = CompanyMath.ORDER_MAX_REWARD * TradeExpansionConfig.get().price.globalMultiplier;
 		long deadline = now + Math.round(config().durationDays * PriceModel.TICKS_PER_DAY);
-		return Request.order(market.takeRequestId(), goodsId, quantity, reward, deadline, difficulty, owner);
+		for (Identifier goodsId : pool) {
+			int wanted = CompanyMath.orderQuantity(GoodsCatalog.get(goodsId).targetStock(), random.nextDouble());
+			double price = requestPrice(registry, market, goodsId, now);
+			// The stars are those of all that is wanted: they set what each one pays, also when fewer are asked for (v2.39).
+			int difficulty = QuestMath.difficulty(price * wanted, thresholds());
+			double each = price * multipliers()[difficulty - 1] * CompanyMath.ORDER_REWARD;
+			int quantity = QuestMath.unitsWithin(wanted, each, max);
+			if (quantity < 1) continue; // one alone pays too much
+			return Request.order(market.takeRequestId(), goodsId, quantity, Math.max(1, Math.round(each * quantity)), deadline, difficulty, owner);
+		}
+		return null;
 	}
 
 	private static Request create(MarketRegistry registry, Market market, Random random, long now) {
@@ -299,9 +307,12 @@ public final class QuestService {
 		Identifier goodsId = pool.get(random.nextInt(pool.size()));
 		GoodsDefinition def = GoodsCatalog.get(goodsId);
 		int quantity = 1 + random.nextInt(Math.max(1, (int) Math.round(def.targetStock())));
-		double value = requestPrice(registry, market, goodsId, now) * quantity; // V-6: with the market events
-		int difficulty = QuestMath.difficulty(value, thresholds());
-		long reward = Math.max(1, QuestMath.reward(value, difficulty, multipliers()));
+		double price = requestPrice(registry, market, goodsId, now); // V-6: with the market events
+		int difficulty = QuestMath.difficulty(price * quantity, thresholds());
+		// v2.40: fewer of dear goods, one at least; the stars, and so what each one pays, stay those of all that was wanted.
+		quantity = Math.max(1, QuestMath.unitsWithin(quantity, price * multipliers()[difficulty - 1],
+				QuestMath.MAX_REWARD * TradeExpansionConfig.get().price.globalMultiplier));
+		long reward = Math.max(1, QuestMath.reward(price * quantity, difficulty, multipliers()));
 		long deadline = now + Math.round(config.durationDays * PriceModel.TICKS_PER_DAY);
 		return new Request(market.takeRequestId(), goodsId, quantity, reward, deadline, difficulty);
 	}

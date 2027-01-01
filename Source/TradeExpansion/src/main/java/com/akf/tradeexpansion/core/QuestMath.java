@@ -22,6 +22,17 @@ public final class QuestMath {
 		return (long) Math.ceil(value * m - 1e-9);
 	}
 
+	/** J (v2.40): a request pays at most this (at a price multiplier of 1), but asks for one at least, however dear. */
+	public static final double MAX_REWARD = 3_000;
+
+	/**
+	 * J / AF-8 (v2.39): of {@code quantity} units that pay {@code unitReward} each, how many to ask for so that they pay at
+	 * most {@code max} together. What each pays stays the same. 0: a single one pays more already.
+	 */
+	public static int unitsWithin(int quantity, double unitReward, double max) {
+		return unitReward <= 0 ? quantity : (int) Math.min(quantity, Math.floor(max / unitReward + 1e-9));
+	}
+
 	/** K: index of the shortage period that {@code gameTime} falls into. */
 	public static long period(long gameTime, double durationDays) {
 		long length = Math.max(1, Math.round(durationDays * PriceModel.TICKS_PER_DAY));

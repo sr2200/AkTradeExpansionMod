@@ -1,20 +1,33 @@
 package com.akf.tradeexpansion.test.client;
 
+import com.akf.tradeexpansion.adventure.Museum;
 import com.akf.tradeexpansion.block.MarketStallBlockEntity;
+import com.akf.tradeexpansion.board.AuctionService;
 import com.akf.tradeexpansion.client.MarketScreen;
+import com.akf.tradeexpansion.company.CompanyData;
+import com.akf.tradeexpansion.company.CompanyMatches;
+import com.akf.tradeexpansion.company.CompanyRanks;
+import com.akf.tradeexpansion.company.CompanyService;
+import com.akf.tradeexpansion.config.ConfigManager;
+import com.akf.tradeexpansion.config.TradeExpansionConfig;
+import com.akf.tradeexpansion.core.CompanyMath;
 import com.akf.tradeexpansion.core.GoodState;
 import com.akf.tradeexpansion.currency.WalletService;
 import com.akf.tradeexpansion.data.FacilityCatalog;
 import com.akf.tradeexpansion.data.FacilityDefinition;
+import com.akf.tradeexpansion.data.RivalGuilds;
 import com.akf.tradeexpansion.development.Facility;
 import com.akf.tradeexpansion.development.FacilityBuilder;
 import com.akf.tradeexpansion.development.SiteFinder;
 import com.akf.tradeexpansion.entity.TraderEntity;
+import com.akf.tradeexpansion.event.EventService;
+import com.akf.tradeexpansion.market.AuctionLot;
 import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.market.MarketAccess;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketRegistry;
 import com.akf.tradeexpansion.market.MarketUpkeep;
+import com.akf.tradeexpansion.network.CompanyRequestC2S;
 import com.akf.tradeexpansion.network.MarketSnapshotS2C;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.rival.RivalService;
@@ -24,14 +37,21 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.StructureTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.block.entity.BannerPatterns;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -55,16 +75,26 @@ import static com.akf.tradeexpansion.test.client.ClientUtil.*;
  * Screenshots for the download page (docs/release/post-draft.md), taken by release.bat through shots.bat
  * (runClientGameTestShots, system property {@code ak.autotest.shots}). A normal world with a fixed seed: the village
  * with a generated stall (or, when none of the nearest villages has one, a stall building put in the first village),
- * two buildings of the village development put up at once, a few markets further away with guild news, and a price
- * history for the graph. The images (1920x1080) go to {@code ak.shots.dir}.
+ * grown with the buildings of the village development and the player's own company, a few named markets further away
+ * with news and auctions, and a price history for the graph. The images (1920x1080) go to {@code ak.shots.dir}:
+ * stall, village, museum, trade, board, auction, company.
  */
 final class PostScreenshots {
 	/** World seed: the first villages around spawn are searched for a generated stall. */
 	private static final String SEED = "20261114";
 	private static final int WIDTH = 1920;
 	private static final int HEIGHT = 1080;
-	/** Facilities to put up, in the order tried; the first two that find a site are built. */
-	private static final List<String> FACILITIES = List.of("fountain", "clock_tower", "park", "festival", "watchtower", "tavern");
+	/** Screens are drawn smaller than "auto" (4): ten rows of a list instead of six. */
+	private static final int GUI_SCALE = 3;
+	/** Longest wait for the chunks of a view: the farthest ones of the new world are never all drawn. */
+	private static final int CHUNK_TICKS = 500;
+	/** Facilities to put up, in the order tried (each takes the nearest free site). */
+	private static final List<String> FACILITIES = List.of("fountain", "clock_tower", "company_hall", "inn", "museum", "tavern", "market_hall", "guild_hall");
+	/** Of these, those raised to level 3 (the taller look). */
+	private static final List<String> RAISED = List.of("clock_tower", "inn", "tavern");
+	private static final String HOME_NAME = "麦の丘の村";
+	private static final List<String> OTHER_NAMES = List.of("せせらぎ市場", "石切り場の市", "みずうみの港市", "東の森の村", "風見の丘", "砂利浜の市場");
+	private static final String COMPANY = "暁商会";
 
 	private PostScreenshots() {
 	}
@@ -77,14 +107,14 @@ final class PostScreenshots {
 		List<String> failed = new ArrayList<>();
 		// Before the world: the integrated server takes its view distance from here when it starts.
 		context.runOnClient(client -> {
-			client.options.renderDistance().set(8);
+			client.options.renderDistance().set(12);
 			client.options.bobView().set(false);
 		});
 		TestSingleplayerContext world = context.worldBuilder().adjustSettings(PostScreenshots::normalWorld).create();
 		try {
 			context.getInput().resizeWindow(WIDTH, HEIGHT);
 			context.runOnClient(client -> {
-				client.options.guiScale().set(0);
+				client.options.guiScale().set(GUI_SCALE);
 				client.resizeGui();
 				// No hotbar or chat in the pictures (screens are still drawn).
 				if (!client.gui.hud.isHidden()) client.gui.hud.toggle();
@@ -100,13 +130,16 @@ final class PostScreenshots {
 			AutotestReport.LOGGER.info("SHOTS village stall at {} facing {}, market #{}", village.stall(), village.facing(), village.market());
 
 			shot(failed, "stall", () -> stallShot(context, world, village, dir));
-			List<BoundingBox> buildings = new ArrayList<>();
-			shot(failed, "facility", () -> {
-				buildings.addAll(world.getServer().computeOnServer(server -> buildFacilities(server, village)));
-				facilityShot(context, world, village, buildings, dir);
+			shot(failed, "village", () -> {
+				foundCompany(context, world, village);
+				List<Facility> buildings = world.getServer().computeOnServer(server -> buildFacilities(server, village));
+				villageShot(context, world, village, buildings, dir);
 			});
+			shot(failed, "museum", () -> museumShot(context, world, village, dir));
 			shot(failed, "trade", () -> tradeShot(context, world, village, dir));
 			shot(failed, "board", () -> boardShot(context, world, village, dir));
+			shot(failed, "auction", () -> auctionShot(context, world, village, dir));
+			shot(failed, "company", () -> companyShot(context, world, village, dir));
 		} finally {
 			context.setScreen(() -> null);
 			context.runOnClient(client -> {
@@ -247,10 +280,16 @@ final class PostScreenshots {
 		check(market != null, "the stall at %s has no market", stall);
 		entity.ensureTrader(level, market.id());
 		Direction facing = level.getBlockState(stall).getValue(HorizontalDirectionalBlock.FACING);
+		market.setName(HOME_NAME);
 		otherMarkets(level, market);
 		priceHistory(level, market);
 		ServerPlayer player = player(server);
-		WalletService.give(player, 12_480);
+		WalletService.give(player, 17_480); // 5,000c of it found the company
+		// What a merchant carries
+		for (ItemStack stack : List.of(new ItemStack(Items.WHEAT, 64), new ItemStack(Items.WHEAT, 64), new ItemStack(Items.IRON_INGOT, 32),
+				new ItemStack(Items.LEATHER, 18), new ItemStack(Items.AMETHYST_SHARD, 12), new ItemStack(Items.HONEY_BOTTLE, 6))) {
+			player.getInventory().add(stack);
+		}
 		return new Village(stall.immutable(), facing, market.id());
 	}
 
@@ -283,17 +322,20 @@ final class PostScreenshots {
 		throw new AssertionError("the stall building put at " + ground + " has no stall");
 	}
 
-	/** Three markets 200–300 blocks away (stalls on the ground) and guild news from two of them. */
+	/** Six markets 200–400 blocks away (stalls on the ground), guild news from two of them, an event and three auctions. */
 	private static void otherMarkets(ServerLevel level, Market home) {
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
-		int[][] offsets = {{230, 70}, {-160, 230}, {110, -280}};
+		int[][] offsets = {{230, 70}, {-160, 230}, {110, -280}, {330, -60}, {-300, -120}, {60, 390}};
 		List<Market> others = new ArrayList<>();
 		for (int[] o : offsets) {
 			BlockPos pos = ground(level.getServer(), home.center().getX() + o[0], home.center().getZ() + o[1]);
 			level.setBlockAndUpdate(pos, ModBlocks.MARKET_STALL.defaultBlockState());
 			if (level.getBlockEntity(pos) instanceof MarketStallBlockEntity stall) {
 				Market m = stall.resolveMarket(level).market();
-				if (m != null && m != home) others.add(m);
+				if (m != null && m != home) {
+					m.setName(OTHER_NAMES.get(others.size()));
+					others.add(m);
+				}
 			}
 		}
 		long now = MarketClock.now(level);
@@ -310,7 +352,61 @@ final class PostScreenshots {
 			});
 			m.refresh(now);
 		}
+		if (EventService.startNow(level, registry, id("bumper_harvest"), home, now) == null) AutotestReport.LOGGER.warn("SHOTS no harvest at the village");
+		// Auctions: elytra at the village, a totem at another market, each with a guild's bid
+		long today = AuctionService.today(level.getServer());
+		List<Identifier> guilds = List.copyOf(RivalGuilds.all().keySet());
+		home.setAuction(AuctionLot.open("minecraft:elytra", 6000, today, today + 3, 3000, guilds.getFirst(), 4000).withGuildBid(3300, today));
+		if (!others.isEmpty()) {
+			others.getFirst().setAuction(AuctionLot.open("minecraft:totem_of_undying", 2400, today, today + 2, 1200, guilds.getLast(), 2000).withGuildBid(1450, today));
+		}
+		if (others.size() > 2) {
+			others.get(2).setAuction(AuctionLot.open("minecraft:enchanted_golden_apple", 4200, today, today + 1, 2100, guilds.get(1), 3000).withGuildBid(2310, today));
+		}
 		registry.setDirty();
+	}
+
+	private static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath("ak_trade_expansion", path);
+	}
+
+	/** The player's banner: blue with a golden sun and border. */
+	private static ItemStack banner(ServerLevel level) {
+		var patterns = level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
+		ItemStack stack = new ItemStack(Items.BANNER.blue());
+		stack.set(DataComponents.BANNER_PATTERNS, new BannerPatternLayers.Builder()
+				.add(patterns.getOrThrow(BannerPatterns.CIRCLE_MIDDLE), DyeColor.YELLOW)
+				.add(patterns.getOrThrow(BannerPatterns.BORDER), DyeColor.YELLOW).build());
+		return stack;
+	}
+
+	/** A company of the player with its seat in the village: a guild's challenge, all guilds beaten (for the hall's frames). */
+	private static void foundCompany(ClientGameTestContext context, TestSingleplayerContext world, Village village) {
+		world.getServer().runOnServer(server -> {
+			TradeExpansionConfig config = ConfigManager.copy(TradeExpansionConfig.get());
+			config.merchant.ranks = false;
+			ConfigManager.apply(config);
+			ServerPlayer player = player(server);
+			Market market = MarketRegistry.get(server).get(village.market());
+			market.setStanding(new Market.Standing(player.getUUID(), 400, MarketClock.now(server.overworld())));
+		});
+		openMarket(context, world, village);
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			Market market = MarketRegistry.get(server).get(village.market());
+			ItemStack held = player.getMainHandItem().copy();
+			player.setItemInHand(InteractionHand.MAIN_HAND, banner(server.overworld()));
+			CompanyService.handle(player, new CompanyRequestC2S(market.id(), CompanyRequestC2S.Action.FOUND, 0, COMPANY, false));
+			player.setItemInHand(InteractionHand.MAIN_HAND, held);
+			CompanyData.Company company = CompanyData.get(server).find(player.getUUID());
+			check(company != null, "no company was founded");
+			CompanyRanks.set(player, 3);
+			company.matches().beaten().addAll(RivalGuilds.all().keySet());
+			set(company, "funds", 8_600L);
+			if (CompanyMatches.challenge(player, market, null) != null) AutotestReport.LOGGER.warn("SHOTS no guild challenges the company");
+		});
+		context.setScreen(() -> null);
+		context.waitTicks(5);
 	}
 
 	/** Ten days of price history (a random walk) for every good of the market: the graph has something to show. */
@@ -334,14 +430,13 @@ final class PostScreenshots {
 		MarketRegistry.get(level.getServer()).setDirty();
 	}
 
-	/** Puts up two facilities of {@link #FACILITIES} at once (as finished buildings). @return their boxes */
-	private static List<BoundingBox> buildFacilities(MinecraftServer server, Village village) {
+	/** Puts up {@link #FACILITIES} at once (as finished buildings with the player's crest). @return them */
+	private static List<Facility> buildFacilities(MinecraftServer server, Village village) {
 		ServerLevel level = server.overworld();
 		Market market = MarketRegistry.get(server).get(village.market());
 		long now = MarketClock.now(level);
-		List<BoundingBox> boxes = new ArrayList<>();
+		List<Facility> built = new ArrayList<>();
 		for (String name : FACILITIES) {
-			if (boxes.size() >= 2) break;
 			Identifier id = Identifier.fromNamespaceAndPath("ak_trade_expansion", name);
 			FacilityDefinition def = FacilityCatalog.get(id);
 			if (def == null) continue;
@@ -355,13 +450,22 @@ final class PostScreenshots {
 			}
 			Facility facility = new Facility(id, def.kind());
 			facility.start(site.origin(), site.rotation(), site.front(), site.box(), style, now, now);
+			ServerPlayer player = player(server);
+			facility.setBuilder(player.getUUID(), player.getPlainTextName());
+			facility.setCrest(CompanyData.get(server).find(player.getUUID()).crest());
 			market.facilities().put(id, facility);
 			FacilityBuilder.completeNow(level, market);
-			boxes.add(site.box());
+			for (int next = 2; RAISED.contains(name) && next <= 3; next++) {
+				boolean tall = next == 3 && FacilityBuilder.template(server, def, style, 3, true, "a").isPresent();
+				facility.startUpgrade("a", tall, now);
+				FacilityBuilder.completeNow(level, market);
+			}
+			AutotestReport.LOGGER.info("SHOTS {} level {} at {}", id, facility.level(), facility.box());
+			built.add(facility);
 		}
 		MarketRegistry.get(server).setDirty();
-		check(!boxes.isEmpty(), "no facility found a site around the market");
-		return boxes;
+		check(!built.isEmpty(), "no facility found a site around the market");
+		return built;
 	}
 
 	// ---- the shots
@@ -379,7 +483,7 @@ final class PostScreenshots {
 		boolean posed = world.getServer().computeOnServer(server -> poseTrader(server.overworld(), s, eye, true));
 		if (!posed) AutotestReport.LOGGER.warn("SHOTS no trader near the stall at {}", s);
 		try {
-			view(context, world, eye, target);
+			view(context, world, eye, target, CHUNK_TICKS);
 			world.getServer().runOnServer(server -> poseTrader(server.overworld(), s, eye, true));
 			context.waitTicks(10);
 			save(context, dir, "stall");
@@ -412,42 +516,117 @@ final class PostScreenshots {
 		return !traders.isEmpty();
 	}
 
-	private static void facilityShot(ClientGameTestContext context, TestSingleplayerContext world, Village village, List<BoundingBox> boxes, Path dir) {
-		BoundingBox all = boxes.getFirst();
-		for (BoundingBox b : boxes) all = BoundingBox.encapsulatingBoxes(List.of(all, b)).orElse(all);
-		BoundingBox union = all;
-		Vec3 target = new Vec3((union.minX() + union.maxX() + 1) / 2.0, union.minY() + union.getYSpan() * 0.35, (union.minZ() + union.maxZ() + 1) / 2.0);
-		BlockPos center = world.getServer().computeOnServer(server -> MarketRegistry.get(server).get(village.market()).center());
-		// From the market side (the buildings face the center), far enough to see them whole.
-		double baseYaw = Math.toDegrees(Math.atan2(center.getZ() + 0.5 - target.z, center.getX() + 0.5 - target.x));
-		double size = Math.max(union.getXSpan(), union.getZSpan());
-		double[] distances = {size * 0.9 + 6, size * 1.1 + 8, size * 0.7 + 4, size * 1.4 + 10};
-		double[] heights = {union.getYSpan() * 0.5 + 4, union.getYSpan() + 6, 3};
-		Vec3 eye = world.getServer().computeOnServer(server -> findView(server.overworld(), target, baseYaw, distances, heights));
-		view(context, world, eye, target);
-		save(context, dir, "facility");
+	/**
+	 * The grown village from above: of the eyes around the stall, the one that sees the most of the buildings (each
+	 * counts more the nearer it is and with its front in sight; the stall too), without anything between or close by.
+	 */
+	private static void villageShot(ClientGameTestContext context, TestSingleplayerContext world, Village village, List<Facility> buildings, Path dir) {
+		world.getServer().runCommand("time set 1500");
+		Vec3[] best = world.getServer().computeOnServer(server -> bestView(server.overworld(), village, buildings));
+		view(context, world, best[0], best[1], CHUNK_TICKS);
+		save(context, dir, "village");
+		world.getServer().runCommand("time set 6000");
+	}
+
+	private static Vec3[] bestView(ServerLevel level, Village village, List<Facility> buildings) {
+		List<Vec3> marks = new ArrayList<>();
+		for (Facility f : buildings) {
+			BoundingBox b = f.box();
+			marks.add(new Vec3((b.minX() + b.maxX() + 1) / 2.0, b.maxY() + 0.5, (b.minZ() + b.maxZ() + 1) / 2.0));
+		}
+		marks.add(Vec3.atCenterOf(village.stall()).add(0, 4, 0));
+		Vec3 middle = Vec3.ZERO;
+		for (Vec3 m : marks) middle = middle.add(m.scale(1.0 / marks.size()));
+		Vec3[] best = null;
+		double bestScore = Double.NEGATIVE_INFINITY;
+		for (int yaw = 0; yaw < 360; yaw += 10) {
+			for (double distance : new double[] {24, 32, 40, 48}) {
+				for (double height : new double[] {8, 13, 18}) {
+					double a = Math.toRadians(yaw);
+					Vec3 eye = middle.add(Math.cos(a) * distance, height, Math.sin(a) * distance);
+					Vec3 target = middle.add(0, -4, 0);
+					Vec3 look = target.subtract(eye).normalize();
+					if (!level.getBlockState(BlockPos.containing(eye)).isAir()) continue;
+					double score = 0;
+					if (buildings.stream().anyMatch(f -> AABB.of(f.box()).inflate(9).contains(eye))) continue;
+					for (int i = 0; i < marks.size(); i++) {
+						Vec3 m = marks.get(i);
+						Vec3 d = m.subtract(eye);
+						double across = Math.toDegrees(Math.acos(Math.clamp((d.x * look.x + d.z * look.z) / (Math.hypot(d.x, d.z) * Math.hypot(look.x, look.z)), -1, 1)));
+						if (across > 42 || d.length() < 12) continue;
+						if (!clear(level, eye, m)) continue;
+						score += 1 + 12 / d.length();
+						if (i < buildings.size()) {
+							Direction front = SiteFinder.facing(buildings.get(i).rotation());
+							score += 1.5 * -(d.x * front.getStepX() + d.z * front.getStepZ()) / Math.hypot(d.x, d.z);
+						}
+					}
+					if (score > bestScore) {
+						bestScore = score;
+						best = new Vec3[] {eye, target};
+					}
+				}
+			}
+		}
+		check(best != null, "no view of the village");
+		AutotestReport.LOGGER.info("SHOTS village from {} (score {})", best[0], bestScore);
+		return best;
+	}
+
+	/** Inside the museum with exhibits of its sections on the walls, from the door to the back wall. */
+	private static void museumShot(ClientGameTestContext context, TestSingleplayerContext world, Village village, Path dir) {
+		Vec3[] room = world.getServer().computeOnServer(server -> {
+			Market market = MarketRegistry.get(server).get(village.market());
+			Facility museum = market.facilities().get(id("museum"));
+			check(museum != null, "the museum found no site");
+			List<List<String>> sections = new ArrayList<>();
+			for (Museum.Section section : List.of(Museum.Section.ANTIQUES, Museum.Section.TRIMS, Museum.Section.SHERDS, Museum.Section.DISCS)) sections.add(section.items());
+			for (int i = 0; i < 40; i++) {
+				for (List<String> items : sections) if (i < items.size()) market.museum().add(items.get(i));
+			}
+			Museum.syncFrames(server.overworld(), market, museum);
+			// From inside the door along the middle of the room to the back wall
+			BoundingBox b = museum.box();
+			Direction front = SiteFinder.facing(museum.rotation());
+			double half = (front.getAxis() == Direction.Axis.X ? b.getXSpan() : b.getZSpan()) / 2.0;
+			Vec3 middle = new Vec3((b.minX() + b.maxX() + 1) / 2.0, b.minY() + 2.7, (b.minZ() + b.maxZ() + 1) / 2.0);
+			Vec3 out = new Vec3(front.getStepX(), 0, front.getStepZ());
+			return new Vec3[] {middle.add(out.scale(half - 2.2)), middle.add(out.scale(-half)).add(0, -0.4, 0)};
+		});
+		world.getServer().runCommand("effect give @a minecraft:night_vision infinite 0 true");
+		int fov = context.computeOnClient(client -> client.options.fov().get());
+		try {
+			context.runOnClient(client -> client.options.fov().set(85));
+			view(context, world, room[0], room[1], CHUNK_TICKS);
+			save(context, dir, "museum");
+		} finally {
+			context.runOnClient(client -> client.options.fov().set(fov));
+			world.getServer().runCommand("effect clear @a");
+		}
 	}
 
 	private static void tradeShot(ClientGameTestContext context, TestSingleplayerContext world, Village village, Path dir) {
+		// Again: the grown village deals in more goods than at the start, and those have no history yet
+		world.getServer().runOnServer(server -> priceHistory(server.overworld(), MarketRegistry.get(server).get(village.market())));
 		MarketScreen screen = openMarket(context, world, village);
 		context.clickScreenButton("screen.ak_trade_expansion.tab.buy");
 		context.waitTicks(3);
 		List<MarketSnapshotS2C.GoodView> goods = visibleGoods(context, screen);
 		check(goods.size() >= 3, "the buy tab lists only %d goods", goods.size());
-		// Hover the most expensive good without a row tooltip (the graph is then drawn right of the mouse; cheap goods
-		// draw a flat line), scrolled to the third row of the list.
+		// Hover the most expensive good without a row tooltip that eight can be bought of (the graph is then drawn right of
+		// the mouse; cheap goods draw a flat line), in the fourth row: the graph covers the empty middle of the rows.
 		int hover = 2;
 		double best = -1;
 		for (int i = 2; i < goods.size(); i++) {
 			MarketSnapshotS2C.GoodView v = goods.get(i);
 			boolean tooltip = context.computeOnClient(client -> !((List<?>) call(screen, "rowTooltip", v)).isEmpty());
-			if (!tooltip && v.params().basePrice() > best) {
+			if (!tooltip && v.params().basePrice() > best && v.params().basePrice() < 200) {
 				best = v.params().basePrice();
 				hover = i;
 			}
 		}
 		int rows = context.computeOnClient(client -> (Integer) get(screen, "rows"));
-		int scroll = Math.max(0, Math.min(hover - 2, goods.size() - rows));
+		int scroll = Math.max(0, Math.min(hover - 3, goods.size() - rows));
 		int row = hover - scroll;
 		// The hovered good is also the selected one (quantity 8: the panel shows a total).
 		select(context, screen, goods.get(hover).goods());
@@ -464,11 +643,56 @@ final class PostScreenshots {
 		context.setScreen(() -> null);
 	}
 
-	private static void boardShot(ClientGameTestContext context, TestSingleplayerContext world, Village village, Path dir) {
-		openMarket(context, world, village);
+	private static void auctionShot(ClientGameTestContext context, TestSingleplayerContext world, Village village, Path dir) {
+		MarketScreen screen = openMarket(context, world, village);
 		context.clickScreenButton("screen.ak_trade_expansion.tab.board");
 		context.waitTicks(20);
+		ClientDisplayCases.boardView(context, screen, "AUCTIONS");
+		int x = context.computeOnClient(c -> leftPos(screen)) + constant(MarketScreen.class, "LIST_X") + 20;
+		hoverAt(context, x, ClientDisplayCases.boardRowsY(context, screen) + 5);
+		context.getInput().pressMouse(1);
+		context.waitTicks(5);
 		mouseAway(context);
+		save(context, dir, "auction");
+		context.setScreen(() -> null);
+	}
+
+	private static void companyShot(ClientGameTestContext context, TestSingleplayerContext world, Village village, Path dir) {
+		// A third of the trade (now: the guilds' part grows with the level of the market)
+		world.getServer().runOnServer(server -> {
+			Market market = MarketRegistry.get(server).get(village.market());
+			CompanyData.Company company = CompanyData.get(server).find(player(server).getUUID());
+			double rivals = CompanyMath.rivalPoints(market.level(), TradeExpansionConfig.get().company.rivalStrength);
+			company.branch(market.id()).setPoints(Math.round(rivals * 0.45), MarketClock.now(server.overworld()));
+		});
+		MarketScreen screen = openMarket(context, world, village);
+		Object tab = context.computeOnClient(c -> get(screen, "companyTab"));
+		check(waitClient(context, c -> get(tab, "data") != null, 60), "no company data");
+		context.clickScreenButton("screen.ak_trade_expansion.tab.company");
+		context.waitTicks(10);
+		mouseAway(context);
+		save(context, dir, "company");
+		context.setScreen(() -> null);
+	}
+
+	private static void boardShot(ClientGameTestContext context, TestSingleplayerContext world, Village village, Path dir) {
+		// Calmer prices than for the graph: with those the board tells of gains no player sees (+742%)
+		world.getServer().runOnServer(server -> {
+			MarketRegistry registry = MarketRegistry.get(server);
+			for (Market m : registry.all()) {
+				long now = MarketUpkeep.touch(server.overworld(), m);
+				m.goods().values().forEach(state -> state.setPressure(state.pressure() * 0.25));
+				m.refresh(now);
+			}
+			registry.setDirty();
+		});
+		MarketScreen screen = openMarket(context, world, village);
+		context.clickScreenButton("screen.ak_trade_expansion.tab.board");
+		context.waitTicks(20);
+		// The farthest market (the last row): its good buys on the right, its tooltip clear of the buttons and the other rows
+		int x = context.computeOnClient(c -> leftPos(screen)) + constant(MarketScreen.class, "LIST_X") + 90;
+		hoverAt(context, x, ClientDisplayCases.boardRowsY(context, screen) + (OTHER_NAMES.size() - 1) * constant(MarketScreen.class, "ROW_H") + 14);
+		context.waitTicks(3);
 		save(context, dir, "board");
 		context.setScreen(() -> null);
 	}
@@ -550,6 +774,10 @@ final class PostScreenshots {
 
 	/** Spectator at {@code eye} looking at {@code target}, the HUD hidden, chunks drawn. */
 	static void view(ClientGameTestContext context, TestSingleplayerContext world, Vec3 eye, Vec3 target) {
+		view(context, world, eye, target, 2400);
+	}
+
+	private static void view(ClientGameTestContext context, TestSingleplayerContext world, Vec3 eye, Vec3 target, int chunkTicks) {
 		world.getServer().runCommand("gamemode spectator @a");
 		Vec3 d = target.subtract(eye);
 		float yaw = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90);
@@ -557,7 +785,7 @@ final class PostScreenshots {
 		world.getServer().runCommand(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f %.2f %.2f", eye.x, eye.y - 1.62, eye.z, yaw, pitch));
 		context.waitTicks(10);
 		try {
-			world.getConnection().waitForChunksRender(2400);
+			world.getConnection().waitForChunksRender(chunkTicks);
 		} catch (AssertionError e) {
 			// Far chunks still generating: take the picture with what is drawn by now.
 			AutotestReport.LOGGER.warn("SHOTS chunks not all drawn: {}", e.getMessage());

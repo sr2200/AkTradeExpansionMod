@@ -83,7 +83,7 @@ public final class CompanyMath {
 	/** AF-5: kinds of goods a guild sells at once: this many and one more for each level of the market. */
 	private static final int MATCH_KINDS = 3;
 	/** AF-5 (v2.37): a goal is at most this share of what all the guild's goods easily sell for. */
-	private static final double MATCH_SHARE = 0.6;
+	private static final double MATCH_SHARE = 0.65;
 	/** AF-5 (v2.37): goods hard to get only add this share of what they easily sell for. */
 	private static final double MATCH_HARD_SHARE = 0.1;
 
@@ -140,6 +140,8 @@ public final class CompanyMath {
 	public static final double POLICY = 1.5;
 	/** AF-8: an order pays this much more than an ordinary request for the same. */
 	public static final double ORDER_REWARD = 1.25;
+	/** AF-8 (v2.39): an order pays at most this (at a price multiplier of 1): of dear goods fewer are asked for. */
+	public static final double ORDER_MAX_REWARD = 2_000;
 	/** AF-8: days until a branch's policy can be changed again. */
 	public static final int POLICY_DAYS = 5;
 	/** AF-8: the rank of a new company, the one that brings policies, and the highest. */
