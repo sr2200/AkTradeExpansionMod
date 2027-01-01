@@ -65,7 +65,49 @@ public final class ServerRailBuilderCases {
 		cases.add(partial("rail_high_bridge", List.of("73-16", "73-17", "73-18", "73-19"),
 				"ほかの線路が横切り、深さ8ブロックの谷がある幅1の地面で：「高い橋」がオフなら谷で止まること。オンなら、ほかの線路の上を3ブロック空けた橋で越え、谷に柱のある橋をかけ、「松明で照らす」で松明を置いて届くこと。片付けると、敷いた線路・橋・柱・トーチがすべてチェストに戻り、ほかの線路は残ること（テスト用の地面）",
 				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> highBridge(c, player))));
+		cases.add(partial("rail_waits_for_torches", List.of("73-23"),
+				"「松明で照らす」がオンでチェストに松明が無いと、松明を置く所で待って知らせ、足すと続きを敷いて松明を置くこと。横に松明を置ける地面が無い所では、松明が無くても待たずに最後まで敷くこと（テスト用の地面）",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> waitsForTorches(c, player, false))));
+		cases.add(partial("rail_torches_off", List.of("73-23"),
+				"松明を待っている間に「松明で照らす」をオフにすると、松明なしで最後まで敷くこと。ほかの切り替えは変わらないこと（テスト用の地面）",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> waitsForTorches(c, player, true))));
 		return cases;
+	}
+
+	/** 73-23: light is wanted without a torch in the chest; the ground is wide at first, later only as wide as the rails. */
+	private static void waitsForTorches(ServerCtx c, ServerPlayer player, boolean off) {
+		Lane l = lane(c, 44, 0, (from, placed) -> {
+			for (int dx = 0; dx <= 44; dx++) for (int dz = dx <= 20 ? -1 : 0; dz <= (dx <= 20 ? 1 : 0); dz++) set(c.level(), placed, from.offset(dx, -1, dz), Blocks.GRASS_BLOCK);
+		});
+		l.chest.setItem(0, new ItemStack(Items.RAIL, 64));
+		RailWorks data = RailWorks.get(c.server());
+		RailOptions lit = new RailOptions(false, false, false, false, true);
+		c.forget(player);
+		RailWorks.Work work = begin(player, l.level, l.from, l.to, -1, l.chest, lit);
+		waitFor(c, 1200, "out of torches", () -> work.state() == RailWorks.State.NO_TORCHES, c1 -> {
+			that(c1.gotMessage(player, "message.ak_trade_expansion.railwork.wait_torches"), "not told about the missing torches: %s", c1.messages(player));
+			int laid = work.laid;
+			that(laid >= 1 && laid <= 12, "%d rails laid before the first torch", laid);
+			RailWorks copy = RailWorks.CODEC.parse(JsonOps.INSTANCE, RailWorks.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow()).getOrThrow();
+			that(copy.work(player.getUUID()).state() == RailWorks.State.NO_TORCHES, "the state after saving: %s", copy.work(player.getUUID()).state());
+			c1.later(100, c2 -> {
+				that(work.state() == RailWorks.State.NO_TORCHES && work.laid == laid, "went on without a torch: %s, %d laid", work.state(), work.laid);
+				if (off) {
+					RailBuilder.at(player, l.level, l.from);
+					player.teleportTo(l.from.getX() + 0.5, l.from.getY(), l.from.getZ() + 1.5);
+					RailBuilder.handle(player, new RailWorkC2S(RailWorkC2S.Action.LIGHTS, 0, new RailOptions(true, true, true, true, false)));
+					that(work.options.equals(RailOptions.NONE), "what is allowed after the light was switched off: %s", work.options);
+					waitFor(c2, 1200, "the railway without light", () -> !data.works().contains(work), c3 -> equal(0, complete(l.level, data).count(RailLine.Kind.TORCH), "torches"));
+					return;
+				}
+				l.chest.setItem(1, new ItemStack(Items.TORCH, 1));
+				waitFor(c2, 1200, "out of torches again", () -> work.state() == RailWorks.State.NO_TORCHES && work.laid > laid, c3 -> {
+					equal(0, l.chest.countItem(Items.TORCH), "torches in the chest");
+					l.chest.setItem(1, new ItemStack(Items.TORCH, 1));
+					waitFor(c3, 1200, "the railway where no torch can stand", () -> !data.works().contains(work), c4 -> equal(2, complete(l.level, data).count(RailLine.Kind.TORCH), "torches"));
+				});
+			});
+		});
 	}
 
 	/** Starts a railway that is laid as soon as the way is known. */

@@ -94,6 +94,7 @@ final class ClientRailBuilderCases {
 						if (state == RailWorks.State.BLOCKED && size == ClientCoachCases.SIZES[1]) screenshot(context, result, "73-8_rail_blocked_" + language + "_gui4");
 						if (state == RailWorks.State.READY && size == ClientCoachCases.SIZES[0]) screenshot(context, result, "73-8_rail_ready_" + language);
 						if (state == RailWorks.State.READY && size == ClientCoachCases.SIZES[1]) screenshot(context, result, "73-8_rail_ready_" + language + "_gui4");
+						if (state == RailWorks.State.NO_TORCHES && size == ClientCoachCases.SIZES[1]) screenshot(context, result, "73-8_rail_no_torches_" + language + "_gui4");
 						if (state == RailWorks.State.TOO_FAR && size == ClientCoachCases.SIZES[1]) screenshot(context, result, "73-8_rail_too_far_" + language + "_gui4");
 					}
 				}

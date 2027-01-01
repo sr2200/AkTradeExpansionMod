@@ -595,7 +595,7 @@ section('できた市場', all(/^Created market #(\d+) \((\w+), (\w+)/), ms => p
 section('市場イベント', all(/^Market event (\S+) at market #(\d+): day (\d+) to (\d+), x([\d.]+)/), ms => p(`${ms.length}件：${ms.map(m => `${short(m[1])} ×${m[5]} ${m[4] - m[3]}日`).join('、')}`));
 section('商会の動き', all(/^Guild (\S+) (buys up|sells off) (\S+) at market #(\d+)/), ms => p(`${ms.length}件：${count(ms.map(m => short(m[1])))}`));
 section('鉄道', all(/^Railway opened/), ms => p(`${ms.length}本`));
-section('線路を引く', all(/^RAILWORK (\S+) (START|WAY|DONE|BLOCKED|TOO_FAR|NO_\w+|STOP|LAY|REMOVED|no way|cut a tree|moved a torch)(.*)/), ms => {
+section('線路を引く', all(/^RAILWORK (\S+) (START|WAY|DONE|BLOCKED|TOO_FAR|NO_\w+|STOP|LAY|LIGHTS|REMOVED|no way|cut a tree|moved a torch)(.*)/), ms => {
 	const n = k => ms.filter(m => m[2] === k).length;
 	p(`始めた ${n('START')}・できた ${n('DONE')}・道が無い ${n('BLOCKED')}・調べきれない ${n('TOO_FAR')}・材料待ち ${ms.filter(m => /^NO_/.test(m[2])).length}・やめた ${n('STOP')}・片付けた ${n('REMOVED')}`);
 	const used = k => sum(ms.filter(m => m[2] === 'DONE').map(m => +(m[3].match(new RegExp(` ${k}=(\\d+)`))?.[1] ?? 0)));

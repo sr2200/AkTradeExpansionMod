@@ -108,7 +108,7 @@ public class RailWorkScreen extends Screen {
 		int by = top + panelH - 21;
 		if (data.work().isPresent()) {
 			RailWorks.State state = data.work().get().state();
-			if (state != RailWorks.State.REMOVING) toggles(waits(state));
+			if (state != RailWorks.State.REMOVING) toggles(waits(state), waits(state) || state.material());
 			int x = left + 6;
 			if (state == RailWorks.State.READY) {
 				// with another choice than the one the way was found with, it has to be looked for again
@@ -121,7 +121,7 @@ public class RailWorkScreen extends Screen {
 			}
 			button("stop", RailWorkC2S.Action.STOP, x, by, 50);
 		} else {
-			if (!taking && !data.destinations().isEmpty()) toggles(true);
+			if (!taking && !data.destinations().isEmpty()) toggles(true, true);
 			if (!data.lines().isEmpty()) {
 				Component label = taking ? Component.translatable("gui.back") : Component.translatable(KEY + "lines", data.lines().size());
 				addRenderableWidget(FittedButton.create(label, b -> {
@@ -154,7 +154,8 @@ public class RailWorkScreen extends Screen {
 		return addRenderableWidget(FittedButton.create(Component.translatable(KEY + key), b -> send(action, 0), x, y, w, 16));
 	}
 
-	private void toggles(boolean active) {
+	/** {@code light}: that one may be changed (also while the work waits for material: the way stays the same). */
+	private void toggles(boolean active, boolean light) {
 		RailOptions o = options;
 		int w = (panelW - 20) / 3;
 		int y = top + panelH - FOOTER_H + 5;
@@ -162,12 +163,13 @@ public class RailWorkScreen extends Screen {
 		toggle("torches", o.torches(), new RailOptions(o.trees(), !o.torches(), o.dig(), o.high(), o.lights()), left + 10 + w, y, w, active);
 		toggle("dig", o.dig(), new RailOptions(o.trees(), o.torches(), !o.dig(), o.high(), o.lights()), left + 14 + 2 * w, y, w, active);
 		toggle("high", o.high(), new RailOptions(o.trees(), o.torches(), o.dig(), !o.high(), o.lights()), left + 6, y + TOGGLE_H, w, active);
-		toggle("lights", o.lights(), new RailOptions(o.trees(), o.torches(), o.dig(), o.high(), !o.lights()), left + 10 + w, y + TOGGLE_H, w, active);
+		toggle("lights", o.lights(), new RailOptions(o.trees(), o.torches(), o.dig(), o.high(), !o.lights()), left + 10 + w, y + TOGGLE_H, w, light);
 	}
 
 	private void toggle(String key, boolean on, RailOptions changed, int x, int y, int w, boolean active) {
 		Button b = addRenderableWidget(FittedButton.create(Component.translatable(KEY + key, CommonComponents.optionStatus(on)), btn -> {
 			options = changed;
+			if (data.work().filter(p -> p.state().material()).isPresent()) send(RailWorkC2S.Action.LIGHTS, 0);
 			rebuildWidgets();
 		}, x, y, w, 16));
 		b.setTooltip(Tooltip.create(Component.translatable(KEY + key + ".tooltip")));
