@@ -96,7 +96,7 @@ foreach ($c in @(@(960, 330, 70), @(1040, 380, 56), @(985, 420, 62), @(1100, 320
 }
 
 # --- feature chips ---
-$chips = @('地域ごとの品揃え', 'コイン・財布・銀行', '評判・依頼・掲示板', '村人の取引もコインに')
+$chips = @('安く買って高く売る', '村を育てる', '遺跡の冒険', '自分の商会', '人を雇う', '鉄道でつなぐ')
 $chipFont = New-Object System.Drawing.Font $family, 24, ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
 $cx = 566; $cy = 494
 foreach ($t in $chips) {
