@@ -83,7 +83,7 @@ public final class CompanyMath {
 	/** AF-5: kinds of goods a guild sells at once: this many and one more for each level of the market. */
 	private static final int MATCH_KINDS = 3;
 	/** AF-5 (v2.37): a goal is at most this share of what all the guild's goods easily sell for. */
-	private static final double MATCH_SHARE = 0.6;
+	private static final double MATCH_SHARE = 0.65;
 	/** AF-5 (v2.37): goods hard to get only add this share of what they easily sell for. */
 	private static final double MATCH_HARD_SHARE = 0.1;
 

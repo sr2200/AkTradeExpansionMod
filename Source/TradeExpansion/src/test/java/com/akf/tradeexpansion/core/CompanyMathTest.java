@@ -97,11 +97,11 @@ class CompanyMathTest {
 		java.util.List<Long> many = java.util.Collections.nCopies(30, 300L);
 		assertEquals(600, CompanyMath.matchGoal(many, java.util.List.of(), 1, 0.5, 1));
 		assertEquals(1_200, CompanyMath.matchGoal(many, java.util.List.of(), 5, 0.5, 1));
-		// v2.37: at most 60% of all the goods; the difficulty still counts on top
-		assertEquals(1_200, CompanyMath.matchGoal(java.util.List.of(200L, 900L, 900L), java.util.List.of(), 5, 0.9, 1));
-		assertEquals(2_400, CompanyMath.matchGoal(java.util.List.of(200L, 900L, 900L), java.util.List.of(), 5, 0.9, 2));
+		// v2.38: at most 65% of all the goods; the difficulty still counts on top
+		assertEquals(1_300, CompanyMath.matchGoal(java.util.List.of(200L, 900L, 900L), java.util.List.of(), 5, 0.9, 1));
+		assertEquals(2_600, CompanyMath.matchGoal(java.util.List.of(200L, 900L, 900L), java.util.List.of(), 5, 0.9, 2));
 		// ... and a tenth of the goods hard to get: leather, gunpowder and rotten flesh with phantom membranes at a level 5 market
-		assertEquals(1_080, CompanyMath.matchGoal(java.util.List.of(895L, 597L, 160L), java.util.List.of(873L), 5, 0.6, 1));
+		assertEquals(1_160, CompanyMath.matchGoal(java.util.List.of(895L, 597L, 160L), java.util.List.of(873L), 5, 0.6, 1));
 		assertEquals(500, CompanyMath.matchFee(500, 1, 6_000));
 		assertEquals(2_500, CompanyMath.matchFee(500, 5, 6_000));
 		assertEquals(370, CompanyMath.matchFee(500, 5, 750));
