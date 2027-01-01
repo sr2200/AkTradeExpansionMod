@@ -140,6 +140,8 @@ public final class CompanyMath {
 	public static final double POLICY = 1.5;
 	/** AF-8: an order pays this much more than an ordinary request for the same. */
 	public static final double ORDER_REWARD = 1.25;
+	/** AF-8 (v2.39): an order pays at most this (at a price multiplier of 1): of dear goods fewer are asked for. */
+	public static final double ORDER_MAX_REWARD = 2_000;
 	/** AF-8: days until a branch's policy can be changed again. */
 	public static final int POLICY_DAYS = 5;
 	/** AF-8: the rank of a new company, the one that brings policies, and the highest. */
@@ -168,6 +170,14 @@ public final class CompanyMath {
 	/** AF-8: units of an order: the stock a market likes to have, and up to half as many more ({@code fraction} 0..1). */
 	public static int orderQuantity(double targetStock, double fraction) {
 		return Math.max(1, (int) Math.round(targetStock * (1 + fraction / 2)));
+	}
+
+	/**
+	 * AF-8 (v2.39): of {@code quantity} units that pay {@code unitReward} each, how many an order asks for so that it pays at
+	 * most {@code max}. What each pays stays the same. 0: a single one pays more already, so these goods are not ordered.
+	 */
+	public static int orderUnits(int quantity, double unitReward, double max) {
+		return unitReward <= 0 ? quantity : (int) Math.min(quantity, Math.floor(max / unitReward + 1e-9));
 	}
 
 	/** AF-8: days until a policy chosen on {@code chosen} can be changed (0: now, also when the clock was set back). */

@@ -101,7 +101,7 @@ final class ServerCompanyCases {
 		cases.add(partial("company_rank", List.of("71-19", "71-20", "71-21", "71-22"),
 				"支店2・「有力」の村1・勝った商会1で格が「中堅」に上がって知らせが出て、勢力が減っても下がらないこと。中堅になる前は方針を選べず、"
 						+ "選ぶとその品を自分で売った点だけ1.5倍になり（買いとほかの品は同じ）、5日は変えられないこと。「有力」の村だけに次の依頼の補充で注文が1件来て、"
-						+ "ふつうの依頼の数を減らさず、方針の品で、村が売っていない品だけで、ほかの人には見えず届けられず、持ち主が届けると報酬が入り、支店を閉めると消えること。"
+						+ "ふつうの依頼の数を減らさず、方針の品で、村が売っていない品だけで、ほかの人には見えず届けられず、持ち主が届けると報酬が入り、支店を閉めると消えること。注文の報酬は 2,000c までで、高い品は数が減ること。"
 						+ "「筆頭」の村で次の流行を2つから選べ、1回だけで、次の期間にその品が人気になること",
 				ctx -> {
 					ctx.config(cfg -> {
@@ -342,7 +342,16 @@ final class ServerCompanyCases {
 				"other requests");
 		var def = com.akf.tradeexpansion.data.GoodsCatalog.get(order.goods());
 		that(com.akf.tradeexpansion.data.GoodsGroups.contains(policy, order.goods()) && (a.good(order.goods()) == null || !def.buy()), "ordered: %s", order.goods());
-		that(order.quantity() >= Math.round(def.targetStock()) && order.quantity() <= Math.round(def.targetStock() * 1.5), "ordered x%d", order.quantity());
+		checkOrder(order);
+		// v2.39: whatever is ordered, it pays at most so much, and what is too dear for that is not ordered at all
+		for (Identifier any : com.akf.tradeexpansion.data.GoodsGroups.all().keySet()) {
+			for (int seed = 0; seed < 100; seed++) {
+				var o = com.akf.tradeexpansion.quest.QuestService.createOrder(c.registry(), a, any, player.getUUID(), new java.util.Random(seed), MarketClock.now(c.level()));
+				if (o == null) continue;
+				checkOrder(o);
+				that(!o.goods().getPath().equals("diamond_chestplate"), "a diamond chestplate ordered");
+			}
+		}
 		ServerPlayer stranger = c.player(player.blockPosition());
 		if (!stranger.getUUID().equals(player.getUUID())) {
 			c.openStall(stranger, a.stalls().iterator().next());
@@ -879,5 +888,14 @@ final class ServerCompanyCases {
 		CompanyService.update(c.server());
 		equal(b.id(), co.headquarters(), "the headquarters after its market was gone");
 		that(!co.branch(b.id()).closed(), "the new headquarters stayed closed");
+	}
+
+	/** AF-8: as many as usual, or (v2.39) as many as the highest reward pays for. */
+	private static void checkOrder(com.akf.tradeexpansion.quest.Request order) {
+		double target = GoodsCatalog.get(order.goods()).targetStock(), each = order.reward() / (double) order.quantity();
+		that(order.reward() <= CompanyMath.ORDER_MAX_REWARD, "%s x%d pays %d", order.goods(), order.quantity(), order.reward());
+		that(order.quantity() >= 1 && order.quantity() <= Math.max(1, Math.round(target * 1.5)), "ordered %s x%d", order.goods(), order.quantity());
+		that(order.quantity() >= Math.round(target) || each * (order.quantity() + 1) > CompanyMath.ORDER_MAX_REWARD - 2, "only %s x%d for %d",
+				order.goods(), order.quantity(), order.reward());
 	}
 }
