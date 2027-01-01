@@ -73,7 +73,7 @@ public final class CompanyMatches {
 	// ---- what a match is about ----
 
 	/** A good of the guild that the market buys, and what is easily sold of it in a match; {@code added}: brought from elsewhere (auto_add). */
-	private record Seller(Identifier goods, long sales, boolean added) {
+	private record Seller(Identifier goods, long sales, boolean added, boolean hard) {
 	}
 
 	private static List<Seller> sellers(Market market, RivalGuilds.Guild guild, int days) {
@@ -83,7 +83,7 @@ public final class CompanyMatches {
 			if (def == null || !def.sell() || market.isSpecial(id) || !guild.dealsIn(id)) continue;
 			GoodParams p = market.paramsAt(id, Long.MAX_VALUE); // without the shortages, trends and events of the moment
 			if (p != null) list.add(new Seller(id, CompanyMath.easySales(p, days, TradeExpansionConfig.get().recovery.restockMultiplier),
-					def.autoAdd().isPresent()));
+					def.autoAdd().isPresent(), def.hardToGet()));
 		}
 		list.sort(Comparator.comparingLong(Seller::sales).reversed().thenComparing(s -> s.goods().toString()));
 		return list;
@@ -93,9 +93,11 @@ public final class CompanyMatches {
 		RivalGuilds.Guild guild = RivalGuilds.get(guildId);
 		if (guild == null) return null;
 		// Specialties and the like count when they are sold, but the goal is about what every village trades.
-		List<Long> sales = sellers(market, guild, config().matchDays).stream().filter(s -> !s.added()).map(Seller::sales).toList();
-		if (sales.size() < MIN_GOODS) return null;
-		long goal = CompanyMath.matchGoal(sales, market.level(), guild.strength() * config().matchDifficulty);
+		Map<Boolean, List<Long>> sales = sellers(market, guild, config().matchDays).stream().filter(s -> !s.added())
+				.collect(Collectors.partitioningBy(Seller::hard, Collectors.mapping(Seller::sales, Collectors.toList())));
+		List<Long> easy = sales.get(false), hard = sales.get(true);
+		if (easy.isEmpty() || easy.size() + hard.size() < MIN_GOODS) return null;
+		long goal = CompanyMath.matchGoal(easy, hard, market.level(), guild.strength(), config().matchDifficulty);
 		return new Match(guildId, market.id(), goal, CompanyMath.matchFee(config().matchFee, market.level(), goal),
 				now + OFFER_DAYS * PriceModel.TICKS_PER_DAY);
 	}

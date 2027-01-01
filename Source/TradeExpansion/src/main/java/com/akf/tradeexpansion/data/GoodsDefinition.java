@@ -37,6 +37,7 @@ import java.util.Optional;
  *                      for consumables (B-3)
  * @param grade         D-5 (v0.57): the lowest market level that gets it as one of today's specials (default 1)
  * @param shortageWeight K (v2.08): how often this good is picked for a shortage, against the others (0-1, default 1)
+ * @param hardToGet     AF-5 (v2.37): a player cannot collect many in a week: it raises the goal of a guild's match only a little
  */
 public record GoodsDefinition(
 		Identifier item,
@@ -56,7 +57,8 @@ public record GoodsDefinition(
 		Optional<Double> consumePerDay,
 		Optional<Double> halfLifeDays,
 		int grade,
-		double shortageWeight
+		double shortageWeight,
+		boolean hardToGet
 ) {
 	private static final Identifier EMERALD_COIN = Identifier.fromNamespaceAndPath("ak_trade_expansion", "emerald_coin");
 	/** Stock cap that is never reached (no "not buying"). */
@@ -84,22 +86,23 @@ public record GoodsDefinition(
 			Codec.doubleRange(0.05, 100).optionalFieldOf("half_life_days").forGetter(GoodsDefinition::halfLifeDays)
 	).apply(i, (item, basePrice, elasticity, targetStock, maxStock, restockPerDay, spread, buy, sell, acceptDamaged, unit, autoAdd,
 			link, components, consumePerDay, halfLifeDays) -> new GoodsDefinition(item, basePrice, elasticity, targetStock, maxStock,
-			restockPerDay, spread, buy, sell, acceptDamaged, unit, autoAdd, link, components, consumePerDay, halfLifeDays, 1, 1.0)));
+			restockPerDay, spread, buy, sell, acceptDamaged, unit, autoAdd, link, components, consumePerDay, halfLifeDays, 1, 1.0, false)));
 
-	private record Extra(int grade, double shortageWeight) {
+	private record Extra(int grade, double shortageWeight, boolean hardToGet) {
 		static final MapCodec<Extra> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 				Codec.intRange(1, 5).optionalFieldOf("grade", 1).forGetter(Extra::grade),
-				Codec.doubleRange(0, 1).optionalFieldOf("shortage_weight", 1.0).forGetter(Extra::shortageWeight)
+				Codec.doubleRange(0, 1).optionalFieldOf("shortage_weight", 1.0).forGetter(Extra::shortageWeight),
+				Codec.BOOL.optionalFieldOf("hard_to_get", false).forGetter(Extra::hardToGet)
 		).apply(i, Extra::new));
 	}
 
-	/** {@link Extra}: the fields after the 16-field limit of RecordCodecBuilder: the grade (v0.57), the shortage weight (v2.08). */
+	/** {@link Extra}: the fields after the 16-field limit of RecordCodecBuilder: the grade (v0.57), the shortage weight (v2.08), hard to get (v2.37). */
 	public static final Codec<GoodsDefinition> CODEC = Codec.mapPair(MAIN_CODEC, Extra.CODEC)
-			.xmap(pair -> pair.getFirst().withExtra(pair.getSecond()), def -> Pair.of(def, new Extra(def.grade(), def.shortageWeight()))).codec();
+			.xmap(pair -> pair.getFirst().withExtra(pair.getSecond()), def -> Pair.of(def, new Extra(def.grade(), def.shortageWeight(), def.hardToGet()))).codec();
 
 	private GoodsDefinition withExtra(Extra extra) {
 		return new GoodsDefinition(item, basePrice, elasticity, targetStock, maxStock, restockPerDay, spread, buy, sell, acceptDamaged, unit,
-				autoAdd, link, components, consumePerDay, halfLifeDays, extra.grade(), extra.shortageWeight());
+				autoAdd, link, components, consumePerDay, halfLifeDays, extra.grade(), extra.shortageWeight(), extra.hardToGet());
 	}
 
 	/** A-4: reduced-price buying of damaged items, falling back to {@code trade.acceptDamaged}. */
@@ -112,13 +115,13 @@ public record GoodsDefinition(
 		return new GoodsDefinition(item, o.basePrice().orElse(basePrice), o.elasticity().or(() -> elasticity), o.targetStock().orElse(targetStock),
 				o.maxStock().or(() -> maxStock), o.restockPerDay().or(() -> restockPerDay), o.spread().or(() -> spread),
 				o.buy().orElse(buy), o.sell().orElse(sell), acceptDamaged, unit, autoAdd, link, components,
-				o.consumePerDay().or(() -> consumePerDay), o.halfLifeDays().or(() -> halfLifeDays), grade, shortageWeight);
+				o.consumePerDay().or(() -> consumePerDay), o.halfLifeDays().or(() -> halfLifeDays), grade, shortageWeight, hardToGet);
 	}
 
 	/** v0.27: a good added by the config file ({@code goods.<id>.item} and {@code base_price}); other values are the defaults. */
 	public static GoodsDefinition fromConfig(Identifier item, GoodsOverride o) {
 		return new GoodsDefinition(item, o.basePrice().orElse(1.0), Optional.empty(), 16.0, Optional.empty(), Optional.empty(), Optional.empty(),
-				true, true, Optional.empty(), 1, Optional.empty(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), 1, 1.0).with(o);
+				true, true, Optional.empty(), 1, Optional.empty(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), 1, 1.0, false).with(o);
 	}
 
 	/** B-3: whether this good is a consumable (see {@link #isConsumable}). */

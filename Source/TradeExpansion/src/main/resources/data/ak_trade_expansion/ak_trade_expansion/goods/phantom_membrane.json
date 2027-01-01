@@ -3,5 +3,6 @@
   "base_price": 40,
   "elasticity": 32,
   "target_stock": 16,
-  "grade": 2
+  "grade": 2,
+  "hard_to_get": true
 }
