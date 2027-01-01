@@ -510,6 +510,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 			try {
 				if (c.world() && session.world == null) openWorld(session);
 				if (!c.world() && session.world != null) closeWorld(session);
+				if (c.world()) steady(session);
 				c.body().run(session, result, also);
 				results.add(result.pass());
 				if (!c.alsoChecklist().isEmpty()) results.add(also.pass());
@@ -595,6 +596,7 @@ public class ClientChecklistTests implements FabricClientGameTest {
 		if (context.computeOnClient(client -> client.gui.screen()) instanceof MarketScreen screen) return screen;
 		context.setScreen(() -> null);
 		ensureStall(s);
+		steady(s);
 		context.getInput().lookAt(s.stall);
 		context.waitTicks(2);
 		context.getInput().pressKey(options -> options.keyUse);

@@ -255,7 +255,11 @@ final class ServerRailBuilderCases {
 	private static void blocked(ServerCtx c, ServerPlayer player, Market b, BlockPos stationA, BlockPos stationB, Container chest) {
 		ServerLevel level = c.level();
 		int x = stationA.getX() + 30, y = stationA.getY(), z = stationA.getZ();
-		for (int dz = -8; dz <= 18; dz++) level.setBlock(new BlockPos(x, y - 1, z + dz), Blocks.AIR.defaultBlockState(), 3 | 32);
+		// wider than the ground of this case: the floors of earlier cases may lie beside it, a way around the gap
+		for (int dz = -60; dz <= 60; dz++) {
+			BlockPos p = new BlockPos(x, y - 1, z + dz);
+			if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3 | 32);
+		}
 		chest.setItem(0, new ItemStack(Items.RAIL, 64));
 		c.forget(player);
 		request(player, RailWorkC2S.Action.START, b.id());

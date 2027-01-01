@@ -431,6 +431,22 @@ final class ClientUtil {
 		s.world.getConnection().waitForChunksRender();
 	}
 
+	/**
+	 * Back to the usual place, 2 south of the shared stall, when the player is near it: villagers push the player away, and
+	 * from elsewhere the trader in front of the stall may be in the line of a click.
+	 */
+	static void steady(Session s) {
+		if (s.world == null || s.stall == null) return;
+		double x = s.stall.getX() + 0.5, y = s.stall.getY(), z = s.stall.getZ() + 2.5;
+		double off = s.world.getServer().computeOnServer(server -> {
+			var p = player(server).position();
+			return Math.abs(p.y - y) > 1 ? 99 : Math.hypot(p.x - x, p.z - z);
+		});
+		if (off < 0.3 || off > 5) return;
+		AutotestReport.LOGGER.info("The player was pushed {} blocks away from the stall: back again", off);
+		teleport(s, x, y, z);
+	}
+
 	/** Waits (at most {@code ticks}) until the client matches. */
 	static boolean waitClient(ClientGameTestContext context, Predicate<Minecraft> condition, int ticks) {
 		for (int i = 0; i < ticks; i++) {
