@@ -30,7 +30,7 @@ import java.util.Set;
 
 /**
  * C-9: where the works may lay rails. Nothing anybody built is changed: only grass, flowers, snow and the leaves of
- * trees give way, and a dirt path under a rail becomes dirt. Water and dips are crossed on bridges of the blocks in the
+ * trees give way (and, where the player allows it, whole trees and torches: {@link RailClearing}), and a dirt path under a rail becomes dirt. Water and dips are crossed on bridges of the blocks in the
  * container. The blocks of a building in a village are left alone, and
  * so is its site.
  */
@@ -38,6 +38,9 @@ final class RailTerrain implements RailPlanner.Terrain {
 	private static final double BUILT_GROUND = 3;
 	private static final double PATH_GROUND = 2;
 	private static final double LEAVES = 0.7;
+	/** Cutting a tree, moving a torch: rather a few blocks around it. */
+	private static final double TREE = 2;
+	private static final double TORCH = 0.5;
 	private static final double BRIDGE = 0.6;
 	private static final double BRIDGE_DEPTH = 0.4;
 	/** Over the ground a bridge is for dips: going around a torch or a fence is better than climbing over it. */
@@ -47,12 +50,16 @@ final class RailTerrain implements RailPlanner.Terrain {
 	private static final int OVER_GROUND = 3;
 	/** Chunks loaded around one that is needed. */
 	private static final int AHEAD = 2;
+	/** Blocks around a place that have to be loaded: with trees to cut, the whole tree. */
+	private static final int AROUND = 1;
+	private static final int AROUND_TREE = 8;
 
 	private final ServerLevel level;
 	private final ServerPlayer owner;
 	private final RailWorks.Work work;
 	private final TicketType ticket;
 	private final List<BoundingBox> sites = new ArrayList<>();
+	final RailClearing clearing;
 	private final Map<Long, Double> known = new HashMap<>();
 	private final Set<Long> taken = new HashSet<>();
 	/** Places looked at that have no ground (kept, as the chunks may be gone by the time the way is known). */
@@ -69,14 +76,16 @@ final class RailTerrain implements RailPlanner.Terrain {
 				if (f.kind() != FacilityKind.STATION) sites.add(f.box());
 			}
 		}
+		clearing = new RailClearing(level, owner, work, sites);
 	}
 
 	/** Loaded, or asked for with the chunks around (some of them are needed next). */
 	@Override
 	public boolean ready(int x, int z) {
 		var chunks = level.getChunkSource();
-		for (int cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++) {
-			for (int cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++) {
+		int r = work.allowed.trees() ? AROUND_TREE : AROUND;
+		for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
+			for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
 				if (chunks.getChunkNow(cx, cz) == null) {
 					chunks.addTicketWithRadius(ticket, new ChunkPos(cx, cz), AHEAD);
 					return false;
@@ -112,19 +121,32 @@ final class RailTerrain implements RailPlanner.Terrain {
 			cost = work.bridges ? bridge(x, y, z) : -1;
 			if (cost < 0) return -1;
 			bridges.add(BlockPos.asLong(x, y, z));
-		} else if (below.hasBlockEntity() || below.is(Blocks.MAGMA_BLOCK) || !Block.canSupportRigidBlock(level, pos)) {
+		} else if (clearing.canFell(pos, below) || below.hasBlockEntity() || below.is(Blocks.MAGMA_BLOCK) || !Block.canSupportRigidBlock(level, pos)) {
 			return -1;
 		} else {
 			cost = natural(below) ? 0 : BUILT_GROUND;
 		}
 		BlockState at = level.getBlockState(pos.set(x, y, z));
-		if (at.is(ModBlocks.RAIL_STAKE) ? !work.stakes.contains(pos) : !clear(at)) return -1;
-		if (leaves(at)) cost += LEAVES;
+		if (!at.is(ModBlocks.RAIL_STAKE)) {
+			double c = inTheWay(at);
+			if (c < 0) return -1;
+			cost += c;
+		} else if (!work.stakes.contains(pos)) {
+			return -1;
+		}
 		BlockState above = level.getBlockState(pos.set(x, y + 1, z));
-		if (!clear(above)) return -1;
-		if (leaves(above)) cost += LEAVES;
+		double c = inTheWay(above);
+		if (c < 0) return -1;
+		cost += c;
 		for (BoundingBox site : sites) if (site.isInside(x, y, z)) return -1;
 		return level.mayInteract(owner, pos.set(x, y, z)) ? cost : -1;
+	}
+
+	/** What it costs to clear the block at {@link #pos}, negative where it stays. */
+	private double inTheWay(BlockState state) {
+		if (clear(state)) return leaves(state) ? LEAVES : 0;
+		if (clearing.canMove(state)) return TORCH;
+		return clearing.canFell(pos, state) ? TREE : -1;
 	}
 
 	/** Nothing under the rail: what a bridge costs here, negative where it would be too high. */
@@ -139,7 +161,7 @@ final class RailTerrain implements RailPlanner.Terrain {
 
 	@Override
 	public boolean headroom(int x, int y, int z) {
-		return clear(level.getBlockState(pos.set(x, y + 2, z)));
+		return inTheWay(level.getBlockState(pos.set(x, y + 2, z))) >= 0;
 	}
 
 	/** Free, or something that gives way: grass, flowers, snow, the leaves of a tree. */
@@ -154,7 +176,7 @@ final class RailTerrain implements RailPlanner.Terrain {
 		return state.is(BlockTags.LEAVES) && state.hasProperty(BlockStateProperties.PERSISTENT) && !state.getValue(BlockStateProperties.PERSISTENT);
 	}
 
-	private static boolean natural(BlockState s) {
+	static boolean natural(BlockState s) {
 		return s.is(BlockTags.DIRT) || s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.PODZOL) || s.is(Blocks.MYCELIUM) || s.is(BlockTags.SAND)
 				|| s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.BASE_STONE_NETHER) || s.is(BlockTags.TERRACOTTA) || s.is(BlockTags.NYLIUM)
 				|| s.is(BlockTags.MOSS_BLOCKS) || s.is(BlockTags.ICE) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY)

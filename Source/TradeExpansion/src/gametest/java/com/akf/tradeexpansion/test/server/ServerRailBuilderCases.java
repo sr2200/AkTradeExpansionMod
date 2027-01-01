@@ -4,6 +4,7 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.network.RailWorkC2S;
 import com.akf.tradeexpansion.network.RailWorkS2C;
 import com.akf.tradeexpansion.railway.RailBuilder;
+import com.akf.tradeexpansion.railway.RailClearing.Allowed;
 import com.akf.tradeexpansion.railway.RailWorks;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import com.mojang.serialization.JsonOps;
@@ -48,7 +49,71 @@ final class ServerRailBuilderCases {
 		cases.add(partial("rail_around_torch", List.of("73-10"),
 				"平らな地面で、線路のまっすぐ先にたいまつがあると、チェストにハーフブロックがあっても、橋で上を越えずに横によけること（線路がすべて地面の高さで、ハーフブロックは減らず、たいまつは残る。テスト用の地面）",
 				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> aroundTorch(c, player))));
+		cases.add(partial("rail_clears_way", List.of("73-12", "73-13"),
+				"線路の通り道（幅1の地面）に木と松明がある時：両方 OFF なら止まって何も変わらないこと。ON でも、板材が触れている木は切らずに止まること。板材を外すと、木を丸ごと切って原木がすべてチェストに入り、松明は線路の横に移って、駅まで敷けること（テスト用の地面と木。見た目は見ていない）",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> clearsWay(c, player))));
 		return cases;
+	}
+
+	/** 73-12, 73-13: one lane of ground with a tree and a torch on it. */
+	private static void clearsWay(ServerCtx c, ServerPlayer player) {
+		ServerLevel level = c.level();
+		BlockPos from = c.center().offset(0, 0, 40);
+		int length = 28;
+		List<BlockPos> placed = new ArrayList<>();
+		c.config(cfg -> cfg.route.railBuildSpeed = 20);
+		java.util.Set<net.minecraft.world.level.ChunkPos> forced = new java.util.HashSet<>();
+		for (int dx = 0; dx <= length; dx++) {
+			BlockPos p = from.offset(dx, -1, 0);
+			for (int dz = -8; dz <= 8; dz += 8) {
+				BlockPos q = p.offset(0, 0, dz);
+				if (level.setChunkForced(q.getX() >> 4, q.getZ() >> 4, true)) forced.add(net.minecraft.world.level.ChunkPos.containing(q));
+			}
+			set(level, placed, p, Blocks.GRASS_BLOCK);
+		}
+		BlockPos to = from.east(length), trunk = from.east(10), torch = from.east(18), beside = torch.north(), chestPos = from.above(), planks = trunk.above().north();
+		set(level, placed, beside.below(), Blocks.GRASS_BLOCK);
+		for (BlockPos p : BlockPos.betweenClosed(trunk.offset(-2, 3, -2), trunk.offset(2, 5, 2))) set(level, placed, p.immutable(), Blocks.OAK_LEAVES);
+		for (int h = 0; h < 5; h++) set(level, placed, trunk.above(h), Blocks.OAK_LOG);
+		set(level, placed, trunk.offset(1, 4, 1), Blocks.OAK_LOG); // a branch
+		set(level, placed, torch, Blocks.TORCH);
+		set(level, placed, planks, Blocks.OAK_PLANKS);
+		set(level, placed, from, ModBlocks.STATION);
+		set(level, placed, to, ModBlocks.STATION);
+		set(level, placed, chestPos, Blocks.CHEST);
+		RailWorks data = RailWorks.get(c.server());
+		c.atCleanUp(() -> {
+			data.works().clear();
+			BlockPos.betweenClosed(from.offset(-1, 0, -3), to.offset(1, 6, 3)).forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16 | 32));
+			placed.reversed().forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16 | 32));
+			forced.forEach(p -> level.setChunkForced(p.x(), p.z(), false));
+		});
+		Container chest = HopperBlockEntity.getContainerAt(level, chestPos);
+		chest.setItem(0, new ItemStack(Items.RAIL, 64));
+		RailWorks.Work off = RailBuilder.begin(player, level, from, to, -1, chest, Allowed.NONE);
+		waitFor(c, 1200, "stopped at the tree", () -> off.state() == RailWorks.State.BLOCKED, c1 -> {
+			equal(trunk.getX() - 1, off.place().getX(), "x of the place told");
+			that(level.getBlockState(trunk).is(Blocks.OAK_LOG) && level.getBlockState(torch).is(Blocks.TORCH), "something was cleared although it is not allowed");
+			data.works().clear();
+			RailWorks.Work house = RailBuilder.begin(player, level, from, to, -1, chest, new Allowed(true, true));
+			waitFor(c1, 1200, "stopped at the house", () -> house.state() == RailWorks.State.BLOCKED, c2 -> {
+				equal(trunk.getX() - 1, house.place().getX(), "x of the place told at the house");
+				that(level.getBlockState(trunk).is(Blocks.OAK_LOG), "a log that touches planks was cut");
+				equal(64, chest.countItem(Items.RAIL), "rails used although there is no way");
+				RailWorks copy = RailWorks.CODEC.parse(JsonOps.INSTANCE, RailWorks.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow()).getOrThrow();
+				that(copy.work(player.getUUID()).allowed.equals(new Allowed(true, true)), "what is allowed, after saving");
+				data.works().clear();
+				level.setBlock(planks, Blocks.AIR.defaultBlockState(), 2 | 16);
+				RailWorks.Work work = RailBuilder.begin(player, level, from, to, -1, chest, new Allowed(true, true));
+				waitFor(c2, 1200, "the railway through the tree", () -> !data.works().contains(work), c3 -> {
+					for (BlockPos p : BlockPos.betweenClosed(trunk.offset(-2, 0, -2), trunk.offset(2, 5, 2))) that(!level.getBlockState(p).is(Blocks.OAK_LOG), "a log is left at %s", p);
+					equal(6, chest.countItem(Items.OAK_LOG), "logs in the chest");
+					that(level.getBlockState(trunk).getBlock() instanceof BaseRailBlock && level.getBlockState(torch).getBlock() instanceof BaseRailBlock, "no rail where the tree and the torch were");
+					that(level.getBlockState(beside).is(Blocks.TORCH), "the torch is not beside the line: %s", level.getBlockState(beside));
+					equal(0, chest.countItem(Items.TORCH), "torches in the chest");
+				});
+			});
+		});
 	}
 
 	/** 73-10: one lane of ground at both ends, wide in the middle, with a torch in the lane's line. */
@@ -81,7 +146,7 @@ final class ServerRailBuilderCases {
 		Container chest = HopperBlockEntity.getContainerAt(level, chestPos);
 		chest.setItem(0, new ItemStack(Items.RAIL, 64));
 		chest.setItem(1, new ItemStack(Items.STONE_BRICK_SLAB, 64));
-		RailWorks.Work work = RailBuilder.begin(player, level, from, to, -1, chest);
+		RailWorks.Work work = RailBuilder.begin(player, level, from, to, -1, chest, Allowed.NONE);
 		waitFor(c, 1200, "the railway past the torch", () -> !RailWorks.get(c.server()).works().contains(work), c1 -> {
 			for (BlockPos p : BlockPos.betweenClosed(from.offset(0, 1, -6), to.offset(0, 4, 6))) {
 				that(!(level.getBlockState(p).getBlock() instanceof BaseRailBlock), "a rail above the ground at +%d, +%d, %d", p.getX() - from.getX(), p.getY() - from.getY(), p.getZ() - from.getZ());
@@ -104,7 +169,7 @@ final class ServerRailBuilderCases {
 	}
 
 	private static void request(ServerPlayer player, RailWorkC2S.Action action, long destination) {
-		RailBuilder.handle(player, new RailWorkC2S(action, destination));
+		RailBuilder.handle(player, new RailWorkC2S(action, destination, Allowed.NONE));
 	}
 
 	private static void run(ServerCtx c, ServerPlayer player, List<Market> m) {

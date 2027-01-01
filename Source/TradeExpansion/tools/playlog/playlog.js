@@ -595,10 +595,11 @@ section('できた市場', all(/^Created market #(\d+) \((\w+), (\w+)/), ms => p
 section('市場イベント', all(/^Market event (\S+) at market #(\d+): day (\d+) to (\d+), x([\d.]+)/), ms => p(`${ms.length}件：${ms.map(m => `${short(m[1])} ×${m[5]} ${m[4] - m[3]}日`).join('、')}`));
 section('商会の動き', all(/^Guild (\S+) (buys up|sells off) (\S+) at market #(\d+)/), ms => p(`${ms.length}件：${count(ms.map(m => short(m[1])))}`));
 section('鉄道', all(/^Railway opened/), ms => p(`${ms.length}本`));
-section('線路を引く', all(/^RAILWORK (\S+) (START|WAY|DONE|BLOCKED|TOO_FAR|NO_\w+|STOP|no way)(.*)/), ms => {
+section('線路を引く', all(/^RAILWORK (\S+) (START|WAY|DONE|BLOCKED|TOO_FAR|NO_\w+|STOP|no way|cut a tree|moved a torch)(.*)/), ms => {
 	const n = k => ms.filter(m => m[2] === k).length;
 	p(`始めた ${n('START')}・できた ${n('DONE')}・道が無い ${n('BLOCKED')}・調べきれない ${n('TOO_FAR')}・材料待ち ${ms.filter(m => /^NO_/.test(m[2])).length}・やめた ${n('STOP')}`);
-	ms.filter(m => m[2] !== 'no way').slice(-20).forEach(m => p(`- ${m[2]}${m[3]}`));
+	p(`切った木 ${n('cut a tree')}本（原木 ${sum(ms.filter(m => m[2] === 'cut a tree').map(m => +(m[3].match(/: (\d+) logs/)?.[1] ?? 0)))}個）・動かした松明 ${n('moved a torch')}本`);
+	ms.filter(m => !/^(no way|cut a tree|moved a torch)/.test(m[2])).slice(-20).forEach(m => p(`- ${m[2]}${m[3]}`));
 });
 section('乗合馬車', all(/ COACH market#(\d+) -> market#(\d+) fare=([\d,]+)c( \(card\))?/), ms => {
 	const fares = ms.map(m => num(m[3]));

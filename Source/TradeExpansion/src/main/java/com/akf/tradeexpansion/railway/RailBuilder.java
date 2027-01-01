@@ -116,7 +116,7 @@ public final class RailBuilder {
 
 	/** Opens the screen (from the station block when the coach is off). */
 	public static void open(ServerPlayer player) {
-		handle(player, new RailWorkC2S(RailWorkC2S.Action.OPEN, 0));
+		handle(player, new RailWorkC2S(RailWorkC2S.Action.OPEN, 0, RailClearing.Allowed.NONE));
 	}
 
 	public static void handle(ServerPlayer player, RailWorkC2S request) {
@@ -130,9 +130,12 @@ public final class RailBuilder {
 		Component notice = Component.empty();
 		switch (request.action()) {
 			case OPEN, REFRESH -> { }
-			case START -> notice = work != null ? Component.empty() : start(player, level, station, request.destination());
+			case START -> notice = work != null ? Component.empty() : start(player, level, station, request.destination(), request.allowed());
 			case RESUME -> {
-				if (work != null) resume(data, work, container(level, work.station, true));
+				if (work != null) {
+					work.allowed = request.allowed();
+					resume(data, work, container(level, work.station, true));
+				}
 			}
 			case STOP -> {
 				if (work != null) {
@@ -171,7 +174,7 @@ public final class RailBuilder {
 			Market to = registry.get(work.toMarket);
 			progress = new RailWorkS2C.Progress(to == null ? Component.literal("?") : MarketNames.name(to),
 					work.state == State.WORKING && !work.known ? State.SEARCHING : work.state, work.laid, Math.max(work.laid + 1, work.estimate),
-					work.place());
+					work.place(), work.allowed);
 		}
 		ServerPlayNetworking.send(player, new RailWorkS2C(open, here == null ? Component.literal("?") : MarketNames.name(here), list,
 				chest == null ? -1 : chest.countItem(Items.RAIL), chest == null ? 0 : chest.countItem(Items.POWERED_RAIL),
@@ -207,7 +210,7 @@ public final class RailBuilder {
 				< RailMath.length(stakes.stream().map(RailBuilder::xz).toList(), xz(from), xz(to)) ? back : stakes;
 	}
 
-	private static Component start(ServerPlayer player, ServerLevel level, BlockPos station, long destination) {
+	private static Component start(ServerPlayer player, ServerLevel level, BlockPos station, long destination, RailClearing.Allowed allowed) {
 		MarketRegistry registry = MarketRegistry.get(level.getServer());
 		Market here = registry.nearestWithin(level.dimension(), station, TradeExpansionConfig.get().distance.mergeRadius);
 		Market to = here == null ? null : destinations(registry, here, station).stream().filter(m -> m.id() == destination).findFirst().orElse(null);
@@ -216,22 +219,23 @@ public final class RailBuilder {
 		if (chest == null) return text("no_chest");
 		if (chest.countItem(Items.RAIL) == 0) return text("no_rails");
 		List<BlockPos> stakes = RailWorks.get(level.getServer()).stakes(level.dimension(), player.getUUID());
-		boolean boosters = begin(player, level, station, target(to, stakes.isEmpty() ? station : stakes.getLast()), to.id(), chest).boosters;
+		boolean boosters = begin(player, level, station, target(to, stakes.isEmpty() ? station : stakes.getLast()), to.id(), chest, allowed).boosters;
 		return boosters ? text("started") : text("started_plain");
 	}
 
 	/** Starts the work from {@code station} to {@code target} over the player's stakes (the tests call it too). */
-	public static Work begin(ServerPlayer player, ServerLevel level, BlockPos station, BlockPos target, long toMarket, Container chest) {
+	public static Work begin(ServerPlayer player, ServerLevel level, BlockPos station, BlockPos target, long toMarket, Container chest,
+			RailClearing.Allowed allowed) {
 		RailWorks data = RailWorks.get(level.getServer());
 		List<BlockPos> stakes = inOrder(data.stakes(level.dimension(), player.getUUID()), station, target);
 		int length = RailMath.length(stakes.stream().map(RailBuilder::xz).toList(), xz(station), xz(target));
 		Work work = new Work(player.getUUID(), player.getPlainTextName(), level.dimension(), toMarket, station, target, stakes, java.util.Optional.empty(), 0,
 				RailMath.railsNeeded(length), RailMath.BOOST_FLAT, boosters(chest), blocks(chest) > 0, State.WORKING,
-				java.util.Optional.empty());
+				java.util.Optional.empty(), allowed);
 		data.works().add(work);
 		data.setDirty();
-		TradeExpansionConfig.logPlay("RAILWORK {} START -> market#{} length={} stakes={} boosters={} bridges={}", work.ownerName, toMarket, length,
-				stakes.size(), work.boosters, work.bridges);
+		TradeExpansionConfig.logPlay("RAILWORK {} START -> market#{} length={} stakes={} boosters={} bridges={} trees={} torches={}", work.ownerName, toMarket, length,
+				stakes.size(), work.boosters, work.bridges, allowed.trees(), allowed.torches());
 		return work;
 	}
 
@@ -447,9 +451,10 @@ public final class RailBuilder {
 		BlockPos torch = work.boosters && shape.straight() && work.sinceBooster >= (slope ? RailMath.BOOST_SLOPE : RailMath.BOOST_FLAT)
 				? torchSpot(work, level, owner, pos, shape, blocks(chest) > 1) : null;
 
-		clearAway(level, pos);
-		clearAway(level, pos.above());
-		if (slope) clearAway(level, pos.above(2));
+		for (int up = 0; up <= (slope ? 2 : 1); up++) {
+			terrain.clearing.clear(pos.above(up), chest);
+			clearAway(level, pos.above(up));
+		}
 		if (RailTerrain.clear(level.getBlockState(pos.below()))) {
 			clearAway(level, pos.below());
 			level.setBlock(pos.below(), takeBlock(chest), Block.UPDATE_ALL);

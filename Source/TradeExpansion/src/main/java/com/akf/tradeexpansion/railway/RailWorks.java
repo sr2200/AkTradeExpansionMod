@@ -94,6 +94,8 @@ public final class RailWorks extends SavedData {
 		public boolean boosters;
 		/** Build bridges (the container had blocks for them at the start). */
 		public boolean bridges;
+		/** What may be cleared out of the way. */
+		public RailClearing.Allowed allowed;
 		State state;
 		/** {@link State#stuck}: the place nearest to the goal that can be reached; the obstacle is there. */
 		BlockPos stuck;
@@ -109,7 +111,8 @@ public final class RailWorks extends SavedData {
 		boolean known;
 
 		Work(UUID owner, String ownerName, ResourceKey<Level> dimension, long toMarket, BlockPos station, BlockPos target, List<BlockPos> stakes,
-				Optional<RailPlanner.Cell> head, int laid, int estimate, int sinceBooster, boolean boosters, boolean bridges, State state, Optional<BlockPos> stuck) {
+				Optional<RailPlanner.Cell> head, int laid, int estimate, int sinceBooster, boolean boosters, boolean bridges, State state, Optional<BlockPos> stuck,
+				RailClearing.Allowed allowed) {
 			this.owner = owner;
 			this.ownerName = ownerName;
 			this.dimension = dimension;
@@ -125,6 +128,7 @@ public final class RailWorks extends SavedData {
 			this.bridges = bridges;
 			this.state = state;
 			this.stuck = stuck.orElse(null);
+			this.allowed = allowed;
 		}
 
 		static final Codec<Work> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -142,7 +146,8 @@ public final class RailWorks extends SavedData {
 				Codec.BOOL.optionalFieldOf("boosters", false).forGetter(w -> w.boosters),
 				Codec.BOOL.optionalFieldOf("bridges", false).forGetter(w -> w.bridges),
 				State.CODEC.optionalFieldOf("state", State.WORKING).forGetter(w -> w.state),
-				BlockPos.CODEC.optionalFieldOf("stuck").forGetter(w -> Optional.ofNullable(w.stuck))
+				BlockPos.CODEC.optionalFieldOf("stuck").forGetter(w -> Optional.ofNullable(w.stuck)),
+				RailClearing.Allowed.CODEC.optionalFieldOf("clearing", RailClearing.Allowed.NONE).forGetter(w -> w.allowed)
 		).apply(i, Work::new));
 
 		public State state() {

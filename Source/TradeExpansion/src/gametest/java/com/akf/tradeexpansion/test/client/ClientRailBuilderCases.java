@@ -59,7 +59,7 @@ final class ClientRailBuilderCases {
 			for (int i = 0; i < names.length; i++) list.add(new RailWorkS2C.Destination(1000 + i, Component.literal(names[i]), -300 - i * 400, 120, 320 + i * 400, 460 + i * 440, 51 + i * 49));
 		}
 		return new RailWorkS2C(true, Component.literal("とても長い名前の駅前の市場"), list, 1_728, 256, 256, 1_024, 12,
-				state == null ? Optional.empty() : Optional.of(new RailWorkS2C.Progress(Component.literal("とても長い名前の港町の大きな市場（東の果て）"), state, 1_234, 3_300, new BlockPos(-12_345, 64, -23_456))),
+				state == null ? Optional.empty() : Optional.of(new RailWorkS2C.Progress(Component.literal("とても長い名前の港町の大きな市場（東の果て）"), state, 1_234, 3_300, new BlockPos(-12_345, 64, -23_456), new com.akf.tradeexpansion.railway.RailClearing.Allowed(true, false))),
 				notice == null ? Component.empty() : Component.translatable("message.ak_trade_expansion.railwork." + notice));
 	}
 
@@ -144,7 +144,7 @@ final class ClientRailBuilderCases {
 					Container chest = HopperBlockEntity.getContainerAt(level, a.above());
 					fill(chest);
 					ends[n] = new BlockPos[] {a, b};
-					works[n] = RailBuilder.begin(player(server), level, a, b, -1, chest);
+					works[n] = RailBuilder.begin(player(server), level, a, b, -1, chest, com.akf.tradeexpansion.railway.RailClearing.Allowed.NONE);
 				});
 			}
 			// all at once, which is harder on the ticks than what a player can start

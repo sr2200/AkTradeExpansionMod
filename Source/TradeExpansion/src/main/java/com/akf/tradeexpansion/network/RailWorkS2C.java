@@ -1,6 +1,7 @@
 package com.akf.tradeexpansion.network;
 
 import com.akf.tradeexpansion.TradeExpansion;
+import com.akf.tradeexpansion.railway.RailClearing;
 import com.akf.tradeexpansion.railway.RailWorks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -41,13 +42,14 @@ public record RailWorkS2C(boolean open, Component marketName, List<Destination> 
 				Destination::new);
 	}
 
-	public record Progress(Component destination, RailWorks.State state, int laid, int total, BlockPos at) {
+	public record Progress(Component destination, RailWorks.State state, int laid, int total, BlockPos at, RailClearing.Allowed allowed) {
 		static final StreamCodec<RegistryFriendlyByteBuf, Progress> CODEC = StreamCodec.composite(
 				ComponentSerialization.STREAM_CODEC, Progress::destination,
 				ByteBufCodecs.idMapper(i -> RailWorks.State.values()[Math.floorMod(i, RailWorks.State.values().length)], RailWorks.State::ordinal), Progress::state,
 				ByteBufCodecs.VAR_INT, Progress::laid,
 				ByteBufCodecs.VAR_INT, Progress::total,
 				BlockPos.STREAM_CODEC, Progress::at,
+				RailClearing.Allowed.STREAM_CODEC, Progress::allowed,
 				Progress::new);
 	}
 

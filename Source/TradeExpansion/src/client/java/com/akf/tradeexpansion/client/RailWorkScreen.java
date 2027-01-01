@@ -2,11 +2,14 @@ package com.akf.tradeexpansion.client;
 
 import com.akf.tradeexpansion.network.RailWorkC2S;
 import com.akf.tradeexpansion.network.RailWorkS2C;
+import com.akf.tradeexpansion.railway.RailClearing;
 import com.akf.tradeexpansion.railway.RailWorks;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -31,7 +34,8 @@ public class RailWorkScreen extends Screen {
 	private static final int ROW_H = 24;
 	private static final int MAX_ROWS = 5;
 	private static final int HEADER_H = 54;
-	private static final int FOOTER_H = 26;
+	private static final int FOOTER_H = 44;
+	private static final int TOGGLE_H = 18;
 	private static final int LAY_W = 40;
 	private static final int REFRESH = 40;
 
@@ -43,10 +47,13 @@ public class RailWorkScreen extends Screen {
 	private int panelH;
 	private int shown = MAX_ROWS;
 	private int ticks;
+	/** What the railway may clear, as chosen here: for a new one, or to go on with. */
+	private RailClearing.Allowed allowed;
 
 	public RailWorkScreen(RailWorkS2C data) {
 		super(Component.translatable(KEY + "title"));
 		this.data = data;
+		allowed = data.work().map(RailWorkS2C.Progress::allowed).orElse(RailClearing.Allowed.NONE);
 	}
 
 	public void update(RailWorkS2C fresh) {
@@ -54,6 +61,8 @@ public class RailWorkScreen extends Screen {
 		data = fresh.notice().getString().isEmpty() && fresh.work().isPresent() == data.work().isPresent()
 				? new RailWorkS2C(false, fresh.marketName(), fresh.destinations(), fresh.rails(), fresh.powered(), fresh.torches(), fresh.blocks(), fresh.stakes(), fresh.work(), data.notice())
 				: fresh;
+		// while the work goes on, what it was started with; where it is stuck, the choice made here stays
+		fresh.work().filter(w -> !w.state().stuck()).ifPresent(w -> allowed = w.allowed());
 		rebuildWidgets();
 	}
 
@@ -62,7 +71,7 @@ public class RailWorkScreen extends Screen {
 	}
 
 	private void send(RailWorkC2S.Action action, long destination) {
-		ClientPlayNetworking.send(new RailWorkC2S(action, destination));
+		ClientPlayNetworking.send(new RailWorkC2S(action, destination, allowed));
 	}
 
 	@Override
@@ -74,7 +83,13 @@ public class RailWorkScreen extends Screen {
 		panelH = HEADER_H + rows * ROW_H + FOOTER_H;
 		left = (width - panelW) / 2;
 		top = Math.max(4, (height - panelH) / 2);
-		int by = top + panelH - FOOTER_H + 5;
+		int by = top + panelH - FOOTER_H + 5 + TOGGLE_H;
+		boolean choose = data.work().isPresent() ? data.work().get().state().stuck() : !data.destinations().isEmpty();
+		if (choose || data.work().isPresent()) {
+			int w = (panelW - 16) / 2;
+			toggle("trees", allowed.trees(), () -> allowed = new RailClearing.Allowed(!allowed.trees(), allowed.torches()), left + 6, by - TOGGLE_H, w, choose);
+			toggle("torches", allowed.torches(), () -> allowed = new RailClearing.Allowed(allowed.trees(), !allowed.torches()), left + 10 + w, by - TOGGLE_H, w, choose);
+		}
 		if (data.work().isPresent()) {
 			RailWorks.State state = data.work().get().state();
 			if (state.stuck()) {
@@ -91,6 +106,15 @@ public class RailWorkScreen extends Screen {
 			}
 		}
 		addRenderableWidget(FittedButton.create(Component.translatable("gui.done"), b -> onClose(), left + panelW - 60, by, 54, 16));
+	}
+
+	private void toggle(String key, boolean on, Runnable change, int x, int y, int w, boolean active) {
+		Button b = addRenderableWidget(FittedButton.create(Component.translatable(KEY + key, CommonComponents.optionStatus(on)), btn -> {
+			change.run();
+			rebuildWidgets();
+		}, x, y, w, 16));
+		b.setTooltip(Tooltip.create(Component.translatable(KEY + key + ".tooltip")));
+		b.active = active;
 	}
 
 	private int rowY(int i) {
