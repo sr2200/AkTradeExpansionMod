@@ -52,4 +52,16 @@ class GoalMathTest {
 		assertFalse(GoalMath.expired(10, 40, 14, true)); // helped goals stay
 		assertFalse(GoalMath.expired(10, 40, 0, false)); // 0 = never replaced
 	}
+
+	/** The dice at their very end: the last goal that can be picked, never one without weight. */
+	@Test
+	void pickAtTheEndOfTheDice() {
+		java.util.Random end = new java.util.Random() {
+			@Override
+			public double nextDouble() {
+				return 1;
+			}
+		};
+		assertEquals(1, GoalMath.pick(java.util.List.of(1.0, 2.0, 0.0), end));
+	}
 }

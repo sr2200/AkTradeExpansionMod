@@ -148,4 +148,27 @@ class CompanyMathTest {
 		assertEquals(0, CompanyMath.policyDays(3, 8));
 		assertEquals(0, CompanyMath.policyDays(9, 3)); // the clock was set back
 	}
+
+	/** AF-5: both ends of an offer and a match. */
+	@Test
+	void daysLeftCountTheLastOne() {
+		assertEquals(3, CompanyMath.daysLeft(0, 72_000));
+		assertEquals(3, CompanyMath.daysLeft(23_999, 72_000));
+		assertEquals(2, CompanyMath.daysLeft(24_000, 72_000));
+		assertEquals(1, CompanyMath.daysLeft(71_999, 72_000));
+		assertEquals(0, CompanyMath.daysLeft(72_000, 72_000));
+		assertEquals(0, CompanyMath.daysLeft(90_000, 72_000));
+	}
+
+	/** AF-8: several ranks at once, and none is left out when only a later one is reached. */
+	@Test
+	void ranksGoUpTogetherButInOrder() {
+		assertEquals(4, CompanyMath.rank(1, 5, 3, 3, 5));
+		assertEquals(1, CompanyMath.rank(1, 5, 3, 3, 0));
+		assertEquals(3, CompanyMath.rank(1, 5, 3, 2, 5));
+		assertEquals(4, CompanyMath.rank(4, 0, 0, 0, 0)); // never lower
+		int[] needs = CompanyMath.rankNeeds(3);
+		needs[0] = 0;
+		assertEquals(4, CompanyMath.rankNeeds(3)[0]); // a copy
+	}
 }

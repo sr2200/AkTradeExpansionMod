@@ -70,4 +70,11 @@ class ResidentMathTest {
 		assertEquals("resident.ak_trade_expansion.name.63", ResidentMath.nameKey(63));
 		assertEquals("resident.ak_trade_expansion.name.0", ResidentMath.nameKey(ResidentMath.NAME_COUNT));
 	}
+
+	/** The roll at its very end: the last one with a weight, never one without. */
+	@Test
+	void picksTheLastOneAtTheEnd() {
+		assertEquals(1, ResidentMath.pick(java.util.List.of(1.0, 2.0, 0.0), 1));
+		assertEquals(0, ResidentMath.pick(java.util.List.of(3.0, -1.0), 1));
+	}
 }

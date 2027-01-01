@@ -44,13 +44,11 @@ public final class RailLine {
 	}
 
 	private RailLine(int id, UUID owner, ResourceKey<Level> dimension, long toMarket, BlockPos station, BlockPos target, boolean removing, int total,
-			LongStream places, IntStream kinds) {
+			long[] places, int[] kinds) {
 		this(id, owner, dimension, toMarket, station, target);
 		this.removing = removing;
 		this.total = total;
-		long[] p = places.toArray();
-		int[] k = kinds.toArray();
-		for (int i = 0; i < Math.min(p.length, k.length); i++) parts.add(new Part(BlockPos.of(p[i]), Kind.values()[Math.floorMod(k[i], Kind.values().length)]));
+		for (int i = 0; i < Math.min(places.length, kinds.length); i++) parts.add(new Part(BlockPos.of(places[i]), Kind.values()[Math.floorMod(kinds[i], Kind.values().length)]));
 	}
 
 	static final Codec<RailLine> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -62,8 +60,11 @@ public final class RailLine {
 			BlockPos.CODEC.fieldOf("target").forGetter(l -> l.target),
 			Codec.BOOL.optionalFieldOf("removing", false).forGetter(l -> l.removing),
 			Codec.INT.optionalFieldOf("total", 0).forGetter(l -> l.total),
-			Codec.LONG_STREAM.optionalFieldOf("places", LongStream.empty()).forGetter(l -> l.parts.stream().mapToLong(p -> p.pos().asLong())),
-			Codec.INT_STREAM.optionalFieldOf("kinds", IntStream.empty()).forGetter(l -> l.parts.stream().mapToInt(p -> p.kind().ordinal()))
+			// arrays, as a stream kept for the default could only be read once
+			Codec.LONG_STREAM.xmap(LongStream::toArray, LongStream::of).optionalFieldOf("places", new long[0])
+					.forGetter(l -> l.parts.stream().mapToLong(p -> p.pos().asLong()).toArray()),
+			Codec.INT_STREAM.xmap(IntStream::toArray, IntStream::of).optionalFieldOf("kinds", new int[0])
+					.forGetter(l -> l.parts.stream().mapToInt(p -> p.kind().ordinal()).toArray())
 	).apply(i, RailLine::new));
 
 	void add(BlockPos pos, Kind kind) {

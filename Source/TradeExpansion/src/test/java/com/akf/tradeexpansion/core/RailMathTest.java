@@ -82,4 +82,22 @@ class RailMathTest {
 		assertTrue(r.routes().isEmpty());
 		assertTrue(r.rails().isEmpty());
 	}
+
+	/** C-9: what the screen says before the way is known. */
+	@Test
+	void whatARailwayTakes() {
+		assertEquals(0, RailMath.railsNeeded(0));
+		assertEquals(508, RailMath.railsNeeded(461));
+		assertEquals(0, RailMath.boostersNeeded(0));
+		assertEquals(1, RailMath.boostersNeeded(1));
+		assertEquals(280, RailMath.boostersNeeded(1_399));
+	}
+
+	@Test
+	void boostersAreCloserNearSlopes() {
+		assertEquals(RailMath.BOOST_SLOPE, RailMath.boostEvery(0));
+		assertEquals(RailMath.BOOST_NEAR, RailMath.boostEvery(1));
+		assertEquals(RailMath.BOOST_NEAR, RailMath.boostEvery(RailMath.BOOST_REACH));
+		assertEquals(RailMath.BOOST_FLAT, RailMath.boostEvery(RailMath.BOOST_REACH + 1));
+	}
 }

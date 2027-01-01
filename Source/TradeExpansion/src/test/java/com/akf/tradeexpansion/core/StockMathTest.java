@@ -245,4 +245,9 @@ class StockMathTest {
 		assertEquals(110, StockMath.priceAgo(history, 110, 0));
 		assertEquals(120, StockMath.priceAgo(java.util.List.of(), 120, 1));
 	}
+
+	@Test
+	void expectedImpactIsTheMiddle() {
+		assertEquals(0.3, StockMath.expectedImpact(0.2, 0.4), 1e-12);
+	}
 }

@@ -104,4 +104,13 @@ class QuestMathTest {
 		assertEquals(1.5, QuestMath.shortageMultiplier(0, 1.5, 2.0), 1e-12);
 		assertEquals(1.75, QuestMath.shortageMultiplier(0.5, 1.5, 2.0), 1e-12);
 	}
+
+	@Test
+	void periodStartsWhereThePeriodChanges() {
+		for (long period : new long[] {-2, 0, 1, 7}) {
+			long start = QuestMath.periodStart(period, 3);
+			assertEquals(period, QuestMath.period(start, 3));
+			assertEquals(period - 1, QuestMath.period(start - 1, 3));
+		}
+	}
 }
