@@ -107,11 +107,14 @@ class MatchGoalSimulation {
 			sales.put(id, CompanyMath.easySales(p, config.company.matchDays, config.recovery.restockMultiplier));
 		}
 		for (Map.Entry<Identifier, RivalGuilds.Guild> g : RivalGuilds.all().entrySet()) {
-			List<Long> own = sales.entrySet().stream().filter(s -> g.getValue().dealsIn(s.getKey())).map(Map.Entry::getValue).toList();
-			if (own.size() < MIN_GOODS) continue;
+			List<Long> own = sales.entrySet().stream().filter(s -> g.getValue().dealsIn(s.getKey()) && !GoodsCatalog.get(s.getKey()).hardToGet())
+					.map(Map.Entry::getValue).toList();
+			List<Long> hard = sales.entrySet().stream().filter(s -> g.getValue().dealsIn(s.getKey()) && GoodsCatalog.get(s.getKey()).hardToGet())
+					.map(Map.Entry::getValue).toList();
+			if (own.isEmpty() || own.size() + hard.size() < MIN_GOODS) continue;
 			goals.computeIfAbsent(g.getKey(), k -> new ArrayList<>())
-					.add(CompanyMath.matchGoal(own, level, g.getValue().strength() * config.company.matchDifficulty));
-			kinds.merge(g.getKey(), own.size(), Integer::sum);
+					.add(CompanyMath.matchGoal(own, hard, level, g.getValue().strength(), config.company.matchDifficulty));
+			kinds.merge(g.getKey(), own.size() + hard.size(), Integer::sum);
 		}
 	}
 

@@ -82,6 +82,10 @@ public final class CompanyMath {
 	private static final double MATCH_FLOOR = 0.7;
 	/** AF-5: kinds of goods a guild sells at once: this many and one more for each level of the market. */
 	private static final int MATCH_KINDS = 3;
+	/** AF-5 (v2.37): a goal is at most this share of what all the guild's goods easily sell for. */
+	private static final double MATCH_SHARE = 0.6;
+	/** AF-5 (v2.37): goods hard to get only add this share of what they easily sell for. */
+	private static final double MATCH_HARD_SHARE = 0.1;
 
 	/**
 	 * AF-5: what a careful merchant takes for one good in {@code days} days, selling once a day until the price has fallen to
@@ -103,13 +107,17 @@ public final class CompanyMath {
 
 	/**
 	 * AF-5: what must be sold to win: the {@code sales} ({@link #easySales}) of the middle one of the guild's goods, for as
-	 * many kinds as the market's {@code level} allows, times the guild's {@code strength}; rounded to 10c. 0: no goods.
+	 * many kinds as the market's {@code level} allows, times the guild's {@code strength}, but at most {@link #MATCH_SHARE} of all
+	 * the {@code sales} (v2.37: with few kinds the middle one is often a dear one), and {@link #MATCH_HARD_SHARE}
+	 * of {@code hard}, the sales of the goods hard to get; times {@code difficulty}, rounded to 10c. 0: no ordinary goods.
 	 */
-	public static long matchGoal(List<Long> sales, int level, double strength) {
+	public static long matchGoal(List<Long> sales, List<Long> hard, int level, double strength, double difficulty) {
 		if (sales.isEmpty()) return 0;
 		long middle = sales.stream().sorted().toList().get(sales.size() / 2);
 		int kinds = Math.min(sales.size(), MATCH_KINDS + Math.clamp(level, 1, 5));
-		return Math.max(10, Math.round(middle * kinds * strength / 10) * 10);
+		double all = sales.stream().mapToLong(Long::longValue).sum();
+		double goal = Math.min(middle * kinds * strength, all * MATCH_SHARE) + hard.stream().mapToLong(Long::longValue).sum() * MATCH_HARD_SHARE;
+		return Math.max(10, Math.round(goal * difficulty / 10) * 10);
 	}
 
 	/** AF-5: the fee of a match: {@code base} for each level of the market, at most half the goal; rounded to 10c. */

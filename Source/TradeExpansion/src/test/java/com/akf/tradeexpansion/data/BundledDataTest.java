@@ -532,8 +532,11 @@ class BundledDataTest {
 		// K (v2.08): shortage_weight, 1 when omitted; both fields survive a round trip
 		assertEquals(1.0, goods.get("bread").shortageWeight());
 		GoodsDefinition rare = GoodsDefinition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, com.google.gson.JsonParser.parseString(
-				"{\"item\": \"minecraft:poppy\", \"base_price\": 6, \"grade\": 3, \"shortage_weight\": 0.25}")).getOrThrow();
+				"{\"item\": \"minecraft:poppy\", \"base_price\": 6, \"grade\": 3, \"shortage_weight\": 0.25, \"hard_to_get\": true}")).getOrThrow();
 		assertEquals(0.25, rare.shortageWeight());
+		assertTrue(rare.hardToGet()); // AF-5 (v2.37)
+		assertEquals(java.util.Set.of("phantom_membrane", "nautilus_shell", "breeze_rod"), goods.entrySet().stream()
+				.filter(e -> e.getValue().hardToGet()).map(Map.Entry::getKey).collect(java.util.stream.Collectors.toSet()));
 		assertEquals(rare, GoodsDefinition.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
 				GoodsDefinition.CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, rare).getOrThrow()).getOrThrow());
 		assertEquals(3, rare.grade());

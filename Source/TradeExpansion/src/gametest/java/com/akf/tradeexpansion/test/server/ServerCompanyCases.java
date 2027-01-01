@@ -8,6 +8,8 @@ import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.core.CompanyMath;
 import com.akf.tradeexpansion.core.PriceModel;
 import com.akf.tradeexpansion.market.Market;
+import com.akf.tradeexpansion.core.GoodState;
+import com.akf.tradeexpansion.data.GoodsCatalog;
 import com.akf.tradeexpansion.market.MarketClock;
 import com.akf.tradeexpansion.market.MarketUpkeep;
 import com.akf.tradeexpansion.data.RivalGuilds;
@@ -85,7 +87,7 @@ final class ServerCompanyCases {
 					ServerChapterCases.markets(ctx, THREE, ServerCompanyCases::upkeep);
 				}));
 		cases.add(partial("company_match", List.of("71-11", "71-12", "71-13", "71-14", "71-15", "71-16"),
-				"確率1の時、訪れた支店の村で商会が勝負を挑み（目標が company.matchMinGoal より低い勝負は挑まれない）、断ると何も減らず7日は挑まれないこと。まだ勝っていない商会が先に挑み、全部に勝った後もまた挑んでくること。資金が足りない・目標の違う古い画面の要求では受けられず、受けると参加費だけ資金が減ること。"
+				"確率1の時、訪れた支店の村で商会が勝負を挑み（目標が company.matchMinGoal より低い勝負は挑まれない）、断ると何も減らず7日は挑まれないこと。まだ勝っていない商会が先に挑み、全部に勝った後もまた挑んでくること。集めにくい品（ファントムの皮膜）があっても目標が少ししか上がらないこと。資金が足りない・目標の違う古い画面の要求では受けられず、受けると参加費だけ資金が減ること。"
 						+ "相手の品の売りが足され、買いは引かれ、ほかの品・ほかの村は数えず、受ける前の買い占めも引かれること。目標に届くと参加費の3倍と 1,000点が入り、その商会は7日間その村で動きを始めず、"
 						+ "次の流行でその品が人気になること。7日で届かないと負けになり、不人気になること。市場が消える・OFF にすると参加費が戻ること（本人がいない時の知らせは見ていない）",
 				ctx -> {
@@ -682,6 +684,26 @@ final class ServerCompanyCases {
 		c.config(cfg -> cfg.company.matchChancePerDay = 0);
 		days(c, player, 3);
 		that(co.matches().current() == null && told(c, player, "expired"), "the offer did not run out");
+
+		// v2.37: a good hard to get raises the goal only a little
+		Identifier hunter = Identifier.parse("ak_trade_expansion:hunter"), membrane = Identifier.parse("ak_trade_expansion:phantom_membrane");
+		List<Identifier> added = new ArrayList<>();
+		for (String good : List.of("leather", "gunpowder", "string")) {
+			Identifier id = Identifier.parse("ak_trade_expansion:" + good);
+			if (a.goods().containsKey(id)) continue;
+			a.addGood(id, new GoodState(1.0, 0, GoodsCatalog.get(id).targetStock(), MarketClock.now(c.level())));
+			added.add(id);
+		}
+		boolean had = a.goods().containsKey(membrane);
+		if (had) a.removeGood(membrane);
+		that(CompanyMatches.challenge(player, a, hunter) == null, "the hunters do not challenge the company");
+		long goal = co.matches().current().goal();
+		a.addGood(membrane, new GoodState(1.0, 0, GoodsCatalog.get(membrane).targetStock(), MarketClock.now(c.level())));
+		that(CompanyMatches.challenge(player, a, hunter) == null, "the hunters do not challenge the company again");
+		long more = co.matches().current().goal();
+		that(more > goal && more < goal * 1.3, "the goal went from %d to %d with phantom membranes at the market", goal, more);
+		if (!had) a.removeGood(membrane);
+		added.forEach(a::removeGood);
 
 		// 71-12: accepting
 		ServerChapterCases.openAt(c, player, markets, 0);
