@@ -3,6 +3,7 @@ package com.akf.tradeexpansion.core;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -19,8 +20,6 @@ public final class RailPlanner {
 	private static final int[] DZ = {1, 0, -1, 0};
 	private static final double TURN = 0.5;
 	private static final double SLOPE = 0.8;
-	/** Above 1: far fewer places are looked at, for a way that may be a little longer than the best. */
-	private static final double GREED = 2;
 	/** How far back a path is checked for running into itself. */
 	private static final int LOOP_CHECK = 16;
 
@@ -64,38 +63,64 @@ public final class RailPlanner {
 		}
 	}
 
-	public enum End { GOAL, NONE }
+	/** {@code NONE}: every place that can be reached was looked at; {@code LIMIT}: given up before that. */
+	public enum End { GOAL, NONE, LIMIT }
 
-	private record Node(Cell cell, Node parent, double g, double h) {
-		double f() {
-			return g + GREED * h;
-		}
+	/**
+	 * How to look. {@code greed} above 1: far fewer places are looked at, for a way that may be a little longer than the
+	 * best; {@code maxNodes}: given up after this many places.
+	 */
+	public record Search(double greed, int maxNodes) {
+	}
+
+	private record Node(Cell cell, Node parent, double g, double h, double f) {
 	}
 
 	private final Terrain terrain;
 	private final Goal goal;
-	private final int maxNodes;
+	private final List<Cell> starts;
+	private final Iterator<Search> searches;
+	private Search search;
 	private final PriorityQueue<Node> open = new PriorityQueue<>(Comparator.comparingDouble(Node::f).thenComparingDouble(Node::h));
 	private final Map<Cell, Double> best = new HashMap<>();
 	private int expanded;
+	private int before;
 	private End end;
 	private List<Cell> path = List.of();
 	private Node nearest;
 	private boolean waiting;
 
-	public RailPlanner(Terrain terrain, List<Cell> starts, Goal goal, int maxNodes) {
+	/** {@code searches} are tried one after the other, each when the one before reached its limit. */
+	public RailPlanner(Terrain terrain, List<Cell> starts, Goal goal, List<Search> searches) {
 		this.terrain = terrain;
 		this.goal = goal;
-		this.maxNodes = maxNodes;
-		for (Cell c : starts) add(new Node(c, null, 0, goal.distance(c.x, c.y, c.z)));
+		this.starts = List.copyOf(starts);
+		this.searches = searches.iterator();
+		begin();
+	}
+
+	private void begin() {
+		search = searches.next();
+		before = expanded;
+		open.clear();
+		best.clear();
+		for (Cell c : starts) add(c, null, 0);
 	}
 
 	/** Looks at up to {@code budget} places more; true when finished ({@link #end}); false also while waiting for chunks. */
 	public boolean run(int budget) {
 		while (end == null && budget-- > 0) {
 			Node n = open.peek();
-			if (n == null || expanded > maxNodes) {
+			if (n == null) {
 				end = End.NONE;
+				break;
+			}
+			if (expanded - before > search.maxNodes) {
+				if (searches.hasNext()) {
+					begin();
+					continue;
+				}
+				end = End.LIMIT;
 				break;
 			}
 			Cell c = n.cell;
@@ -138,14 +163,15 @@ public final class RailPlanner {
 			if (p.cell.x == x && p.cell.z == z && Math.abs(p.cell.y - y) < 3) return;
 		}
 		double g = n.g + 1 + cost + (c.dir >= 0 && d != c.dir ? TURN : 0) + (dy != 0 ? SLOPE : 0);
-		add(new Node(new Cell(x, y, z, d, dy), n, g, goal.distance(x, y, z)));
+		add(new Cell(x, y, z, d, dy), n, g);
 	}
 
-	private void add(Node n) {
-		Double before = best.get(n.cell);
-		if (before != null && before <= n.g) return;
-		best.put(n.cell, n.g);
-		open.add(n);
+	private void add(Cell c, Node from, double g) {
+		Double known = best.get(c);
+		if (known != null && known <= g) return;
+		best.put(c, g);
+		double h = goal.distance(c.x, c.y, c.z);
+		open.add(new Node(c, from, g, h, g + search.greed * h));
 	}
 
 	private void finish(Node n) {
@@ -155,6 +181,7 @@ public final class RailPlanner {
 		// a longer loop than LOOP_CHECK that meets itself cannot be built
 		long places = path.stream().map(c -> Cell.start(c.x, c.y, c.z)).distinct().count();
 		end = places == path.size() ? End.GOAL : End.NONE;
+		if (end == End.NONE) path = List.of();
 	}
 
 	public End end() {
@@ -163,7 +190,7 @@ public final class RailPlanner {
 
 	/** The rails from the start (it is the first one); empty without a way. */
 	public List<Cell> path() {
-		return end == End.NONE ? List.of() : path;
+		return path;
 	}
 
 	/** The last {@link #run} stopped because the terrain is not loaded. */

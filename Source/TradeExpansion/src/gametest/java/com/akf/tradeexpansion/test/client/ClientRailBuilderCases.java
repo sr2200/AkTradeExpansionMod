@@ -81,6 +81,7 @@ final class ClientRailBuilderCases {
 						show(context, result, view(true, state, null), where + " " + state, problems);
 						if (state == RailWorks.State.BLOCKED && size == ClientCoachCases.SIZES[0]) screenshot(context, result, "73-8_rail_blocked_" + language);
 						if (state == RailWorks.State.BLOCKED && size == ClientCoachCases.SIZES[1]) screenshot(context, result, "73-8_rail_blocked_" + language + "_gui4");
+						if (state == RailWorks.State.TOO_FAR && size == ClientCoachCases.SIZES[1]) screenshot(context, result, "73-8_rail_too_far_" + language + "_gui4");
 					}
 				}
 				context.setScreen(() -> null);
