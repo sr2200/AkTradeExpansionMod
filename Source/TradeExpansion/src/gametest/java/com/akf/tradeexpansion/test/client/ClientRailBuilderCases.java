@@ -104,8 +104,21 @@ final class ClientRailBuilderCases {
 		ClientChecklistTests.checkLayout(context, result, where, false, problems, null);
 	}
 
+	private static void fill(Container chest) {
+		for (int slot = 0; slot < 27; slot++) chest.setItem(slot, new ItemStack(slot < 20 ? Items.RAIL : slot < 22 ? Items.POWERED_RAIL : slot < 24 ? Items.REDSTONE_TORCH : Items.OAK_PLANKS, 64));
+	}
+
 	/** 73-7: over the terrain of a normal world, four ways: how many are finished, how long they are, how long ticks take. */
 	static void normalWorld(Session s, CaseResult.Builder result) {
+		lines(s, result, DISTANCE, new int[][] {{1, 0}, {0, 1}, {-1, 0}, {0, -1}}, 3, "73-7_railway_");
+	}
+
+	/** 73-11: a station over 1,000 blocks away, down a steep hill first: a way is found and laid to the end. */
+	static void longWay(Session s, CaseResult.Builder result) {
+		lines(s, result, 1_400, new int[][] {{-1, 0}}, 1, "73-11_long_railway_");
+	}
+
+	private static void lines(Session s, CaseResult.Builder result, int distance, int[][] ways, int enough, String picture) {
 		ClientGameTestContext context = s.context;
 		TestSingleplayerContext world = context.worldBuilder().adjustSettings(PostScreenshots::normalWorld).create();
 		int done = 0;
@@ -114,7 +127,6 @@ final class ClientRailBuilderCases {
 			TradeExpansionConfig.get().route.railBuildSpeed = 20;
 			world.getServer().runCommand("time set 6000");
 			world.getServer().runCommand("gamemode spectator @a");
-			int[][] ways = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
 			BlockPos[][] ends = new BlockPos[ways.length][];
 			RailWorks.Work[] works = new RailWorks.Work[ways.length];
 			for (int i = 0; i < ways.length; i++) {
@@ -124,13 +136,13 @@ final class ClientRailBuilderCases {
 					ServerLevel level = server.overworld();
 					BlockPos spawn = level.getRespawnData().pos();
 					BlockPos a = ground(level, spawn.getX() + way[0] * 20, spawn.getZ() + way[1] * 20);
-					BlockPos b = ground(level, spawn.getX() + way[0] * DISTANCE, spawn.getZ() + way[1] * DISTANCE);
+					BlockPos b = ground(level, spawn.getX() + way[0] * distance, spawn.getZ() + way[1] * distance);
 					if (a == null || b == null) return;
 					level.setBlock(a, ModBlocks.STATION.defaultBlockState(), Block.UPDATE_ALL);
 					level.setBlock(b, ModBlocks.STATION.defaultBlockState(), Block.UPDATE_ALL);
 					level.setBlock(a.above(), Blocks.CHEST.defaultBlockState(), Block.UPDATE_ALL);
 					Container chest = HopperBlockEntity.getContainerAt(level, a.above());
-					for (int slot = 0; slot < 27; slot++) chest.setItem(slot, new ItemStack(slot < 20 ? Items.RAIL : slot < 22 ? Items.POWERED_RAIL : slot < 24 ? Items.REDSTONE_TORCH : Items.OAK_PLANKS, 64));
+					fill(chest);
 					ends[n] = new BlockPos[] {a, b};
 					works[n] = RailBuilder.begin(player(server), level, a, b, -1, chest);
 				});
@@ -141,13 +153,14 @@ final class ClientRailBuilderCases {
 			long worst = 0;
 			int waited = 0;
 			boolean going = true;
-			while (going && waited < 3000) {
+			while (going && waited < 3000 + distance * 3) {
 				context.waitTicks(5);
 				waited += 5;
 				going = world.getServer().computeOnServer(server -> {
 					boolean any = false;
 					for (int i = 0; i < works.length; i++) {
 						if (works[i] == null) continue;
+						if (distance > DISTANCE && HopperBlockEntity.getContainerAt(server.overworld(), ends[i][0].above()) instanceof Container chest) fill(chest); // one chest is not enough
 						any |= RailWorks.get(server).works().contains(works[i]) && works[i].state() == RailWorks.State.WORKING;
 						BlockPos at = works[i].at();
 						if (lines.get(i).isEmpty() || !lines.get(i).getLast().equals(at)) lines.get(i).add(at);
@@ -172,13 +185,13 @@ final class ClientRailBuilderCases {
 						ends[i][0].toShortString(), ends[i][1].toShortString(), work.state(), work.place().toShortString(), work.laid, straight);
 				Vec3 target = Vec3.atCenterOf(finished ? lines.get(i).get(lines.get(i).size() * 2 / 3) : work.place());
 				PostScreenshots.view(context, world, target.add(16, 22, 16), target);
-				screenshot(context, result, "73-7_railway_" + i);
+				screenshot(context, result, picture + i);
 			}
 			check(!wasted, "a railway stopped after rails were laid (see the log)");
 		} finally {
 			TradeExpansionConfig.get().route.railBuildSpeed = before;
 			world.close();
 		}
-		check(done >= 3, "only " + done + " of the railways were finished (see the log)");
+		check(done >= enough, "only " + done + " of the railways were finished (see the log)");
 	}
 }

@@ -402,6 +402,8 @@ public class ClientChecklistTests implements FabricClientGameTest {
 				false, ClientExplorerCases::realSites));
 		cases.add(new ClientCase("rail_normal_world", List.of("73-7"), "決まったシードの普通の世界で、4つの向きに約350ブロックの線路を敷き、3本以上が駅まで届き、届かない時は線路を使わないこと（届いた数・線路の長さ・いちばん遅い tick はログに出る。画像あり）",
 				false, ClientRailBuilderCases::normalWorld));
+		cases.add(new ClientCase("rail_long_world", List.of("73-11"), "決まったシードの普通の世界で、約1,400ブロック先の駅へ、急な坂を下る所から始まる線路を1本、途中で止まらずに最後まで敷くこと（チェストの材料は足し続ける。見た目は画像で確認）",
+				false, ClientRailBuilderCases::longWay));
 		cases.add(new ClientCase("picture_normal_world", List.of("65-17", "64-14", "22-54", "22-59"), "決まったシードの普通の世界で、おすすめの場所が水の中でないこと。村の屋台のまわりに木組みの家と作業場の飾りを置けること（場所・手帳の地図・家の外と中・飾りの見た目は画像で見る）",
 				false, ClientVillagePictureCases::normalWorld));
 		cases.add(new ClientCase("where_show_natural_village", List.of("11-2"),

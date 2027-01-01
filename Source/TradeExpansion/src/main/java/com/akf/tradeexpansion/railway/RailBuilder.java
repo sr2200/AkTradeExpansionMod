@@ -428,6 +428,9 @@ public final class RailBuilder {
 			return false;
 		}
 		if (next != null && terrain.look(next.x(), next.y(), next.z()) < 0) {
+			BlockPos p = new BlockPos(next.x(), next.y(), next.z());
+			TradeExpansionConfig.logPlay("RAILWORK {} way blocked at {}: {} on {} under {}, laid={}", work.ownerName, p.toShortString(),
+					level.getBlockState(p).getBlock(), level.getBlockState(p.below()).getBlock(), level.getBlockState(p.above()).getBlock(), work.laid);
 			work.replan();
 			return false;
 		}
@@ -474,7 +477,8 @@ public final class RailBuilder {
 	}
 
 	/**
-	 * Beside the rail, where a redstone torch powers it: free, on firm ground, and not where the line goes on. On a
+	 * Beside the rail, where a redstone torch powers it: free, on firm ground, and not where the line goes on
+	 * (also two below: the block under the torch would be in its way, where a line winds down a hill). On a
 	 * bridge ({@code blocks} to spare) a block for the torch is added.
 	 */
 	private static BlockPos torchSpot(Work work, ServerLevel level, ServerPlayer owner, BlockPos pos, Shape shape, boolean blocks) {
@@ -486,7 +490,7 @@ public final class RailBuilder {
 			boolean open = RailTerrain.clear(under);
 			if (!RailTerrain.clear(state) || under.hasBlockEntity() || !open && !under.isFaceSturdy(level, p.below(), Direction.UP)) continue;
 			if (!level.mayInteract(owner, p)) continue;
-			if (work.queue.stream().limit(16).anyMatch(c -> c.x() == p.getX() && c.z() == p.getZ() && Math.abs(c.y() - p.getY()) <= 1)) continue;
+			if (work.queue.stream().anyMatch(c -> c.x() == p.getX() && c.z() == p.getZ() && Math.abs(c.y() - p.getY()) <= 2)) continue;
 			if (!open) return p;
 			if (bridge == null) bridge = p;
 		}

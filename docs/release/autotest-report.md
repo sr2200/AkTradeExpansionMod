@@ -2,8 +2,8 @@
 
 `autotest.bat`（`Source/TradeExpansion`）が作る生成物です。手で直さないでください。結果はチェックリスト（`ingame-checklist.md`）の各項目にも書き込まれます。
 
-- サーバー：バージョン 1.0.1-dev.290+26.4.1、2027-01-01 10:27、367 件中 0 件失敗
-- クライアント：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 10:19、219 件中 0 件失敗
+- サーバー：バージョン 1.0.1-dev.295+26.4.1、2027-01-01 10:45、367 件中 0 件失敗
+- クライアント：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 10:19、220 件中 0 件失敗
 - クライアント（Mod Menu・YACL なし）：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 09:35、3 件中 0 件失敗
 - クライアント（Mod Menu だけ）：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 09:35、2 件中 0 件失敗
 - クライアント（YACL だけ）：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 09:35、2 件中 0 件失敗
@@ -13,7 +13,7 @@
 - クライアント（Xaero's Minimap）：バージョン 1.0.1-dev.289+26.4.1、2027-01-01 09:36、2 件中 0 件失敗
 - クライアント（AK Spare Earth）：バージョン 1.0.1-dev.250+26.4.1、2026-12-31 13:08、2 件中 0 件失敗
 - クライアント（建物の画像）：バージョン 1.0.1-dev.207+26.4.1、2026-12-30 10:05、2 件中 0 件失敗
-- チェックリスト 810 項目のうち、今回 自動で完了 265・一部を確認 474・失敗 0
+- チェックリスト 811 項目のうち、今回 自動で完了 265・一部を確認 475・失敗 0
 
 ## すべての項目
 
@@ -514,7 +514,6 @@
 | 61-3・61-9 | `shop_screen` | クライアント | ✔ | 店の棚（サーバーで置いて品と売上を入れたもの）を開くと、右の欄に選んだ品の相場「相場：1個 ○c」と売上が出て、「早く売る」「ふつう」「高く売る」のボタンに相場の 95%・105%・120% の値段が出て、「高く売る」を押すとサーバーの値段がその値段になって値段の欄にも入り、5つの大きさ×日本語・英語で文字が重ならないこと（値段の入力・村人の客が買う所・受け取るボタンは見ていない） |
 | 61-1 | `shop_shelf_look` | クライアント | ✔ | 店の棚（サーバーで置いてプレイヤーの方に向けたもの）が専用のテクスチャ（天板・正面の緑の布と金貨・側面・奥の日よけ・並べた品）で描かれ、モデルが見つからない形になっていないこと（画像は人が見る。レシピは見ていない） |
 | 61-10・61-13 | `shop_buy_screen` | クライアント | ✔ | ほかのプレイヤーの店の棚（サーバーで置いて品を2つ入れたもの）を開くと買う画面が開き、左の一覧に品と「○c・残りN」、右に「1個 ○c」が出て、「1個買う」を押すとサーバーの棚が1個減って一覧の残りも減り、5つの大きさ×日本語・英語で文字が重ならないこと（まとめて買う・数の入力・カードでの支払いは見ていない） |
-| 73-8 | `rail_screen` | クライアント | ✔ | 全部 |
 | 51-6 | `coach_screen` | クライアント | ✔ | 全部 |
 | 22-22・22-25 | `town_build_reasons` | クライアント | ✔ | 全部 |
 | 22-23b | `town_build_reasons` | クライアント | ✔ | 資材が足りない時に「建てる」のツールチップが「資材があと N 個必要です」になり（資材が4種類の建物でも、右の欄に4つとも数が出て、ツールチップに足りない資材ごとの数が出る）、development.requireMaterials を OFF にすると押せること（資材の数の倍率は見ていない） |
@@ -600,10 +599,12 @@
 | 13-2 | `dedicated_server_one_player` | クライアント | ✔ | 全部 |
 | 14-6 | `version_mismatch` | クライアント | ✔ | 専用サーバー（このプロセスの中で起動）に、通信の版を1つ上にして答えるクライアントで接続すると、入る前に切断され、切断の画面にサーバーの版とクライアントの版が出ること（本当に別の版の jar で入るところ・Mod が入っていないクライアントは見ていない） |
 | 68-9・63-68・63-72・63-74 | `explorer_real_sites` | クライアント | ✔ | 普通の世界（決まったシード）で、既定の8つの遺跡を近く（3,000 ブロック）から探すと、見つかった場所に本当にその構造物があり、広さの中にあること、冒険の依頼と地図屋の目的地がどれも市場から 3,000 ブロック以内であること、前に出した場所は、ゲーム本体が地図の印を忘れた後でも避けて別の場所になること、近くに無い種類ばかりの中に近くにある種類を1つ混ぜても、探検の依頼が10日とも出ること（遊びながら探した時の重さは見ていない） |
-| 73-7 | `rail_normal_world` | クライアント | ✔ | 決まったシードの普通の世界で、4つの向きに約350ブロックの線路を敷き、3本以上が駅まで届き、届かない時は線路を使わないこと（届いた数・線路の長さ・いちばん遅い tick はログに出る。画像あり） |
 | 65-17・64-14・22-54・22-59 | `picture_normal_world` | クライアント | ✔ | 決まったシードの普通の世界で、おすすめの場所が水の中でないこと。村の屋台のまわりに木組みの家と作業場の飾りを置けること（場所・手帳の地図・家の外と中・飾りの見た目は画像で見る） |
 | 11-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの普通の世界で、生成された村の中で where show をすると、緑の点（村の範囲）が村の構造物の枠の辺の上に、地面（いちばん上のブロック＋0.3）に届くこと（見やすさは画像で確認） |
 | 6-1・6-2 | `where_show_natural_village` | クライアント | ✔ | 決まったシードの世界で、スポーンの近くの村（最大7つ）のどれかに生成された屋台の建物があり、交易所のまわりに樽・干し草・ランタン・柵があり、建物の床（7×7）の上に草や花が無いこと。交易所の正面が建物の入口に向き、交易所と入口の間に通れないブロックが無く、入口の外に村の道（土の道）があること（村の種類ごとには見ていない。建物が道や家と自然につながって見えるかは画像で確認） |
+| 73-8 | `rail_screen` | クライアント | ✔ | 全部 |
+| 73-7 | `rail_normal_world` | クライアント | ✔ | 決まったシードの普通の世界で、4つの向きに約350ブロックの線路を敷き、3本以上が駅まで届き、届かない時は線路を使わないこと（届いた数・線路の長さ・いちばん遅い tick はログに出る。画像あり） |
+| 73-11 | `rail_long_world` | クライアント | ✔ | 決まったシードの普通の世界で、約1,400ブロック先の駅へ、急な坂を下る所から始まる線路を1本、途中で止まらずに最後まで敷くこと（チェストの材料は足し続ける。見た目は画像で確認） |
 | 20-4・25-1 | `log_has_no_mod_errors` | クライアント | ✔ | 全部 |
 | 1-1 | `startup_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | 全部 |
 | 15-3 | `trade_without_modmenu_yacl` | クライアント（Mod Menu・YACL なし） | ✔ | Mod Menu・YACL を外した開発用の起動構成（テスト用の Mod は入っている）で、新しいワールドに入って村に交易所を置き、交易画面で1つ買い1つ売れることのみ（配布 jar だけの起動構成では見ていない） |
@@ -1046,14 +1047,6 @@
 - 61-1 `shop_shelf_look`：[61-1_shop_shelf_look.png](../../Source/TradeExpansion/build/autotest/screenshots/61-1_shop_shelf_look.png)
 - 61-10・61-13 `shop_buy_screen`：[61-10_shop_buy.png](../../Source/TradeExpansion/build/autotest/screenshots/61-10_shop_buy.png)
 - 61-10・61-13 `shop_buy_screen`：[61-13_shop_buy_en.png](../../Source/TradeExpansion/build/autotest/screenshots/61-13_shop_buy_en.png)
-- 73-8 `rail_screen`：[73-8_rail_list_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_ja_jp.png)
-- 73-8 `rail_screen`：[73-8_rail_blocked_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_ja_jp.png)
-- 73-8 `rail_screen`：[73-8_rail_list_ja_jp_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_ja_jp_gui4.png)
-- 73-8 `rail_screen`：[73-8_rail_blocked_ja_jp_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_ja_jp_gui4.png)
-- 73-8 `rail_screen`：[73-8_rail_list_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_en_us.png)
-- 73-8 `rail_screen`：[73-8_rail_blocked_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_en_us.png)
-- 73-8 `rail_screen`：[73-8_rail_list_en_us_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_en_us_gui4.png)
-- 73-8 `rail_screen`：[73-8_rail_blocked_en_us_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_en_us_gui4.png)
 - 51-6 `coach_screen`：[51-6_coach_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/51-6_coach_ja_jp.png)
 - 51-6 `coach_screen`：[51-6_coach_ja_jp_854x480_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/51-6_coach_ja_jp_854x480_gui4.png)
 - 51-6 `coach_screen`：[51-6_coach_none_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/51-6_coach_none_ja_jp.png)
@@ -1338,10 +1331,6 @@
 - 14-1・14-5 `dedicated_server_one_player`：[14-1_dedicated_trade_screen.png](../../Source/TradeExpansion/build/autotest/screenshots/14-1_dedicated_trade_screen.png)
 - 13-2 `dedicated_server_one_player`：[13-2_settings_on_server.png](../../Source/TradeExpansion/build/autotest/screenshots/13-2_settings_on_server.png)
 - 14-6 `version_mismatch`：[14-6_version_mismatch.png](../../Source/TradeExpansion/build/autotest/screenshots/14-6_version_mismatch.png)
-- 73-7 `rail_normal_world`：[73-7_railway_0.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_0.png)
-- 73-7 `rail_normal_world`：[73-7_railway_1.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_1.png)
-- 73-7 `rail_normal_world`：[73-7_railway_2.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_2.png)
-- 73-7 `rail_normal_world`：[73-7_railway_3.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_3.png)
 - 65-17・64-14・22-54・22-59 `picture_normal_world`：[65-17_map.png](../../Source/TradeExpansion/build/autotest/screenshots/65-17_map.png)
 - 65-17・64-14・22-54・22-59 `picture_normal_world`：[22-54_village_quest_hall.png](../../Source/TradeExpansion/build/autotest/screenshots/22-54_village_quest_hall.png)
 - 65-17・64-14・22-54・22-59 `picture_normal_world`：[22-54_village_quest_hall_in1.png](../../Source/TradeExpansion/build/autotest/screenshots/22-54_village_quest_hall_in1.png)
@@ -1378,6 +1367,21 @@
 - 65-17・64-14・22-54・22-59 `picture_normal_world`：[65-17_spot3.png](../../Source/TradeExpansion/build/autotest/screenshots/65-17_spot3.png)
 - 11-2 `where_show_natural_village`：[11-2_where_show_village.png](../../Source/TradeExpansion/build/autotest/screenshots/11-2_where_show_village.png)
 - 6-1・6-2 `where_show_natural_village`：[6-1_generated_stall.png](../../Source/TradeExpansion/build/autotest/screenshots/6-1_generated_stall.png)
+- 73-8 `rail_screen`：[73-8_rail_list_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_ja_jp.png)
+- 73-8 `rail_screen`：[73-8_rail_blocked_ja_jp.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_ja_jp.png)
+- 73-8 `rail_screen`：[73-8_rail_list_ja_jp_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_ja_jp_gui4.png)
+- 73-8 `rail_screen`：[73-8_rail_blocked_ja_jp_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_ja_jp_gui4.png)
+- 73-8 `rail_screen`：[73-8_rail_too_far_ja_jp_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_too_far_ja_jp_gui4.png)
+- 73-8 `rail_screen`：[73-8_rail_list_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_en_us.png)
+- 73-8 `rail_screen`：[73-8_rail_blocked_en_us.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_en_us.png)
+- 73-8 `rail_screen`：[73-8_rail_list_en_us_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_list_en_us_gui4.png)
+- 73-8 `rail_screen`：[73-8_rail_blocked_en_us_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_blocked_en_us_gui4.png)
+- 73-8 `rail_screen`：[73-8_rail_too_far_en_us_gui4.png](../../Source/TradeExpansion/build/autotest/screenshots/73-8_rail_too_far_en_us_gui4.png)
+- 73-7 `rail_normal_world`：[73-7_railway_0.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_0.png)
+- 73-7 `rail_normal_world`：[73-7_railway_1.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_1.png)
+- 73-7 `rail_normal_world`：[73-7_railway_2.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_2.png)
+- 73-7 `rail_normal_world`：[73-7_railway_3.png](../../Source/TradeExpansion/build/autotest/screenshots/73-7_railway_3.png)
+- 73-11 `rail_long_world`：[73-11_long_railway_0.png](../../Source/TradeExpansion/build/autotest/screenshots/73-11_long_railway_0.png)
 - 1-1 `startup_without_modmenu_yacl`：[1-1_title_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/1-1_title_without_modmenu_yacl.png)
 - 15-3 `trade_without_modmenu_yacl`：[15-3_bought_without_modmenu_yacl.png](../../Source/TradeExpansion/build/autotest/screenshots/15-3_bought_without_modmenu_yacl.png)
 - 1-6 `startup_modmenu_without_yacl`：[1-2_mod_list.png](../../Source/TradeExpansion/build/autotest/screenshots/1-2_mod_list.png)
