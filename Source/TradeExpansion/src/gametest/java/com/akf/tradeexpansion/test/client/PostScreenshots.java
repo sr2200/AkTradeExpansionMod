@@ -676,6 +676,16 @@ final class PostScreenshots {
 	}
 
 	private static void boardShot(ClientGameTestContext context, TestSingleplayerContext world, Village village, Path dir) {
+		// Calmer prices than for the graph: with those the board tells of gains no player sees (+742%)
+		world.getServer().runOnServer(server -> {
+			MarketRegistry registry = MarketRegistry.get(server);
+			for (Market m : registry.all()) {
+				long now = MarketUpkeep.touch(server.overworld(), m);
+				m.goods().values().forEach(state -> state.setPressure(state.pressure() * 0.25));
+				m.refresh(now);
+			}
+			registry.setDirty();
+		});
 		MarketScreen screen = openMarket(context, world, village);
 		context.clickScreenButton("screen.ak_trade_expansion.tab.board");
 		context.waitTicks(20);
