@@ -177,6 +177,7 @@ final class ClientItemCases {
 			List<Item> expected = new ArrayList<>();
 			expected.add(ModBlocks.MARKET_STALL.asItem());
 			expected.add(ModBlocks.SIGNPOST.asItem());
+			expected.add(ModBlocks.RAIL_STAKE.asItem()); // C-9
 			expected.add(ModBlocks.STATION.asItem());
 			expected.add(ModBlocks.SHOP_SHELF.asItem()); // AA (v1.28)
 			expected.add(ModBlocks.COMPANY_STATUE.asItem()); // AF-10

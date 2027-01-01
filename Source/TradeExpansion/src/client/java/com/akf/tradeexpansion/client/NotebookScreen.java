@@ -680,21 +680,21 @@ public class NotebookScreen extends Screen {
 			// role, goods and route | status / home | purse.
 			int tx = x + 20;
 			int room = x + w - 2 - tx;
-			StaffTab.StatusText status = StaffTab.statusText(v);
+			StaffLabels.StatusText status = StaffLabels.statusText(v);
 			int sw = Math.min(font.width(status.text()), room / 3);
 			cutText(g, status.text(), x + w - 2 - sw, ry + 1, sw, statusColor(status.color()));
 			String purse = CoinItem.formatCopper(v.purse());
 			int pw = Math.min(font.width(purse), room / 3);
 			cutText(g, purse, x + w - 2 - pw, ry + 10, pw, COLOR_MUTED);
 			boolean carrier = v.role() == 0;
-			String goods = StaffTab.goodsName(v, stack).getString(); // v1.61: an explorer's site
-			String label = StaffTab.titledName(v).getString() + "：" + goods
-					+ (carrier ? " → " + StaffTab.destinationLabel(v).getString() : "");
+			String goods = StaffLabels.goodsName(v, stack).getString(); // v1.61: an explorer's site
+			String label = StaffLabels.titledName(v).getString() + "：" + goods
+					+ (carrier ? " → " + StaffLabels.destinationLabel(v).getString() : "");
 			cutText(g, label, tx, ry + 1, room - sw - 6, v.phase() == 4 ? COLOR_MUTED : COLOR_TEXT);
 			cutText(g, "＠" + v.homeName().getString(), tx, ry + 10, room - pw - 6, COLOR_MUTED);
 		}
 		if (hovered != null) {
-			List<Component> lines = new ArrayList<>(StaffTab.tooltip(hovered));
+			List<Component> lines = new ArrayList<>(StaffLabels.tooltip(hovered));
 			lines.add(2, Component.translatable("screen.ak_trade_expansion.staff.purse", CoinItem.formatCopper(hovered.purse())));
 			lines.add(Component.translatable("screen.ak_trade_expansion.notebook.staff.hint").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
 			g.setTooltipForNextFrame(font, MarketScreen.wrapTooltip(font, width, lines), Optional.empty(), mouseX, mouseY);

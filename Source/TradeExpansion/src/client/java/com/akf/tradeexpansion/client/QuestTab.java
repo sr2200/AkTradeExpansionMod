@@ -37,6 +37,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 import static com.akf.tradeexpansion.client.MarketScreen.*;
+import static com.akf.tradeexpansion.client.MarketTooltips.*;
 
 /**
  * The request tab of the trade screen (design J): the requests of the market with the selected one in the right

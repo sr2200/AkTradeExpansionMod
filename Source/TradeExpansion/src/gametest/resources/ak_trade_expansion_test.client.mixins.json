@@ -7,7 +7,7 @@
     "ClientPacketListenerMixin",
     "GuiRenderStateMixin",
     "GuiTextRenderStateAccessor",
-    "MarketScreenMixin",
+    "SellAllBoxMixin",
     "ThreadingImplMixin"
   ],
   "injectors": {

@@ -63,15 +63,15 @@ final class ClientUtil {
 	}
 
 	/**
-	 * The object that declares {@code name}: {@code target}, or one of its tab objects (fields of a type named "...Tab",
-	 * not the enum: the trade screen's StaffTab, TownTab and so on, split out of MarketScreen), so that tests keep
-	 * naming a tab's fields and methods on the screen.
+	 * The object that declares {@code name}: {@code target}, or one of the parts split out of it ({@link #part}: the trade
+	 * screen's TradeTab, SellAllBox and so on, the staff tab's StaffOrders ...; the first that has it), so that tests keep
+	 * naming a part's fields and methods on the screen.
 	 */
 	static Object holder(Object target, String name, boolean method) {
 		if (declares(target.getClass(), name, method)) return target;
 		for (Field f : target.getClass().getDeclaredFields()) {
 			Class<?> type = f.getType();
-			if (type.isEnum() || !type.getSimpleName().endsWith("Tab") || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+			if (!part(type) || java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
 			try {
 				f.setAccessible(true);
 				Object tab = f.get(target);
@@ -81,6 +81,13 @@ final class ClientUtil {
 			}
 		}
 		return target;
+	}
+
+	/** The types of the parts of the trade screen: "...Tab" (not the enum), its box and texts, and the staff tab's pages. */
+	private static boolean part(Class<?> type) {
+		String name = type.getSimpleName();
+		return !type.isEnum() && (name.endsWith("Tab") || name.startsWith("Staff") && type.getPackage() == MarketScreen.class.getPackage()
+				|| List.of("SellAllBox", "MarketTooltips", "MarketTitleRow").contains(name));
 	}
 
 	private static boolean declares(Class<?> type, String name, boolean method) {
@@ -98,12 +105,12 @@ final class ClientUtil {
 		}
 	}
 
-	/** A static int of {@code owner}, or of one of its tab classes (a field typed "...Tab") when the owner has none. */
+	/** A static int of {@code owner}, or of one of its parts ({@link #part}) when the owner has none. */
 	static int constant(Class<?> owner, String field) {
 		if (!declares(owner, field, false)) {
 			for (Field f : owner.getDeclaredFields()) {
 				Class<?> type = f.getType();
-				if (!type.isEnum() && type.getSimpleName().endsWith("Tab") && declares(type, field, false)) return (Integer) get(null, type, field);
+				if (part(type) && declares(type, field, false)) return (Integer) get(null, type, field);
 			}
 		}
 		return (Integer) get(null, owner, field);
@@ -422,6 +429,22 @@ final class ClientUtil {
 		s.world.getServer().runCommand(String.format(java.util.Locale.ROOT, "tp @a %.2f %.2f %.2f %.1f %.1f", x, y, z, rot[0], rot[1]));
 		s.context.waitTicks(3);
 		s.world.getConnection().waitForChunksRender();
+	}
+
+	/**
+	 * Back to the usual place, 2 south of the shared stall, when the player is near it: villagers push the player away, and
+	 * from elsewhere the trader in front of the stall may be in the line of a click.
+	 */
+	static void steady(Session s) {
+		if (s.world == null || s.stall == null) return;
+		double x = s.stall.getX() + 0.5, y = s.stall.getY(), z = s.stall.getZ() + 2.5;
+		double off = s.world.getServer().computeOnServer(server -> {
+			var p = player(server).position();
+			return Math.abs(p.y - y) > 1 ? 99 : Math.hypot(p.x - x, p.z - z);
+		});
+		if (off < 0.3 || off > 5) return;
+		AutotestReport.LOGGER.info("The player was pushed {} blocks away from the stall: back again", off);
+		teleport(s, x, y, z);
 	}
 
 	/** Waits (at most {@code ticks}) until the client matches. */

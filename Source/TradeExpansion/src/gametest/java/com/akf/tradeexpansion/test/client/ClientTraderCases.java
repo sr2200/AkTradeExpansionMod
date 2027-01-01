@@ -172,6 +172,7 @@ final class ClientTraderCases {
 		ClientGameTestContext context = s.context;
 		ClientChecklistTests.ensureStall(s);
 		context.setScreen(() -> null);
+		steady(s);
 		BlockPos feet = s.world.getServer().computeOnServer(server -> player(server).blockPosition());
 		net.minecraft.core.Direction[] sides = {net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.EAST,
 				net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.WEST};
@@ -181,9 +182,15 @@ final class ClientTraderCases {
 			for (net.minecraft.core.Direction side : sides) {
 				// The shared stall is 2 north of the player: the north one goes a little to the east of it.
 				BlockPos column = side == net.minecraft.core.Direction.NORTH ? feet.north(3).east(2) : feet.relative(side, 3);
+				steady(s);
 				BlockPos pos = s.world.getServer().computeOnServer(server -> {
 					holdStall(player(server));
-					return ground(server, column.getX(), column.getZ());
+					BlockPos at = ground(server, column.getX(), column.getZ());
+					// a villager or a hired hand standing there would be in the way
+					for (var mob : server.overworld().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(at).inflate(1))) {
+						if (!(mob instanceof com.akf.tradeexpansion.entity.TraderEntity)) mob.teleportTo(mob.getX() + 12, mob.getY(), mob.getZ() + 6);
+					}
+					return at;
 				});
 				// The middle of the ground block's top face (its centre may be behind a side face seen from the player).
 				float[] aim = context.computeOnClient(c -> {
@@ -196,7 +203,12 @@ final class ClientTraderCases {
 				context.getInput().pressKey(options -> options.keyUse);
 				context.waitTicks(5);
 				var state = s.world.getServer().computeOnServer(server -> server.overworld().getBlockState(pos));
-				check(state.is(ModBlocks.MARKET_STALL), "no stall was placed to the %s at %s (%s)", side, pos.toShortString(), state);
+				// Why not: somebody standing there (a block cannot be placed into a mob), another item in the hand, a screen in the way.
+				String why = state.is(ModBlocks.MARKET_STALL) ? "" : s.world.getServer().computeOnServer(server -> "in the way: "
+						+ server.overworld().getEntities(player(server), new AABB(pos).inflate(1.5)) + ", in hand: " + player(server).getMainHandItem()
+						+ ", at " + player(server).position()) + ", screen: " + context.computeOnClient(c -> String.valueOf(c.gui.screen()) + ", hit: "
+						+ (c.hitResult == null ? null : c.hitResult.getType() + " " + c.hitResult.getLocation()) + ", client hand: " + c.player.getMainHandItem());
+				check(state.is(ModBlocks.MARKET_STALL), "no stall was placed to the %s at %s (%s; %s)", side, pos.toShortString(), state, why);
 				placed.add(pos);
 				var facing = state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
 				check(facing == side.getOpposite(), "the stall placed to the %s faces %s, not the player (%s)", side, facing, side.getOpposite());

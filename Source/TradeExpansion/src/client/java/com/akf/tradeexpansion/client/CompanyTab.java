@@ -471,7 +471,7 @@ final class CompanyTab {
 				extractShare(g, font, scroll + row - first, lx, ly + (row + 1) * ROW_H, listW, mouseX, mouseY);
 			}
 			if (data.shares().isEmpty()) {
-				StaffTab.wrapped(g, font, Component.translatable(TradeResult.COMPANY_PLACE.translationKey()), lx + 4, ly + (1 + first) * ROW_H + 4, listW - 14, 40, COLOR_WHITE);
+				StaffLabels.wrapped(g, font, Component.translatable(TradeResult.COMPANY_PLACE.translationKey()), lx + 4, ly + (1 + first) * ROW_H + 4, listW - 14, 40, COLOR_WHITE);
 			}
 		}
 		extractPanel(g, font, view, px, y);
@@ -573,7 +573,7 @@ final class CompanyTab {
 		}
 		int days = trend ? c.trendDays() : c.policyDays();
 		if (days > 0) screen.fit(g, Component.translatable(K + (trend ? "trend.days" : "policy.days"), days).getString(), px, y + 34, PANEL_W, trend ? COLOR_TEXT : COLOR_WARNING, false);
-		StaffTab.wrapped(g, font, Component.translatable(K + (trend ? "trend.rules" : "policy.rules")), px, y + 45, PANEL_W, 60, COLOR_DARK);
+		StaffLabels.wrapped(g, font, Component.translatable(K + (trend ? "trend.rules" : "policy.rules")), px, y + 45, PANEL_W, 60, COLOR_DARK);
 	}
 
 	// ---- AF-5: the challenge and the match ----
@@ -642,18 +642,18 @@ final class CompanyTab {
 		}
 		screen.fit(g, Component.translatable(m.accepted() ? K + "match.left" : K + "match.answer", m.daysLeft()).getString(), px, y + 34, PANEL_W, COLOR_TEXT, false);
 		screen.fit(g, Component.translatable(K + "funds", CoinItem.formatCopper(view.funds())).getString(), px, y + 44, PANEL_W, COLOR_TEXT, false);
-		StaffTab.wrapped(g, font, Component.translatable(K + "match.rules"), px, y + 55, PANEL_W, m.accepted() ? 64 : 50, COLOR_DARK);
+		StaffLabels.wrapped(g, font, Component.translatable(K + "match.rules"), px, y + 55, PANEL_W, m.accepted() ? 64 : 50, COLOR_DARK);
 	}
 
 	private void extractFounding(GuiGraphicsExtractor g, Font font, int lx, int ly, int listW, int rows, int px, int y) {
 		CompanyS2C.Terms t = data.terms();
 		int needs = ly + rows * ROW_H - 38;
-		StaffTab.wrapped(g, font, Component.translatable(K + "about"), lx + 4, ly + 4, listW - 14, needs - ly - 6, COLOR_WHITE);
+		StaffLabels.wrapped(g, font, Component.translatable(K + "about"), lx + 4, ly + 4, listW - 14, needs - ly - 6, COLOR_WHITE);
 		need(g, t.rank(), Component.translatable(K + "need.rank"), lx, needs, listW);
 		need(g, t.reputation(), Component.translatable(K + "need.reputation", levelName(t.minLevel())), lx, needs + 12, listW);
 		need(g, t.place(), Component.translatable(K + "need.place"), lx, needs + 24, listW);
 		screen.fit(g, Component.translatable(K + "name").getString(), px, y + 38, PANEL_W, COLOR_TEXT, false);
-		StaffTab.wrapped(g, font, Component.translatable(K + "name.hint"), px, y + 68, PANEL_W, 36, COLOR_DARK);
+		StaffLabels.wrapped(g, font, Component.translatable(K + "name.hint"), px, y + 68, PANEL_W, 36, COLOR_DARK);
 	}
 
 	private void need(GuiGraphicsExtractor g, boolean met, Component text, int lx, int y, int listW) {
@@ -666,7 +666,7 @@ final class CompanyTab {
 			return;
 		}
 		if (mode != Mode.PAGE) {
-			StaffTab.wrapped(g, font, mode == Mode.CLOSE ? Component.translatable(K + "close.ask")
+			StaffLabels.wrapped(g, font, mode == Mode.CLOSE ? Component.translatable(K + "close.ask")
 					: mode == Mode.STATUE ? Component.translatable(K + "statue.ask", CoinItem.formatCopper(data.terms().statueCost()))
 					: Component.translatable(K + "dissolve.ask", CoinItem.formatCopper(view.funds())), px, y + 38, PANEL_W, 66, mode == Mode.STATUE ? COLOR_TEXT : COLOR_WARNING);
 			return;

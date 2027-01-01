@@ -4799,8 +4799,17 @@ src/main/java/com/akf/tradeexpansion/        ★共通（サーバー・クラ�
 
 src/client/java/com/akf/tradeexpansion/client/   ★クライアント専用
 ├─ TradeExpansionClient.java      ✅ … ClientModInitializer（MenuScreens.register、S2C受信の登録）
-├─ MarketScreen.java              ✅ … 購入・売却・両替タブ、一覧・数量・プレビュー・相場グラフ、まとめて売る、支払い方法の切り替え（一覧は画面クラス内で直接描画）。ほかのタブは下のクラスに分けた（2026-12-17、1.0 に向けたリファクタリング）
-├─ StaffTab.java                  ✅ … 交易画面の「雇い人」タブ（一覧・雇う手順・所持金と品の出し入れ。Q-3、v0.48）
+├─ MarketScreen.java              ✅ … 交易画面の枠：タブの切り替え、支払い方法、受け取ったパケット、クリック・スクロールとスクロールバー、文字を縮める道具。中身は下のクラスに分けた（タブは 2026-12-17、残りは 2027-01-01）
+├─ TradeTab.java                  ✅ … 「購入」「売却」タブ（商品の一覧・数量・プレビュー・確定・相場グラフ。A-4）
+├─ ExchangeTab.java               ✅ … 「両替」タブ（コインの両替 E-3 と鋳造所 N-4）
+├─ SellAllBox.java                ✅ … 「まとめて売る」の確認の枠（A-4、v0.32）
+├─ MarketTooltips.java            ✅ … 商品の行・市場名・評判のツールチップと、流行・商会・残り日数の文（ほかのタブも使う）
+├─ MarketTitleRow.java            ✅ … 題の行（市場名・評判・流行）、所持金の表示と内訳、状態の行
+├─ StaffTab.java                  ✅ … 交易画面の「雇い人」タブ（一覧・雇う手順・所持金と品の出し入れ。Q-3、v0.48）。下の4つに分けた（2027-01-01）
+├─ StaffOrders.java               ✅ … 番頭の注文（掘り出し物 Q-2・株 Y-6）の一覧と、注文を決めるページの文
+├─ StaffPickLists.java            ✅ … 雇う時に選ぶ一覧（品・行き先・探検家の遺跡）の描画
+├─ StaffSummary.java              ✅ … 雇う前の説明のページの文（すること・見込み・費用）
+├─ StaffLabels.java               ✅ … 雇い人の名前・状態・ツールチップの文と色（商人の手帳も使う）
 ├─ TownTab.java                   ✅ … 「発展」タブ（発展度・建物の一覧・寄付・杭・建物の段階。N-6）
 ├─ BankTab.java                   ✅ … 「銀行」タブ（口座 E-7・宝くじ X・株 Y を右の欄のボタンで切り替える）
 ├─ BoardTab.java                  ✅ … 「掲示板」タブ（「市場」「競り」「お知らせ」の切り替え、近くの市場と相場、選んだ市場の商品。I章）
@@ -4828,7 +4837,7 @@ src/client/java/com/akf/tradeexpansion/client/   ★クライアント専用
 │   └─ GoodsManagerScreen.java    ✅ … 設定画面の「追加の商品と消耗品」：アイコンから商品・消耗品を選んで追加・削除（v0.27、Q53）
 ├─ mixin/client/MerchantScreenMixin.java ✅ … 村人の取引画面にコインの代金を表示（14a。`ak_trade_expansion.client.mixins.json`）
 ├─ TraderRenderer.java           ✅ … 商人NPCの描画（村人のモデル＋行商人の服、段階10）
-└─ （widget/ への分離は見送り。一覧は今も MarketScreen の中で描画する）
+└─ （widget/ への分離は見送り。一覧は各タブのクラスの中で描画する）
 ```
 
 上の図にまだ無いクラス（v2.17 の照合で足した。設定の `SettingGuide` は v2.18。役目は各クラスの Javadoc と、各機能の章の「実装」の行）：

@@ -23,6 +23,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 import static com.akf.tradeexpansion.client.MarketScreen.*;
+import static com.akf.tradeexpansion.client.MarketTooltips.*;
 
 /**
  * The bulletin board tab of the trade screen (design I), in three views (v2.31): the nearby markets with their deals (or

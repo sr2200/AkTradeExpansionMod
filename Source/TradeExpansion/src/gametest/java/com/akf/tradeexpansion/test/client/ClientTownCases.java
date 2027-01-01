@@ -1227,6 +1227,7 @@ final class ClientTownCases {
 			for (Case c : list) {
 				context.setScreen(() -> null);
 				context.waitTicks(2);
+				steady(s);
 				context.getInput().lookAt(c.core());
 				context.waitTicks(2);
 				context.getInput().pressKey(options -> options.keyUse);
