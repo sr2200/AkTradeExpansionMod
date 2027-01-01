@@ -4,7 +4,8 @@ import com.akf.tradeexpansion.market.Market;
 import com.akf.tradeexpansion.network.RailWorkC2S;
 import com.akf.tradeexpansion.network.RailWorkS2C;
 import com.akf.tradeexpansion.railway.RailBuilder;
-import com.akf.tradeexpansion.railway.RailClearing.Allowed;
+import com.akf.tradeexpansion.railway.RailLine;
+import com.akf.tradeexpansion.railway.RailOptions;
 import com.akf.tradeexpansion.railway.RailWorks;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import com.mojang.serialization.JsonOps;
@@ -33,7 +34,7 @@ import static com.akf.tradeexpansion.test.server.AutotestCheck.that;
 import static com.akf.tradeexpansion.test.server.ServerCase.partial;
 
 /** C-9 (v2.27): railways laid by a station (checklist chapter 73). */
-final class ServerRailBuilderCases {
+public final class ServerRailBuilderCases {
 	private static final int LENGTH = 280;
 
 	private ServerRailBuilderCases() {
@@ -52,7 +53,245 @@ final class ServerRailBuilderCases {
 		cases.add(partial("rail_clears_way", List.of("73-12", "73-13"),
 				"線路の通り道（幅1の地面）に木と松明がある時：両方 OFF なら止まって何も変わらないこと。ON でも、板材が触れている木は切らずに止まること。板材を外すと、木を丸ごと切って原木がすべてチェストに入り、松明は線路の横に移って、駅まで敷けること（テスト用の地面と木。見た目は見ていない）",
 				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> clearsWay(c, player))));
+		cases.add(partial("rail_up_a_bridge", List.of("73-20"),
+				"幅1の地面から、橋を上って2段高い地面（土の道）へ進む所で、坂のパワードレールが外れて落ちないこと（敷いた線路がすべて残っている。テスト用の地面）",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> upABridge(c, player))));
+		cases.add(partial("rail_river", List.of("73-22", "73-20"),
+				"幅9ブロックの川に橋をかけると、真ん中の5ブロックは水面の上が2ブロック空き、村人の乗ったボートが下を通り抜けられること。両側が土の壁の坂でも、パワードレールが土台の下のトーチで光ること（テスト用の川と坂）",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> river(c, player))));
+		cases.add(partial("rail_tunnel", List.of("73-15", "73-19"),
+				"通り道を石の山がふさいでいる時：「山を掘る」がオフなら止まること。オンなら掘って通り、出た丸石がチェストに入り、山の中の水と板材とそのまわりは変わらず、壁のくぼみに松明が置かれ、パワードレールも光っていること（テスト用の山）",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> tunnel(c, player))));
+		cases.add(partial("rail_high_bridge", List.of("73-16", "73-17", "73-18", "73-19"),
+				"ほかの線路が横切り、深さ8ブロックの谷がある幅1の地面で：「高い橋」がオフなら谷で止まること。オンなら、ほかの線路の上を3ブロック空けた橋で越え、谷に柱のある橋をかけ、「松明で照らす」で松明を置いて届くこと。片付けると、敷いた線路・橋・柱・トーチがすべてチェストに戻り、ほかの線路は残ること（テスト用の地面）",
+				ctx -> ServerChapterCases.markets(ctx, new int[] {0}, (c, player, m) -> highBridge(c, player))));
 		return cases;
+	}
+
+	/** Starts a railway that is laid as soon as the way is known. */
+	private static RailWorks.Work begin(ServerPlayer player, ServerLevel level, BlockPos from, BlockPos to, long market, Container chest, RailOptions options) {
+		RailWorks.Work work = RailBuilder.begin(player, level, from, to, market, chest, options);
+		work.approved = true;
+		return work;
+	}
+
+	/** Every rail and torch that was laid is still there. */
+	private static RailLine complete(ServerLevel level, RailWorks data) {
+		RailLine line = data.lines().getLast();
+		for (RailLine.Part p : line.parts()) {
+			BlockState s = level.getBlockState(p.pos());
+			that(switch (p.kind()) {
+				case RAIL -> s.getBlock() instanceof BaseRailBlock && (!s.is(Blocks.POWERED_RAIL) || s.getValue(PoweredRailBlock.POWERED));
+				case BLOCK -> !s.isAir();
+				case REDSTONE_TORCH -> s.is(Blocks.REDSTONE_TORCH);
+				case TORCH -> s.is(Blocks.TORCH);
+			}, "%s is gone or dark at %s: %s", p.kind(), p.pos().toShortString(), s);
+			String low = low(level, p);
+			that(low == null, "%s", low);
+		}
+		return line;
+	}
+
+	/** What hangs too low over a rail, or null. */
+	public static String low(ServerLevel level, RailLine.Part p) {
+		BlockState s = level.getBlockState(p.pos());
+		if (p.kind() != RailLine.Kind.RAIL || !(s.getBlock() instanceof BaseRailBlock rail)) return null;
+		for (int up = 1; up <= (s.getValue(rail.getShapeProperty()).isSlope() ? 2 : 1); up++) {
+			BlockPos q = p.pos().above(up);
+			if (!level.getBlockState(q).getCollisionShape(level, q).isEmpty()) return level.getBlockState(q).getBlock() + " over the rail at " + p.pos().toShortString();
+		}
+		return null;
+	}
+
+	private record Lane(ServerLevel level, BlockPos from, BlockPos to, Container chest, List<BlockPos> placed) {
+	}
+
+	/** Stations at both ends of a lane of grass {@code length} long (built by {@code ground}), and a chest. */
+	private static Lane lane(ServerCtx c, int length, int rise, java.util.function.BiConsumer<BlockPos, List<BlockPos>> ground) {
+		ServerLevel level = c.level();
+		BlockPos from = c.center().offset(0, 12, 40), to = from.offset(length, rise, 0);
+		List<BlockPos> placed = new ArrayList<>();
+		c.config(cfg -> cfg.route.railBuildSpeed = 20);
+		java.util.Set<net.minecraft.world.level.ChunkPos> forced = new java.util.HashSet<>();
+		for (int dx = -1; dx <= length + 1; dx++) {
+			for (int dz = -8; dz <= 8; dz += 8) {
+				BlockPos q = from.offset(dx, 0, dz);
+				if (level.setChunkForced(q.getX() >> 4, q.getZ() >> 4, true)) forced.add(net.minecraft.world.level.ChunkPos.containing(q));
+			}
+		}
+		ground.accept(from, placed);
+		set(level, placed, from, ModBlocks.STATION);
+		set(level, placed, to, ModBlocks.STATION);
+		set(level, placed, from.above(), Blocks.CHEST);
+		c.atCleanUp(() -> {
+			RailWorks.get(c.server()).works().clear();
+			RailWorks.get(c.server()).lines().clear();
+			BlockPos.betweenClosed(from.offset(-2, -10, -6), to.offset(2, 19, 6)).forEach(p -> {
+				if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
+			});
+			forced.forEach(p -> level.setChunkForced(p.x(), p.z(), false));
+		});
+		return new Lane(level, from, to, HopperBlockEntity.getContainerAt(level, from.above()), placed);
+	}
+
+	/** 73-22: a river nine blocks wide: a boat with a rider passes under the bridge. 73-20: a trench with no room for torches beside the slope. */
+	private static void river(ServerCtx c, ServerPlayer player) {
+		Lane l = lane(c, 52, 6, (from, placed) -> {
+			for (int dx = 0; dx <= 52; dx++) {
+				boolean river = dx >= 12 && dx <= 20;
+				int high = Math.clamp(dx - 34, 0, 6);
+				for (int dz = -5; dz <= 5; dz++) {
+					if (river && Math.abs(dz) < 5) {
+						set(c.level(), placed, from.offset(dx, -2, dz), Blocks.STONE);
+						set(c.level(), placed, from.offset(dx, -1, dz), Blocks.WATER);
+					} else if (river || dz == 0) {
+						for (int h = -1; h < high; h++) set(c.level(), placed, from.offset(dx, h, dz), Blocks.DIRT);
+						if (high == 0) set(c.level(), placed, from.offset(dx, -1, dz), Blocks.DIRT);
+					}
+				}
+				// the trench: walls beside the slope, deep ground under it
+				if (dx >= 30) {
+					for (int dz = -2; dz <= 2; dz++) for (int h = -4; h < high + (dz == 0 ? 0 : 3); h++) set(c.level(), placed, from.offset(dx, h, dz), Blocks.DIRT);
+				}
+			}
+		});
+		l.chest.setItem(0, new ItemStack(Items.RAIL, 64));
+		l.chest.setItem(1, new ItemStack(Items.POWERED_RAIL, 64));
+		l.chest.setItem(2, new ItemStack(Items.REDSTONE_TORCH, 64));
+		l.chest.setItem(3, new ItemStack(Items.OAK_PLANKS, 64));
+		RailWorks data = RailWorks.get(c.server());
+		RailWorks.Work work = begin(player, l.level, l.from, l.to, -1, l.chest, RailOptions.NONE);
+		waitFor(c, 1200, "the railway over the river", () -> !data.works().contains(work), c1 -> {
+			complete(l.level, data);
+			for (int dx = 14; dx <= 18; dx++) for (int h = 0; h <= 1; h++) for (int dz = -4; dz <= 4; dz++) {
+				BlockPos p = l.from.offset(dx, h, dz);
+				that(l.level.getBlockState(p).isAir(), "no room for a boat at +%d, +%d, %d: %s", dx, h, dz, l.level.getBlockState(p));
+			}
+			int slope = 0;
+			for (int dx = 34; dx <= 40; dx++) for (int h = 0; h <= 6; h++) if (l.level.getBlockState(l.from.offset(dx, h, 0)).is(Blocks.POWERED_RAIL)) slope++;
+			that(slope >= 3, "%d powered rails on the slope in the trench", slope);
+			var boat = net.minecraft.world.entity.EntityTypes.OAK_BOAT.create(l.level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			boat.snapTo(l.from.getX() + 16.5, l.from.getY(), l.from.getZ() - 3, 0, 0);
+			l.level.addFreshEntity(boat);
+			var rider = net.minecraft.world.entity.EntityTypes.VILLAGER.create(l.level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			rider.setNoAi(true);
+			rider.snapTo(boat.getX(), boat.getY(), boat.getZ(), 0, 0);
+			l.level.addFreshEntity(rider);
+			rider.startRiding(boat, true, false);
+			float health = rider.getHealth();
+			c1.atCleanUp(() -> {
+				rider.discard();
+				boat.discard();
+			});
+			waitFor(c1, 300, "the boat under the bridge", () -> {
+				boat.setDeltaMovement(0, boat.getDeltaMovement().y, 0.15);
+				return boat.getZ() > l.from.getZ() + 2.5;
+			}, c2 -> that(rider.getVehicle() == boat && rider.getHealth() == health, "the rider was hurt or lost the boat"));
+		});
+	}
+
+	/** 73-20: the rail before a bridge that goes up leans on a block of that bridge. */
+	private static void upABridge(ServerCtx c, ServerPlayer player) {
+		Lane l = lane(c, 28, 2, (from, placed) -> {
+			for (int dx = 0; dx <= 28; dx++) set(c.level(), placed, from.offset(dx, dx < 14 ? -1 : 1, 0), dx == 14 ? Blocks.DIRT_PATH : Blocks.GRASS_BLOCK);
+		});
+		l.chest.setItem(0, new ItemStack(Items.RAIL, 64));
+		l.chest.setItem(1, new ItemStack(Items.POWERED_RAIL, 64));
+		l.chest.setItem(2, new ItemStack(Items.REDSTONE_TORCH, 64));
+		l.chest.setItem(3, new ItemStack(Items.OAK_PLANKS, 64));
+		RailWorks data = RailWorks.get(c.server());
+		RailWorks.Work work = begin(player, l.level, l.from, l.to, -1, l.chest, RailOptions.NONE);
+		waitFor(c, 1200, "the railway up the bridge", () -> !data.works().contains(work), c1 -> {
+			BlockPos slope = l.from.east(12);
+			that(l.level.getBlockState(slope).is(Blocks.POWERED_RAIL), "the rail below the bridge is not a powered one (the case does not test what it should): %s", l.level.getBlockState(slope));
+			complete(l.level, data);
+		});
+	}
+
+	/** 73-15, 73-19: a hill of stone across the lane, with water and planks in it. */
+	private static void tunnel(ServerCtx c, ServerPlayer player) {
+		Lane l = lane(c, 44, 0, (from, placed) -> {
+			for (int dx = 0; dx <= 44; dx++) set(c.level(), placed, from.offset(dx, -1, 0), Blocks.GRASS_BLOCK);
+			for (int dx = 8; dx <= 36; dx++) for (int dz = -5; dz <= 5; dz++) for (int h = -1; h <= 17; h++) set(c.level(), placed, from.offset(dx, h, dz), Blocks.STONE);
+			set(c.level(), placed, from.offset(16, 2, 0), Blocks.WATER);
+			set(c.level(), placed, from.offset(26, 0, 1), Blocks.OAK_PLANKS);
+		});
+		l.chest.setItem(0, new ItemStack(Items.RAIL, 64));
+		l.chest.setItem(1, new ItemStack(Items.POWERED_RAIL, 64));
+		l.chest.setItem(2, new ItemStack(Items.REDSTONE_TORCH, 64));
+		l.chest.setItem(3, new ItemStack(Items.TORCH, 64));
+		RailWorks data = RailWorks.get(c.server());
+		RailWorks.Work off = begin(player, l.level, l.from, l.to, -1, l.chest, RailOptions.NONE);
+		waitFor(c, 1200, "stopped at the hill", () -> off.state() == RailWorks.State.BLOCKED, c1 -> {
+			that(l.level.getBlockState(l.from.east(8)).is(Blocks.STONE), "the hill was dug although it is not allowed");
+			data.works().clear();
+			RailWorks.Work work = RailBuilder.begin(player, l.level, l.from, l.to, -1, l.chest, new RailOptions(false, false, true, false, false));
+			waitFor(c1, 1200, "the way through the hill", () -> work.state() == RailWorks.State.READY, c2 -> {
+				that(work.laid == 0 && work.needs.dug() >= 58 && work.needs.lights() >= 2 && work.needs.boosters() >= 3, "what it takes: %s", work.needs);
+				int told = work.needs.dug();
+				RailBuilder.approve(data, work, l.chest);
+				waitFor(c2, 1200, "the railway through the hill", () -> !data.works().contains(work), c3 -> {
+					RailLine line = complete(l.level, data);
+					that(line.count(RailLine.Kind.TORCH) >= 2, "%d torches in the tunnel", line.count(RailLine.Kind.TORCH));
+					that(work.dug >= told && work.dug <= told + 12, "%d blocks dug, %d told", work.dug, told);
+					equal(work.dug, l.chest.countItem(Items.COBBLESTONE), "cobblestone in the chest");
+					that(l.level.getBlockState(l.from.offset(16, 2, 0)).is(Blocks.WATER) && l.level.getBlockState(l.from.offset(26, 0, 1)).is(Blocks.OAK_PLANKS), "the water or the planks are gone");
+					for (Direction d : Direction.values()) {
+						that(l.level.getBlockState(l.from.offset(16, 2, 0).relative(d)).is(Blocks.STONE), "dug beside the water: %s", d);
+						that(l.level.getBlockState(l.from.offset(26, 0, 1).relative(d)).is(Blocks.STONE), "dug beside the planks: %s", d);
+					}
+				});
+			});
+		});
+	}
+
+	/** 73-16 to 73-19: over the rails of somebody else and a deep valley, and all taken up again. */
+	private static void highBridge(ServerCtx c, ServerPlayer player) {
+		Lane l = lane(c, 60, 0, (from, placed) -> {
+			for (int dx = 0; dx <= 60; dx++) {
+				boolean valley = dx >= 34 && dx <= 50;
+				for (int dz = valley ? -1 : 0; dz <= (valley ? 1 : 0); dz++) set(c.level(), placed, from.offset(dx, valley ? -9 : -1, dz), Blocks.STONE);
+			}
+			for (int dz = -2; dz <= 2; dz++) {
+				set(c.level(), placed, from.offset(16, -1, dz), Blocks.STONE);
+				set(c.level(), placed, from.offset(16, 0, dz), Blocks.RAIL);
+			}
+		});
+		l.chest.setItem(0, new ItemStack(Items.RAIL, 64));
+		l.chest.setItem(1, new ItemStack(Items.POWERED_RAIL, 64));
+		l.chest.setItem(2, new ItemStack(Items.REDSTONE_TORCH, 64));
+		l.chest.setItem(3, new ItemStack(Items.TORCH, 64));
+		l.chest.setItem(4, new ItemStack(Items.OAK_PLANKS, 64));
+		l.chest.setItem(5, new ItemStack(Items.OAK_PLANKS, 64));
+		RailWorks data = RailWorks.get(c.server());
+		RailWorks.Work off = begin(player, l.level, l.from, l.to, -1, l.chest, RailOptions.NONE);
+		waitFor(c, 1200, "stopped at the valley", () -> off.state() == RailWorks.State.BLOCKED, c1 -> {
+			equal(0, off.laid, "rails laid although there is no way");
+			data.works().clear();
+			RailWorks.Work work = begin(player, l.level, l.from, l.to, -1, l.chest, new RailOptions(false, false, false, true, true));
+			waitFor(c1, 1200, "the railway over the valley", () -> !data.works().contains(work), c2 -> {
+				RailLine line = complete(l.level, data);
+				for (RailLine.Part p : line.parts()) {
+					if (p.pos().getX() == l.from.getX() + 16 && p.kind() == RailLine.Kind.RAIL) that(p.pos().getY() >= l.from.getY() + 4, "too low over the other railway: %s", p.pos());
+				}
+				for (int dz = -2; dz <= 2; dz++) that(l.level.getBlockState(l.from.offset(16, 0, dz)).is(Blocks.RAIL), "the other railway was changed at %d", dz);
+				that(line.parts().stream().anyMatch(p -> p.kind() == RailLine.Kind.BLOCK && p.pos().getY() == l.from.getY() - 8), "no pillar in the valley");
+				that(line.count(RailLine.Kind.TORCH) >= 1, "no torch beside the line");
+				that(Math.abs(work.needs.blocks() - line.count(RailLine.Kind.BLOCK)) <= 12, "%d blocks, %d told", line.count(RailLine.Kind.BLOCK), work.needs.blocks());
+				RailWorks copy = RailWorks.CODEC.parse(JsonOps.INSTANCE, RailWorks.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow()).getOrThrow();
+				that(copy.lines().getLast().parts().equals(line.parts()), "what was laid, after saving");
+				line.removing = true;
+				line.total = line.rails();
+				waitFor(c2, 1200, "taken up", () -> data.lines().isEmpty() || !data.lines().contains(line), c3 -> {
+					equal(128, l.chest.countItem(Items.RAIL) + l.chest.countItem(Items.POWERED_RAIL), "rails back in the chest");
+					equal(64, l.chest.countItem(Items.RAIL), "plain rails back in the chest");
+					equal(64, l.chest.countItem(Items.REDSTONE_TORCH), "redstone torches back in the chest");
+					equal(64, l.chest.countItem(Items.TORCH), "torches back in the chest");
+					equal(128, l.chest.countItem(Items.OAK_PLANKS), "planks back in the chest");
+					for (int dz = -2; dz <= 2; dz++) that(l.level.getBlockState(l.from.offset(16, 0, dz)).is(Blocks.RAIL), "the other railway was taken up at %d", dz);
+				});
+			});
+		});
 	}
 
 	/** 73-12, 73-13: one lane of ground with a tree and a torch on it. */
@@ -90,21 +329,21 @@ final class ServerRailBuilderCases {
 		});
 		Container chest = HopperBlockEntity.getContainerAt(level, chestPos);
 		chest.setItem(0, new ItemStack(Items.RAIL, 64));
-		RailWorks.Work off = RailBuilder.begin(player, level, from, to, -1, chest, Allowed.NONE);
+		RailWorks.Work off = begin(player, level, from, to, -1, chest, RailOptions.NONE);
 		waitFor(c, 1200, "stopped at the tree", () -> off.state() == RailWorks.State.BLOCKED, c1 -> {
 			equal(trunk.getX() - 1, off.place().getX(), "x of the place told");
 			that(level.getBlockState(trunk).is(Blocks.OAK_LOG) && level.getBlockState(torch).is(Blocks.TORCH), "something was cleared although it is not allowed");
 			data.works().clear();
-			RailWorks.Work house = RailBuilder.begin(player, level, from, to, -1, chest, new Allowed(true, true));
+			RailWorks.Work house = begin(player, level, from, to, -1, chest, new RailOptions(true, true, false, false, false));
 			waitFor(c1, 1200, "stopped at the house", () -> house.state() == RailWorks.State.BLOCKED, c2 -> {
 				equal(trunk.getX() - 1, house.place().getX(), "x of the place told at the house");
 				that(level.getBlockState(trunk).is(Blocks.OAK_LOG), "a log that touches planks was cut");
 				equal(64, chest.countItem(Items.RAIL), "rails used although there is no way");
 				RailWorks copy = RailWorks.CODEC.parse(JsonOps.INSTANCE, RailWorks.CODEC.encodeStart(JsonOps.INSTANCE, data).getOrThrow()).getOrThrow();
-				that(copy.work(player.getUUID()).allowed.equals(new Allowed(true, true)), "what is allowed, after saving");
+				that(copy.work(player.getUUID()).options.equals(new RailOptions(true, true, false, false, false)), "what is allowed, after saving");
 				data.works().clear();
 				level.setBlock(planks, Blocks.AIR.defaultBlockState(), 2 | 16);
-				RailWorks.Work work = RailBuilder.begin(player, level, from, to, -1, chest, new Allowed(true, true));
+				RailWorks.Work work = begin(player, level, from, to, -1, chest, new RailOptions(true, true, false, false, false));
 				waitFor(c2, 1200, "the railway through the tree", () -> !data.works().contains(work), c3 -> {
 					for (BlockPos p : BlockPos.betweenClosed(trunk.offset(-2, 0, -2), trunk.offset(2, 5, 2))) that(!level.getBlockState(p).is(Blocks.OAK_LOG), "a log is left at %s", p);
 					equal(6, chest.countItem(Items.OAK_LOG), "logs in the chest");
@@ -146,7 +385,7 @@ final class ServerRailBuilderCases {
 		Container chest = HopperBlockEntity.getContainerAt(level, chestPos);
 		chest.setItem(0, new ItemStack(Items.RAIL, 64));
 		chest.setItem(1, new ItemStack(Items.STONE_BRICK_SLAB, 64));
-		RailWorks.Work work = RailBuilder.begin(player, level, from, to, -1, chest, Allowed.NONE);
+		RailWorks.Work work = begin(player, level, from, to, -1, chest, RailOptions.NONE);
 		waitFor(c, 1200, "the railway past the torch", () -> !RailWorks.get(c.server()).works().contains(work), c1 -> {
 			for (BlockPos p : BlockPos.betweenClosed(from.offset(0, 1, -6), to.offset(0, 4, 6))) {
 				that(!(level.getBlockState(p).getBlock() instanceof BaseRailBlock), "a rail above the ground at +%d, +%d, %d", p.getX() - from.getX(), p.getY() - from.getY(), p.getZ() - from.getZ());
@@ -169,7 +408,7 @@ final class ServerRailBuilderCases {
 	}
 
 	private static void request(ServerPlayer player, RailWorkC2S.Action action, long destination) {
-		RailBuilder.handle(player, new RailWorkC2S(action, destination, Allowed.NONE));
+		RailBuilder.handle(player, new RailWorkC2S(action, destination, RailOptions.NONE));
 	}
 
 	private static void run(ServerCtx c, ServerPlayer player, List<Market> m) {
@@ -205,6 +444,7 @@ final class ServerRailBuilderCases {
 		}
 		c.atCleanUp(() -> {
 			RailWorks.get(c.server()).works().clear();
+			RailWorks.get(c.server()).lines().clear();
 			for (BlockPos p : BlockPos.betweenClosed(new BlockPos(x0 - 3, y - 2, z - 9), new BlockPos(x0 + LENGTH + 3, y + 7, z + 19))) {
 				BlockState s = level.getBlockState(p);
 				if (s.getBlock() instanceof BaseRailBlock || s.is(Blocks.REDSTONE_TORCH) || s.is(ModBlocks.RAIL_STAKE) || s.is(Blocks.CHEST)) {
@@ -226,7 +466,7 @@ final class ServerRailBuilderCases {
 		c.forget(player);
 		request(player, RailWorkC2S.Action.OPEN, 0);
 		RailWorkS2C view = c.payloads(player, RailWorkS2C.class).getLast();
-		that(view.open() && view.rails() == -1 && view.stakes() == 1 && view.work().isEmpty(), "the screen without a chest: %s", view);
+		that(view.open() && view.chest().rails() == -1 && view.stakes() == 1 && view.work().isEmpty(), "the screen without a chest: %s", view);
 		that(view.destinations().size() == 1 && view.destinations().getFirst().id() == b.id() && view.destinations().getFirst().rails() >= LENGTH, "destinations: %s", view);
 		request(player, RailWorkC2S.Action.START, b.id());
 		that(data.works().isEmpty(), "started without a chest");
@@ -239,8 +479,32 @@ final class ServerRailBuilderCases {
 		request(player, RailWorkC2S.Action.START, b.id());
 		RailWorks.Work work = data.work(player.getUUID());
 		that(work != null && work.boosters && work.stakes.equals(List.of(stake)), "the work: %s", work);
-		c.forget(player);
 
+		// 73-21: as if the station had stood elsewhere before: the work comes to this one
+		work.station = stationA.above(3);
+		request(player, RailWorkC2S.Action.REFRESH, 0);
+		that(stationA.equals(work.station), "the station of the work after it was moved");
+		// 73-14: the way is told first
+		waitFor(c, 1200, "the way", () -> work.state() == RailWorks.State.READY, c0 -> {
+			that(c0.gotMessage(player, "message.ak_trade_expansion.railwork.ready"), "not told about the way: %s", c0.messages(player));
+			request(player, RailWorkC2S.Action.REFRESH, 0);
+			RailWorkS2C told = c0.payloads(player, RailWorkS2C.class).getLast();
+			that(told.work().isPresent() && told.work().get().needs().rails() >= LENGTH * 3 / 4 && told.work().get().needs().boosters() > 10 && told.work().get().state() == RailWorks.State.READY,
+					"what the way takes: %s", told.work());
+			equal(60, chest.countItem(Items.RAIL), "rails before the player said so");
+			c0.forget(player);
+			c0.later(40, c9 -> {
+				equal(0, work.laid, "laid before the player said so");
+				request(player, RailWorkC2S.Action.LAY, 0);
+				laying(c9, player, a, b, stationA, stationB, stake, chest, work, placed);
+			});
+		});
+	}
+
+	private static void laying(ServerCtx c, ServerPlayer player, Market a, Market b, BlockPos stationA, BlockPos stationB, BlockPos stake, Container chest,
+			RailWorks.Work work, List<BlockPos> placed) {
+		ServerLevel level = c.level();
+		RailWorks data = RailWorks.get(c.server());
 		waitFor(c, 1200, "out of rails", () -> work.state() == RailWorks.State.NO_RAILS, c1 -> {
 			that(c1.gotMessage(player, "message.ak_trade_expansion.railwork.wait_rails"), "not told about the missing rails: %s", c1.messages(player));
 			equal(0, chest.countItem(Items.RAIL), "rails left");
@@ -255,6 +519,7 @@ final class ServerRailBuilderCases {
 			chest.setItem(6, new ItemStack(Items.RAIL, 64));
 			waitFor(c1, 2400, "the railway", () -> data.works().isEmpty(), c2 -> {
 				that(c2.gotMessage(player, "message.ak_trade_expansion.railwork.done"), "not told that it is done: %s", c2.messages(player));
+				complete(level, data);
 				finished(c2, player, a, b, stationA, stationB, stake, chest, work, placed);
 			});
 		});
@@ -344,7 +609,9 @@ final class ServerRailBuilderCases {
 			for (int slot = 0; slot < chest.getContainerSize(); slot++) if (chest.getItem(slot).is(Items.POWERED_RAIL)) chest.setItem(slot, ItemStack.EMPTY);
 			chest.setItem(20, new ItemStack(Items.OAK_SLAB, 1));
 			request(player, RailWorkC2S.Action.RESUME, 0);
-			waitFor(c1, 1200, "out of blocks on the bridge", () -> work.state() == RailWorks.State.NO_BLOCKS, c2 -> {
+			waitFor(c1, 1200, "the way over the gap", () -> work.state() == RailWorks.State.READY, c9 -> {
+			request(player, RailWorkC2S.Action.LAY, 0);
+			waitFor(c9, 1200, "out of blocks on the bridge", () -> work.state() == RailWorks.State.NO_BLOCKS, c2 -> {
 				that(c2.gotMessage(player, "message.ak_trade_expansion.railwork.wait_blocks"), "not told about the missing blocks: %s", c2.messages(player));
 				long slabs = java.util.stream.IntStream.rangeClosed(-8, 18).mapToObj(dz -> new BlockPos(x, y - 1, z + dz))
 						.filter(p -> level.getBlockState(p).is(Blocks.OAK_SLAB)
@@ -356,7 +623,24 @@ final class ServerRailBuilderCases {
 					equal(2, chest.countItem(Items.ANDESITE), "andesite left");
 					request(player, RailWorkC2S.Action.STOP, 0);
 					that(data.works().isEmpty(), "the work goes on after stopping");
+					// 73-16: taken up from the screen
+					c3.forget(player);
+					request(player, RailWorkC2S.Action.REFRESH, 0);
+					List<RailWorkS2C.Line> lines = c3.payloads(player, RailWorkS2C.class).getLast().lines();
+					equal(2, lines.size(), "railways to take up");
+					for (int slot = 9; slot < 27; slot++) chest.setItem(slot, ItemStack.EMPTY);
+					int before = chest.countItem(Items.RAIL);
+					request(player, RailWorkC2S.Action.REMOVE, lines.getFirst().id());
+					that(data.removing(player.getUUID()) != null, "the taking up did not begin");
+					request(player, RailWorkC2S.Action.START, b.id());
+					that(data.works().isEmpty(), "a railway was begun while another is taken up");
+					waitFor(c3, 1200, "taken up", () -> data.removing(player.getUUID()) == null, c4 -> {
+						equal(1, data.lines().size(), "railways left to take up");
+						equal(before + lines.getFirst().rails(), chest.countItem(Items.RAIL), "rails back in the chest");
+						that(c4.gotMessage(player, "message.ak_trade_expansion.railwork.removed"), "not told that it is taken up: %s", c4.messages(player));
+					});
 				});
+			});
 			});
 		});
 	}

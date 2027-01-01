@@ -4,6 +4,9 @@ import com.akf.tradeexpansion.client.RailWorkScreen;
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
 import com.akf.tradeexpansion.network.RailWorkS2C;
 import com.akf.tradeexpansion.railway.RailBuilder;
+import com.akf.tradeexpansion.railway.RailLine;
+import com.akf.tradeexpansion.railway.RailNeeds;
+import com.akf.tradeexpansion.railway.RailOptions;
 import com.akf.tradeexpansion.railway.RailWorks;
 import com.akf.tradeexpansion.registry.ModBlocks;
 import com.akf.tradeexpansion.test.AutotestReport;
@@ -52,14 +55,18 @@ final class ClientRailBuilderCases {
 		return null;
 	}
 
+	private static final List<RailWorkS2C.Line> LINES = List.of(new RailWorkS2C.Line(1, Component.literal("とても長い名前の港町の大きな市場（東の果て）"), -12_300, 120, 3_012),
+			new RailWorkS2C.Line(2, Component.literal("北の村"), 20, -460, 581));
+
 	private static RailWorkS2C view(boolean destinations, RailWorks.State state, String notice) {
 		List<RailWorkS2C.Destination> list = new ArrayList<>();
 		if (destinations) {
 			String[] names = {"とても長い名前の港町の大きな市場（東の果て）", "Riverside Market of the Old Kingdom", "北の村", "砂丘の市場", "Taiga Hamlet", "湖のほとりの村", "Mesa Trading Post"};
 			for (int i = 0; i < names.length; i++) list.add(new RailWorkS2C.Destination(1000 + i, Component.literal(names[i]), -300 - i * 400, 120, 320 + i * 400, 460 + i * 440, 51 + i * 49));
 		}
-		return new RailWorkS2C(true, Component.literal("とても長い名前の駅前の市場"), list, 1_728, 256, 256, 1_024, 12,
-				state == null ? Optional.empty() : Optional.of(new RailWorkS2C.Progress(Component.literal("とても長い名前の港町の大きな市場（東の果て）"), state, 1_234, 3_300, new BlockPos(-12_345, 64, -23_456), new com.akf.tradeexpansion.railway.RailClearing.Allowed(true, false))),
+		return new RailWorkS2C(true, Component.literal("とても長い名前の駅前の市場"), list, LINES, state == RailWorks.State.NO_CHEST ? RailWorkS2C.Chest.NONE : new RailWorkS2C.Chest(1_728, 256, 256, 1_024, 32), 12,
+				state == null ? Optional.empty() : Optional.of(new RailWorkS2C.Progress(Component.literal("とても長い名前の港町の大きな市場（東の果て）"), state, 1_234, 3_300, new BlockPos(-12_345, 64, -23_456), new BlockPos(-12_345, 64, -23_456),
+						new RailOptions(true, false, true, false, true), new RailNeeds(3_012, 1_288, 2_345, 128, 117, 1_999))),
 				notice == null ? Component.empty() : Component.translatable("message.ak_trade_expansion.railwork." + notice));
 	}
 
@@ -76,11 +83,17 @@ final class ClientRailBuilderCases {
 					show(context, result, view(true, null, "started_plain"), where + " list", problems);
 					if (size == ClientCoachCases.SIZES[0]) screenshot(context, result, "73-8_rail_list_" + language);
 					if (size == ClientCoachCases.SIZES[1]) screenshot(context, result, "73-8_rail_list_" + language + "_gui4");
+					context.runOnClient(mc -> ((RailWorkScreen) mc.gui.screen()).showLines());
+					context.waitTicks(1);
+					ClientChecklistTests.checkLayout(context, result, where + " lines", false, problems, null);
+					if (size == ClientCoachCases.SIZES[1]) screenshot(context, result, "73-8_rail_lines_" + language + "_gui4");
 					show(context, result, view(false, null, null), where + " none", problems);
 					for (RailWorks.State state : RailWorks.State.values()) {
 						show(context, result, view(true, state, null), where + " " + state, problems);
 						if (state == RailWorks.State.BLOCKED && size == ClientCoachCases.SIZES[0]) screenshot(context, result, "73-8_rail_blocked_" + language);
 						if (state == RailWorks.State.BLOCKED && size == ClientCoachCases.SIZES[1]) screenshot(context, result, "73-8_rail_blocked_" + language + "_gui4");
+						if (state == RailWorks.State.READY && size == ClientCoachCases.SIZES[0]) screenshot(context, result, "73-8_rail_ready_" + language);
+						if (state == RailWorks.State.READY && size == ClientCoachCases.SIZES[1]) screenshot(context, result, "73-8_rail_ready_" + language + "_gui4");
 						if (state == RailWorks.State.TOO_FAR && size == ClientCoachCases.SIZES[1]) screenshot(context, result, "73-8_rail_too_far_" + language + "_gui4");
 					}
 				}
@@ -105,20 +118,100 @@ final class ClientRailBuilderCases {
 	}
 
 	private static void fill(Container chest) {
-		for (int slot = 0; slot < 27; slot++) chest.setItem(slot, new ItemStack(slot < 20 ? Items.RAIL : slot < 22 ? Items.POWERED_RAIL : slot < 24 ? Items.REDSTONE_TORCH : Items.OAK_PLANKS, 64));
+		for (int slot = 0; slot < 27; slot++) chest.setItem(slot, new ItemStack(slot < 10 ? Items.RAIL : slot < 12 ? Items.TORCH : slot < 15 ? Items.POWERED_RAIL : slot < 18 ? Items.REDSTONE_TORCH : Items.OAK_PLANKS, 64));
 	}
 
 	/** 73-7: over the terrain of a normal world, four ways: how many are finished, how long they are, how long ticks take. */
 	static void normalWorld(Session s, CaseResult.Builder result) {
-		lines(s, result, DISTANCE, new int[][] {{1, 0}, {0, 1}, {-1, 0}, {0, -1}}, 3, "73-7_railway_");
+		lines(s, result, DISTANCE, new int[][] {{1, 0}, {0, 1}, {-1, 0}, {0, -1}}, 3, "73-7_railway_", RailOptions.NONE);
+	}
+
+	/** 73-15, 73-17, 73-19: the same with everything allowed: trees, torches, tunnels, high bridges, light. */
+	static void options(Session s, CaseResult.Builder result) {
+		lines(s, result, DISTANCE, new int[][] {{1, 0}, {0, 1}, {-1, 0}, {0, -1}}, 3, "73-15_railway_", new RailOptions(true, true, true, true, true));
 	}
 
 	/** 73-11: a station over 1,000 blocks away, down a steep hill first: a way is found and laid to the end. */
 	static void longWay(Session s, CaseResult.Builder result) {
-		lines(s, result, 1_400, new int[][] {{-1, 0}}, 1, "73-11_long_railway_");
+		lines(s, result, 1_400, new int[][] {{-1, 0}}, 1, "73-11_long_railway_", RailOptions.NONE);
 	}
 
-	private static void lines(Session s, CaseResult.Builder result, int distance, int[][] ways, int enough, String picture) {
+	/** On every line at once a minecart with a rider, then a full chest minecart, run from the far end back to the start, mostly uphill. */
+	private static void climb(ClientGameTestContext context, TestSingleplayerContext world, List<BlockPos> starts, boolean far, List<String> problems) {
+		for (boolean chest : far ? new boolean[] {true} : new boolean[] {false, true}) {
+			List<net.minecraft.world.entity.vehicle.minecart.AbstractMinecart> carts = new ArrayList<>();
+			world.getServer().runOnServer(server -> starts.forEach(start -> carts.add(cart(server.overworld(), RailWorks.get(server).lines().stream()
+					.filter(l -> l.station.equals(start)).findFirst().orElseThrow(), chest))));
+			int[] arrived = new int[starts.size()];
+			int ticks = 0;
+			BlockPos[] at = new BlockPos[starts.size()];
+			boolean[] stands = new boolean[starts.size()];
+			while (ticks < (far ? 12_000 : 3_000)) {
+				context.waitTicks(5);
+				int now = ticks += 5;
+				world.getServer().runOnServer(server -> {
+					for (int i = 0; i < arrived.length; i++) {
+						BlockPos p = carts.get(i).blockPosition();
+						if (arrived[i] == 0 && p.closerThan(starts.get(i), 8)) arrived[i] = now;
+						if (now % 40 == 0) {
+							stands[i] = p.equals(at[i]);
+							at[i] = p;
+						}
+					}
+				});
+				boolean over = true;
+				for (int i = 0; i < arrived.length; i++) over &= arrived[i] > 0 || stands[i];
+				if (over) break;
+			}
+			for (int i = 0; i < arrived.length; i++) {
+				AutotestReport.LOGGER.info("PICTURES railway {}: {} cart {} after {} ticks at {}", starts.get(i).toShortString(), chest ? "full chest" : "ridden",
+						arrived[i] > 0 ? "arrived" : "STOPPED", arrived[i] > 0 ? arrived[i] : ticks, at[i]);
+				if (arrived[i] == 0) problems.add((chest ? "the full chest" : "the ridden") + " cart stopped at " + at[i]);
+			}
+			world.getServer().runOnServer(server -> carts.forEach(cart -> {
+				cart.getPassengers().forEach(net.minecraft.world.entity.Entity::discard);
+				cart.discard();
+			}));
+		}
+	}
+
+	private static net.minecraft.world.entity.vehicle.minecart.AbstractMinecart cart(ServerLevel level, RailLine line, boolean chest) {
+		List<BlockPos> rails = line.parts().stream().filter(p -> p.kind() == RailLine.Kind.RAIL).map(RailLine.Part::pos).toList();
+		for (BlockPos p : rails) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) level.setChunkForced((p.getX() >> 4) + dx, (p.getZ() >> 4) + dz, true);
+		BlockPos last = rails.getLast(), before = rails.get(rails.size() - 2);
+		var c = (chest ? net.minecraft.world.entity.EntityTypes.CHEST_MINECART : net.minecraft.world.entity.EntityTypes.MINECART)
+				.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+		c.snapTo(last.getX() + 0.5, last.getY() + 0.1, last.getZ() + 0.5, 0, 0);
+		if (c instanceof net.minecraft.world.entity.vehicle.minecart.MinecartChest full) for (int slot = 0; slot < 27; slot++) full.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+		c.setDeltaMovement(0.4 * (before.getX() - last.getX()), 0, 0.4 * (before.getZ() - last.getZ()));
+		level.addFreshEntity(c);
+		if (!chest) {
+			var rider = net.minecraft.world.entity.EntityTypes.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+			rider.setNoAi(true);
+			rider.snapTo(c.getX(), c.getY(), c.getZ(), 0, 0);
+			level.addFreshEntity(rider);
+			rider.startRiding(c, true, false);
+		}
+		return c;
+	}
+
+	/** The most a cart climbs between two powered rails. */
+	private static String longestClimb(ServerLevel level, RailLine line) {
+		int most = 0;
+		BlockPos since = null, from = null, to = null;
+		for (RailLine.Part p : line.parts()) {
+			if (p.kind() != RailLine.Kind.RAIL || !level.getBlockState(p.pos()).is(Blocks.POWERED_RAIL)) continue;
+			if (since != null && Math.abs(p.pos().getY() - since.getY()) > most) {
+				most = Math.abs(p.pos().getY() - since.getY());
+				from = since;
+				to = p.pos();
+			}
+			since = p.pos();
+		}
+		return "the longest climb without a powered rail: " + most + " blocks, " + from + " to " + to;
+	}
+
+	private static void lines(Session s, CaseResult.Builder result, int distance, int[][] ways, int enough, String picture, RailOptions options) {
 		ClientGameTestContext context = s.context;
 		TestSingleplayerContext world = context.worldBuilder().adjustSettings(PostScreenshots::normalWorld).create();
 		int done = 0;
@@ -144,7 +237,8 @@ final class ClientRailBuilderCases {
 					Container chest = HopperBlockEntity.getContainerAt(level, a.above());
 					fill(chest);
 					ends[n] = new BlockPos[] {a, b};
-					works[n] = RailBuilder.begin(player(server), level, a, b, -1, chest, com.akf.tradeexpansion.railway.RailClearing.Allowed.NONE);
+					works[n] = RailBuilder.begin(player(server), level, a, b, -1, chest, options);
+					works[n].approved = true;
 				});
 			}
 			// all at once, which is harder on the ticks than what a player can start
@@ -171,6 +265,8 @@ final class ClientRailBuilderCases {
 			}
 			AutotestReport.LOGGER.info("PICTURES railways: {} ticks, slowest tick {} ms", waited, worst / 1_000_000);
 			boolean wasted = false;
+			List<String> missing = new ArrayList<>();
+			List<BlockPos> toRun = new ArrayList<>();
 			for (int i = 0; i < works.length; i++) {
 				RailWorks.Work work = works[i];
 				if (work == null) {
@@ -180,13 +276,31 @@ final class ClientRailBuilderCases {
 				boolean finished = world.getServer().computeOnServer(server -> !RailWorks.get(server).works().contains(work));
 				if (finished) done++;
 				wasted |= !finished && work.laid > 0;
+				BlockPos start = ends[i][0];
+				String parts = world.getServer().computeOnServer(server -> {
+					ServerLevel level = server.overworld();
+					RailLine line = RailWorks.get(server).lines().stream().filter(l -> l.station.equals(start)).findFirst().orElse(null);
+					if (line == null) return "nothing laid";
+					List<String> gone = line.parts().stream().filter(p -> p.kind() == RailLine.Kind.RAIL && !(level.getBlockState(p.pos()).getBlock() instanceof net.minecraft.world.level.block.BaseRailBlock))
+							.map(p -> p.pos().toShortString()).toList();
+					gone.forEach(g -> missing.add(g));
+					line.parts().stream().map(p -> com.akf.tradeexpansion.test.server.ServerRailBuilderCases.low(level, p)).filter(java.util.Objects::nonNull).forEach(missing::add);
+					return String.format("told %s; laid %d, powered %d, blocks %d, torches %d, dug %d, rails gone %s", work.needs, line.rails(), line.count(RailLine.Kind.REDSTONE_TORCH),
+							line.count(RailLine.Kind.BLOCK), line.count(RailLine.Kind.TORCH), work.dug, gone);
+				});
+				AutotestReport.LOGGER.info("PICTURES railway {}: {}", i, parts);
+				AutotestReport.LOGGER.info("PICTURES railway {}: {}", i, world.getServer().computeOnServer(server -> RailWorks.get(server).lines().stream()
+						.filter(l -> l.station.equals(start)).findFirst().map(l -> longestClimb(server.overworld(), l)).orElse("")));
 				int straight = Math.abs(ends[i][0].getX() - ends[i][1].getX()) + Math.abs(ends[i][0].getZ() - ends[i][1].getZ());
 				AutotestReport.LOGGER.info("PICTURES railway {}: {} {} -> {}, state {} at {}, {} rails for {} blocks", i, finished ? "DONE" : "NOT DONE",
 						ends[i][0].toShortString(), ends[i][1].toShortString(), work.state(), work.place().toShortString(), work.laid, straight);
+				if (finished) toRun.add(start);
 				Vec3 target = Vec3.atCenterOf(finished ? lines.get(i).get(lines.get(i).size() * 2 / 3) : work.place());
 				PostScreenshots.view(context, world, target.add(16, 22, 16), target);
 				screenshot(context, result, picture + i);
 			}
+			climb(context, world, toRun, distance > DISTANCE, missing);
+			check(missing.isEmpty(), "rails fell off, have no room above, or carts do not get up: " + String.join(" / ", missing));
 			check(!wasted, "a railway stopped after rails were laid (see the log)");
 		} finally {
 			TradeExpansionConfig.get().route.railBuildSpeed = before;

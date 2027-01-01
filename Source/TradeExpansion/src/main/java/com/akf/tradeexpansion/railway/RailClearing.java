@@ -1,13 +1,8 @@
 package com.akf.tradeexpansion.railway;
 
 import com.akf.tradeexpansion.config.TradeExpansionConfig;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -20,7 +15,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
-import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
@@ -38,20 +32,7 @@ import java.util.Set;
  * container beside the station) and torches (moved beside the line, or into the container). A tree is natural logs with
  * leaves that grew on them; where anything built touches it, it may be part of a house and stays.
  */
-public final class RailClearing {
-	/** What the player allows for this railway. */
-	public record Allowed(boolean trees, boolean torches) {
-		public static final Allowed NONE = new Allowed(false, false);
-		static final Codec<Allowed> CODEC = RecordCodecBuilder.create(i -> i.group(
-				Codec.BOOL.optionalFieldOf("trees", false).forGetter(Allowed::trees),
-				Codec.BOOL.optionalFieldOf("torches", false).forGetter(Allowed::torches)
-		).apply(i, Allowed::new));
-		public static final StreamCodec<ByteBuf, Allowed> STREAM_CODEC = StreamCodec.composite(
-				ByteBufCodecs.BOOL, Allowed::trees,
-				ByteBufCodecs.BOOL, Allowed::torches,
-				Allowed::new);
-	}
-
+final class RailClearing {
 	/** More logs than this hang together: a forest grown into one, or something built. */
 	private static final int MAX_LOGS = 300;
 	private static final int MIN_LEAVES = 4;
@@ -59,7 +40,7 @@ public final class RailClearing {
 	private static final int TORCH_RADIUS = 3;
 
 	/** {@code torches}: those on the logs, moved first. */
-	private record Tree(List<BlockPos> logs, List<BlockPos> torches) {
+	record Tree(List<BlockPos> logs, List<BlockPos> torches) {
 	}
 
 	private final ServerLevel level;
@@ -86,11 +67,16 @@ public final class RailClearing {
 	}
 
 	boolean canMove(BlockState state) {
-		return work.allowed.torches() && torch(state);
+		return work.options.torches() && torch(state);
 	}
 
 	boolean canFell(BlockPos pos, BlockState state) {
-		return work.allowed.trees() && log(state) && tree(pos) != null;
+		return work.options.trees() && log(state) && tree(pos) != null;
+	}
+
+	/** The tree a log belongs to, when it was looked at; else null. */
+	Tree known(BlockPos pos) {
+		return trees.get(pos);
 	}
 
 	private Tree tree(BlockPos pos) {
@@ -121,7 +107,7 @@ public final class RailClearing {
 				if (RailTerrain.leaves(s)) {
 					leaves.add(n);
 				} else if (s.getBlock() instanceof WallTorchBlock ? s.getValue(WallTorchBlock.FACING) == d : d == Direction.UP && torch(s)) {
-					if (work.allowed.torches()) torches.add(n);
+					if (work.options.torches()) torches.add(n);
 					else tree = false;
 				} else if (built(n, s)) {
 					tree = false;
@@ -217,7 +203,6 @@ public final class RailClearing {
 	}
 
 	private void store(Container chest, ItemStack stack, BlockPos at) {
-		ItemStack left = chest == null ? stack : HopperBlockEntity.addItem(null, chest, stack, null);
-		if (!left.isEmpty()) Block.popResource(level, at, left);
+		RailChest.store(level, chest, stack, at);
 	}
 }

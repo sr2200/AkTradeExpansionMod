@@ -23,6 +23,9 @@ import java.util.UUID;
  * ({@code ak_trade_expansion:rail_works}). A player has at most one railway under construction.
  */
 public final class RailWorks extends SavedData {
+	/** Railways of a player that can be taken up again: the latest ones. */
+	private static final int MAX_LINES = 50;
+
 	/** A stake {@code owner} placed: a railway of this player goes through it. */
 	public record Stake(ResourceKey<Level> dimension, BlockPos pos, UUID owner) {
 		static final Codec<Stake> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -50,7 +53,11 @@ public final class RailWorks extends SavedData {
 		/** The station it goes to is gone: waits for the player. */
 		NO_TARGET,
 		/** Gave up looking for a way (too many places to look at): waits for the player to place stakes and go on. */
-		TOO_FAR;
+		TOO_FAR,
+		/** The way is known: waits for the player to look at what it takes and say "lay it". */
+		READY,
+		/** Only told to the client: a railway is being taken up ({@link RailRemover}). */
+		REMOVING;
 
 		static final Codec<State> CODEC = Codec.STRING.xmap(
 				s -> Arrays.stream(values()).filter(v -> v.name().equalsIgnoreCase(s)).findFirst().orElse(BLOCKED),
@@ -79,7 +86,8 @@ public final class RailWorks extends SavedData {
 		public final String ownerName;
 		public final ResourceKey<Level> dimension;
 		public final long toMarket;
-		public final BlockPos station;
+		/** The rails come out of the container beside it. It may be moved: {@link #moveTo}. */
+		public BlockPos station;
 		public final BlockPos target;
 		/** Stakes still ahead, in order. */
 		public final List<BlockPos> stakes;
@@ -94,8 +102,16 @@ public final class RailWorks extends SavedData {
 		public boolean boosters;
 		/** Build bridges (the container had blocks for them at the start). */
 		public boolean bridges;
-		/** What may be cleared out of the way. */
-		public RailClearing.Allowed allowed;
+		/** What the player allows. */
+		public RailOptions options;
+		/** The player said "lay it" to the way found. */
+		public boolean approved;
+		/** The {@link RailLine} of what is laid, 0 before the first rail. */
+		int line;
+		int sinceLight;
+		int sincePillar;
+		/** Blocks dug away so far. */
+		public int dug;
 		State state;
 		/** {@link State#stuck}: the place nearest to the goal that can be reached; the obstacle is there. */
 		BlockPos stuck;
@@ -109,10 +125,15 @@ public final class RailWorks extends SavedData {
 		/** The whole way ahead of {@link #head}, once it is known. */
 		final java.util.ArrayDeque<RailPlanner.Cell> queue = new java.util.ArrayDeque<>();
 		boolean known;
+		public RailNeeds needs = RailNeeds.NONE;
+		/** {@link State#NO_BLOCKS}: how many it takes to go on. */
+		int blocksMissing = 1;
+		/** Rails since the last slope. */
+		int sinceSlope;
 
 		Work(UUID owner, String ownerName, ResourceKey<Level> dimension, long toMarket, BlockPos station, BlockPos target, List<BlockPos> stakes,
 				Optional<RailPlanner.Cell> head, int laid, int estimate, int sinceBooster, boolean boosters, boolean bridges, State state, Optional<BlockPos> stuck,
-				RailClearing.Allowed allowed) {
+				More more) {
 			this.owner = owner;
 			this.ownerName = ownerName;
 			this.dimension = dimension;
@@ -128,7 +149,24 @@ public final class RailWorks extends SavedData {
 			this.bridges = bridges;
 			this.state = state;
 			this.stuck = stuck.orElse(null);
-			this.allowed = allowed;
+			options = more.options;
+			approved = more.approved;
+			line = more.line;
+			sinceLight = more.sinceLight;
+			sincePillar = more.sincePillar;
+			dug = more.dug;
+		}
+
+		/** Since v2.34; in the same object as the rest (a codec takes 16 fields at most). Works from before were being laid. */
+		record More(RailOptions options, boolean approved, int line, int sinceLight, int sincePillar, int dug) {
+			static final com.mojang.serialization.MapCodec<More> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+					RailOptions.CODEC.optionalFieldOf("options", RailOptions.NONE).forGetter(More::options),
+					Codec.BOOL.optionalFieldOf("approved", true).forGetter(More::approved),
+					Codec.INT.optionalFieldOf("line", 0).forGetter(More::line),
+					Codec.INT.optionalFieldOf("since_light", 0).forGetter(More::sinceLight),
+					Codec.INT.optionalFieldOf("since_pillar", 0).forGetter(More::sincePillar),
+					Codec.INT.optionalFieldOf("dug", 0).forGetter(More::dug)
+			).apply(i, More::new));
 		}
 
 		static final Codec<Work> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -147,7 +185,7 @@ public final class RailWorks extends SavedData {
 				Codec.BOOL.optionalFieldOf("bridges", false).forGetter(w -> w.bridges),
 				State.CODEC.optionalFieldOf("state", State.WORKING).forGetter(w -> w.state),
 				BlockPos.CODEC.optionalFieldOf("stuck").forGetter(w -> Optional.ofNullable(w.stuck)),
-				RailClearing.Allowed.CODEC.optionalFieldOf("clearing", RailClearing.Allowed.NONE).forGetter(w -> w.allowed)
+				More.CODEC.forGetter(w -> new More(w.options, w.approved, w.line, w.sinceLight, w.sincePillar, w.dug))
 		).apply(i, Work::new));
 
 		public State state() {
@@ -161,7 +199,17 @@ public final class RailWorks extends SavedData {
 
 		/** What to tell the player: the obstacle, or where the work is. */
 		public BlockPos place() {
-			return state.stuck() && stuck != null ? stuck : at();
+			return state == State.NO_CHEST ? station : state.stuck() && stuck != null ? stuck : at();
+		}
+
+		/** The station was built anew elsewhere: the container is there now, and so is the start when nothing is laid yet. */
+		void moveTo(BlockPos to) {
+			station = to.immutable();
+			if (laid > 0) return;
+			head = null;
+			replan();
+			if (!state.material()) return;
+			state = State.WORKING;
 		}
 
 		/** Forgets the way found so far (the world or the stakes changed). */
@@ -177,20 +225,23 @@ public final class RailWorks extends SavedData {
 
 	public static final Codec<RailWorks> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Stake.CODEC.listOf().optionalFieldOf("stakes", List.of()).forGetter(d -> List.copyOf(d.stakes)),
-			Work.CODEC.listOf().optionalFieldOf("works", List.of()).forGetter(d -> List.copyOf(d.works))
+			Work.CODEC.listOf().optionalFieldOf("works", List.of()).forGetter(d -> List.copyOf(d.works)),
+			RailLine.CODEC.listOf().optionalFieldOf("lines", List.of()).forGetter(d -> List.copyOf(d.lines))
 	).apply(i, RailWorks::new));
 
 	public static final SavedDataType<RailWorks> TYPE = new SavedDataType<>(TradeExpansion.id("rail_works"), RailWorks::new, CODEC, null);
 
 	private final List<Stake> stakes = new ArrayList<>();
 	private final List<Work> works = new ArrayList<>();
+	private final List<RailLine> lines = new ArrayList<>();
 
 	private RailWorks() {
 	}
 
-	private RailWorks(List<Stake> stakes, List<Work> works) {
+	private RailWorks(List<Stake> stakes, List<Work> works, List<RailLine> lines) {
 		this.stakes.addAll(stakes);
 		this.works.addAll(works);
+		this.lines.addAll(lines);
 	}
 
 	public static RailWorks get(MinecraftServer server) {
@@ -205,6 +256,28 @@ public final class RailWorks extends SavedData {
 	public Work work(UUID player) {
 		for (Work w : works) if (w.owner.equals(player)) return w;
 		return null;
+	}
+
+	/** What was laid, the oldest first. */
+	public List<RailLine> lines() {
+		return lines;
+	}
+
+	/** The railway {@code player} has taken up, or null. */
+	public RailLine removing(UUID player) {
+		for (RailLine l : lines) if (l.removing && l.owner.equals(player)) return l;
+		return null;
+	}
+
+	/** Where the parts {@code work} lays are noted down. */
+	RailLine line(Work work) {
+		for (RailLine l : lines) if (l.id == work.line) return l;
+		RailLine line = new RailLine(lines.stream().mapToInt(l -> l.id).max().orElse(0) + 1, work.owner, work.dimension, work.toMarket, work.station, work.target);
+		work.line = line.id;
+		lines.add(line);
+		List<RailLine> own = lines.stream().filter(l -> l.owner.equals(work.owner)).toList();
+		if (own.size() > MAX_LINES) lines.remove(own.getFirst());
+		return line;
 	}
 
 	/** The stakes of {@code player} that stand in {@code dimension}, the oldest first. */

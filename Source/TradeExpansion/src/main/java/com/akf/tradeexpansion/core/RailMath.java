@@ -56,9 +56,20 @@ public final class RailMath {
 		return ticks >= 0 && ticks <= maxTicks(distance, minSpeed);
 	}
 
-	/** C-9 (v2.27): rails between two powered rails on flat ground (a full chest minecart still moves well), and on a slope. */
+	/**
+	 * C-9 (v2.27): rails between two powered rails on flat ground (a full chest minecart still moves well), on a slope,
+	 * and on flat ground at most {@link #BOOST_REACH} rails from a slope (v2.34). Each block a cart climbs takes 0.05 of its
+	 * speed, and what it has left after 12 flat rails is not enough to start with.
+	 */
 	public static final int BOOST_FLAT = 12;
-	public static final int BOOST_SLOPE = 3;
+	public static final int BOOST_SLOPE = 1;
+	public static final int BOOST_NEAR = 3;
+	public static final int BOOST_REACH = 5;
+
+	/** C-9: rails to lay after a powered one before the next, {@code away} rails from the nearest slope (0: on it). */
+	public static int boostEvery(int away) {
+		return away == 0 ? BOOST_SLOPE : away <= BOOST_REACH ? BOOST_NEAR : BOOST_FLAT;
+	}
 
 	/** C-9: blocks along the axes from {@code start} over the stakes to {@code end} ({x, z} each). */
 	public static int length(java.util.List<int[]> stakes, int[] start, int[] end) {
@@ -99,6 +110,6 @@ public final class RailMath {
 
 	/** C-9: about how many powered rails (and redstone torches) of them. */
 	public static int boostersNeeded(int length) {
-		return (int) Math.ceil(length / 9.0);
+		return (int) Math.ceil(length / 5.0);
 	}
 }
