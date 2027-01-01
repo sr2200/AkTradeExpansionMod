@@ -14,7 +14,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * @param options     what the player allows ({@code START}, {@code RESUME})
  */
 public record RailWorkC2S(Action action, long destination, RailOptions options) implements CustomPacketPayload {
-	public enum Action { OPEN, REFRESH, START, RESUME, STOP, LAY, REMOVE }
+	public enum Action { OPEN, REFRESH, START, RESUME, STOP, LAY, REMOVE, LIGHTS }
 
 	public static final Type<RailWorkC2S> TYPE = new Type<>(TradeExpansion.id("rail_work_request"));
 	public static final StreamCodec<RegistryFriendlyByteBuf, RailWorkC2S> CODEC = StreamCodec.composite(

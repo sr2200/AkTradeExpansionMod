@@ -151,6 +151,13 @@ public final class RailBuilder {
 					resume(data, work, RailChest.find(level, work.station, true));
 				}
 			}
+			case LIGHTS -> {
+				if (work != null && work.state.material()) {
+					work.options = work.options.withLights(request.options().lights());
+					data.setDirty();
+					TradeExpansionConfig.logPlay("RAILWORK {} LIGHTS {} laid={}", work.ownerName, work.options.lights(), work.laid);
+				}
+			}
 			case STOP -> {
 				if (work != null) {
 					data.works().remove(work);
@@ -489,6 +496,7 @@ public final class RailBuilder {
 			case NO_BLOCKS -> text("wait_blocks", work.laid);
 			case NO_TARGET -> text("target_gone");
 			case NO_BOOSTERS -> text("wait_boosters", work.laid);
+			case NO_TORCHES -> text("wait_torches", work.laid);
 			case NO_CHEST -> text("wait_chest");
 			default -> text("wait_rails", work.laid);
 		};
@@ -503,6 +511,7 @@ public final class RailBuilder {
 		if (chest.countItem(Items.RAIL) == 0) return State.NO_RAILS;
 		if (work.state == State.NO_BLOCKS && RailChest.blocks(chest) < work.blocksMissing) return State.NO_BLOCKS;
 		if (work.boosters && (chest.countItem(Items.POWERED_RAIL) == 0 || chest.countItem(Items.REDSTONE_TORCH) == 0)) return State.NO_BOOSTERS;
+		if (work.state == State.NO_TORCHES && work.options.lights() && chest.countItem(Items.TORCH) == 0) return State.NO_TORCHES;
 		return null;
 	}
 
@@ -546,6 +555,7 @@ public final class RailBuilder {
 		RailTrackside side = new RailTrackside(level, owner, work, terrain.digging);
 		Shape shape = RailPlanner.shape(cell, next);
 		boolean slope = cell.dy() != 0 || next != null && next.dy() != 0;
+		int sinceSlope = work.sinceSlope;
 		work.sinceSlope = slope ? 0 : work.sinceSlope + 1;
 		int away = work.sinceSlope, ahead = 0;
 		for (Cell c : work.queue) {
@@ -555,6 +565,13 @@ public final class RailBuilder {
 		}
 		BlockPos torch = work.boosters && shape.straight() && work.sinceBooster >= RailMath.boostEvery(away)
 				? side.torchSpot(pos, shape, RailChest.blocks(chest) > needed) : null;
+		// light is wanted, due and possible here, but there is no torch: nothing of this rail is laid yet
+		if (work.options.lights() && torch == null && work.sinceLight + 1 >= RailTrackside.LIGHT_EVERY && chest.countItem(Items.TORCH) == 0
+				&& !RailTerrain.clear(level.getBlockState(pos.below())) && !line.placed(pos.below()) && side.lightSpot(pos, shape) != null) {
+			work.sinceSlope = sinceSlope;
+			stop(data, work, owner, State.NO_TORCHES, null);
+			return false;
+		}
 		boolean tunnel = false;
 
 		for (int up = 0; up <= (low ? 2 : 1); up++) {

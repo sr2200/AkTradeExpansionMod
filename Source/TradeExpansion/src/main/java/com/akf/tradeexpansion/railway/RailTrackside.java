@@ -101,22 +101,28 @@ final class RailTrackside {
 
 	/** A torch beside the rail: on the ground, on the block beside it, or in a niche dug into the wall of a tunnel. */
 	void light(BlockPos pos, Shape shape, Container chest, RailLine line) {
-		if (!shape.straight() || chest.countItem(Items.TORCH) == 0) return;
+		BlockPos p = chest.countItem(Items.TORCH) == 0 ? null : lightSpot(pos, shape);
+		if (p == null || !RailTerrain.clear(level.getBlockState(p)) && !digging.dig(p, chest)) return;
+		RailBuilder.clearAway(level, p);
+		RailChest.take(chest, Items.TORCH);
+		level.setBlock(p, Blocks.TORCH.defaultBlockState(), Block.UPDATE_ALL);
+		line.add(p, RailLine.Kind.TORCH);
+		work.sinceLight = 0;
+	}
+
+	/** Where {@link #light} puts the torch beside this rail; null where there is no room for one. */
+	BlockPos lightSpot(BlockPos pos, Shape shape) {
+		if (!shape.straight()) return null;
 		for (BlockPos side : sides(pos, shape)) {
 			for (BlockPos p : new BlockPos[] {side, side.above()}) {
 				BlockState under = level.getBlockState(p.below());
 				if (RailTerrain.clear(under) || under.hasBlockEntity() || !under.isFaceSturdy(level, p.below(), Direction.UP)) continue;
 				if (!level.mayInteract(owner, p) || onLine(p)) continue;
 				BlockState state = level.getBlockState(p);
-				if (!RailTerrain.clear(state) && (p == side || !digging.dig(p, chest))) continue;
-				RailBuilder.clearAway(level, p);
-				RailChest.take(chest, Items.TORCH);
-				level.setBlock(p, Blocks.TORCH.defaultBlockState(), Block.UPDATE_ALL);
-				line.add(p, RailLine.Kind.TORCH);
-				work.sinceLight = 0;
-				return;
+				if (RailTerrain.clear(state) || p != side && digging.canDig(p, state)) return p;
 			}
 		}
+		return null;
 	}
 
 	/** From the bridge block at {@code bridge} down to natural ground, also through water; nothing where that is too deep or something is in the way. */

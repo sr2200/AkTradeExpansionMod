@@ -24,6 +24,12 @@ public record RailOptions(boolean trees, boolean torches, boolean dig, boolean h
 			Codec.BOOL.optionalFieldOf("high", false).forGetter(RailOptions::high),
 			Codec.BOOL.optionalFieldOf("lights", false).forGetter(RailOptions::lights)
 	).apply(i, RailOptions::new));
+
+	/** The same, with or without light: it changes nothing about the way, so it may be chosen anew while the work waits. */
+	public RailOptions withLights(boolean on) {
+		return new RailOptions(trees, torches, dig, high, on);
+	}
+
 	public static final StreamCodec<ByteBuf, RailOptions> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.BOOL, RailOptions::trees,
 			ByteBufCodecs.BOOL, RailOptions::torches,

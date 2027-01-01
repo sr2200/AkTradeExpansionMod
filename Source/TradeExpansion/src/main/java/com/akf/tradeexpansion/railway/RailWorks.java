@@ -46,6 +46,8 @@ public final class RailWorks extends SavedData {
 		NO_BOOSTERS,
 		/** Nothing to build the bridge on, although the work began with some. */
 		NO_BLOCKS,
+		/** No torches, although the player wants light along the line: only where one would be placed now. */
+		NO_TORCHES,
 		/** No container beside the station (or no station). */
 		NO_CHEST,
 		/** No way over the terrain: waits for the player to go on. */
@@ -70,7 +72,7 @@ public final class RailWorks extends SavedData {
 
 		/** Goes on by itself once the material is there. */
 		public boolean material() {
-			return this == NO_RAILS || this == NO_BOOSTERS || this == NO_BLOCKS || this == NO_CHEST;
+			return this == NO_RAILS || this == NO_BOOSTERS || this == NO_BLOCKS || this == NO_TORCHES || this == NO_CHEST;
 		}
 	}
 
