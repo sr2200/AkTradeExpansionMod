@@ -48,11 +48,18 @@ public final class RailWorks extends SavedData {
 		/** No way over the terrain: waits for the player to go on. */
 		BLOCKED,
 		/** The station it goes to is gone: waits for the player. */
-		NO_TARGET;
+		NO_TARGET,
+		/** Gave up looking for a way (too many places to look at): waits for the player to place stakes and go on. */
+		TOO_FAR;
 
 		static final Codec<State> CODEC = Codec.STRING.xmap(
 				s -> Arrays.stream(values()).filter(v -> v.name().equalsIgnoreCase(s)).findFirst().orElse(BLOCKED),
 				s -> s.name().toLowerCase(java.util.Locale.ROOT));
+
+		/** No way was found: waits for the player to change something and press "go on". */
+		public boolean stuck() {
+			return this == BLOCKED || this == TOO_FAR;
+		}
 
 		/** Goes on by itself once the material is there. */
 		public boolean material() {
@@ -88,7 +95,7 @@ public final class RailWorks extends SavedData {
 		/** Build bridges (the container had blocks for them at the start). */
 		public boolean bridges;
 		State state;
-		/** {@code BLOCKED}: the place nearest to the goal that can be reached; the obstacle is there. */
+		/** {@link State#stuck}: the place nearest to the goal that can be reached; the obstacle is there. */
 		BlockPos stuck;
 
 		// not saved: found again after a restart
@@ -149,7 +156,7 @@ public final class RailWorks extends SavedData {
 
 		/** What to tell the player: the obstacle, or where the work is. */
 		public BlockPos place() {
-			return state == State.BLOCKED && stuck != null ? stuck : at();
+			return state.stuck() && stuck != null ? stuck : at();
 		}
 
 		/** Forgets the way found so far (the world or the stakes changed). */

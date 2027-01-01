@@ -70,9 +70,13 @@ public final class RailBuilder {
 	private static final double REACH = 8.0;
 	/** Chunks loaded around the end of the line while rails are laid. */
 	private static final int RADIUS = 2;
-	/** Looking for the way: how long in a tick, and how many places at most between two stakes. */
+	/** Looking for the way: how long in a tick. */
 	private static final long LOOK_NANOS = 3_000_000L;
-	private static final int MAX_NODES = 300_000;
+	/**
+	 * Between two stakes: a careful look first; where hills and forests have too many ways around (over about 1,000
+	 * blocks), a second one that goes straighter to the goal.
+	 */
+	private static final List<RailPlanner.Search> SEARCHES = List.of(new RailPlanner.Search(2, 300_000), new RailPlanner.Search(4, 1_000_000));
 	/** Rails beside the station start and end at most this far from it: carts are seen there ({@code RailService}). */
 	private static final int BESIDE = 2;
 	private static final int CHECK_MATERIAL = 40;
@@ -257,7 +261,7 @@ public final class RailBuilder {
 		for (Work work : List.copyOf(data.works())) {
 			ServerPlayer owner = server.getPlayerList().getPlayer(work.owner);
 			ServerLevel level = server.getLevel(work.dimension);
-			if (owner != null && level != null && work.state != State.BLOCKED && work.state != State.NO_TARGET) step(data, work, level, owner, server.getTickCount());
+			if (owner != null && level != null && !work.state.stuck() && work.state != State.NO_TARGET) step(data, work, level, owner, server.getTickCount());
 		}
 	}
 
@@ -312,7 +316,7 @@ public final class RailBuilder {
 			}
 			boolean last = work.legs == work.stakes.size();
 			BlockPos to = last ? work.target : work.stakes.get(work.legs);
-			work.planner = new RailPlanner(terrain, starts, new RailPlanner.Goal(to.getX(), to.getY(), to.getZ(), last ? BESIDE : 0), MAX_NODES);
+			work.planner = new RailPlanner(terrain, starts, new RailPlanner.Goal(to.getX(), to.getY(), to.getZ(), last ? BESIDE : 0), SEARCHES);
 		}
 		long until = System.nanoTime() + LOOK_NANOS;
 		RailPlanner planner = work.planner;
@@ -320,10 +324,11 @@ public final class RailBuilder {
 			if (planner.waiting() || System.nanoTime() > until) return;
 		}
 		work.planner = null;
-		if (planner.end() == RailPlanner.End.NONE) {
+		if (planner.end() != RailPlanner.End.GOAL) {
+			boolean limit = planner.end() == RailPlanner.End.LIMIT;
 			Cell near = planner.nearest();
-			TradeExpansionConfig.logPlay("RAILWORK {} no way after {} places", work.ownerName, planner.expanded());
-			stop(data, work, owner, State.BLOCKED, near == null ? null : new BlockPos(near.x(), near.y(), near.z()));
+			TradeExpansionConfig.logPlay("RAILWORK {} {} after {} places", work.ownerName, limit ? "gave up" : "no way", planner.expanded());
+			stop(data, work, owner, limit ? State.TOO_FAR : State.BLOCKED, near == null ? null : new BlockPos(near.x(), near.y(), near.z()));
 			return;
 		}
 		List<Cell> path = planner.path();
@@ -393,6 +398,7 @@ public final class RailBuilder {
 		String where = at.getX() + ", " + at.getY() + ", " + at.getZ();
 		net.minecraft.network.chat.MutableComponent text = switch (state) {
 			case BLOCKED -> text(work.bridges ? "blocked" : "blocked_no_blocks", where);
+			case TOO_FAR -> text(work.bridges ? "too_far" : "too_far_no_blocks", where);
 			case NO_BLOCKS -> text("wait_blocks", work.laid);
 			case NO_TARGET -> text("target_gone");
 			case NO_BOOSTERS -> text("wait_boosters", work.laid);
@@ -422,6 +428,9 @@ public final class RailBuilder {
 			return false;
 		}
 		if (next != null && terrain.look(next.x(), next.y(), next.z()) < 0) {
+			BlockPos p = new BlockPos(next.x(), next.y(), next.z());
+			TradeExpansionConfig.logPlay("RAILWORK {} way blocked at {}: {} on {} under {}, laid={}", work.ownerName, p.toShortString(),
+					level.getBlockState(p).getBlock(), level.getBlockState(p.below()).getBlock(), level.getBlockState(p.above()).getBlock(), work.laid);
 			work.replan();
 			return false;
 		}
@@ -468,7 +477,8 @@ public final class RailBuilder {
 	}
 
 	/**
-	 * Beside the rail, where a redstone torch powers it: free, on firm ground, and not where the line goes on. On a
+	 * Beside the rail, where a redstone torch powers it: free, on firm ground, and not where the line goes on
+	 * (also two below: the block under the torch would be in its way, where a line winds down a hill). On a
 	 * bridge ({@code blocks} to spare) a block for the torch is added.
 	 */
 	private static BlockPos torchSpot(Work work, ServerLevel level, ServerPlayer owner, BlockPos pos, Shape shape, boolean blocks) {
@@ -480,7 +490,7 @@ public final class RailBuilder {
 			boolean open = RailTerrain.clear(under);
 			if (!RailTerrain.clear(state) || under.hasBlockEntity() || !open && !under.isFaceSturdy(level, p.below(), Direction.UP)) continue;
 			if (!level.mayInteract(owner, p)) continue;
-			if (work.queue.stream().limit(16).anyMatch(c -> c.x() == p.getX() && c.z() == p.getZ() && Math.abs(c.y() - p.getY()) <= 1)) continue;
+			if (work.queue.stream().anyMatch(c -> c.x() == p.getX() && c.z() == p.getZ() && Math.abs(c.y() - p.getY()) <= 2)) continue;
 			if (!open) return p;
 			if (bridge == null) bridge = p;
 		}

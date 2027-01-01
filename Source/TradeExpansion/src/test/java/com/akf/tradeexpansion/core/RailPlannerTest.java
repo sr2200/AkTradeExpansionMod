@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.akf.tradeexpansion.core.RailPlanner.Cell;
 import com.akf.tradeexpansion.core.RailPlanner.End;
 import com.akf.tradeexpansion.core.RailPlanner.Goal;
+import com.akf.tradeexpansion.core.RailPlanner.Search;
 import com.akf.tradeexpansion.core.RailPlanner.Shape;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -36,7 +37,7 @@ class RailPlannerTest {
 	}
 
 	private static RailPlanner plan(IntBinaryOperator height, int size, Cell start, Goal goal) {
-		RailPlanner p = new RailPlanner(new Heights(height, size), List.of(start), goal, 100_000);
+		RailPlanner p = new RailPlanner(new Heights(height, size), List.of(start), goal, List.of(new Search(2, 100_000)));
 		int slices = 0;
 		while (!p.run(500)) assertTrue(++slices < 1000);
 		check(p.path());
@@ -105,7 +106,7 @@ class RailPlannerTest {
 			public boolean ready(int x, int z) {
 				return x < loaded[0];
 			}
-		}, List.of(Cell.start(0, 0, 0)), new Goal(30, 0, 0, 0), 100_000);
+		}, List.of(Cell.start(0, 0, 0)), new Goal(30, 0, 0, 0), List.of(new Search(2, 100_000)));
 		assertFalse(p.run(10_000));
 		assertTrue(p.waiting());
 		loaded[0] = 100;
@@ -118,6 +119,47 @@ class RailPlannerTest {
 		RailPlanner p = plan((x, z) -> Math.max(Math.abs(x), Math.abs(z)) == 10 ? -1000 : 0, 50, Cell.start(0, 0, 0), new Goal(30, 0, 0, 0));
 		assertEquals(End.NONE, p.end());
 		assertTrue(p.path().isEmpty());
+	}
+
+	/** Ground that costs more than a little greed makes up for (a forest), so that the careful search spreads out. */
+	private static RailPlanner forest(List<Search> searches) {
+		RailPlanner p = new RailPlanner(new RailPlanner.Terrain() {
+			@Override
+			public double cost(int x, int y, int z) {
+				return y == 0 && Math.abs(z) <= 200 ? 2 : -1;
+			}
+
+			@Override
+			public boolean headroom(int x, int y, int z) {
+				return true;
+			}
+
+			@Override
+			public boolean ready(int x, int z) {
+				return true;
+			}
+		}, List.of(Cell.start(0, 0, 0)), new Goal(300, 0, 40, 0), searches);
+		while (!p.run(500)) assertFalse(p.waiting());
+		return p;
+	}
+
+	@Test
+	void givingUpIsNotTheSameAsNoWay() {
+		RailPlanner p = forest(List.of(new Search(2, 5_000)));
+		assertEquals(End.LIMIT, p.end());
+		assertTrue(p.path().isEmpty());
+		assertTrue(p.nearest().x() > 0);
+	}
+
+	@Test
+	void aStraighterSearchFollowsWhenTheCarefulOneGivesUp() {
+		RailPlanner p = forest(List.of(new Search(2, 5_000), new Search(4, 5_000)));
+		assertEquals(End.GOAL, p.end());
+		check(p.path());
+		assertEquals(341, p.path().size());
+		assertTrue(p.expanded() > 5_000);
+		// the first one is enough: the second is not used
+		assertEquals(forest(List.of(new Search(2, 200_000))).expanded(), forest(List.of(new Search(2, 200_000), new Search(4, 1))).expanded());
 	}
 
 	@Test

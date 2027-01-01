@@ -77,7 +77,7 @@ public class RailWorkScreen extends Screen {
 		int by = top + panelH - FOOTER_H + 5;
 		if (data.work().isPresent()) {
 			RailWorks.State state = data.work().get().state();
-			if (state == RailWorks.State.BLOCKED) {
+			if (state.stuck()) {
 				addRenderableWidget(FittedButton.create(Component.translatable(KEY + "resume"), b -> send(RailWorkC2S.Action.RESUME, 0), left + 6, by, 60, 16));
 			}
 			addRenderableWidget(FittedButton.create(Component.translatable(KEY + "stop"), b -> send(RailWorkC2S.Action.STOP, 0), left + 70, by, 60, 16));
