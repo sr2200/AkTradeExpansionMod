@@ -286,7 +286,8 @@ public final class RailBuilder {
 		work.approved = true;
 		work.state = State.WORKING;
 		data.setDirty();
-		TradeExpansionConfig.logPlay("RAILWORK {} LAY boosters={} chest rails={} blocks={}", work.ownerName, work.boosters, chest.countItem(Items.RAIL), RailChest.blocks(chest));
+		TradeExpansionConfig.logPlay("RAILWORK {} LAY boosters={} chest rails={} powered={} redstone_torches={} blocks={} torches={}", work.ownerName, work.boosters,
+				chest.countItem(Items.RAIL), chest.countItem(Items.POWERED_RAIL), chest.countItem(Items.REDSTONE_TORCH), RailChest.blocks(chest), chest.countItem(Items.TORCH));
 		return work.boosters ? Component.empty() : text("started_plain");
 	}
 
