@@ -85,7 +85,7 @@ final class ServerCompanyCases {
 					ServerChapterCases.markets(ctx, THREE, ServerCompanyCases::upkeep);
 				}));
 		cases.add(partial("company_match", List.of("71-11", "71-12", "71-13", "71-14", "71-15", "71-16"),
-				"確率1の時、訪れた支店の村で商会が勝負を挑み（目標が company.matchMinGoal より低い勝負は挑まれない）、断ると何も減らず7日は挑まれないこと。資金が足りない・目標の違う古い画面の要求では受けられず、受けると参加費だけ資金が減ること。"
+				"確率1の時、訪れた支店の村で商会が勝負を挑み（目標が company.matchMinGoal より低い勝負は挑まれない）、断ると何も減らず7日は挑まれないこと。まだ勝っていない商会が先に挑み、全部に勝った後もまた挑んでくること。資金が足りない・目標の違う古い画面の要求では受けられず、受けると参加費だけ資金が減ること。"
 						+ "相手の品の売りが足され、買いは引かれ、ほかの品・ほかの村は数えず、受ける前の買い占めも引かれること。目標に届くと参加費の3倍と 1,000点が入り、その商会は7日間その村で動きを始めず、"
 						+ "次の流行でその品が人気になること。7日で届かないと負けになり、不人気になること。市場が消える・OFF にすると参加費が戻ること（本人がいない時の知らせは見ていない）",
 				ctx -> {
@@ -662,6 +662,7 @@ final class ServerCompanyCases {
 		days(c, player, 1);
 		that(co.matches().current() == null, "a challenge with a goal below company.matchMinGoal");
 		c.config(cfg -> cfg.company.matchMinGoal = 500);
+		co.matches().beaten().addAll(RivalGuilds.all().keySet()); // all beaten: they come again
 		a.setLastVisit(MarketClock.now(c.level()));
 		days(c, player, 1);
 		CompanyData.Match offer = co.matches().current();
@@ -669,12 +670,15 @@ final class ServerCompanyCases {
 		that(offer.goal() >= 500 && offer.fee() <= offer.goal() / 2 && offer.fee() <= 500L * a.level(), "goal %d, fee %d", offer.goal(), offer.fee());
 		same(TradeResult.SUCCESS, ask(c, player, a, Action.MATCH_DECLINE), "turning it down");
 		equal(100L, co.funds(), "funds after turning it down");
+		co.matches().beaten().remove(offer.guild()); // v2.35: the only one left comes first
 		a.setLastVisit(MarketClock.now(c.level()));
 		days(c, player, 6);
 		that(co.matches().current() == null, "another challenge within a week");
 		a.setLastVisit(MarketClock.now(c.level()));
 		days(c, player, 1);
 		that(co.matches().current() != null, "no challenge after a week");
+		that(offer.guild().equals(co.matches().current().guild()), "%s came before the guild not beaten yet", co.matches().current().guild());
+		co.matches().beaten().clear();
 		c.config(cfg -> cfg.company.matchChancePerDay = 0);
 		days(c, player, 3);
 		that(co.matches().current() == null && told(c, player, "expired"), "the offer did not run out");

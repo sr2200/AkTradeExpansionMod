@@ -124,8 +124,10 @@ public final class CompanyMatches {
 				if (e.getValue().weight() > 0) places.add(new Place(market, e.getKey()));
 			}
 		}
-		// Any of the possible ones, alike; the goal takes some counting, so no more of them than needed.
+		// Any of the possible ones, alike, but the guilds not beaten yet first (v2.35): the ranks ask for different ones.
+		// The goal takes some counting, so no more of them than needed.
 		Collections.shuffle(places, random);
+		places.sort(Comparator.comparing(p -> m.beaten.contains(p.guild))); // stable
 		for (Place place : places) {
 			Match match = make(place.market, place.guild, now);
 			if (match == null || match.goal < config().matchMinGoal) continue; // v2.10: too little to be a match
