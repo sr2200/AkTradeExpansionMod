@@ -33,6 +33,7 @@
 // and one each for the Nether and the End (used when development.dimensions includes them). Beds explode there, so the
 // inn of those styles has rugs instead (its effect is the villagers who arrive).
 const n = require('./nbt.js');
+const { darkSpots, ATTIC } = require('./darkspots.js');
 const fs = require('fs');
 const path = require('path');
 // Usage: node tools/structures/genfacility.js src/main/resources/data/ak_trade_expansion/structure/facility
@@ -2146,6 +2147,18 @@ function build(style, m, kind, spec, lv = 1, tall = false, branch = 'a') {
 		const [x, y, z] = key.split(',').map(Number);
 		if (!at(x, y, z).endsWith('_carpet')) continue;
 		if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => at(x + dx, y, z + dz).endsWith('_door'))) grid.delete(key);
+	}
+
+	// v2.45: a lantern in every dark attic, so that no monsters spawn in it: in the middle of the dark cells, until none is left.
+	const rawAt = (x, y, z) => { const st = get(x, y, z); return st === undefined ? null : n.plain(palette[st]); };
+	const roomHeight = () => Math.max(...[...grid.keys()].map(k => Number(k.split(',')[1]))) + 1;
+	for (let guard = 0; ; guard++) {
+		const dark = darkSpots(W, roomHeight(), D, rawAt).filter(c => c[1] >= ATTIC && get(...c) === undefined);
+		if (!dark.length) break;
+		if (guard > 8) throw new Error(`${style} ${kind}: the attic stays dark at ${dark.join(' ')}`);
+		const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+		const far = (c) => Math.max(...dark.map(o => dist(c, o)));
+		set(...dark.reduce((best, c) => far(c) < far(best) ? c : best), lantern(false));
 	}
 
 	// Air everywhere else in the box (the site is checked to be free up to the top).

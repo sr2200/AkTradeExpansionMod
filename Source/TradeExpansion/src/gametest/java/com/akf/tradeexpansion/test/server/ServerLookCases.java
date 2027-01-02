@@ -85,6 +85,9 @@ final class ServerLookCases {
 		cases.add(partial("chimneys_do_not_spread_fire", List.of("22-55", "22-61"),
 				"煙突に焚き火のある建物（宿屋・鋳造所・職人の工房）を村の5種類の見た目で建て、焚き火のまわりを木の葉・板・羊毛で囲んで、火が広がる設定でランダムティックを速めて200ティック進めても、火が付かず、まわりのブロックも変わらないこと",
 				ServerLookCases::chimneys));
+		cases.add(partial("attics_are_lit", List.of("22-62"),
+				"25種類の建物を7種類の見た目の Lv1・Lv3・Lv3（2階建て・高い形）で置くと、屋根の下の高さ5以上（屋根裏・塔の上の部屋）に、ゾンビが立てて明かりが 0 の場所が無いこと（ゲームの明るさで判定。Lv2 と方向 b は構造物のデータを tools/structures/darkspots.js で見ている）",
+				ServerLookCases::atticsLit));
 		cases.add(partial("facility_sign_passable", List.of("22-58"),
 				"建物の看板（完成・工事中）が、村人の大きさの箱の当たりにならず、枠（右クリックと壊す時の形）は残っていること。幅1の通路の真ん中に看板を立てると、村人が歩いて通り抜けること。隣に水を流しても看板が流されないこと（本当の建物の中での動きは見ていない）",
 				ServerLookCases::passSign));
@@ -230,6 +233,58 @@ final class ServerLookCases {
 			i++;
 		}
 		return placed;
+	}
+
+	// ---- 22-62: no monsters in the attics
+
+	/** Waits until the light engine (on its own thread) has worked through the changes in the chunks of {@code box}. */
+	static void awaitLight(ServerCtx c, BoundingBox box) {
+		var engine = c.level().getChunkSource().getLightEngine();
+		for (int cx = box.minX() - 15 >> 4; cx <= box.maxX() + 15 >> 4; cx++) {
+			for (int cz = box.minZ() - 15 >> 4; cz <= box.maxZ() + 15 >> 4; cz++) {
+				var done = engine.waitForPendingTasks(cx, cz);
+				engine.tryScheduleUpdate();
+				c.server().managedBlock(done::isDone);
+			}
+		}
+	}
+
+	private static void atticsLit(ServerCtx ctx) {
+		prepare(ctx);
+		List<String> dark = new ArrayList<>();
+		int[] looked = {0};
+		for (String style : STYLES) for (int look = 0; look < 3; look++) {
+			int lv = look == 0 ? 1 : 3;
+			boolean tall = look == 2;
+			@SuppressWarnings("unchecked")
+			List<Placed>[] placed = new List[1];
+			ctx.later(1, c -> placed[0] = placeAll(c, style, Rotation.NONE, lv, tall));
+			ctx.later(2, c -> {
+				try {
+					for (Placed p : placed[0]) awaitLight(c, p.box());
+					for (Placed p : placed[0]) {
+						BoundingBox b = p.box();
+						if (b.maxY() < b.minY() + 5) continue; // too low for an attic (and betweenClosed would never end)
+						for (BlockPos q : BlockPos.betweenClosed(b.minX(), b.minY() + 5, b.minZ(), b.maxX(), b.maxY(), b.maxZ())) {
+							ServerLevel level = c.level();
+							if (!level.getBlockState(q.below()).isValidSpawn(level, q.below(), net.minecraft.world.entity.EntityTypes.ZOMBIE)
+									|| !level.getBlockState(q).getCollisionShape(level, q).isEmpty()
+									|| !level.getBlockState(q.above()).getCollisionShape(level, q.above()).isEmpty() || level.canSeeSky(q)) continue;
+							looked[0]++;
+							if (level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, q) == 0) {
+								dark.add(style + " " + p.id().getPath() + " Lv" + lv + (tall ? " tall" : "") + " " + q.subtract(new BlockPos(b.minX(), b.minY(), b.minZ())).toShortString());
+							}
+						}
+					}
+				} finally {
+					clear(c, placed[0]);
+				}
+			});
+		}
+		ctx.later(1, c -> {
+			that(looked[0] >= 500, "only %d places under the roofs were looked at", looked[0]);
+			that(dark.isEmpty(), "%d of %d places under the roofs are dark: %s", dark.size(), looked[0], dark.stream().limit(20).toList());
+		});
 	}
 
 	/** Places {@code template} turned around the middle of cell {@code i} of the grid, with block updates. */

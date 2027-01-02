@@ -341,6 +341,38 @@ final class ServerLevelCases {
 						that(!FacilityBuilder.clearDoorStep(c.level(), market, f), "%s: removed twice", kind);
 					}
 				})));
+		cases.add(partial("old_attics_lit", List.of("22-62"),
+				"前の版で建てた銀行・博物館・村役場・時計塔（屋根裏に明かりが無い）に、見た目どおりの所へランタンが足されること。2回目と、プレイヤーが別の明かりを置いてある時は何も足さないこと",
+				ctx -> town(ctx, (c0, player, market, stall) -> {
+					builder(c0, player, market);
+					java.util.Map<Facility, net.minecraft.core.BlockPos> lanterns = new java.util.LinkedHashMap<>();
+					for (String kind : List.of("bank", "museum", "town_hall", "clock_tower")) {
+						Identifier id = TradeExpansion.id(kind);
+						buildAndComplete(c0, player, market, id);
+						Facility f = market.facilities().get(id);
+						f.setDoorStepChecked(); // the check after loading stays out of it
+						ServerLookCases.awaitLight(c0, f.box());
+						for (var p : net.minecraft.core.BlockPos.betweenClosed(f.box().minX(), f.origin().getY() + 5, f.box().minZ(), f.box().maxX(), f.box().maxY(), f.box().maxZ())) {
+							var s = c0.level().getBlockState(p);
+							if (s.getBlock() instanceof net.minecraft.world.level.block.LanternBlock && !s.getValue(net.minecraft.world.level.block.LanternBlock.HANGING)
+									&& !c0.level().canSeeSky(p)) lanterns.put(f, p.immutable());
+						}
+						that(lanterns.containsKey(f), "%s has no lantern in its attic", kind);
+						c0.level().setBlock(lanterns.get(f), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+					}
+					ctx.later(2, c -> lanterns.forEach((f, p) -> {
+						ServerLookCases.awaitLight(c, f.box()); // the light is gone
+						that(FacilityBuilder.lightAttic(c.level(), market, f) == 1, "%s: the dark attic got no lantern", f.id());
+						that(c.level().getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.LanternBlock, "%s: %s at %s", f.id(), c.level().getBlockState(p), p);
+						that(FacilityBuilder.lightAttic(c.level(), market, f) == 0, "%s: lit twice", f.id());
+						c.level().setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+						c.level().setBlock(p.east(), net.minecraft.world.level.block.Blocks.TORCH.defaultBlockState(), 3);
+					}));
+					ctx.later(2, c -> lanterns.forEach((f, p) -> {
+						ServerLookCases.awaitLight(c, f.box());
+						that(FacilityBuilder.lightAttic(c.level(), market, f) == 0, "%s: a lantern beside the player's torch", f.id());
+					}));
+				})));
 		cases.add(partial("first_step_turned", List.of("45-3"),
 				"前の版で建てた2階建ての銀行と学舎（階段の1段目が奥を向き、学舎は横に椅子がある）の1段目が部屋の方へ向き、椅子が無くなること。2回目と、違うブロックの階段に替えてある時は何も変えないこと",
 				ctx -> town(ctx, (c, player, market, stall) -> {

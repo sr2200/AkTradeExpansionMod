@@ -42,10 +42,12 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -441,6 +443,7 @@ public final class FacilityBuilder {
 					facility.setDoorStepChecked();
 					clearDoorStep(level, market, facility);
 					turnFirstStep(level, market, facility);
+					lightAttic(level, market, facility);
 				}
 			}
 		}
@@ -507,6 +510,33 @@ public final class FacilityBuilder {
 		}
 		return false;
 	}
+
+	/**
+	 * N-5 (v2.45): until v2.44 the attics of the stone buildings and the clock tower were dark and monsters spawned in them. Puts
+	 * the look's attic lanterns into buildings that already stand: only where the look has a standing lantern under a roof,
+	 * nothing is there and no light reaches. Looks of other mods are left alone. @return how many lanterns were placed
+	 */
+	public static int lightAttic(ServerLevel level, Market market, Facility facility) {
+		FacilityDefinition def = FacilityCatalog.get(facility.id());
+		if (def == null || facility.look() != null) return 0;
+		StructureTemplate template = template(level.getServer(), def, facility).orElse(null);
+		if (template == null) return 0;
+		int placed = 0;
+		for (java.util.Map.Entry<BlockPos, BlockState> e : blocks(template, facility).entrySet()) {
+			BlockPos pos = e.getKey();
+			BlockState lantern = e.getValue();
+			if (pos.getY() < facility.origin().getY() + ATTIC || !(lantern.getBlock() instanceof LanternBlock) || lantern.getValue(LanternBlock.HANGING)
+					|| !level.getBlockState(pos).isAir() || level.canSeeSky(pos) || level.getBrightness(LightLayer.BLOCK, pos) > 0
+					|| !lantern.canSurvive(level, pos)) continue;
+			level.setBlock(pos, lantern, Block.UPDATE_ALL);
+			placed++;
+		}
+		if (placed > 0) TradeExpansion.LOGGER.info("Facility {} of market #{}: {} lanterns in the dark attic", facility.id(), market.id(), placed);
+		return placed;
+	}
+
+	/** Lowest row of an attic over the ground (genfacility.js: the walls are 4 high). */
+	private static final int ATTIC = 5;
 
 	/** Completes every construction of the market now ({@code /aktradeex development complete}). @return how many */
 	public static int completeNow(ServerLevel level, Market market) {
