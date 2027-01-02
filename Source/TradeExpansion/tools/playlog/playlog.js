@@ -594,9 +594,12 @@ section('開拓地', all(/^Settlement #/), ms => p(ms.map(m => m.input).join('�
 section('できた市場', all(/^Created market #(\d+) \((\w+), (\w+)/), ms => p(ms.map(m => `#${m[1]} ${m[2]} ${m[3]}`).join('、')));
 section('市場イベント', all(/^Market event (\S+) at market #(\d+): day (\d+) to (\d+), x([\d.]+)/), ms => p(`${ms.length}件：${ms.map(m => `${short(m[1])} ×${m[5]} ${m[4] - m[3]}日`).join('、')}`));
 section('商会の動き', all(/^Guild (\S+) (buys up|sells off) (\S+) at market #(\d+)/), ms => p(`${ms.length}件：${count(ms.map(m => short(m[1])))}`));
-section('鉄道', all(/^(Railway opened|RAILWAY WEAKENS|RAILWAY GONE)/), ms => {
+section('鉄道', all(/^(Railway opened|RAILWAY WEAKENS|RAILWAY GONE|RAILWAY RENEWED)(?: market#(\d+) - market#(\d+) after ([\d.]+) days( \(weakened\))?)?/), ms => {
 	const n = k => ms.filter(m => m[1] === k).length;
 	p(`つながった ${n('Railway opened')}回・弱まり始めた ${n('RAILWAY WEAKENS')}回・走らずに消えた ${n('RAILWAY GONE')}回`);
+	const again = ms.filter(m => m[1] === 'RAILWAY RENEWED');
+	p(`走り直した ${again.length}回（うち弱まり始めた後 ${again.filter(m => m[5]).length}回）。前に走ってから1日より短い走り直しは数えない`);
+	again.slice(-20).forEach(m => p(`- 日${m.day} #${m[2]} ↔ #${m[3]}：${m[4]}日ぶり${m[5] ? '（弱まっていた）' : ''}`));
 });
 section('線路を引く', all(/^RAILWORK (\S+) (START|WAY|DONE|BLOCKED|TOO_FAR|NO_\w+|STOP|LAY|LIGHTS|REMOVED|no way|cut a tree|moved a torch)(.*)/), ms => {
 	const n = k => ms.filter(m => m[2] === k).length;

@@ -26,9 +26,11 @@ import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Railways (design C-6, v1.04): a minecart that runs from a station of one market to a station of another market of
@@ -177,6 +179,7 @@ public final class RailService {
 			return Outcome.TOO_SLOW;
 		}
 		long now = MarketClock.now(level);
+		Long lastRun = registry.lastRailRun(market.dimension(), from.id(), market.id());
 		boolean opened = registry.recordRailway(market.dimension(), from.id(), market.id(), now,
 				cart.getPassengers().stream().filter(ServerPlayer.class::isInstance).map(Entity::getUUID).findFirst().orElse(null));
 		RouteMath.Result result = registry.routes(market.dimension()).result();
@@ -195,9 +198,20 @@ public final class RailService {
 			TradeExpansion.LOGGER.info("Railway opened between market #{} and #{} in {}", from.id(), market.id(), market.dimension().identifier());
 			return Outcome.OPENED;
 		}
+		logRenewed(from, market, lastRun, now, config);
 		tell(cart, Component.translatable("message.ak_trade_expansion.station.renewed", pair, percent, config.railExpireDays)
 				.withStyle(ChatFormatting.GREEN), true);
 		return Outcome.RENEWED;
+	}
+
+	/** For the play log: a railway run again. Carts that run all day are left out unless it had begun to weaken. */
+	private static void logRenewed(Market from, Market to, @Nullable Long lastRun, long now, TradeExpansionConfig.Route config) {
+		if (lastRun == null) return;
+		double days = Math.max(0, now - lastRun) / (double) PriceModel.TICKS_PER_DAY;
+		boolean weakened = RailMath.fading(days, config.railFadeDays);
+		if (days < 1 && !weakened) return;
+		TradeExpansionConfig.logPlay("RAILWAY RENEWED market#{} - market#{} after {} days{}", Math.min(from.id(), to.id()),
+				Math.max(from.id(), to.id()), String.format(Locale.ROOT, "%.1f", days), weakened ? " (weakened)" : "");
 	}
 
 	/** To the players riding the cart (chat, or above the hotbar). */
