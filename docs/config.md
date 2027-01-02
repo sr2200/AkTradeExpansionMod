@@ -109,7 +109,7 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | ★ `freight.coachBaseFare` | `20` | 0〜1,000,000 | 乗合馬車の1回ごとの運賃（c） | `"coachBaseFare": 50` |
 | `freight.coachFarePer100Blocks` | `10` | 0〜10,000 | 市場の中心どうしの距離 100 ブロックごとに足す運賃（c） | `"coachFarePer100Blocks": 20` |
 | `freight.coachRailMultiplier` | `0.5` | 0〜1 | 鉄道でつながった市場へ行く時の、距離の運賃の倍率 | `"coachRailMultiplier": 1.0` |
-| `freight.coachCargoRate` | `0.1` | 0〜1 | 持っている商品の値段のうち、運賃に足す割合 | `"coachCargoRate": 0.25` |
+| `freight.coachCargoRate` | `0.05` | 0〜1 | 持っている商品の値段のうち、運賃に足す割合（不死のトーテムは1個まで数えない） | `"coachCargoRate": 0.25` |
 | `freight.coachCooldownSeconds` | `10` | 0〜3600 | 乗ってから次に乗れるまでの秒数 | `"coachCooldownSeconds": 60` |
 
 ## 市場（market）

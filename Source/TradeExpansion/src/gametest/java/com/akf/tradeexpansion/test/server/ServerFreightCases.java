@@ -218,7 +218,7 @@ final class ServerFreightCases {
 		cases.add(partial("coach", List.of("51-1", "51-2", "51-3", "51-4", "51-5", "51-7"),
 				"鉄道でつながった2つの市場（600ブロック）に駅を置き、Aの駅を右クリックすると乗合馬車の画面にB（鉄道・運賃 40c）が出て、しゃがんで右クリックするとチャットに鉄道の説明が出て、"
 						+ "「乗る」でお金が 40c 減ってBの駅の横に着き、チャットに「着きました」が出て、すぐにもう一度乗ろうとすると「少し待って」になり、"
-						+ "商品を持つと運賃が上がって前の運賃では「値段が変わった」になり、シュルカーボックスの中の荷箱でも乗れず、駅から離れると「遠い」、お金が足りないと乗れず、"
+						+ "商品を持つと値段の 5% だけ運賃が上がって（不死のトーテムは1個まで数えず、2個目から数える）前の運賃では「値段が変わった」になり、シュルカーボックスの中の荷箱でも乗れず、駅から離れると「遠い」、お金が足りないと乗れず、"
 						+ "保存データを書き出して読み直しても駅の位置が残り、Bの駅のブロックを壊すとBが行き先から消え、鉄道がなくなると行き先がなくなり、"
 						+ "freight.coach を OFF にすると右クリックで線路を引く画面が、route.railBuilder も OFF なら鉄道の説明が出ること",
 				ctx -> ServerChapterCases.markets(ctx, new int[] {0, 600}, (c, player, m) -> {
@@ -266,6 +266,14 @@ final class ServerFreightCases {
 					ServerCases.giveItems(player, c.item(good), 10);
 					view = open(c, player, stationB);
 					that(view.cargoValue() > 0 && view.destinations().getFirst().fare() > fare, "goods did not raise the fare: %s", view);
+					is(FreightMath.cargoFare(view.cargoValue(), 0.05), view.cargoFare(), "5%% of the goods' value");
+					that(view.destinations().getFirst().fare() == fare + view.cargoFare(), "the fare with goods: %s", view);
+					long goodsValue = view.cargoValue(); // v2.43: one totem is not counted, the second is
+					player.getInventory().add(new ItemStack(Items.TOTEM_OF_UNDYING));
+					is(goodsValue, CoachService.cargoValue(player, b), "the value of the goods with one totem");
+					player.getInventory().add(new ItemStack(Items.TOTEM_OF_UNDYING));
+					that(CoachService.cargoValue(player, b) > goodsValue, "the second totem was not counted");
+					view = open(c, player, stationB);
 					is(TradeResult.PRICE_CHANGED, rideResult(c, player, a.id(), fare), "riding for the fare without the goods");
 					c.emptyInventory(player);
 					c.giveMoney(player, 1000);

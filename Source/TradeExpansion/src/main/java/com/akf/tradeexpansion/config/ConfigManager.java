@@ -71,6 +71,7 @@ public final class ConfigManager {
 		migrateStockFee(json, file);
 		migrateStockCampaign(json, file);
 		migrateRailDays(json, file);
+		migrateCoachCargo(json, file);
 		if (!json.isJsonObject() || !(json.getAsJsonObject().get("development") instanceof com.google.gson.JsonObject dev)) return;
 		if (dev.has("siteRadiusPerLevel") || !(dev.get("siteSearchLimit") instanceof com.google.gson.JsonPrimitive limit)) return;
 		if (!limit.isNumber() || limit.getAsDouble() != OLD_SITE_SEARCH_LIMIT) return;
@@ -95,10 +96,10 @@ public final class ConfigManager {
 
 	/**
 	 * Written to the file next to the sections (not a setting): which defaults its values were written with. Files without
-	 * it are older than v1.91 (1: v1.91, 2: v1.92, 3: v2.10, 4: v2.19, 5: v2.24, 6: v2.41). Raise it when a default changes again and old files should follow.
+	 * it are older than v1.91 (1: v1.91, 2: v1.92, 3: v2.10, 4: v2.19, 5: v2.24, 6: v2.41, 7: v2.43). Raise it when a default changes again and old files should follow.
 	 */
 	static final String DEFAULTS_VERSION_KEY = "defaultsVersion";
-	static final int DEFAULTS_VERSION = 6;
+	static final int DEFAULTS_VERSION = 7;
 
 	/**
 	 * v1.91: a file written between v0.83 and v1.91 has the old default of {@code staff.carrierPriceImpact} (0.35) in it; it
@@ -147,6 +148,13 @@ public final class ConfigManager {
 		TradeExpansionConfig.Route now = new TradeExpansionConfig.Route();
 		replaceOld("route", route, "railFadeDays", 7, now.railFadeDays, file);
 		replaceOld("route", route, "railExpireDays", 14, now.railExpireDays, file);
+	}
+
+	/** v2.43: {@code freight.coachCargoRate} 0.1 (the default until then) in a file from before is read as the new one. */
+	static void migrateCoachCargo(JsonElement json, Path file) {
+		if (!json.isJsonObject() || defaultsVersion(json) >= 7) return;
+		if (!(json.getAsJsonObject().get("freight") instanceof com.google.gson.JsonObject freight)) return;
+		replaceOld("freight", freight, "coachCargoRate", 0.1, new TradeExpansionConfig.Freight().coachCargoRate, file);
 	}
 
 	private static boolean isNumber(com.google.gson.JsonObject object, String key, double value) {

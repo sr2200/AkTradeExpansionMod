@@ -34,6 +34,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.Level;
@@ -237,6 +238,7 @@ public final class CoachService {
 	/**
 	 * Value of the goods the player carries (copper): each stack that counts as a goods, at its base price at
 	 * {@code market} (or the goods definition's, times price.globalMultiplier, where the market does not trade it).
+	 * v2.43: one totem of undying is the player's own charm, not goods.
 	 */
 	public static long cargoValue(ServerPlayer player, Market market) {
 		record Entry(Identifier id, GoodsDefinition def, InventoryUtil.Match match) {
@@ -246,13 +248,19 @@ public final class CoachService {
 			if (def.autoAdd().isEmpty()) goods.add(new Entry(id, def, GoodsCatalog.match(id))); // not the coins (emerald coins etc.)
 		});
 		double value = 0;
+		boolean charm = false;
 		for (ItemStack stack : carried(player).toList()) {
+			int count = stack.getCount();
+			if (!charm && stack.is(Items.TOTEM_OF_UNDYING)) {
+				charm = true;
+				count--;
+			}
 			for (Entry e : goods) {
 				double ratio = e.match().ratio(stack);
 				if (ratio < 0) continue;
 				GoodParams p = market.params(e.id());
 				double base = p != null ? p.basePrice() : e.def().basePrice() * TradeExpansionConfig.get().price.globalMultiplier;
-				value += ratio * base * stack.getCount() / Math.max(1, e.def().unit());
+				value += ratio * base * count / Math.max(1, e.def().unit());
 				break;
 			}
 		}

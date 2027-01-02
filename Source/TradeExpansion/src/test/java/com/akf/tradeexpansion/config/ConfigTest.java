@@ -331,6 +331,20 @@ class ConfigTest {
 		assertEquals(0.5, ConfigManager.read(file).stocks.maxCampaignMove);
 	}
 
+	/** v2.43: the coach's cargo fare of 0.1 (the default until then) in an older file is read as 0.05; other values, and 0.1 written since, are kept. */
+	@Test
+	void oldCoachCargoRateIsMigrated() throws IOException {
+		Path file = dir.resolve("ak_trade_expansion.json");
+		Files.writeString(file, "{\"defaultsVersion\": 6, \"freight\": {\"coachCargoRate\": 0.1}}");
+		TradeExpansionConfig config = ConfigManager.read(file);
+		assertEquals(0.05, config.freight.coachCargoRate);
+		config.freight.coachCargoRate = 0.1;
+		ConfigManager.write(file, config);
+		assertEquals(0.1, ConfigManager.read(file).freight.coachCargoRate);
+		Files.writeString(file, "{\"defaultsVersion\": 6, \"freight\": {\"coachCargoRate\": 0.2}}");
+		assertEquals(0.2, ConfigManager.read(file).freight.coachCargoRate);
+	}
+
 	/** v2.41: railways of 7 / 14 days (the defaults until then) in an older file last longer; days changed by hand are kept. */
 	@Test
 	void oldRailDaysAreMigrated() throws IOException {
