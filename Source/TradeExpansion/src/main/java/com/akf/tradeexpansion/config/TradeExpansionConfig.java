@@ -890,7 +890,7 @@ public final class TradeExpansionConfig {
 		/** C-8: fare multiplier on a railway. */
 		public double coachRailMultiplier = 0.5;
 		/** C-8: share of the value of the goods carried added to the fare. */
-		public double coachCargoRate = 0.1;
+		public double coachCargoRate = 0.05;
 		/** C-8: seconds before the same player can ride again. */
 		public int coachCooldownSeconds = 10;
 
