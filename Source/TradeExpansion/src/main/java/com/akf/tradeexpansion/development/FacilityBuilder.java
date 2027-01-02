@@ -313,12 +313,17 @@ public final class FacilityBuilder {
 		return null;
 	}
 
-	/** Scaffolding at the four corners and the construction sign at the front (only where nothing stands). */
+	/**
+	 * Scaffolding at the four corners and the construction sign at the front (only where nothing stands). v2.42: none at a
+	 * corner with nothing to stand on (a harbor's over the water): it would fall to the bottom.
+	 */
 	private static void putUpSite(ServerLevel level, Facility facility) {
 		BoundingBox box = facility.box();
 		int y = facility.front().getY();
 		for (int x : new int[] {box.minX(), box.maxX()}) {
 			for (int z : new int[] {box.minZ(), box.maxZ()}) {
+				BlockPos ground = new BlockPos(x, y - 1, z);
+				if (!level.getBlockState(ground).isFaceSturdy(level, ground, net.minecraft.core.Direction.UP)) continue;
 				for (int dy = 0; dy < 3; dy++) {
 					BlockPos p = new BlockPos(x, y + dy, z);
 					if (SiteFinder.replaceable(level.getBlockState(p), false)) level.setBlockAndUpdate(p, Blocks.SCAFFOLDING.defaultBlockState());
@@ -331,6 +336,20 @@ public final class FacilityBuilder {
 					.setValue(FacilitySignBlock.KIND, facility.kind().signLook())
 					.setValue(FacilitySignBlock.BUILT, false)
 					.setValue(FacilitySignBlock.FACING, SiteFinder.facing(facility.rotation())));
+		}
+	}
+
+	/** v2.42: takes away the scaffolding of {@link #putUpSite} that fell below the site (constructions started before v2.42). */
+	private static void clearFallenScaffolding(ServerLevel level, BoundingBox box) {
+		for (int x : new int[] {box.minX(), box.maxX()}) {
+			for (int z : new int[] {box.minZ(), box.maxZ()}) {
+				BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(x, box.minY() - 1, z);
+				for (; p.getY() >= level.getMinY(); p.move(0, -1, 0)) {
+					BlockState state = level.getBlockState(p);
+					if (state.is(Blocks.SCAFFOLDING)) level.setBlockAndUpdate(p, state.getFluidState().createLegacyBlock());
+					else if (!SiteFinder.waterOrReplaceable(state)) break;
+				}
+			}
 		}
 	}
 
@@ -526,6 +545,7 @@ public final class FacilityBuilder {
 				level.destroyBlock(p, true);
 			}
 		}
+		clearFallenScaffolding(level, box);
 		StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(facility.rotation());
 		template.placeInWorld(level, facility.origin(), facility.origin(), settings, RandomSource.create(market.id() ^ facility.started()), Block.UPDATE_ALL);
 		foundation(level, box, def.landRows() >= 0);

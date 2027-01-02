@@ -187,7 +187,7 @@ final class ServerFacilityCases {
 					equal(22, market.facilities().get(CLOCK_TOWER).box().getYSpan(), "height of the clock tower");
 				})));
 		cases.add(partial("harbor_at_the_shore", List.of("29-4"),
-				"陸だけの所の杭では「奥側が水の上にありません」で断られ、岸の杭では手前（6列）が陸・奥が水の上に建ち、桟橋の下が水底まで埋まること（自動の場所探しは harbor_effects で見る。形は見ていない）",
+				"陸だけの所の杭では「奥側が水の上にありません」で断られ、岸の杭では手前（6列）が陸・奥が水の上に建ち、桟橋の下が水底まで埋まること。工事中の足場は陸の角だけに立ち、水底へ落ちていた足場も完成の時に片付くこと（自動の場所探しは harbor_effects で見る。形は見ていない）",
 				ctx -> town(ctx, (c, player, market, stall) -> {
 					builder(c, player, market);
 					BlockPos spot = stall.south(14);
@@ -198,8 +198,28 @@ final class ServerFacilityCases {
 							blockedReason(c, player));
 					Runnable restore = pool(c, stall, -8, 8, 20, 32);
 					try {
-						buildAndComplete(c, player, market, HARBOR);
+						that(build(c, player, market, HARBOR) == TradeResult.SUCCESS, "the harbor was not started at the shore");
 						Facility f = market.facilities().get(HARBOR);
+						List<BlockPos> wet = new java.util.ArrayList<>(); // the water below the corners at the back
+						for (int x : new int[] {f.box().minX(), f.box().maxX()}) {
+							BlockPos front = new BlockPos(x, f.box().minY(), f.box().minZ()), back = new BlockPos(x, f.box().minY(), f.box().maxZ());
+							that(c.level().getBlockState(front).is(Blocks.SCAFFOLDING), "no scaffolding at the corner on land %s", front.toShortString());
+							that(!c.level().getBlockState(back).is(Blocks.SCAFFOLDING), "scaffolding over the water at %s (it falls)", back.toShortString());
+							wet.add(back.below());
+							wet.add(back.below(2));
+						}
+						// Fallen scaffolding of a construction started before v2.42 is taken away.
+						for (BlockPos p : wet) {
+							that(c.level().getFluidState(p).is(FluidTags.WATER), "no water below the corner at %s", p.toShortString());
+							c.level().setBlock(p, Blocks.SCAFFOLDING.defaultBlockState()
+									.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED, true), 2 | 16);
+						}
+						c.command(player, "aktradeex development complete");
+						that(f.complete(), "the harbor did not complete");
+						for (BlockPos p : wet) {
+							BlockState s = c.level().getBlockState(p);
+							that(!s.is(Blocks.SCAFFOLDING) && !s.isAir(), "below the corner at %s after the completion: %s", p.toShortString(), s);
+						}
 						that(f.front().equals(spot), "the harbor's front is at %s, not at the stake %s", f.front().toShortString(), spot.toShortString());
 						BoundingBox box = f.box();
 						equal(spot.getZ(), box.minZ(), "the harbor's front row");
