@@ -207,6 +207,22 @@ class BundledDataTest {
 		return map;
 	}
 
+	/** N-11: every text the development tab shows for this mod's buildings is in the language files (a missing one shows its key). */
+	@Test
+	void facilityTextsExist() throws IOException {
+		for (String name : List.of("ja_jp", "en_us")) {
+			Map<String, String> lang = lang(name);
+			for (FacilityKind kind : FacilityKind.builtIns()) {
+				java.util.List<String> suffixes = new java.util.ArrayList<>(
+						List.of("", ".effect", ".branch.a", ".branch.b", ".branch.a.desc", ".branch.b.desc"));
+				for (int i = 0; i < kind.effects(); i++) suffixes.add(".effect." + i);
+				for (String suffix : suffixes) {
+					assertTrue(lang.containsKey(kind.translationKey() + suffix), name + ": " + kind.translationKey() + suffix);
+				}
+			}
+		}
+	}
+
 	/** N-4 (v0.38, v0.50, v0.51, mint, v0.79): the twenty-five facilities, one per kind, each with its structure in every style it falls back to. */
 	@Test
 	void facilitiesDecode() throws IOException {

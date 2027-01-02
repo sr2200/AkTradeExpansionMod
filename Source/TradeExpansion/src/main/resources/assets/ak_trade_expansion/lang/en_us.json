@@ -3289,6 +3289,7 @@
   "screen.ak_trade_expansion.staff.summary.skill.clerk": "It gets better as it sells and takes an up to %s%% smaller share",
   "facility.ak_trade_expansion.company_hall": "Company Hall",
   "facility.ak_trade_expansion.company_hall.effect": "Companies of Major rank or higher with their headquarters here can make more trade points a day there. Shows the guilds beaten and the branches inside. Only for the owner of such a company",
+  "facility.ak_trade_expansion.company_hall.effect.0": "trade points a day",
   "facility.ak_trade_expansion.company_hall.branch.a": "Grand House",
   "facility.ak_trade_expansion.company_hall.branch.b": "Pillar of the Town",
   "facility.ak_trade_expansion.company_hall.branch.a.desc": "Even more trade points a day",
