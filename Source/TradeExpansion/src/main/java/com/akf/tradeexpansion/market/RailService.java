@@ -87,9 +87,33 @@ public final class RailService {
 		if (tick % PRUNE_INTERVAL == 0) {
 			long now = MarketClock.now(server.overworld());
 			registry.pruneRailways(now, (long) TradeExpansionConfig.get().route.railExpireDays * PriceModel.TICKS_PER_DAY);
+			tellRiders(server, registry, now);
 		}
 		if (tick % SCAN_INTERVAL != 0) return;
 		for (ServerLevel level : server.getAllLevels()) scanBuildings(level, registry);
+	}
+
+	/**
+	 * v2.41: tells the player who last rode a railway (everyone online when nobody is known) that it has begun to weaken
+	 * and that it is gone. A rider who is away is told after joining again.
+	 */
+	public static void tellRiders(MinecraftServer server, MarketRegistry registry, long now) {
+		TradeExpansionConfig.Route config = TradeExpansionConfig.get().route;
+		registry.tellRailways(now, (long) config.railFadeDays * PriceModel.TICKS_PER_DAY, (route, state) -> {
+			Market a = registry.get(route.a()), b = registry.get(route.b());
+			if (a == null || b == null) return true;
+			List<ServerPlayer> players = state.rider().map(id -> java.util.Optional.ofNullable(server.getPlayerList().getPlayer(id)).stream().toList())
+					.orElseGet(() -> List.copyOf(server.getPlayerList().getPlayers()));
+			if (players.isEmpty()) return false;
+			Component pair = Component.translatable("message.ak_trade_expansion.route.pair", MarketNames.name(a), MarketNames.name(b));
+			Component message = state.gone()
+					? Component.translatable("message.ak_trade_expansion.station.gone", pair).withStyle(ChatFormatting.RED)
+					: Component.translatable("message.ak_trade_expansion.station.weakens", pair,
+							RailMath.daysLeft(TradeRoutes.ageDays(state.lastRun(), now), config.railExpireDays)).withStyle(ChatFormatting.YELLOW);
+			for (ServerPlayer p : players) p.sendSystemMessage(message);
+			if (!state.gone()) TradeExpansionConfig.logPlay("RAILWAY WEAKENS market#{} - market#{}", a.id(), b.id());
+			return true;
+		});
 	}
 
 	/** Station buildings of the level's markets: carts on their sites. */
@@ -153,7 +177,8 @@ public final class RailService {
 			return Outcome.TOO_SLOW;
 		}
 		long now = MarketClock.now(level);
-		boolean opened = registry.recordRailway(market.dimension(), from.id(), market.id(), now);
+		boolean opened = registry.recordRailway(market.dimension(), from.id(), market.id(), now,
+				cart.getPassengers().stream().filter(ServerPlayer.class::isInstance).map(Entity::getUUID).findFirst().orElse(null));
 		RouteMath.Result result = registry.routes(market.dimension()).result();
 		Component pair = Component.translatable("message.ak_trade_expansion.route.pair", MarketNames.name(from), MarketNames.name(market));
 		if (!result.rail(from.id(), market.id())) {

@@ -136,7 +136,7 @@ public final class TradeRoutes {
 	public static double routeWeight(MarketRegistry registry, Market a, Market b, long now) {
 		double road = roadWeight(a, b);
 		if (a == null || b == null || a.dimension() != b.dimension()) return road;
-		Long lastRun = registry.railways(a.dimension()).get(new RouteMath.Route(a.id(), b.id()));
+		Long lastRun = registry.lastRailRun(a.dimension(), a.id(), b.id());
 		if (lastRun == null || !registry.routes(a.dimension()).result().rail(a.id(), b.id())) return road;
 		return Math.max(road, railWeight(road, lastRun, now));
 	}
@@ -156,7 +156,7 @@ public final class TradeRoutes {
 			return java.util.Optional.of(new BoardS2C.RouteView(false, percent, -1, false));
 		}
 		TradeExpansionConfig.Route c = TradeExpansionConfig.get().route;
-		Long lastRun = registry.railways(here.dimension()).get(new RouteMath.Route(here.id(), other.id()));
+		Long lastRun = registry.lastRailRun(here.dimension(), here.id(), other.id());
 		double age = lastRun == null ? 0 : ageDays(lastRun, now);
 		return java.util.Optional.of(new BoardS2C.RouteView(true, percent,
 				RailMath.daysLeft(age, c.railExpireDays), RailMath.fading(age, c.railFadeDays)));

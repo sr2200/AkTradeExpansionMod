@@ -90,8 +90,8 @@ AK Trade Expansion のすべての設定項目です。設定ファイル `confi
 | `route.maxRoutesPerMarket` | `4` | 0〜16 | 1つの市場が持てる交易路の数（鉄道を先に、短い交易路から残る。0 で交易路なし） | `"maxRoutesPerMarket": 2` |
 | `route.signpostHintRange` | `128` | 0〜1024 | 道標を手に持った時、この距離（ブロック、水平）以内に道標があれば、いちばん近い道標までの距離を出す。0 で出さない | `"signpostHintRange": 256` |
 | `route.railWeight` | `0.85` | 0〜1 | 鉄道でつながった市場に、少なくとも伝わる相場の変化の割合 | `"railWeight": 1.0` |
-| `route.railFadeDays` | `7` | 0〜365 | 最後にトロッコが走ってから、鉄道が弱まり始めるまでの日数 | `"railFadeDays": 14` |
-| `route.railExpireDays` | `14` | 1〜365 | 最後にトロッコが走ってから、鉄道が無くなるまでの日数 | `"railExpireDays": 30` |
+| `route.railFadeDays` | `14` | 0〜365 | 最後にトロッコが走ってから、鉄道が弱まり始めるまでの日数 | `"railFadeDays": 7` |
+| `route.railExpireDays` | `30` | 1〜365 | 最後にトロッコが走ってから、鉄道が無くなるまでの日数 | `"railExpireDays": 60` |
 | `route.railMinSpeed` | `2.0` | 0〜8 | 駅から駅まで、平均してこの速さ（ブロック／秒）以上で走った時だけ鉄道にする。0 で速さを見ない | `"railMinSpeed": 0` |
 | `route.railBuilder` | `true` | true / false | 駅の「線路を引く」を使う | `"railBuilder": false` |
 | `route.railBuildSpeed` | `4` | 1〜20 | 「線路を引く」で1秒に敷く線路の数 | `"railBuildSpeed": 10` |

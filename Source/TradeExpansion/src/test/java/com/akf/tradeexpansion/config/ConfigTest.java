@@ -331,6 +331,25 @@ class ConfigTest {
 		assertEquals(0.5, ConfigManager.read(file).stocks.maxCampaignMove);
 	}
 
+	/** v2.41: railways of 7 / 14 days (the defaults until then) in an older file last longer; days changed by hand are kept. */
+	@Test
+	void oldRailDaysAreMigrated() throws IOException {
+		Path file = dir.resolve("ak_trade_expansion.json");
+		Files.writeString(file, "{\"defaultsVersion\": 5, \"route\": {\"railFadeDays\": 7, \"railExpireDays\": 14}}");
+		TradeExpansionConfig config = ConfigManager.read(file);
+		assertEquals(14, config.route.railFadeDays);
+		assertEquals(30, config.route.railExpireDays);
+		Files.writeString(file, "{\"defaultsVersion\": 5, \"route\": {\"railFadeDays\": 7, \"railExpireDays\": 10}}");
+		config = ConfigManager.read(file);
+		assertEquals(7, config.route.railFadeDays);
+		assertEquals(10, config.route.railExpireDays);
+		config.route.railExpireDays = 14;
+		ConfigManager.write(file, config);
+		config = ConfigManager.read(file);
+		assertEquals(7, config.route.railFadeDays);
+		assertEquals(14, config.route.railExpireDays);
+	}
+
 	/** v2.19: the share fee of 0.02 (the default until then) in an older file is read as 0.01; other values, and 0.02 written since, are kept. */
 	@Test
 	void oldStockFeeIsMigrated() throws IOException {

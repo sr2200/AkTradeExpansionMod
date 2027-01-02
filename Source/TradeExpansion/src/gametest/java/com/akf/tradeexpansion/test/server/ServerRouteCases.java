@@ -276,9 +276,9 @@ final class ServerRouteCases {
 		cases.add(partial("railway", List.of("48-2", "48-3", "48-4", "48-5", "48-6", "48-8", "48-9", "48-10", "49-2", "49-3"),
 				"2つの市場（600ブロック、遠い方の端を 400 にした設定で連動 0%）で、Aの市場の中に駅を置くと「駅：市場名」と作り方が出て、市場の外では「市場の範囲の外」と出て、"
 						+ "プレイヤーが乗ったトロッコが駅の横に来ると「出ました」とAが記録され、Bの駅に着いたことにすると「鉄道の交易路ができました」と出て進捗「鉄路」が付き、"
-						+ "Aで売った相場の変化の 85% がBに伝わり、Aの掲示板に（半径 512 より遠い）Bが鉄道（85%・あと 14 日）つきで出て、駅のしゃがんで右クリックと market info に鉄道が出て、保存データを書き出して読み直しても残り、"
+						+ "Aで売った相場の変化の 85% がBに伝わり、Aの掲示板に（半径 512 より遠い）Bが鉄道（85%・あと 30 日）つきで出て、駅のしゃがんで右クリックと market info に鉄道が出て、保存データを書き出して読み直しても残り、"
 						+ "人が乗らない普通のトロッコは数えず、チェスト付きトロッコは数え、時間がかかりすぎた走行は「時間がかかりすぎた」で数えず、"
-						+ "市場の時計を 10.5 日進めると連動が 67.5% に弱まり（しゃがんで右クリックで黄色の行）、もう一度走ると 85% に戻り、14 日進めると鉄道がなくなり、"
+						+ "市場の時計を 22 日進めると連動が 67.5% に弱まり（最後に乗った人に「弱まり始めました」のチャットが1回だけ、しゃがんで右クリックで黄色の行）、もう一度走ると 85% に戻り、30 日進めると鉄道がなくなって「なくなりました」のチャットが1回だけ出て、ほかの人には出ず、いない人の分は保存され、"
 						+ "交易路の上限を 1 本にしても鉄道は残り、0 本にすると「上限を超える」となり、route.enabled を OFF にすると駅が働かないこと"
 						+ "（Bの駅は置かず、着いたことは RailService.pass で起こした。実際の線路を走らせてはいない）",
 				ctx -> {
@@ -342,7 +342,7 @@ final class ServerRouteCases {
 						that(Math.abs(moved - 32 * 0.85 * link) < 0.5, "B's X moved %.2f, expected %.2f", moved, 32 * 0.85 * link);
 						// 49-2: the board lists B with the railway and its days left
 						BoardS2C.RouteView rail = boardRoute(c, player, a, b, true, 85);
-						that(rail.daysLeft() == 14 && !rail.fading(), "railway on the board: %s", rail);
+						that(rail.daysLeft() == 30 && !rail.fading(), "railway on the board: %s", rail);
 						player.closeContainer();
 
 						// Right-click and market info.
@@ -369,11 +369,22 @@ final class ServerRouteCases {
 						chest.setAttached(RailService.DEPARTURE, new RailService.Departure(b.id(), c.level().getGameTime() - 100));
 						is(RailService.Outcome.RENEWED, RailService.pass(c.level(), chest, a), "a chest minecart from B to A");
 
-						// It fades after 7 days, comes back with a run and is gone after 14.
-						registry.addClockOffset(PriceModel.TICKS_PER_DAY * 21 / 2);
+						// It fades after 14 days, comes back with a run and is gone after 30. v2.41: the last rider is told, once each.
+						ServerPlayer other = c.player(station.west(2));
+						c.forget(player);
+						RailService.tellRiders(c.server(), registry, MarketClock.now(c.level()));
+						that(!c.gotMessage(player, "message.ak_trade_expansion.station.weakens"), "a fresh railway was told to weaken");
+						registry.addClockOffset(PriceModel.TICKS_PER_DAY * 22);
 						now = MarketClock.now(c.level());
+						c.forget(other);
+						RailService.tellRiders(c.server(), registry, now);
+						that(c.gotMessage(player, "message.ak_trade_expansion.station.weakens"), "the rider was not told that the railway weakens");
+						that(!c.gotMessage(other, "message.ak_trade_expansion.station.weakens"), "someone who never rode it was told");
+						c.forget(player);
+						RailService.tellRiders(c.server(), registry, now);
+						that(!c.gotMessage(player, "message.ak_trade_expansion.station.weakens"), "the rider was told twice");
 						double faded = TradeRoutes.routeWeight(registry, a, b, now);
-						that(Math.abs(faded - 0.675) < 1e-6, "railway weight after 10.5 days %.3f", faded);
+						that(Math.abs(faded - 0.675) < 1e-6, "railway weight after 22 days %.3f", faded);
 						c.forget(player);
 						player.setShiftKeyDown(true);
 						c.click(player, station, Direction.SOUTH);
@@ -382,9 +393,24 @@ final class ServerRouteCases {
 						chest.setAttached(RailService.DEPARTURE, new RailService.Departure(b.id(), c.level().getGameTime()));
 						is(RailService.Outcome.RENEWED, RailService.pass(c.level(), chest, a), "running again");
 						that(Math.abs(TradeRoutes.routeWeight(registry, a, b, now) - 0.85) < 1e-9, "the railway did not come back to full strength");
-						registry.addClockOffset(PriceModel.TICKS_PER_DAY * 14);
-						registry.pruneRailways(MarketClock.now(c.level()), PriceModel.TICKS_PER_DAY * 14);
-						that(registry.railways(dim).isEmpty(), "the railway is left after 14 days");
+						registry.addClockOffset(PriceModel.TICKS_PER_DAY * 30);
+						now = MarketClock.now(c.level());
+						registry.pruneRailways(now, PriceModel.TICKS_PER_DAY * 30);
+						that(registry.railways(dim).isEmpty(), "the railway is left after 30 days");
+						back = MarketRegistry.CODEC.parse(ops, MarketRegistry.CODEC.encodeStart(ops, registry).getOrThrow()).getOrThrow();
+						that(back.railways(dim).isEmpty(), "a railway that is gone came back with the save");
+						List<MarketRegistry.RailState> untold = new java.util.ArrayList<>();
+						back.tellRailways(now, 0, (r, s) -> untold.add(s));
+						that(untold.size() == 1 && untold.getFirst().gone() && untold.getFirst().rider().equals(java.util.Optional.of(player.getUUID())),
+								"what is left to tell after saving: %s", untold);
+						c.forget(player);
+						c.forget(other);
+						RailService.tellRiders(c.server(), registry, now);
+						that(c.gotMessage(player, "message.ak_trade_expansion.station.gone"), "the rider was not told that the railway is gone");
+						that(!c.gotMessage(other, "message.ak_trade_expansion.station.gone"), "someone who never rode it was told it is gone");
+						c.forget(player);
+						RailService.tellRiders(c.server(), registry, now);
+						that(!c.gotMessage(player, "message.ak_trade_expansion.station.gone"), "the rider was told twice that it is gone");
 						that(TradeRoutes.partners(registry, a).isEmpty(), "A still has a partner after the railway was gone");
 
 						// The limit (railways before roads: RailMathTest).
