@@ -366,9 +366,9 @@ public final class TradeExpansionConfig {
 		/** C-6 (v1.04): railways share at least this share of price changes while they are in use. */
 		public double railWeight = 0.85;
 		/** C-6: days after the last run before a railway begins to weaken (down to roadWeight). */
-		public int railFadeDays = 7;
+		public int railFadeDays = 14;
 		/** C-6: days after the last run before a railway is gone. */
-		public int railExpireDays = 14;
+		public int railExpireDays = 30;
 		/** C-6: a run counts only when the cart averaged at least this many blocks a second (0: any speed). */
 		public double railMinSpeed = 2.0;
 		/** C-5 (v1.10): holding a signpost shows the distance to the nearest signpost within this many blocks (0: never). */

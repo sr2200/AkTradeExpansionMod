@@ -20,6 +20,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -61,14 +63,29 @@ public final class MarketRegistry extends SavedData {
 			Railway.CODEC.listOf().optionalFieldOf("railways", List.of()).forGetter(MarketRegistry::railwayList)
 	).apply(i, MarketRegistry::new));
 
-	/** C-6 (v1.04): a railway between two markets of a dimension, and the market-clock time a cart last ran it. */
-	public record Railway(ResourceKey<Level> dimension, long a, long b, long lastRun) {
+	/**
+	 * C-6 (v1.04): a railway between two markets of a dimension, and the market-clock time a cart last ran it. The rest is
+	 * v2.41 ({@link RailState}); a version before it reads a railway that is gone as an old one and forgets it again.
+	 */
+	public record Railway(ResourceKey<Level> dimension, long a, long b, long lastRun, java.util.Optional<java.util.UUID> rider,
+			boolean told, boolean gone) {
 		static final Codec<Railway> CODEC = RecordCodecBuilder.create(i -> i.group(
 				Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Railway::dimension),
 				Codec.LONG.fieldOf("market_a").forGetter(Railway::a),
 				Codec.LONG.fieldOf("market_b").forGetter(Railway::b),
-				Codec.LONG.fieldOf("last_run").forGetter(Railway::lastRun)
+				Codec.LONG.fieldOf("last_run").forGetter(Railway::lastRun),
+				net.minecraft.core.UUIDUtil.CODEC.optionalFieldOf("rider").forGetter(Railway::rider),
+				Codec.BOOL.optionalFieldOf("told", false).forGetter(Railway::told),
+				Codec.BOOL.optionalFieldOf("gone", false).forGetter(Railway::gone)
 		).apply(i, Railway::new));
+	}
+
+	/**
+	 * C-6: the last run of a railway. v2.41: {@code rider} is the player who last rode it (empty: only chest minecarts, or
+	 * before v2.41), {@code told} that they know it weakens, {@code gone} that it is no railway any more and only waits
+	 * for the rider to be told.
+	 */
+	public record RailState(long lastRun, java.util.Optional<java.util.UUID> rider, boolean told, boolean gone) {
 	}
 
 	/** U (v0.82): ticks it rained in the overworld on one game day. */
@@ -127,8 +144,8 @@ public final class MarketRegistry extends SavedData {
 	private long clockOffset;
 	/** C-5: signposts of each dimension, in the order they were placed. */
 	private final Map<ResourceKey<Level>, java.util.LinkedHashSet<BlockPos>> signposts = new HashMap<>();
-	/** C-6: railways of each dimension (pair of markets → market-clock time of the last run). */
-	private final Map<ResourceKey<Level>, Map<RouteMath.Route, Long>> railways = new HashMap<>();
+	/** C-6: railways of each dimension, those gone but not yet told included. */
+	private final Map<ResourceKey<Level>, Map<RouteMath.Route, RailState>> railways = new HashMap<>();
 	/** C-5: trade routes of each dimension, worked out from the signposts and markets when needed. Not saved. */
 	private final Map<ResourceKey<Level>, TradeRoutes.Cached> routes = new HashMap<>();
 
@@ -151,7 +168,8 @@ public final class MarketRegistry extends SavedData {
 			List<Railway> railways) {
 		for (Railway r : railways) {
 			if (r.a() != r.b()) this.railways.computeIfAbsent(r.dimension(), k -> new LinkedHashMap<>())
-					.merge(new RouteMath.Route(r.a(), r.b()), r.lastRun(), Math::max);
+					.merge(new RouteMath.Route(r.a(), r.b()), new RailState(r.lastRun(), r.rider(), r.told(), r.gone()),
+							(x, y) -> y.lastRun() > x.lastRun() ? y : x);
 		}
 		this.eventDay = eventDay;
 		this.nextEventId = nextEventId;
@@ -284,41 +302,107 @@ public final class MarketRegistry extends SavedData {
 
 	private List<Railway> railwayList() {
 		List<Railway> list = new ArrayList<>();
-		railways.forEach((dimension, map) -> map.forEach((r, t) -> list.add(new Railway(dimension, r.a(), r.b(), t))));
+		railways.forEach((dimension, map) -> map.forEach((r, t) -> list.add(new Railway(dimension, r.a(), r.b(), t.lastRun(), t.rider(), t.told(), t.gone()))));
 		list.sort(Comparator.comparing((Railway r) -> r.dimension().identifier().toString()));
 		return list;
 	}
 
 	/** C-6: railways of the dimension (pair → market-clock time of the last run; read only). */
 	public Map<RouteMath.Route, Long> railways(ResourceKey<Level> dimension) {
-		Map<RouteMath.Route, Long> map = railways.get(dimension);
-		return map == null ? Map.of() : java.util.Collections.unmodifiableMap(map);
+		Map<RouteMath.Route, RailState> map = railways.get(dimension);
+		if (map == null) return Map.of();
+		Map<RouteMath.Route, Long> live = new LinkedHashMap<>();
+		map.forEach((r, s) -> {
+			if (!s.gone()) live.put(r, s.lastRun());
+		});
+		return java.util.Collections.unmodifiableMap(live);
 	}
 
-	/** C-6: a cart ran between two markets at {@code now} (market clock); true when the railway is new. */
+	/** C-6: market-clock time of the last run of the railway between two markets, null without one. */
+	public @Nullable Long lastRailRun(ResourceKey<Level> dimension, long a, long b) {
+		Map<RouteMath.Route, RailState> map = railways.get(dimension);
+		RailState s = map == null ? null : map.get(new RouteMath.Route(a, b));
+		return s == null || s.gone() ? null : s.lastRun();
+	}
+
 	public boolean recordRailway(ResourceKey<Level> dimension, long a, long b, long now) {
+		return recordRailway(dimension, a, b, now, null);
+	}
+
+	/**
+	 * C-6: a cart ran between two markets at {@code now} (market clock); true when the railway is new. {@code rider}: who
+	 * rode it, null for a chest minecart alone (the last rider stays).
+	 */
+	public boolean recordRailway(ResourceKey<Level> dimension, long a, long b, long now, java.util.@Nullable UUID rider) {
 		if (a == b) return false;
 		var route = new RouteMath.Route(a, b);
-		Long before = railways.computeIfAbsent(dimension, k -> new LinkedHashMap<>()).put(route, now);
-		if (before == null) routes.remove(dimension);
+		Map<RouteMath.Route, RailState> map = railways.computeIfAbsent(dimension, k -> new LinkedHashMap<>());
+		RailState before = map.get(route);
+		java.util.Optional<java.util.UUID> last = rider != null ? java.util.Optional.of(rider)
+				: before == null ? java.util.Optional.empty() : before.rider();
+		map.put(route, new RailState(now, last, false, false));
+		boolean opened = before == null || before.gone();
+		if (opened) routes.remove(dimension);
 		setDirty();
-		return before == null;
+		return opened;
 	}
 
-	/** C-6: forgets the railways last run {@code expireTicks} or more before {@code now}; the number forgotten. */
+	/**
+	 * C-6: ends the railways last run {@code expireTicks} or more before {@code now}; the number ended. v2.41: one that was
+	 * in effect is kept as gone until its rider is told ({@link #tellRailways}), but not for longer than it lasted.
+	 */
 	public int pruneRailways(long now, long expireTicks) {
-		int removed = 0;
+		int ended = 0;
+		boolean changed = false;
 		for (var e : railways.entrySet()) {
-			int before = e.getValue().size();
-			e.getValue().values().removeIf(t -> now - t >= expireTicks);
-			if (e.getValue().size() != before) {
-				removed += before - e.getValue().size();
-				routes.remove(e.getKey());
+			if (e.getValue().values().stream().noneMatch(s -> now - s.lastRun() >= expireTicks)) continue;
+			RouteMath.Result inEffect = routes(e.getKey()).result();
+			int before = ended;
+			for (var it = e.getValue().entrySet().iterator(); it.hasNext(); ) {
+				var r = it.next();
+				RailState s = r.getValue();
+				long age = now - s.lastRun();
+				if (age < expireTicks) continue;
+				if (s.gone()) {
+					if (age < expireTicks * 2) continue;
+					it.remove();
+					changed = true;
+					continue;
+				}
+				ended++;
+				TradeExpansionConfig.logPlay("RAILWAY GONE market#{} - market#{}", r.getKey().a(), r.getKey().b());
+				if (inEffect.rail(r.getKey().a(), r.getKey().b())) r.setValue(new RailState(s.lastRun(), s.rider(), true, true));
+				else it.remove(); // over the limit of routes: it did nothing
+			}
+			if (ended != before) routes.remove(e.getKey());
+		}
+		railways.values().removeIf(Map::isEmpty);
+		if (ended > 0 || changed) setDirty();
+		return ended;
+	}
+
+	/** v2.41: tells the rider of a railway; false when nobody could be told (then it is tried again later). */
+	public interface RailTeller {
+		boolean tell(RouteMath.Route route, RailState state);
+	}
+
+	/** C-6 (v2.41): has {@code teller} tell of railways that are gone, or weaken (no run for {@code fadeTicks}); each once. */
+	public void tellRailways(long now, long fadeTicks, RailTeller teller) {
+		boolean changed = false;
+		for (var e : railways.entrySet()) {
+			RouteMath.Result inEffect = routes(e.getKey()).result();
+			for (var it = e.getValue().entrySet().iterator(); it.hasNext(); ) {
+				var r = it.next();
+				RailState s = r.getValue();
+				if (!s.gone() && (s.told() || now - s.lastRun() <= fadeTicks || !inEffect.rail(r.getKey().a(), r.getKey().b()))) continue;
+				if (!teller.tell(r.getKey(), s)) continue;
+				if (s.gone()) it.remove();
+				else r.setValue(new RailState(s.lastRun(), s.rider(), true, false));
+				changed = true;
 			}
 		}
 		railways.values().removeIf(Map::isEmpty);
-		if (removed > 0) setDirty();
-		return removed;
+		if (changed) setDirty();
 	}
 
 	/** v0.79: the routes of the dimension are worked out again on next use (a station was completed or destroyed). */
@@ -532,7 +616,7 @@ public final class MarketRegistry extends SavedData {
 		if (market == null) return false;
 		SpatialHash<Market> hash = index.get(market.dimension());
 		if (hash != null) hash.remove(market);
-		Map<RouteMath.Route, Long> rails = railways.get(market.dimension());
+		Map<RouteMath.Route, RailState> rails = railways.get(market.dimension());
 		if (rails != null) rails.keySet().removeIf(r -> r.has(id)); // C-6
 		routes.remove(market.dimension());
 		SpecialtyPrices.invalidate(); // W-3

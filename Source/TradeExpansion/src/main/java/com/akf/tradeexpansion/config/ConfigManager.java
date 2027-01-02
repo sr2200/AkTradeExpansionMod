@@ -70,6 +70,7 @@ public final class ConfigManager {
 		migrateStockNoise(json, file);
 		migrateStockFee(json, file);
 		migrateStockCampaign(json, file);
+		migrateRailDays(json, file);
 		if (!json.isJsonObject() || !(json.getAsJsonObject().get("development") instanceof com.google.gson.JsonObject dev)) return;
 		if (dev.has("siteRadiusPerLevel") || !(dev.get("siteSearchLimit") instanceof com.google.gson.JsonPrimitive limit)) return;
 		if (!limit.isNumber() || limit.getAsDouble() != OLD_SITE_SEARCH_LIMIT) return;
@@ -94,10 +95,10 @@ public final class ConfigManager {
 
 	/**
 	 * Written to the file next to the sections (not a setting): which defaults its values were written with. Files without
-	 * it are older than v1.91 (1: v1.91, 2: v1.92, 3: v2.10, 4: v2.19, 5: v2.24). Raise it when a default changes again and old files should follow.
+	 * it are older than v1.91 (1: v1.91, 2: v1.92, 3: v2.10, 4: v2.19, 5: v2.24, 6: v2.41). Raise it when a default changes again and old files should follow.
 	 */
 	static final String DEFAULTS_VERSION_KEY = "defaultsVersion";
-	static final int DEFAULTS_VERSION = 5;
+	static final int DEFAULTS_VERSION = 6;
 
 	/**
 	 * v1.91: a file written between v0.83 and v1.91 has the old default of {@code staff.carrierPriceImpact} (0.35) in it; it
@@ -136,6 +137,20 @@ public final class ConfigManager {
 		if (!json.isJsonObject() || defaultsVersion(json) >= 5) return;
 		if (!(json.getAsJsonObject().get("stocks") instanceof com.google.gson.JsonObject stocks)) return;
 		replaceOld("stocks", stocks, "maxCampaignMove", 0.3, new TradeExpansionConfig.Stocks().maxCampaignMove, file);
+	}
+
+	/** v2.41: a railway weakening after 7 days and gone after 14 (the defaults until then, both unchanged) is read as the new days. */
+	static void migrateRailDays(JsonElement json, Path file) {
+		if (!json.isJsonObject() || defaultsVersion(json) >= 6) return;
+		if (!(json.getAsJsonObject().get("route") instanceof com.google.gson.JsonObject route)) return;
+		if (!isNumber(route, "railFadeDays", 7) || !isNumber(route, "railExpireDays", 14)) return;
+		TradeExpansionConfig.Route now = new TradeExpansionConfig.Route();
+		replaceOld("route", route, "railFadeDays", 7, now.railFadeDays, file);
+		replaceOld("route", route, "railExpireDays", 14, now.railExpireDays, file);
+	}
+
+	private static boolean isNumber(com.google.gson.JsonObject object, String key, double value) {
+		return object.get(key) instanceof com.google.gson.JsonPrimitive v && v.isNumber() && v.getAsDouble() == value;
 	}
 
 	/** {@link #DEFAULTS_VERSION_KEY} of a file, 0 without it. */
